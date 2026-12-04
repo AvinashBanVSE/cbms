@@ -1,0 +1,1130 @@
+# CBMS — Group 12: Notification and Communication Architecture
+
+**Status:** Owner-approved conceptual baseline; reconstructed English semantic reference. Documentary closure, complete original numbered-rule traceability, implementation, runtime and production acceptance are NOT certified.  
+**Scope:** Formal Group-wise Concept Review commencing 2 December 2026; decisions 12.01–12.14, including the final owner-approved English language correction.  
+**Authority:** Formal conversation approvals and recovered ChatGPT conversation memory. The earlier Groups 01–11 reconstructed baseline archive was inspected for format only; repository documents, implementation and provider marketing are not sources of owner approval.  
+**Purpose:** Independent twelfth Markdown document accompanying the eleven existing group baselines. This is not an instruction to modify the repository or begin application development.
+
+**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+
+## 1. Approved decision inventory and verification status
+
+All fourteen decision areas have been explicitly accepted by the Project Owner. The latest acceptance includes 12.14 Option C, 48 rules, 50 supplementary lifecycle scenarios and 30 integrated scenarios. The reported group totals are 883 numbered rules, 18 lifecycle definitions, 76 states, 98 non-self transitions, 288 lifecycle checks and 490 acceptance scenarios, with 11 mandatory development inventories. These are carried-forward reported totals, **not independently certified counts of a recovered original corpus**. In particular, the full 12.04–12.07 original proposals and all corresponding matrices/scenarios were not available. The 12.07 rule count below is an arithmetic remainder of reported totals, not original-source proof. Do not manufacture rule IDs or missing matrix rows to match these totals.
+
+| Decision | Approved subject | Option | Reported rules | Source coverage |
+|---|---|---|---:|---|
+| 12.01 | Independent Notification and Communication Architecture | B | 30 | Detailed recovered semantic record |
+| 12.02 | Common Event Catalogue and Module Integration Contract | B | 50 | Detailed recovered semantic record |
+| 12.03 | Notification Policy, Configuration Authority and Inheritance | C | 60 | Detailed recovered semantic record |
+| 12.04 | Conditional and Unconditional Notification Architecture | B | 60 | Final mode/default and inventory recovered; earlier detailed proposal available only as summary |
+| 12.05 | Recipient Types, Selectors and Dynamic Resolution | C | 65 | Partial recovered summary and later approved cross-references |
+| 12.06 | Channel Catalogue and Extensibility | B | 60 | Partial recovered summary and later approved cross-references |
+| 12.07 | Provider Management, Routing and Failover | Not recovered | 72 (inferred) | Later approved cross-references; original detailed proposal not recovered |
+| 12.08 | Universal Message Template, Language and Content Architecture | C | 84 | Detailed final conversation, with owner language correction |
+| 12.09 | Preferences, Consent and Security Notifications | C | 66 | Detailed final conversation, with owner language correction |
+| 12.10 | Immediate, Scheduled, Reminder and Digest Notifications | B | 80 | Detailed final revised conversation |
+| 12.11 | Notification, Message and Delivery Lifecycles | C | 80 | Detailed final conversation; supplementary scenarios in 12.14 |
+| 12.12 | Delivery Reliability, Retry, Recovery and Failure Handling | C | 64 | Detailed final conversation |
+| 12.13 | Notification Security, Authorization, Data Protection and Audit Integration | C | 64 | Detailed final conversation |
+| 12.14 | Integrated Architecture, Cross-impact and Final Acceptance | C | 48 | Detailed final conversation and explicit approval |
+
+The following sections consolidate approved semantics rather than reproduce the Marathi conversation verbatim. Normative text states the final applicable rules, not the evolution of earlier rejected options. Examples are illustrative and do not approve a new Business Module or provider. The evidence limitations and closure checklist at the end are separate from the normative baseline.
+
+## 2. Decision 12.01 — Independent architecture (Option B)
+
+- Establish common independent, reusable and extensible Notification and Communication platform services. Separate internal Event and Messaging and external Integration/API responsibilities from both. Logical separation does not require separate microservices, databases, servers or deployments.
+- Business Modules own their business validation, operations, transactions, records and lifecycles. A notification cannot approve, mutate, cancel or execute a business transaction; an event or communication request is not proof of business success or authority. Optional delivery failure does not reverse a completed valid transaction; independently required communications retain their own requirements.
+- Notification Service determines purpose, effective policy, conditions, recipient eligibility, preferences/consent, timing, template and intent. Communication Service manages authorized channel, sender, provider, route, delivery attempts, retries and evidence. Communication Service cannot change recipient eligibility, policy or authority. Notification Service is provider-neutral.
+- All current and future Modules use common registered integration contracts. Do not create separate engines for individual Modules or hardcode unnecessary recipients, channels, providers or templates. Supported configuration is metadata-/database-driven and versioned. Credentials are securely managed separately. New executable capabilities require development-controlled registration/adapters; ordinary configuration cannot execute arbitrary PHP, JavaScript, SQL, scripts or unregistered behavior. Registration does not activate a capability globally.
+- Authentication proofs, credentials, verification and recovery are independent from optional notifications. A message cannot grant permission, scope, delegation, clearance or approval authority. Apply separate business/tenant/account/service context boundaries, central authorization, entitlement, consent and data protection. No human-facing URL/link Stable Core applies to all channels.
+- Event records, business records, intents, messages, deliveries, attempts, audit and commercial records have distinct semantics. Use reliable asynchronous processing, durable persistence, idempotency and transactional integrity. Do not infer unknown external outcomes. No module bypass of common integration rules.
+
+## 3. Decision 12.02 — Common Event Catalogue (Option B)
+
+### 3.1 Catalogue and registration
+
+- One logical database-backed catalogue across all Modules; separate from Module, Resource, Action and Permission catalogues. An operation may emit multiple events; authorized system/time events need not correspond to a user action. An event does not require a notification. Multiple eligible consumers may process the same event independently; external exposure requires separate authority.
+- Event definition, occurrence, policy, notification intent and delivery are independently identifiable. Stable UUID v7 Event ID and unique machine code; no repurposing of identity or code. English friendly name, description, source and explicit supported business/tenant/account/service contexts.
+- Development defines and registers executable source/producer, schema, condition fields, recipient capabilities, template fields, classification and purpose metadata. Runtime administrators cannot fabricate unsupported executable definitions. Registration is idempotent, rejects conflicts and does not automatically activate policies or messages. Metadata correction preserving semantics retains identity; material semantic change requires a new event identity. Data contracts are versioned, compatible changes governed, and historical/pending work not silently rewritten.
+- Each field has typed contract, classification, allowed source and authorized purposes/usages. Existence in payload does not permit condition evaluation, recipient selection, rendering or external disclosure. Minimal allowed payload; no ordinary event secrets. Producer must be authorized for the event and context; validate schema, source, version and context server-side.
+- Event occurrence has UUID v7, contract version, context, source, actual occurrence time, related record and correlation/causation/operation references. Publish successful business outcomes only after reliable commit, using transactional outbox or equivalent. Failed operation events, where supported, explicitly describe actual failure, not fictitious success. Replay retains the same occurrence identity and is idempotent.
+
+### 3.2 Event Definition lifecycle
+
+Initial Draft; terminal Archived. Four states, six approved non-self transitions. Draft is unpublished, Active eligible for new live use, Inactive temporarily unavailable for new use, Archived permanently retired.
+
+| From | Allowed destinations |
+|---|---|
+| Draft | Active, Archived |
+| Active | Inactive, Archived |
+| Inactive | Active, Archived |
+| Archived | None |
+
+| Operation | Draft | Active | Inactive | Archived |
+|---|---|---|---|---|
+| Authorized view/history | Yes | Yes | Yes | Yes |
+| Edit draft definition | Yes | No | No | No |
+| Activate/reactivate | Yes | No | Yes | No |
+| New policy/live event processing | No | Yes | No | No |
+| Deactivate | No | Yes | No | No |
+| Archive | Yes | Yes | Yes | No |
+| Ordinary hard delete | No | No | No | No |
+
+Authorized activation/deactivation/archive requires impact review of dependencies and pending work. Inactivation/archive does not shut down a Module, silently delete policies or erase history. Pending work revalidates current availability, compatibility, policy and authorization. Reactivation does not auto-activate old policies or send messages. Apply authorization, approval where applicable, data protection, audit, atomicity and concurrency.
+
+### 3.3 Mandatory Module Event Inventory
+
+At development time identify all known applicable potential operations and events, including success, failure, lifecycle, system and workflow events where relevant; define actual trigger and semantics, source/producer/consumer, context and applicability, Resource/Action/Permission references, schema, field security, recipient/template/condition capabilities and verification. Unknown future requirements need not be predicted. This inventory is mandatory in the Module Development Standards, common contracts and acceptance; not a mandate to send a message for every event.
+
+## 4. Decision 12.03 — Notification Policy, Configuration Authority and Inheritance (Option C)
+
+### 4.1 Authority and applicability
+
+- Common database-backed policies with stable UUID v7 identity and explicit Event/Purpose, applicable context, configuration authority, recipient, condition, channel, template, timing and other compatible registered references. Policies are independent of the event catalogue; an active event does not automatically enable a policy.
+- Main Portal governs platform capabilities and guardrails. Sub-Portal governs only authorized Provider context; service-provider relationship does not confer internal Customer rights. Organization governs own and explicitly eligible structural child contexts within permission/scope; Distributor and Shop govern own authorized contexts. Mapping is not hierarchy; ownership is informational and confers no authority.
+- Four applicability choices: Self (normal default), Selected Entities, Current Snapshot, Current + Future Dynamic. No implicit inheritance solely from hierarchy. Snapshot and future-inclusive coverage have distinct membership semantics and explicit authority. Sibling and parent settings remain independent.
+- Three governance modes: Independent (default); Inherited Default (authorized local overrides); Centrally Managed (only explicitly permitted local changes; not mandatory delivery). Explicit local overrides remain within higher-level guardrails. Parent changes preserve valid overrides and require impact review; reset uses current eligible parent. Provider migration or other context changes do not transfer/restore configurations without authority.
+- Multiple independent policies for a single event are allowed; evaluate all eligible policies. Resolve a logical base policy and its applicable override to one effective configuration; do not use a specific override to suppress another independent policy. Missing/ambiguous conflicting configuration fails safely rather than guessing. Preferences/consent and entitlement remain independent. Deduplication must not erase legitimate separate purposes.
+
+### 4.2 Versioning and lifecycles
+
+Logical Policy: Draft, Active, Inactive, Archived; initial Draft, terminal Archived. Six transitions: Draft→Active/Archived; Active→Inactive/Archived; Inactive→Active/Archived. Policy Version: Draft, Published, Discarded; initial Draft, both Published and Discarded terminal; two transitions Draft→Published/Discarded. UUID v7 Policy and Version IDs. One effective published base version and governed context overrides. Published content immutable; effective selection separate from publication. Publication does not activate parent. Activation requires valid eligible configuration; change/deactivation/archive requires impact review and pending-work revalidation; history retained. Reactivation is not automatic resend.
+
+| Policy operation | Draft | Active | Inactive | Archived |
+|---|---|---|---|---|
+| View/history | Yes | Yes | Yes | Yes |
+| Create/edit draft version; publish eligible version | Yes | Yes | Yes | No |
+| Activate | Yes | No | Yes | No |
+| New live evaluation | No | Yes | No | No |
+| Deactivate | No | Yes | No | No |
+| Archive | Yes | Yes | Yes | No |
+| Ordinary hard delete | No | No | No | No |
+
+| Version operation | Draft | Published | Discarded |
+|---|---|---|---|
+| View/history | Yes | Yes | Yes |
+| Edit | Yes | No | No |
+| Validate | Yes | Read-only | No |
+| Publish/discard | Yes | No | No |
+| Select effective | No | Eligible only | No |
+| Ordinary hard delete | No | No | No |
+
+All operations are subject to independent authorization, applicability, approval where applicable, integrity and audit. Neither inheritance nor an override grants authority, consent, module access or entitlement.
+
+## 5. Decision 12.04 — Conditional and Unconditional Notification Architecture (Option B)
+
+**Final owner requirement:** Both Conditional and Unconditional notifications must be configurable. A notification may be required for a valid event even when no additional business condition is configured. During module development identify all known applicable operations, potential events, possible conditions and rules. Do not impose a mandatory extra condition for every notification. The recovered final default is Unconditional, without automatic policy activation. The final approval was for the revised 60-rule proposal, 35 scenarios and configuration/operation matrices; no independent lifecycle.
+
+- Common metadata-driven typed condition builder and evaluation service. No hardcoded customer-specific conditions or arbitrary executable PHP/JS/SQL/shell/runtime queries. Development registers authorized field references, types, supported operators, classification, permitted sources and applicability. Existence of a field is not usage authority. Extend only via controlled registration.
+- Explicit Unconditional mode: no additional business predicate; independent event, policy, purpose, business eligibility, authorization, consent, preference, validity and entitlement requirements remain. Conditional mode: nonempty valid registered expression; invalid/missing expression never silently becomes unconditional.
+- Controlled nested AND/OR/NOT groups; deterministic, bounded evaluation, no side effects. Types/operators include supported Boolean, integer/decimal, monetary, text, enum, date/datetime, duration, UUID/reference, collection and nullable checks; exact per-field compatibility rather than universal operator availability. Distinguish null, missing, false, zero and empty. No implicit currency conversion or unsafe type coercion; exact monetary semantics and approved UTC/IST regionalization.
+- Event-time data is the ordinary default under registered contract; explicitly supported current data may be retrieved only within authorized scope. No arbitrary fallback between sources. Current permission, clearance, tenant, consent and other restrictions still apply. Historical authority never authorizes current disclosure.
+- Evaluation outcomes Matched, Not Matched and Indeterminate are not lifecycle states. Missing/invalid/unauthorized data is not guessed. NOT must not convert unknown to authorized match; use deterministic logical semantics while security/contract validation failure fails safely. Separate policies remain independent unless a shared invalid/security condition affects them.
+- Condition is part of immutable Policy Version; validate before publishing/activation; impact-review removed/incompatible fields. Preserve actual evaluation version/source/context/outcome; technical retry does not silently reevaluate original business predicate or alter historical semantics. New authorized occurrence/re-evaluation separate. Conditions do not self-schedule, repeat or create business effects. Preview is authorized sample-data only or appropriately protected data; no real delivery, charges or unauthorized inference from evaluation/diagnostics.
+
+Recovered acceptance coverage includes unconditional with independent gates, empty conditional rejection, AND/OR/NOT/nested evaluation, null/missing/zero/false distinctions, exact decimal and currency handling, operator validation, denied sensitive/cross-tenant fields, source basis, current revocation, immutable versions, removed field impact, safe preview, arbitrary code rejection, complexity limits, retry history, inactive policy, independent policies and no repeated send merely because a condition remains true. **The exact final 35-row matrix and all 60 rule texts are not recovered; these points are semantic coverage, not a replacement for the original numbered matrix.**
+
+## 6. Decision 12.05 — Recipient Types, Selectors and Dynamic Resolution (Option C)
+
+- Common, configurable, extensible recipient resolution for internal and eligible external recipients. Support static and dynamic registered selectors; no module-specific recipient engines or hardcoded customer selections. Module Recipient Capability Inventory is mandatory; development defines known supported selector families, context, purpose, required eligibility and data access. Runtime configures registered capabilities, not arbitrary executable queries.
+- Candidate identification, recipient authorization, consent/preference, channel selection and endpoint eligibility are independent. A role, ownership, mapping, hierarchy or provider relationship is not itself disclosure authority. Preserve account context and tenant boundaries; external recipient need not have a CBMS login but must satisfy the authorized purpose and applicable identity/destination verification and consent governance.
+- Resolve eligible recipients under current rules; selection must not bypass central authorization, Direct Deny, delegation, clearance, scope, data protection or entitlement. Supported references may include specifically selected eligible identities, eligible role-based or record-context recipients and dynamic registered relationships; do not assume a selector exists simply because it is technically possible.
+- Apply deterministic deduplication for the same legitimate delivery purpose; preserve distinct policies, purposes and expressly selected channels. Recipient identity and channel destination are separate; do not merge separate accounts merely because they represent the same person. Missing or ambiguous identity/destination does not authorize arbitrary replacement.
+- New independent occurrences may resolve a new eligible recipient set; technical retry or same-purpose fallback cannot silently add recipients to the finalized plan. Current recipient and endpoint authority must be revalidated before delivery. Preview, candidate lists, diagnostics and counts must not leak unauthorized data.
+
+**Evidence boundary:** The final approval identifies Option C, 65 rules, 40 acceptance scenarios, selector families, operation matrix and mandatory recipient inventory. Exact original selector enumerations, detailed precedence and the complete operation/scenario matrices were not recovered. Later approved decisions establish the invariants above; do not invent the missing catalogue or claim exhaustive original-rule conformity.
+
+## 7. Decision 12.06 — Channel Catalogue and Extensibility (Option B)
+
+- One common database-driven, extensible Channel Catalogue independent of Provider definitions, sender identities, provider connections and business modules. Each channel has registered capabilities, supported content formats, destination types, evidence, compatibility and security restrictions. New executable channel support requires controlled extension; catalogue registration is not activation or provider qualification.
+- Common architecture covers Email, SMS, WhatsApp, In-app, Mobile Push and Desktop Push. Web Push, RCS, Truecaller and other future technologies may be added through appropriate contracts and qualification; no automatic activation. Internal In-app delivery need not use an external provider. Push delivery and authenticated In-app content access are distinct.
+- Channel choice must satisfy purpose, recipient, preferences, consent, endpoint, content, provider and commercial eligibility. Availability is not permission. Stable Core No-URL/No-Link and protected authentication delivery restrictions apply regardless of channel; future channel features cannot override them.
+- Channel-specific templates, content types, encoding, formatting, length, media, provider external registration, actual delivery evidence and device exposure must be validated independently. Provider-independent business code and common channel integration contracts are mandatory. New channel capability must not require rewriting unrelated modules.
+- Distinguish Channel Catalogue and Channel Contract Version lifecycles. Recovered inventory reports two definitions, seven states and eight transitions; **exact original state names, transition and operation matrices are not available in the recovered 12.06 source.** Do not fill these from analogous catalogue lifecycles without original evidence. Later decisions require immutable versioned contracts and independent activation, current compatibility and retained history.
+
+**Evidence boundary:** 60 rules, 40 acceptance scenarios, two lifecycles and associated matrices were reported for the final proposal and subsequently approved. The exact full list of rules/scenarios and all original matrices must be retrieved for documentary closure.
+
+## 8. Decision 12.07 — Provider Management, Routing and Failover
+
+The following final invariants are directly supported by later approved decisions referring to 12.07. They do not assert the original option label, full lifecycle inventory or missing exact routing order.
+
+- Separate Channel, Provider Definition, Provider Connection, Sender Identity, External Registration, Route and their configuration/contracts. One Provider may offer multiple channels and multiple independently authorized connections/senders. Shared connection requires explicit authorized applicability, commercial eligibility, sender isolation and multi-tenant usage rights; no cross-tenant data or credential sharing.
+- Use registered provider adapters with verified capability, current connection/route eligibility, provider-specific templates and external registration compatibility, secure credentials, actual evidence capabilities and independent qualification. A provider approval is not CBMS authorization or consent. No mandatory stable-core provider dependency. Supported account/sender/route configuration should not require business-code changes; new technical capability requires an adapter or registered extension.
+- Keep independently configured multi-channel delivery, same-provider retry, same-channel provider failover and channel fallback distinct. Automatic failover and automatic channel fallback are Disabled by default. No blind retry, failover or fallback when prior dispatch outcome is uncertain. Require trustworthy evidence the prior attempt cannot subsequently deliver, plus current authority, validity, recipient/endpoint/consent, provider compatibility and budgets before a new attempt. Same-channel failover uses another Attempt under the same logical Delivery; fallback uses independently related Delivery and channel-compatible Message, never a different recipient.
+- Supported routes must be deterministically resolved from eligible configuration, not arbitrary guesses. Independent sender, provider/connection and purpose eligibility; provider-specific error normalization and delivery evidence. Provider accepted is not delivered. External callback authenticity/context binding, deduplication, reconciliation and actual commercial evidence are independent. Provider outage/health is an operational condition, not automatic catalogue lifecycle mutation.
+- Distinguish provider attempt, actual usage and charges, entitlement reservation and customer billable usage. Do not automatically charge the customer per attempt or assume failed/unknown attempt has no cost. Preserve authorized financial history, current commercial rules and controlled reconciliation. No unapproved pricing units or plan changes.
+- Route/connection/provider changes and historical evidence must be independently governed; protect credentials, apply current restrictions and preserve immutable historical references. Do not automatically use a replacement provider or route after reactivation, restore revoked credentials, or bypass actual sender/registration restrictions. Validate fallback cycle prevention, cumulative recovery budget and already-selected destination/channel duplication per 12.12.
+
+**Evidence boundary:** The original 12.07 final rule text, option label, provider/sender/routing lifecycle definitions, operation matrices and acceptance scenarios are not recovered. The reported preceding total of 397 rules implies 72 rules for 12.07 when the other recovered counts are used, but this inference is not an authenticated source. Full original traceability is a documentary blocker.
+
+## 9. Decision 12.08 — Universal Message Template, Language and Content Architecture (Option C)
+
+### 9.1 Common architecture, applicability and development contract
+
+- One universal database-driven, versioned, reusable, secure, channel-neutral template catalogue and rendering engine. Separate Module, Resource, Action, Operation, Event, Purpose, Policy, Template, Variant, Message, Channel and Delivery identities. A template is not a trigger, condition, recipient selector, provider router, authorization decision or business operation.
+- Configure actual customer message content, branding and supported formats without source-code changes; no hardcoded customer templates. Development-defined content/security contracts and registration remain authoritative. All Modules integrate through common contracts; new fields/channels/formatting capabilities require controlled extensions, not rewriting existing modules.
+- Mandatory Template and Content Capability Inventory for each applicable Module, Resource, Action/Operation, Event and Purpose: registered field identity, data type/source/classification, recipient and channel applicability, required/optional/prohibited content, formatting, missing-value handling, protected fields and acceptance. Condition/payload availability does not imply external disclosure. Do not require a template for every channel/customer/value combination, but establish all known required capabilities and explain non-applicability.
+- Stable UUID v7 Logical Template ID, unique code in authorized namespace, English friendly name/description, never repurpose identity. Applicability may be platform-, module-, resource-, operation-, event- or purpose-specific, or explicitly compatible common template; not all references mandatory for every purpose. Multiple templates per module/resource/event/recipient/purpose supported. Reuse only with verified compatibility; copying creates independent Draft and does not track later source edits. Catalogue registration/applicability does not imply automatic selection or activation.
+- Apply 12.03 governance: Independent, Inherited Default and Centrally Managed, governed versioned local overrides and exact authorization/context. Explicit per-channel eligible template and language configuration in ordinary policies. Deterministic resolution; no arbitrary fallback based on name/module similarity. Missing or conflicting configuration fails safely. Distinct policies can choose distinct templates.
+
+### 9.2 Channel-specific variants and final language governance
+
+| Channel | Registered components and constraints |
+|---|---|
+| Email | Subject, body, permitted formatting/branding and attachments |
+| SMS | Text, parameters, encoding, length, applicable sender/registration references |
+| WhatsApp | Supported structured header/body/footer, parameters, language, permitted media and external registration |
+| In-app | Supported title/body and authenticated content access |
+| Mobile/Desktop Push | Supported title/body and device-/lock-screen-/shared-device exposure controls |
+| Future channels (including RCS, Truecaller, Web Push) | Explicit registered content/format/security capability; no automatic activation |
+
+Variants are independent; a channel's template cannot be transformed arbitrarily for another channel. Use explicitly eligible compatible variants. Required content may not be silently truncated to meet format limits. Media and attachments are default-denied unless explicit purpose, contract, channel and disclosure authority permit them. External registration and internal template validity are independent.
+
+**Final language rule (12.08 rules 41–45 and 12.09 cross-impact):** English-only application UI. English permanently remains the Default AND Preferred Communication Language. No user/entity-configurable alternative default or preferred language, and no recipient Marathi/Hindi/other-language preference. Explicitly configured non-English channel/language variants for specific purposes remain supported; selecting such a variant is not changing the default/preference. Automatic translation and unapproved fallback prohibited; automatic language fallback default Disabled. Any expressly governed alternative variant must comply with the fixed English default/preference and approved purpose selection, not automatically infer recipient language. Each variant independently validated and published; translation cannot change business values, purpose or required meaning. This final rule governs all relevant examples, acceptance criteria and configuration UI.
+
+### 9.3 Secure rendering, protected purpose and branding
+
+- Use only registered eligible variables under Event/Purpose/Recipient/Channel contracts; authorized event-time or explicitly supported current data, no unauthorized source fallback. Apply current central authorization, scope, deny, clearance, tenant and data protection. No arbitrary code, SQL, external data retrieval or uncontrolled expressions; controlled formatting/optional content only, no independent business mutation/condition execution.
+- Missing/invalid/unauthorized required field blocks live delivery; governed optional omission only, not to conceal security violations. Distinguish null/zero/false/empty/missing/invalid/unauthorized. Regionalization and exact formatting. Validate channel encoding, escaping, sanitization, injection protection, size, required content and final rendered output.
+- Configurable ordinary templates versus Protected Purpose Templates. Authentication proof, OTP, credential setup and recovery maintain approved purpose-specific security, including Email-only initial temporary password. Mandatory protected content/fields/semantics and allowed channels cannot be changed by unauthorized customization. Secret values limited to authorized purpose-specific rendering/delivery; never ordinary preview/history/logs/reports/exports.
+- Absolute No-URL/No-Link Stable Core on all human-facing template source, substituted output, actions, encoded/shortened/deep links, QR codes resolving to URL, media, branding and attachments; provider transformations and tracking links must also comply. System-to-system endpoint URLs are separate. A noncompliant route is ineligible. Prevent indirect normal/sensitive disclosure from existence, selection, content, outcomes, diagnostics or inference. No executable content/uncontrolled HTML/scripts.
+- Authorized context-specific branding (business name/logo/greeting/signature/footer/layout); no impersonation or misleading sender. Branding, sender identity and purpose independent. Provider registration/reference must bind exact template variant version, connection/provider, channel, sender, language and purpose; parameter mapping and compatibility verified. External approval does not grant CBMS permission. Retry/failover/fallback independently verify external registration and content compatibility.
+
+### 9.4 Lifecycles and matrices
+
+Logical Message Template: initial Draft; terminal Archived. States Draft, Active, Inactive, Archived. Six transitions: Draft→Active/Archived; Active→Inactive/Archived; Inactive→Active/Archived. Active permits eligible live selection/rendering/dispatch; Inactive prohibits new live rendering/dispatch; Archived final, no reactivation. Already-dispatched evidence can be reconciled separately.
+
+Variant Version: initial Draft; terminal Published and Discarded. Three states, two transitions: Draft→Published/Discarded. Independent stable variant identity per authorized context/channel/language; UUID v7 version ID; one effective Published version per variant. Publishing does not activate parent. Published immutable; content/variables/format/language change requires new Draft. Other variants unaffected. Activation/reactivation/publication/effective selection subject to current authority, applicability, validation and compatibility.
+
+| Logical Template operation | Draft | Active | Inactive | Archived |
+|---|---|---|---|---|
+| Authorized view/history | Yes | Yes | Yes | Yes |
+| Create/edit draft variant; add channel/language variant | Yes | Yes | Yes | No |
+| Publish/select eligible effective version | Yes | Yes | Yes | No |
+| Sample preview | Yes | Yes | Yes | No |
+| Activate | Yes | No | Yes | No |
+| New live selection/rendering/dispatch | No | Yes | No | No |
+| Deactivate | No | Yes | No | No |
+| Archive | Yes | Yes | Yes | No |
+| Ordinary hard delete | No | No | No | No |
+
+| Variant Version operation | Draft | Published | Discarded |
+|---|---|---|---|
+| Authorized view/history | Yes | Yes | Yes |
+| Edit content/variables/format | Yes | No | No |
+| Validate/sample preview | Yes | Read-only | No |
+| Publish/discard | Yes | No | No |
+| Select effective | No | Eligible only | No |
+| New live rendering | No | Effective and eligible | No |
+| Ordinary hard delete | No | No | No |
+
+Rendering record retains template/variant/version, channel, language, branding, policy and content contract references without needless sensitive values. Existing messages and delivery records not rewritten on version change. Pending retries revalidate current eligibility, no silent replacement or auto-resend. Review dependencies, overrides, provider registrations and pending work before changes. Rendering outcomes (not states): Rendered, No Eligible Template, No Eligible Language Variant, Missing Required Data, Invalid Configuration, Content Rejected, Access Rejected, Indeterminate. Safe sample preview/validation does not cause delivery, charges, business mutation or unauthorized disclosure. Apply authorization, approvals, audit, tenant isolation, entitlement, atomicity, idempotency, concurrency and resource controls. Both lifecycles require 16-point verification; seven states/eight transitions/32 checks.
+
+### 9.5 Approved acceptance scenarios (50; final language semantics applied)
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| 01 | New template | Independent stable identity |
+| 02 | Conflicting code | Reject |
+| 03 | Multiple module templates | Supported |
+| 04 | Multiple resources in module | Separate applicability |
+| 05 | Resource operations/events | Explicit references |
+| 06 | Multiple templates per event | Independent eligible use |
+| 07 | Compatible reuse | Authorized reuse |
+| 08 | Incompatible resource/event | Reject use |
+| 09 | Copy template | Independent Draft, original unchanged |
+| 10 | Email | Eligible subject/body |
+| 11 | SMS | Eligible text/encoding/parameters |
+| 12 | WhatsApp | Eligible structured content/parameters |
+| 13 | In-app | Eligible independent format |
+| 14 | Mobile/Desktop Push | Independent exposure restrictions |
+| 15 | New channel extension | No unrelated module rewrite |
+| 16 | Unapproved cross-channel use | Reject |
+| 17 | English default/fixed purpose selection | Eligible variant |
+| 18 | Non-English recipient preference requested | Reject; English permanently preferred |
+| 19 | No recipient preference configured | English remains default/preferred |
+| 20 | Required variant unavailable | No unapproved fallback |
+| 21 | Explicitly authorized alternative language variant | Use only within final fixed language governance |
+| 22 | Translation changes required semantics | Validation fails |
+| 23 | Unregistered variable | Validation fails |
+| 24 | Required field missing | Block rendering |
+| 25 | Authorized optional field missing | Safe omission |
+| 26 | Zero vs missing | Distinct semantics |
+| 27 | Unauthorized sensitive field | Block |
+| 28 | Condition field lacks template authority | No disclosure |
+| 29 | Cross-tenant variable | Block |
+| 30 | PHP/SQL/script execution | Block |
+| 31 | URL in template source | Validation fails |
+| 32 | URL in substituted value | Final content rejected |
+| 33 | Provider adds tracking link | Route ineligible |
+| 34 | Required OTP field removed | Reject |
+| 35 | Real OTP in ordinary preview | No disclosure |
+| 36 | Unapproved attachment/media | Block |
+| 37 | Unauthorized branding | Block |
+| 38 | SMS encoding/length incompatible | Safe failure or eligible variant |
+| 39 | Provider registration incompatible/missing | Route ineligible |
+| 40 | No compatible failover template | No unauthorized failover |
+| 41 | Template selection missing | Safe configuration failure |
+| 42 | Draft live rendering | Block |
+| 43 | Published version directly edited | Block |
+| 44 | SMS Marathi purpose variant changed | Other variants unchanged; English default/preferred unchanged |
+| 45 | Inactive template new dispatch | Block |
+| 46 | Archived reactivation | Block |
+| 47 | New version; old pending message | No silent replacement |
+| 48 | Preview | No actual delivery/charges |
+| 49 | Module inventory incomplete | Acceptance incomplete |
+| 50 | Sensitive inference from content/existence | Prevent |
+
+## 10. Decision 12.09 — Preferences, Consent and Security Notifications (Option C)
+
+### 10.1 Independent preferences and purpose governance
+
+- Common database-driven preference and consent architecture for all current/future modules/channels. Policy, preference, consent, recipient eligibility, disclosure and communication basis separate; none grants permission, scope, clearance, approval or entitlement. Mandatory Preference, Consent and Communication Governance Inventory defines registered purpose classification (optional/required), eligible preferences, recipient/endpoint/channel, consent and independent basis, warning requirements, withdrawal/pending/failure handling and verification.
+- Purpose categories include ordinary business, administrative, workflow, commercial and security notifications, protected authentication proofs, credential setup, recovery and explicitly required communications; extensible registered purposes, not a closed list. Administrator cannot turn an optional message into a protected mandatory communication by labeling it Security/Mandatory; requires approved requirement and registered contract.
+- Eligible internal recipients manage own independent account-context preferences; eligible external recipients may manage supported preferences without login using secure identity verification. Global, Module, Resource, Event, Purpose, Channel and Event+Channel levels subject to registered capability. Inherit/Not Configured (default), Allow, Disable are configuration values, not lifecycle states. Broad applicable Disable cannot be bypassed by specific Allow; explicit change to broad restriction required. User preference cannot enable unselected/unavailable channels; business policy cannot bypass optional Disable or fabricate preferences. Accounts of same person remain independent.
+- English remains permanent default and preferred language; no configurable non-English recipient preference. Specific purpose variants in other languages remain supported under 12.08; no automatic translation/unapproved fallback. No language preference control that changes English priority.
+
+### 10.2 Consent
+
+- Consent independent of Allow/inherit, relationship, contact availability, silence, account creation or ambiguous checkbox. Require current valid consent for consent-required purpose; registered purpose and applicable external requirements determine consent versus independent authorized basis. Protected proof/credential/required communication has its approved independent basis; do not fabricate consent.
+- Scope: recipient identity, business and sender context, purpose, channel and applicable endpoint, statement version, source, effective time, validity, evidence and withdrawal references. No automatic transfer across purpose/channel/business/sender/endpoint/provider changes, and no scope enlargement by new capability. Valid representation/evidence mandatory before recording on behalf of another.
+- Recipient may inspect and withdraw applicable consent securely. Grant and withdrawal are distinct authorized facts; broad withdrawal cannot be bypassed by older narrow grant. Expiry effective at actual deadline regardless of worker delay. New consent after withdrawal is independent grant, not rewriting old evidence. Endpoint change does not transfer prior endpoint-specific consent. Retain necessary evidence with access protection/minimization and Group 13 retention/disposal.
+- Consent evaluation outcomes: Valid Consent, No Consent, Withdrawn, Expired, Scope Mismatch, Indeterminate, Not Required (not lifecycle states). Not Required comes from approved purpose contract, never arbitrary administrator bypass. Missing/conflicting/indeterminate evidence cannot satisfy consent requirement. Opt-out/preferences/confirmation cannot violate No-URL rule; use secure approved non-link mechanisms or route is ineligible if external mandatory requirements conflict.
+
+### 10.3 Security and authentication
+
+- Security event, audit, ordinary security notification and protected mandatory communication separate. Ordinary Security Notifications configurable; disabling does not stop security recording, authentication controls or audit. Important configurable security purposes require authorized Warning + Confirmation + Audit before disabling. Recommendation to keep enabled does not publish/activate policy.
+- OTP, credential setup, verification and recovery proof independent of optional preferences. Initial temporary password Email-only; administrative recovery follows separate approved credential process. **Successful Administrative Recovery and Designated Administrator Recovery require actual security event, audit and a separate required Security Communication Intent for affected Account.** Attempt delivery if otherwise eligible authorized destination exists; cannot be disabled by ordinary optional preference. No consent/channel/endpoint/security bypass. Notice contains no OTP, temporary password or recovery secrets. No eligible destination or failure → controlled handling and audit; completed valid recovery not automatically reversed. Required attempt is not guaranteed receipt.
+- Account state, purpose, contact eligibility and current authority independently evaluated; no blanket assumption all purposes allowed/denied because account locked/suspended/etc. Device notification permission, registration, account binding, preference and consent independent. Shared desktop cross-account disclosure prohibited.
+- Dispatch, retry, failover and fallback revalidate current eligibility/consent/preferences; no historical authority. Withdrawal or Disable blocks new applicable work. Already accepted external dispatch is reconciled, cancellation only if supported/authorized, no guarantee of recall. New grant/restoration does not auto-send past work. Secure concurrent withdrawal/dispatch with current boundary check, atomicity and fencing, preserve actual evidence.
+- Revision/source/actor/effective time/audit for configuration and consent; no policy version rewrite. Safe sample previews no real delivery/charge/mutation/disclosure. Validate Indian and provider-specific requirements at actual use; do not infer unverified legal requirements.
+
+### 10.4 Operation matrix (no new lifecycle)
+
+| Operation | Governance |
+|---|---|
+| View own preferences | Authorized context |
+| Change own optional preferences | Applicable capability/authority |
+| Reset preference | Explicit default/Inherit |
+| Grant on behalf of another | Only verified representation/evidence |
+| Record new grant | Authorized process and evidence |
+| Withdraw consent | Eligible recipient or authorized process |
+| Destructive rewrite of evidence | Prohibited |
+| Regrant | New independent record |
+| Evaluate effective consent | Authorized purpose and context |
+| View historical evidence | Independent access authority |
+| Retain/dispose personal data | Applicable retention/protection |
+
+### 10.5 Approved acceptance scenarios (40)
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| 01 | New account | Inherit preferences |
+| 02 | Disable all optional | Applicable optional blocked |
+| 03 | Disable one module | Other independent modules unaffected |
+| 04 | Resource/event preference | Applicable scope only |
+| 05 | SMS off, In-app on | SMS blocked, eligible In-app allowed |
+| 06 | Broad Disable, specific Allow | Broad restriction applies |
+| 07 | Channel not selected by policy | No activation |
+| 08 | Policy enabled, preference disabled | Optional blocked |
+| 09 | Two Organization accounts | Independent preferences |
+| 10 | Allow, no required consent | Block |
+| 11 | Valid matching consent | Continue checks |
+| 12 | SMS consent for WhatsApp | Block absent independent eligibility |
+| 13 | Wrong purpose | Scope mismatch |
+| 14 | Wrong Organization | Block |
+| 15 | Administrator grants without evidence | Reject |
+| 16 | New channel | No auto-consent |
+| 17 | Withdrawal | Block applicable new dispatch |
+| 18 | Regrant | Independent grant |
+| 19 | Consent expired | Ineligible despite worker delay |
+| 20 | Mobile number changed | No automatic transfer |
+| 21 | Ambiguous evidence | Safe failure |
+| 22 | Optional off; security event | Event and audit preserved |
+| 23 | Important security notification disabled | Warning, confirmation, audit |
+| 24 | Ordinary security disabled | No applicable optional notification |
+| 25 | Optional off; login OTP | Independent OTP available |
+| 26 | Initial temporary password via WhatsApp | Email-only rule enforced |
+| 27 | Administrative Recovery success | Required intent |
+| 28 | Designated Administrator Recovery success | Required intent |
+| 29 | No eligible recovery destination | Controlled failure; no arbitrary destination |
+| 30 | Recovery notice contains OTP | Reject |
+| 31 | Withdrawal before pending dispatch | Block new dispatch |
+| 32 | Disable before retry | Block applicable optional retry |
+| 33 | Fallback missing required consent | Block |
+| 34 | Provider accepted before withdrawal | Record real outcome |
+| 35 | Consent restored | No auto-resend |
+| 36 | OS permission off | Device delivery ineligible |
+| 37 | URL-based opt-out | Block under Stable Core |
+| 38 | Preview | No real delivery/charges |
+| 39 | Inventory incomplete | Module acceptance incomplete |
+| 40 | Withdrawal/dispatch race | Current eligibility and safe concurrency |
+
+## 11. Decision 12.10 — Immediate, Scheduled, Reminder and Digest Notifications (Option B)
+
+### 11.1 Timing types and registered contracts
+
+- One common independent database-driven Timing/Scheduling/Reminder/Digest engine. No arbitrary code/SQL/cron or business mutation, approval or renewal. New capability development-controlled; supported configuration without source changes. Every applicable module registers its known timing, source, reference fields/type, data basis, recurrence, continuation/stop, aggregation, validity, frequency, misfire, pending work, limits and acceptance in the mandatory eighth Inventory.
+- Six main Timing Types: Immediate, Delayed, Scheduled, Recurring, Reminder, Digest. Each effective policy has one main type; separate policies for multiple timing requirements per event. Reminder offsets/repeat parameters and Digest window/dispatch parameters independent. Ordinary default Immediate (no configured delay, not synchronous or guaranteed immediate delivery; no auto-activation).
+- Delayed uses authorized reference instant/duration, default actual Event Time, not worker processing time. Scheduled fixed date/time or registered Business Date/Date-time, Before/On/After offset; absent/invalid reference fails, never guess current date. Time-based evaluation requires authorized registered read-only retrieval or genuine supported system event; no fictitious business success event.
+- Recurrence: daily, weekly, monthly, yearly, selected weekdays/month days, fixed intervals and registered extensions. Explicit start/end or authorized continuing recurrence and safe frequency limits. Calendar days vs fixed durations distinct. Invalid calendar date default Skip; explicit last-day or registered alternative. Use original calendar/interval anchor; no worker drift. Business date change requires pending impact review/revalidation, no duplicate old/new schedule.
+- UTC infrastructure, ISO 8601 UTC API, TIMESTAMPTZ instants, DATE date-only, Asia/Kolkata business scheduling/display. English UI/default/preferred permanent. Distinguish actual event time, record time, scheduled-for, eligible-from, expiry, evaluated-at, dispatched-at and outcome-recorded-at. Due time is not authority.
+
+### 11.2 Reminder
+
+- Explicit reference to eligible record/workflow/event/purpose. Initial schedule, offsets, repeat interval, max count, max duration, continuation and stop conditions; finite controlled series and frequency. Current business eligibility for each occurrence; full/partial payment, cancellation, reopening etc use Module's actual Business Semantics, never engine-invented. Unconditional mode does not override mandatory continuation/stop/validity. Stop when no longer eligible; preserve history.
+- Reminder, recurring evaluation and retry independent. New eligible occurrence can resolve new recipients/templates according to approved contracts. Technical retry is not a new reminder and does not reset/increase Reminder Count. Policy reactivation, config or worker restart cannot reset series count. New series requires independently authorized new business need. No use of reminders to blind retry unknown dispatch.
+
+### 11.3 Digest
+
+- Common collection of eligible events/items. Explicit collection window, closing/dispatch time, event applicability, grouping, aggregation, recipient, template and bounds. Event-, resource-, module-, context-, recipient-specific and compatible multi-module summaries. Count, sum, min, max, average, grouped/itemized or registered aggregations only per field/purpose compatibility; no mixed-unit/currency totals without approved semantics.
+- Each item's authorization, classification, context and recipient eligibility before aggregation; derived result independently protected. No leakage of excluded counts/amounts or inference. Window start inclusive/end exclusive, deterministic membership basis; same event deduped within same logical window/recipient, independent purposes preserved. Closed collection/history not rewritten for late events; explicit authorized late summary/next processing or diagnostic. Empty digest default Skip; No Activity only explicit eligible configuration, no leakage.
+- Size/item/segment limits; segments linked to logical digest; no unsafe truncation/duplication. Current disclosure revalidation before dispatch; unsafe previously rendered digest blocked, authorized replacement only through independent reprocessing.
+
+### 11.4 Delivery windows, expiry, misfire and pending work
+
+- Optional allowed hours, quiet hours, weekdays, channel/purpose-specific restrictions, registered holiday calendar, recipient timing preferences. Default no additional optional restriction; independent platform/purpose/provider/legal limits remain. Explicit Skip or Defer outside window; stricter valid restrictions apply; defer only to next eligible window within validity. Protected OTP/verification/credential/recovery proofs and mandatory recovery notices cannot be delayed/suppressed/digested by ordinary timing preferences.
+- Per-purpose validity, expiry and maximum processing age; existing protected validity unaltered. At expiry no new dispatch; worker delay never extends deadline. Reconcile earlier attempts independently.
+- Recurring misfire modes Skip Missed Occurrence (default), Execute Latest Eligible, Bounded Catch-up with explicit count, max age, selection order, eligibility, capacity. Durable already-recorded immediate/delayed/reminder/digest work not discarded as missing recurring occurrence. No flood on restart.
+- Timing config subject to 12.03 authority/inheritance/overrides, no hierarchy/mapping/ownership/provider-derived rights. Part of immutable Policy Version. Validate contracts, dates, calendars, frequency, validity and compatibility before publication/activation. Pending Retain, Cancel or Reschedule with impact review, references to old and replacement occurrence, original history immutable. New effective policy governs new occurrences; retain only where currently eligible; reactivation/restoration not auto-execute old work. Current consent/authority/business/module/entitlement restrictions enforced.
+- Stable UUID v7 occurrence/digest identities and logical idempotency, durable event/commit, atomic claims and fencing; preserve source/version, original due/evaluation times, outcome/reason/audit without unnecessary secrets. Retry does not add recipients. Current eligibility and applicable condition contract revalidated; original condition history intact. Unknown outcome no blind recovery. Internal scheduler limits not customer CPU/RAM/I/O subscriptions. Safe schedule/digest/reminder preview no delivery/charges/mutation/disclosure. No independent timing configuration lifecycle: use Policy Version; operational lifecycle in 12.11.
+
+### 11.5 Timing operation matrix
+
+| Operation | Draft | Published | Discarded |
+|---|---|---|---|
+| Authorized view/history | Yes | Yes | Yes |
+| Select timing, schedule, recurrence, reminder, digest | Yes | No | No |
+| Configure window, misfire, validity | Yes | No | No |
+| Validate/preview | Yes | Read-only | No |
+| Publish/discard | Yes | No | No |
+| Live scheduling | No | Current eligible only | No |
+| Ordinary hard delete | No | No | No |
+
+### 11.6 Approved acceptance scenarios (60)
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| 01 | New normal policy | Immediate; no activation |
+| 02 | Immediate provider failure | Business transaction preserved |
+| 03 | Business rollback | No success event/notification |
+| 04 | Event +30 minutes | Correct reference |
+| 05 | Delayed worker | Original schedule unchanged |
+| 06 | Fixed time | Eligible processing at due time |
+| 07 | Due date minus 7 days | Correct calculation |
+| 08 | Changed due date | Revalidate pending |
+| 09 | Missing required reference | Safe failure |
+| 10 | Unsupported timing | Reject configuration |
+| 11 | Daily recurrence | Independent eligible occurrences |
+| 12 | Selected weekdays | Only selected eligible days |
+| 13 | 31st in 30-day month | Skip default |
+| 14 | Last day rule | Actual month end |
+| 15 | Leap year | Correct calendar |
+| 16 | Late recurring worker | No drift |
+| 17 | IST to UTC | Accurate instant |
+| 18 | End boundary | No new ineligible occurrence |
+| 19 | Arbitrary script/SQL | Reject |
+| 20 | Time trigger mutates business | Block |
+| 21 | Reminder before/after due date | Approved offsets |
+| 22 | Payment complete | Stop ineligible reminders |
+| 23 | Partial payment | Registered business contract |
+| 24 | Max count | No extra reminder |
+| 25 | Reminder expiry | Block new processing |
+| 26 | Unconditional but stop met | Block dispatch |
+| 27 | Record cancelled | Stop ineligible reminder |
+| 28 | Policy reactivated | No auto-reset count |
+| 29 | Retry | No reminder count increment |
+| 30 | New eligible reminder | New authorized evaluation |
+| 31 | Multiple daily items | Authorized digest |
+| 32 | Duplicate event | No duplicate membership |
+| 33 | Event at window end | Correct single window |
+| 34 | Compatible multi-module | Allowed |
+| 35 | Only 10 of 25 authorized | Only 10 disclosed |
+| 36 | Sensitive aggregate inference | Block |
+| 37 | Incompatible units/currency | No unauthorized aggregation |
+| 38 | Empty digest | Skip default |
+| 39 | Late event | Approved handling; no rewrite |
+| 40 | Size limit exceeded | Safe segmentation/failure |
+| 41 | Optional during quiet hours | Configured skip/defer |
+| 42 | Window crosses midnight | Correct evaluation |
+| 43 | Deferred work expired | No dispatch |
+| 44 | OTP in quiet hours | Protected timing |
+| 45 | Required recovery notice | No optional block |
+| 46 | Recurrence missed in outage | Skip default |
+| 47 | Latest eligible mode | Only latest eligible |
+| 48 | Bounded catch-up | Within limits |
+| 49 | Existing immediate work late | No misfire deletion |
+| 50 | Worker after expiry | Block new dispatch |
+| 51 | Consent withdrawn | Block applicable dispatch |
+| 52 | Recipient access revoked | No disclosure |
+| 53 | Cross-tenant config | Block |
+| 54 | Provider/mapping/owner claims authority | No automatic grant |
+| 55 | Published timing directly edited | Block |
+| 56 | Reschedule | Old history and replacement reference |
+| 57 | Concurrent workers | No duplicate occurrence |
+| 58 | Unknown provider outcome | No blind retry/failover |
+| 59 | Preview | No delivery/charge/mutation |
+| 60 | Timing inventory incomplete | Module acceptance incomplete |
+
+## 12. Decision 12.11 — Notification, Message and Delivery Lifecycles (Option C)
+
+### 12.1 Independent records and state ownership
+
+Five common Operational Lifecycles are approved. A business event is an immutable actual occurrence; schedule definition uses policy version lifecycle; Reminder Series has identity/count/eligibility, its occurrences use common Schedule Occurrence lifecycle; Digest Execution reuses Schedule Occurrence and Intent; Rendered Message is immutable content, not a second delivery state machine; Evidence is append-only facts; Read/Unread is interaction state/preference, not Delivery Lifecycle; aggregate status is derived. These are logical records, not a mandate for separate physical tables. Registered lifecycle metadata may be DB-backed, but executable semantics/state transitions cannot be invented by runtime administrators. All modules reuse them and register Lifecycle and Outcome Capability Inventory (ninth inventory), including actual commit semantics, identities, completion/suppression/cancellation/expiry, evidence capability, current eligibility, recovery, audit and verification. No state grants authorization or changes a business lifecycle.
+
+| Lifecycle | States | Non-self transitions | Initial | Terminal |
+|---|---:|---:|---|---|
+| Schedule Occurrence | 7 | 10 | Pending | Completed, Skipped, Cancelled, Expired, Failed |
+| Digest Collection | 3 | 2 | Open | Closed, Cancelled |
+| Notification Intent | 7 | 10 | Pending | Completed, Suppressed, Cancelled, Expired, Failed |
+| Delivery | 8 | 17 | Pending | Completed, Suppressed, Cancelled, Expired, Failed |
+| Delivery Attempt | 5 | 5 | Prepared | Closed, Cancelled |
+| Total | 30 | 44 | | |
+
+The following matrices specify all 44 approved non-self transitions. Every omitted destination is prohibited. Terminal states cannot reopen. All transitions require authorized actor/service, applicable current context, integrity, evidence and audit. Historical evidence review is not state reopening.
+
+### 12.2 Schedule Occurrence
+
+| State | Meaning |
+|---|---|
+| Pending | Evaluation due or awaiting due time |
+| Processing | Authorized evaluation claimed |
+| Completed | Evaluation and necessary next work durably committed |
+| Skipped | Authorized skip or evaluation yields no eligible work |
+| Cancelled | Authorized cancellation permanently ends occurrence |
+| Expired | Evaluation validity elapsed |
+| Failed | Definite failure, permitted recovery exhausted/unavailable |
+
+| From | To | Preconditions |
+|---|---|---|
+| Pending | Processing | Due time reached, eligible claim, current validity |
+| Pending | Skipped | Approved skip/misfire decision |
+| Pending | Cancelled | Valid cancellation before evaluation |
+| Pending | Expired | Validity elapsed |
+| Processing | Pending | Safe reevaluation, no duplicate work risk |
+| Processing | Completed | Durable commit of evaluation and necessary work |
+| Processing | Skipped | Determinate no eligible next work |
+| Processing | Cancelled | Effective cancellation, no successful materialization |
+| Processing | Expired | Validity elapsed, no successful materialization |
+| Processing | Failed | Definite failure, permitted recovery unavailable |
+
+Uncertain internal commit must be reconciled, not guessed failed; it is not an added lifecycle state. Completed does not mean delivered. Reminder Count consumed once per authorized materialized intent, not per technical retry; skipped evaluations without intent do not count as sent reminders; evaluation opportunities/frequency/validity independently bounded. No unauthorized reset.
+
+| Operation | Pending | Processing | Terminal |
+|---|---|---|---|
+| Authorized view | Yes | Yes | Yes |
+| Claim | Yes | No | No |
+| Execute evaluation | No | Yes | No |
+| Controlled safe retry | No | Eligible | No |
+| Cancel/expire | Yes | Eligible | No |
+| Reconcile internal outcome | If needed | Yes | Evidence review only |
+| Rewrite original schedule/reopen/hard delete | No | No | No |
+
+### 12.3 Digest Collection
+
+Open = collect eligible items within authorized membership boundary. Closed = membership fixed; no further item admission. Cancelled = permanently invalidated for new digest execution. Initial Open; terminal Closed and Cancelled. Open→Closed at authorized closing boundary; Open→Cancelled on authorized cancellation/permanent invalidation. Worker delay does not extend collection. Closed is not delivered; retain original membership references while filtering actual authorized disclosure before aggregation/dispatch. No closed history rewriting, reopening or arbitrary hard deletion.
+
+| Operation | Open | Closed | Cancelled |
+|---|---|---|---|
+| View | Yes | Yes | Yes |
+| Add eligible item | Yes | No | No |
+| Validate membership | Yes | Read-only | Read-only |
+| Close/cancel | Yes | No | No |
+| Use for eligible digest execution | No | Yes | No |
+| Modify closed collection/reopen/hard delete | No | No | No |
+
+### 12.4 Notification Intent
+
+Pending = planning/materialization due; Processing = resolve recipients and delivery requirements; Completed = full authorized delivery plan and work durably materialized; Suppressed = determinate policy/eligibility prohibition; Cancelled = authorized planning stopped; Expired = materialization validity elapsed; Failed = definite failure with recovery exhausted.
+
+| From | To | Preconditions |
+|---|---|---|
+| Pending | Processing | Current eligibility, authorized claim |
+| Pending | Suppressed | Determinate applicable prohibition |
+| Pending | Cancelled | Valid cancellation |
+| Pending | Expired | Validity elapsed |
+| Processing | Pending | Safe recovery, no successful materialization established by evidence |
+| Processing | Completed | Complete plan and required work durably committed |
+| Processing | Suppressed | No communication eligible after valid evaluation |
+| Processing | Cancelled | Effective cancellation, no successful materialization |
+| Processing | Expired | Effective expiry, no successful materialization |
+| Processing | Failed | Definite failure, recovery unavailable |
+
+An intent references authorized source event/occurrence, policy version or protected purpose. Provisional/batch materialization cannot dispatch before plan finalization; incomplete work safely disabled upon terminal failure/cancellation. Completed requires full plan, not partial batches, and does not mean all deliveries succeeded. Finalized recipient set immutable; only linked authorized fallback to same recipient allowed, not adding recipients. Independent existing delivery work remains governed by its own lifecycle after Intent completion.
+
+| Operation | Pending | Processing | Terminal |
+|---|---|---|---|
+| Authorized view | Yes | Yes | Yes |
+| Claim planning | Yes | No | No |
+| Resolve recipients/materialize plan | No | Yes | No |
+| Controlled safe retry | No | Eligible | No |
+| Cancel/expire | Yes | Eligible | No |
+| Modify finalized recipient set/reopen/hard delete | No | No | No |
+
+### 12.5 Immutable rendered Message
+
+Independent content identity with exact template, variant, version, channel, language, purpose, recipient and content contract references. No duplicated Draft/Sent/Read/Failed state machine. Technical retry preserves actual original semantics; provider-specific encoding via registered adapter only. New reminder or fallback uses eligible new message; correction/replacement uses independent authorized reprocessing and original linkage, never silent rewrite/resend. Current disclosure revocation blocks old message. Protected authentication material not permanently retained in ordinary immutable content/history; approved independent retention and secret boundaries remain.
+
+### 12.6 Delivery
+
+| State | Meaning |
+|---|---|
+| Pending | Eligible processing or dispatch due |
+| Processing | Rendering/routing/dispatch work claimed |
+| Awaiting Evidence | Final required evidence incomplete; accepted awaiting receipt and uncertain dispatch have distinct evidence/reason |
+| Completed | Authorized channel/provider completion contract fulfilled |
+| Suppressed | Determinate applicable policy/preference/consent/eligibility restriction |
+| Cancelled | Authorized cancellation ends future delivery |
+| Expired | New delivery validity elapsed |
+| Failed | Definite failure; eligible recovery exhausted |
+
+| From | To | Preconditions |
+|---|---|---|
+| Pending | Processing | Due, eligible, authorized claim |
+| Pending | Suppressed | Determinate restriction; no outstanding dispatch |
+| Pending | Cancelled | Valid cancellation; no outstanding dispatch |
+| Pending | Expired | Expiry; no outstanding dispatch |
+| Processing | Pending | Safe retry/deferral; no duplicate risk |
+| Processing | Awaiting Evidence | Insufficient final evidence |
+| Processing | Completed | Completion criteria fulfilled |
+| Processing | Suppressed | Current restriction; no success/outstanding dispatch established |
+| Processing | Cancelled | Valid cancellation; no success/outstanding dispatch established |
+| Processing | Expired | Validity elapsed; no success/outstanding dispatch established |
+| Processing | Failed | Definite failure, recovery unavailable |
+| Awaiting Evidence | Pending | Reconciled safe recovery; original attempt cannot subsequently deliver |
+| Awaiting Evidence | Completed | Reliable completion evidence |
+| Awaiting Evidence | Suppressed | Reconciled, applicable restriction; no success/outstanding delivery |
+| Awaiting Evidence | Cancelled | Reconciled, valid cancellation; no success/outstanding delivery |
+| Awaiting Evidence | Expired | Reconciled, expired; no success/outstanding delivery |
+| Awaiting Evidence | Failed | Definite failure, recovery unavailable |
+
+Independent logical Recipient–Channel delivery; one failure does not affect unrelated deliveries. Current recipient, endpoint, permission, clearance, scope, consent, preferences, template, route, sender and entitlement checked at processing and final dispatch. Terminal delivery never reopened. Independent authorized reprocessing linked to original; see 12.12. Same-channel retry/failover uses another eligible Attempt under same Delivery; fallback creates a linked independent Delivery and compatible Message for same recipient; multi-channel originally selected deliveries independent.
+
+| Operation | Pending | Processing | Awaiting Evidence | Terminal |
+|---|---|---|---|---|
+| Authorized view | Yes | Yes | Yes | Yes |
+| Claim processing | Yes | No | No | No |
+| Render/prepare attempt | No | Yes | No | No |
+| New dispatch | No | Eligible | No | No |
+| Controlled retry eligibility | No | Eligible | After reconciliation | No |
+| Request cancellation | Yes | Yes | Yes | No |
+| Finalize cancellation | Yes | Eligible | Evidence-dependent | No |
+| Record authentic evidence | If relevant | Yes | Yes | Yes |
+| Reconcile earlier attempt | If needed | Yes | Yes | Evidence only |
+| Reopen/hard delete | No | No | No | No |
+
+### 12.7 Delivery Attempt
+
+Prepared = durably recorded, dispatch not begun; Dispatching = authorized external/internal boundary in progress; Awaiting Evidence = final evidence required; Closed = authorized completion outcome recorded; Cancelled = safely cancelled before dispatch. Attempt persisted before dispatch; initial Prepared is not evidence of sending. Each Attempt stable identity, logical Delivery, route, connection and idempotency reference; internal delivery requires no fictional provider.
+
+| From | To | Preconditions |
+|---|---|---|
+| Prepared | Dispatching | Current eligibility, eligible route, controlled claim |
+| Prepared | Cancelled | Definitively no dispatch started/accepted |
+| Dispatching | Awaiting Evidence | Insufficient final evidence |
+| Dispatching | Closed | Definite outcome or approved acceptance completion criteria |
+| Awaiting Evidence | Closed | Reliable reconciliation evidence or approved acceptance completion criteria |
+
+| Operation | Prepared | Dispatching | Awaiting Evidence | Closed | Cancelled |
+|---|---|---|---|---|---|
+| View | Yes | Yes | Yes | Yes | Yes |
+| Begin dispatch | Yes | No | No | No | No |
+| Initial authorized request | No | Yes | No | No | No |
+| Cancel before dispatch | Yes | No | No | No | No |
+| Record authentic evidence | If relevant | Yes | Yes | Yes | Yes |
+| Query/reconcile | No | Yes | Yes | Eligible evidence review | If needed |
+| Finalize | No | Yes | Yes | No | No |
+| Blind resubmission/reopen/hard delete | No | No | No | No | No |
+
+Attempt Outcomes: Not Dispatched, Confirmed Rejected, Confirmed Non-delivery, Confirmed Delivered, Accepted Without Confirmation, Internally Persisted. Closed does not imply success. An unknown outcome is not definite failure and cannot close on that basis. A rejection does not automatically authorize retry/failover. Dispatching alone does not permit another worker to send; control execution identity and supported idempotency.
+
+### 12.8 Evidence, completion, expiry and concurrent events
+
+- Distinguish Dispatch Submitted, Provider Accepted, Provider Rejected, Delivery Confirmed, Final Non-delivery Confirmed, Internal Persistence Confirmed, Read Confirmed and Outcome Unknown. Delivery Completion Outcomes: Confirmed Delivered, Accepted Without Delivery Confirmation, Internally Persisted. Acceptance without confirmation requires proven acceptance plus registered lack of final receipts or approved observation completion rule; timeout alone never qualifies. UI/report cannot label accepted as delivered.
+- Cancellation, expiry, consent withdrawal, authority loss, policy/route restrictions block new affected processing/dispatch at effective boundary. Outstanding uncertain/accepted dispatch remains reconciled; do not assign false terminal outcome. Already-successful dispatch remains actual history. Reconciliation cannot reactivate revoked credentials or create new dispatch. Inquiry limit/deadline ending does not prove success/failure; controlled operational escalation, Group 13 retention. If multiple terminal events apply, use authoritative effective event order and first valid terminal event; ambiguous order not guessed.
+- Authentic callbacks bound to connection/context/record, replay-protected and idempotent. Late/duplicate/out-of-order evidence cannot regress lifecycle or double usage. Conflicting evidence reconciled, not last-write-wins. Terminal transition immutable; new authentic evidence may update current evidence summary, not reopen/resend or rewrite historical outcome. If accepted-only completed later receives delivery confirmation, record actual evidence separately.
+- In-app persistence distinct from read/unread and business acknowledgment. Mark as Read/Unread does not establish approval, payment or record access; marking unread cannot erase earlier read evidence. Current authenticated access to In-app content revalidated; previously delivered external content not guaranteed retractable.
+- Derived aggregate summary accurately distinguishes pending, confirmed, accepted/unconfirmed, internally persisted, failed, suppressed, cancelled, expired and unknown; no independently writable aggregate Delivered state. Count actual logical deliveries separately from attempts; do not count acceptance as confirmed delivery. Protect aggregate inference.
+- Each logical record has stable UUID v7 and meaningful idempotency boundaries (schedule series + occurrence, collection + item, source/purpose/policy/occurrence, intent/recipient/delivery purpose/channel, delivery + attempt, connection + receipt identity, billable operation). Atomic durable claims, uniqueness, fencing, supported provider idempotency, controlled concurrency. Expired lease is not proof prior dispatch failed. External API and DB cannot universally share atomic transaction; no unsupported exactly-once external guarantee. No blind recovery under uncertain commit/dispatch. Provider charges and customer billable usage independently evidenced; failed/unknown attempt may cost money.
+- Authorized actor/service only for each operation: scheduler, notification worker, rendering, delivery worker, authenticated callback, reconciliation service, scoped operations administrator, recipient own interaction, auditor read-only. No generic manual state edit or force-send. Apply all central authorization, approval, entitlement, tenant, no-URL, English and audit requirements. Ordinary hard delete prohibited; Group 13 authorized retention/disposal independent. Preview/verification no unauthorized external send/charge/mutation.
+
+### 12.9 Mandatory 16-point lifecycle standard (each definition)
+
+1. State inventory.
+2. State definitions.
+3. Initial state/creation preconditions.
+4. Allowed operations by state.
+5. Prohibited operations by state.
+6. Exact non-self transition matrix.
+7. Transition preconditions.
+8. Authorized actors/system principals.
+9. Manual versus automatic governance.
+10. Authorization effects (no implied new authority).
+11. Cross-impact/dependent records.
+12. Restoration/reopening behavior.
+13. Terminal behavior.
+14. Pending operations, expiry, cancellation and uncertain outcomes.
+15. History and audit.
+16. Atomicity, concurrency, idempotency and integrity.
+
+Five definitions × 16 = 80 checks; all 44 valid transitions and prohibited state-changing operations independently tested. The 50 supplemental acceptance scenarios are in §15.4 below under 12.14, not substitutes for these checks.
+
+## 13. Decision 12.12 — Delivery Reliability, Retry, Recovery and Failure Handling (Option C)
+
+### 13.1 Durable work and failure classification
+
+- Common independent database-driven Reliability and Recovery engine for all Modules/Channels/Providers; no duplicate engines or business mutations. Retry, reminder, failover, fallback, reprocessing, reconciliation and escalation distinct. Registered strategies and normalized errors only; runtime cannot invent executable logic. Mandatory tenth Reliability/Recovery/Failure Handling Inventory and verification.
+- Required event and business record reliably committed atomically (transactional outbox or equivalent). Rollback produces no fictitious success. Queue or worker memory not sole source of work; recover durable pending work after publication failure, redelivery, crash or restart. Verify internal uncertain commit before retry; acknowledgements consistent with durable completion. External failure after successful business commit does not undo business transaction. Preserve 12.10 validity/misfire governance.
+- Normalize provider-specific errors via registered adapter. Distinguish temporary internal/provider failure, rate limit, invalid configuration/credentials, permanent content error, recipient/authorization/consent/commercial restriction, expiry, integrity violation, confirmed non-delivery, uncertain outcome and conflicting evidence. Unknown error not presumed retryable. Reason/outcome not new lifecycle.
+
+### 13.2 Retry and evidence governance
+
+- Separate retry categories for event, schedule evaluation, intent materialization, rendering, delivery, inquiry, callback processing and commercial reconciliation; independent counts and limits. Ordinary External Automatic Retry Disabled, additional retries 0. Protected purpose-specific requirements independent. Safe internal recovery supported with bounded limits. Automatic retry only explicit eligible configuration, failure class, purpose and budget.
+- Supported fixed interval, linear, exponential, registered provider-directed delay and controlled extensions. When external automatic retry enabled, ordinary default Exponential Backoff with Bounded Jitter; valid initial/max delay, max attempts/age and deadline must be defined. Persist next retry time; no restart/reload/redelivery resampling; obey verified provider delay without extending original validity. Example delay values not approved universal limits.
+- Persist attempt/route/logical identity/idempotency before dispatch. Retry only if trustworthy evidence prior attempt cannot subsequently deliver; timeout, missing response, expired claim or receipt absence not proof. Awaiting Evidence allows reconciliation only, not new dispatch. No blind retry/failover/fallback/replacement. Use authenticated receipts/status inquiry/request or idempotency lookup, commit verification and authorized evidence review. Verify actual provider idempotency scope, validity and behavior; cannot override lifecycle. Inquiry exhaustion not success/failure; escalate and preserve late/conflicting evidence. No terminal history rewrite.
+- Counts: internal processing, route evaluation, actual dispatch, same-provider retry, failover, fallback, inquiries, reminder independent. Initial attempt + additional retry count defines potential attempts subject to all gates. Cumulative chain budget across provider/channel/config version/worker/restoration; no reset or circular fallback. Same-channel retry/failover under same Delivery, fallback linked new Delivery+Message. Automatic failover/fallback default Disabled. If originally selected alternative channel already succeeded, do not send duplicate fallback; pending/processing coordinate, unknown reconcile, failed independently qualify. Separate legitimate policy purposes and multi-channel deliveries not deduped away.
+
+### 13.3 Operational protection and administrative recovery
+
+- Common circuit breaker technical modes Closed (normal eligible requests), Open (temporarily block affected requests), Half-open (controlled recovery probes); not added business/notification lifecycle states. Scope outage/rate limit/credential error to affected connection/channel/provider/shared capacity; one invalid recipient or tenant does not disable unrelated contexts. No unauthorized actual customer probe/charge. Provider health is operational fact, not catalogue state mutation.
+- Bound internal recovery, route evaluation, external attempts, failover/fallback, inquiry, maximum age and cumulative recovery budget. Safe batch/backpressure, fair context scheduling, controlled restart rate and protected communication priority subject to all independent restrictions. CPU/RAM/I/O/worker/DB limits internal, not unapproved customer subscription limits.
+- Operational Review Queue, Dead Letter and Quarantine operational hold (not new lifecycle). Review definite failures, invalid config, unknown/conflicting evidence, integrity or commercial issues; removing hold does not authorize send. Scoped authorized diagnostic/repair/status inquiry/safe recovery/cancellation/reprocessing; no manual force-send, blind retry, historical count reset, evidence-free Delivered mark, terminal reopening. Terminal reprocessing independent linked work, current eligibility and no bypass. Secrets not in diagnostics, dead letters, payloads, UI or reports.
+- OTP technical recovery independent of approved issuance/resend limits: six digits, five minutes, 60-second resend gap, three resends, five wrong attempts per issued OTP, exhausted allowance one-hour block. Initial temporary password Email-only. Reliability engine cannot generate new proof, extend expiry, reactivate revoked proof or bypass security. Protected purpose-specific rules retained.
+
+### 13.4 Commercial integrity and versioning
+
+- Separate entitlement reservation, logical delivery, actual external attempts, provider usage, actual provider charges, customer billable usage and financial reconciliation. Each new attempt checks applicable entitlement/budget. Unknown/failed attempt not assumed zero cost; reservation consume/release only authorized evidence; duplicate callbacks cannot double count. Apply Group 11 ledger/financial correction rules; no new price/refund/billing unit. Provider attempt count not automatic customer charge count.
+- Apply 12.03 authority, scope, context, applicability, inheritance, override. Notification-specific retry config part of Policy Version; provider error mapping, connection restrictions, routing and channel recovery their respective approved versioned contracts. Protected purpose contract separate. Published immutable; version changes do not rewrite outcomes/counts or reset budget. Current eligibility revalidated before every new attempt; original semantics preserved.
+- Five operational lifecycles of 12.11 unchanged. Retry Scheduled, Retry Exhausted, circuit mode, quarantine, dead letter, provider unavailable, rate limited, reconciliation required are separate operational outcomes/conditions. No new notification lifecycle. Fault injection, crash, redelivery, duplicate callbacks, concurrency and uncertain recovery verification mandatory; no unsupported exactly-once promise. Apply all stable core, central security, audit, tenant and retention constraints.
+
+### 13.5 Reliability operation matrix
+
+| Operation | Eligible internal work | Confirmed safe failure | Unknown dispatch | Completed | Expired |
+|---|---|---|---|---|---|
+| View | Yes | Yes | Yes | Yes | Yes |
+| Internal recovery | Eligible | If applicable | Verify original commit | No | Not for new delivery |
+| New external attempt | Eligible | Eligible | No | No | No |
+| Failover | Eligible | Eligible | No | No | No |
+| Fallback | Authorized | Eligible | No | Not same purpose | No |
+| Status inquiry | If needed | Authorized | Yes | Evidence review | Prior attempt only |
+| Record evidence/review | Yes | Yes | Yes | Eligible | Eligible |
+| Force dispatch/reset history/rewrite outcome/reopen | No | No | No | No | No |
+
+A confirmed failure is not sufficient to override a terminal lifecycle; same record cannot reopen. Independent authorized reprocessing is required where applicable.
+
+### 13.6 Approved acceptance scenarios (50)
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| 01 | Business + required event commit | Both durable |
+| 02 | Rollback | No false success event |
+| 03 | Queue publish fails post-commit | Recover durable event |
+| 04 | Duplicate queue message | No duplicate processing |
+| 05 | Intent materialization crash | Verify commit; recover safely |
+| 06 | Crash before acknowledgement | No duplicate materialization |
+| 07 | Restart | Pending work preserved |
+| 08 | Internal commit uncertain | Reconcile first |
+| 09 | Provider unavailable | Completed business safe |
+| 10 | Concurrent delivery workers | One authorized dispatch right |
+| 11 | New normal external config | Retry Disabled |
+| 12 | Definite temporary failure | Authorized recovery only |
+| 13 | Invalid credentials | No uncontrolled retry |
+| 14 | Permanent content error | No automatic retry |
+| 15 | Unknown provider error | No guessed retryability |
+| 16 | Fixed interval | Configured delay |
+| 17 | Exponential backoff | Bounded increase |
+| 18 | Provider retry-after | Respect verified delay; no expiry extension |
+| 19 | Retry budget exhausted | No extra retry |
+| 20 | Restart after retry schedule | Persisted time unchanged |
+| 21 | Timeout after request | Unknown; no blind retry |
+| 22 | Acceptance proven | Not falsely delivered |
+| 23 | Confirmed success | No duplicate recovery |
+| 24 | Final non-delivery | Safe recovery if eligible |
+| 25 | Lease expired, outcome unknown | No automatic second dispatch |
+| 26 | Duplicate callback | Idempotent |
+| 27 | Out-of-order receipt | No lifecycle regression |
+| 28 | Conflicting evidence | Reconcile |
+| 29 | Inquiry limit, unknown | No invented outcome |
+| 30 | Terminal late evidence | Append; transition unchanged |
+| 31 | Same-channel failover | Independent attempt, same delivery |
+| 32 | Channel fallback | Linked independent delivery/message |
+| 33 | Alternative already succeeded | No duplicate fallback |
+| 34 | Circular fallback | Publication rejected |
+| 35 | Provider change resets count | Reject |
+| 36 | Tenant connection error | Unrelated tenant safe |
+| 37 | Provider outage | Controlled circuit/backpressure |
+| 38 | Recovery probe | No unauthorized message/charge |
+| 39 | Large restart backlog | Bounded fair processing |
+| 40 | Force-send from review queue | Block |
+| 41 | Consent withdrawn before retry | Block |
+| 42 | Recipient authority revoked | No disclosure |
+| 43 | Expired work manual retry | Block |
+| 44 | Technical retry bypasses OTP limits | Block |
+| 45 | Revoked/expired proof resend | Block |
+| 46 | Secret in dead letter/log | Prevent |
+| 47 | Failed attempt charged | Actual commercial reconciliation |
+| 48 | Duplicate callback usage | No duplicate |
+| 49 | Configuration bypasses budget | Block |
+| 50 | Inventory/verification incomplete | Module acceptance incomplete |
+
+Controlled verification must inject transaction rollback, queue failure, worker termination, network timeout, concurrent workers, duplicate/out-of-order callbacks, credential revocation, consent-withdrawal race, provider outage, commercial reservation concurrency, restart, cross-tenant failure and expiry boundaries. Use authorized test accounts/destinations and cost controls for actual provider tests; no unauthorized production customer data or messages. Numerical retry limits, circuit thresholds, reconciliation frequency, queue/locking technology and infrastructure sizing remain technical design work, not invented here. Apply Group 14.10: application-wide backend line coverage ≥90% and frontend line, statement, function and branch coverage each independently ≥90%, separate from passing functional tests.
+
+## 14. Decision 12.13 — Notification Security, Authorization, Data Protection and Audit Integration (Option C)
+
+### 14.1 Central authority and tenant isolation
+
+- Reuse the common central RBAC + ABAC authorization, Scope, Direct Deny, delegation, clearance, approval and central audit architecture; no separate module-specific authorization or audit engines. Every configuration, operation, report/export, diagnostic, recovery and history access requires its own applicable permission/scope. Business access, notification configuration and external disclosure are independent. Notification policy, event, template, schedule, delivery or provider connection grants no authority. Ownership, hierarchy, mapping and service-provider relationship do not create automatic access. No bypass of business operations or approval. All business/account/tenant contexts independently isolated.
+- Controlled purpose-bound System Execution Principal for background work with authorized event, context, policy version, purpose, data scope and recipient references; never unrestricted access to tenant data. Published business policy independent of original author's personal account; author departure does not automatically deactivate valid business policy, but current authority/applicability must hold. Current recipient authority and data disclosure revalidated.
+- Supported security configuration database-driven within Stable Core and development-defined restrictions. Mandatory eleventh Notification Security, Data Protection and Audit Capability Inventory: operations/permissions, classifications, field and recipient disclosure boundaries, sender, channel/provider restrictions, protected content, credentials, diagnostic redaction, audit and verification.
+
+### 14.2 Provider, credential and integration security
+
+- Separate Channel, Provider Definition, Connection, Sender Identity, external registration and route. Multiple authorized connections/senders per provider. Shared connection requires explicit context, applicability, entitlement and sender rights; never shared tenant access. Actual sender/brand/account/agent/registration verified per outbound communication; no cross-context use or impersonation. External provider/network approval not equivalent to internal authority/consent. No named provider is a Stable Core dependency.
+- API keys/passwords/access and refresh tokens/service account credentials/webhook secrets independently protected with encryption, controlled key management and least privilege. Existing actual secrets not exposed through ordinary UI/API/configuration response, history, logs, reports, exports or audit. Authorized create, replace, rotate, revoke and connection validation. Revoked/ineligible credentials cannot dispatch; secure transport/authentication mandatory. Exact vault/key technology deferred. Development-defined endpoint validation, SSRF protection, restricted network access; no arbitrary external/internal URL invocation from runtime configuration. Connection test must not disclose secrets, create unauthorized customer messages or incur unauthorized charges.
+- Verify external API authentication, encryption, sender registration, tenant isolation, processing/storage/retention/subprocessors, consent and opt-out, webhook authenticity, evidence/reliability, incident response, contract/partner/reselling and multi-tenant SaaS rights, external applicable Indian requirements and commercial terms before live use. No route qualification through marketing claims alone. Health and compliance evidence not new Notification Lifecycle states.
+
+### 14.3 Field, channel and final dispatch protection
+
+- Group 10 Normal/Sensitive Data Classification and clearance independent of Permission Category. Data present in event/condition/record does not authorize content/external disclosure. Explicit field/purpose/recipient/channel contracts; minimum necessary external data. Sensitive clearance does not by itself grant external channel disclosure. Independent normal/sensitive protection against content, timing, counts, digest, notification existence, diagnostics and derived inference. In-app uses current authenticated access; external messages cannot universally be recalled. Push/web/mobile/desktop device-visible content minimized, shared devices and lock-screen exposure controlled. Each new channel requires registered security capability, not universal approval.
+- All human-facing content prohibited from containing URL/link (including hyperlinks, shortened/encoded URLs, deep links, URL buttons, URL-resolving QR, provider tracking links, media/attachments). Validate source and rendered content, actions and provider transformations. System-to-system API/webhook endpoints separate. Agent/brand registration URL is not automatically human-facing content authority. If mandatory external human-facing link requirement conflicts with Stable Core, route is ineligible; no automatic waiver. English-only UI and permanent English default/preferred; authorized specific non-English template variants only under final 12.08–12.09 rules.
+- Final dispatch checks current recipient authority, context, scope, classification, consent, preference, entitlement, template, sender, endpoint, route, provider, purpose and validity. Retry, fallback, failover, reschedule, digest, reminder and reprocessing cannot bypass restrictions. Revocation/withdrawal or account ineligibility blocks new disclosure while reconciling prior actual evidence. Protected authentication proof/credential/verification/recovery requirements unchanged.
+
+### 14.4 Webhooks and inbound evidence
+
+- Untrusted inbound requests: supported authenticity verification, signature/token or registered proof, payload schema and size, replay protection and event identity, connection/provider/tenant/logical record binding, idempotent evidence processing and valid lifecycle transitions. A valid URL or external identifier alone is insufficient. Duplicate/late/conflicting receipts cannot regress state or double delivery/usage/billing. Apply authorized reconciliation. Opt-out requests use approved independent consent-withdrawal governance.
+- Inbound content or button response cannot automatically authorize business approval/payment/credential change or mutation. Chatbots, conversational business commands and other inbound business operations require separate approved integration architecture; not enabled by this group.
+
+### 14.5 Audit and diagnostics
+
+- Central auditable operations cover policy create/edit/publish/activate/deactivate, configuration/override, condition/recipient configuration, channel/provider registration and lifecycle, connection/routes/credentials, template/variant/version, grant/withdraw/preferences, schedule/cancel/reschedule, delivery/attempt evidence, recovery/reprocessing/reconciliation, security/integrity events, history/report/export and commercial reconciliation.
+- Distinguish Audit Trail (actor/action), Notification History (purpose), Delivery History and external Evidence (real outcome), Commercial Ledger, Security Events, technical Logs and Operational Metrics. Necessary audit UUID identity, actor/system principal, context, Resource/Action, record, actual effective time, result/reason, correlation and version references, safe change summary. UTC infrastructure, ISO 8601 UTC API, IST display. No destructive rewrite; controlled correction/new evidence separate. Retention/legal preservation/disposal under Group 13; no indefinite unnecessary retention.
+- No OTP, temporary password, password hash, authentication token, API secret, refresh token, signing secret or unnecessary sensitive message content in ordinary logs/audit/reports/exports/retry/dead letter/diagnostics. Mask contact data and sanitize raw provider response as required; backend redaction and access control mandatory (UI masking alone insufficient). Actual credential rotation audit does not reveal old/new values.
+- All provider/module integration must pass authorization, isolation, disclosure, secret, webhook, revocation, concurrency/failure and coverage checks. Indian law/telecom/network/provider-specific requirements verified at time of live use; no particular legal interpretation or provider contract is approved without evidence. No new lifecycle under 12.13.
+
+### 14.6 Security operation matrix (roles illustrative, not grants)
+
+| Operation | Authorized configuration administrator | Operations administrator | Recipient | Auditor |
+|---|---|---|---|---|
+| Configure policy/provider | Authorized | Separate authority only | No | No |
+| Replace credential | Separate authority only | Separate authority only | No | No |
+| Reveal existing secret | Normally no | Normally no | No | No |
+| View own notification | If applicable | If applicable | Authorized own | Separate authority |
+| View delivery diagnostics | Separate authority | Authorized scope | Limited | Separate authority |
+| Request safe recovery | Separate authority | Authorized | Registered capability only | No |
+| Force-send | No | No | No | No |
+| View audit | Separate authority | Separate authority | If applicable | Authorized read-only |
+| Rewrite audit | No | No | No | No |
+
+### 14.7 Approved acceptance scenarios (50)
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| 01 | Business access, no policy permission | Block configuration |
+| 02 | Policy permission, no disclosure authority | Block disclosure |
+| 03 | Direct Deny | Block applicable operation |
+| 04 | Delegation expired | No stale authority |
+| 05 | Ownership exists | No automatic authority |
+| 06 | Mapping exists | Independent authorization |
+| 07 | Cross-tenant configuration | Block |
+| 08 | Worker accesses arbitrary tenant data | Block |
+| 09 | Policy author's account deactivated | Independent current policy eligibility |
+| 10 | Clearance revoked before dispatch | Block |
+| 11 | Multiple provider connections | Governed support |
+| 12 | Shared connection cross-tenant data access | Block |
+| 13 | Another Organization's sender | Block |
+| 14 | RCS agent not verified | Route ineligible |
+| 15 | Truecaller sender not approved | Route ineligible |
+| 16 | API secret requested via frontend | No disclosure |
+| 17 | Credential replaced | No stale ineligible credential |
+| 18 | Credential revoked | Block new ineligible dispatch |
+| 19 | Internal network endpoint attack | SSRF protection |
+| 20 | Connection test | No unauthorized message/charge |
+| 21 | Condition field lacks template authority | No field disclosure |
+| 22 | Clearance, no channel disclosure permission | Block field |
+| 23 | Push lock-screen sensitive exposure | Prevent |
+| 24 | Shared desktop wrong account | Prevent |
+| 25 | Digest leaks unauthorized count | Prevent |
+| 26 | URL in template variable | Final validation failure |
+| 27 | RCS URL action | Reject |
+| 28 | Truecaller prohibited link | Reject |
+| 29 | Provider tracking link | Route ineligible |
+| 30 | OTP in ordinary history | Prevent |
+| 31 | Consent withdrawn before dispatch | Block applicable new dispatch |
+| 32 | Fallback bypasses consent | Block |
+| 33 | Invalid webhook signature | Reject |
+| 34 | Replay valid webhook | No duplicate application |
+| 35 | Callback binds wrong tenant | Block |
+| 36 | Duplicate receipt | No duplicate usage |
+| 37 | Conflicting evidence | Reconcile |
+| 38 | Inbound Approve message | No independent business approval |
+| 39 | Authority revoked after dispatch | Preserve actual evidence; no new disclosure |
+| 40 | In-app access later revoked | Block current ineligible access |
+| 41 | Credential replacement audit | Safe audit, no secret |
+| 42 | Unauthorized audit rewrite | Reject |
+| 43 | Sensitive diagnostic export | Independent authority/redaction |
+| 44 | UI masking but API leaks secret | Verification failure |
+| 45 | Provider prohibits multi-tenant SaaS | Use ineligible |
+| 46 | Incompatible provider retention/processing | Qualification incomplete |
+| 47 | Mandatory provider link conflicts with core | Route ineligible |
+| 48 | Notification disabled | Required security event/audit remain |
+| 49 | Security inventory incomplete | Module acceptance incomplete |
+| 50 | Provider integration security not verified | Live acceptance incomplete |
+
+### 14.8 Provider evaluation shortlist (non-normative, not a procurement decision)
+
+| Channel | Candidates discussed |
+|---|---|
+| Transactional Email | Zoho CPaaS or other qualified provider |
+| SMS | Zoho CPaaS, MSG91, Gupshup |
+| WhatsApp | Zoho CPaaS, Gupshup, OneXtel |
+| Truecaller | Gupshup, OneXtel |
+| Google RCS | MSG91, Gupshup, OneXtel (Fast2SMS also discussed for evaluation) |
+| Mobile/Web Push | Google Firebase Cloud Messaging (FCM) or qualified alternative |
+| In-app | CBMS internal service |
+| Desktop Push | Qualified client integration |
+
+Zoho CPaaS was considered by the Owner for Email/SMS/WhatsApp; this is not final exclusive selection. RCS Business Messaging and FCM are distinct technologies; Truecaller Business Messaging is a separate channel capability, not normal SMS. Do not hardcode a vendor, price, sender limit, availability, API or SLA as approved architecture. Provider availability, actual charges, Truecaller price quotes, registration, usage rights, data-processing terms, SLA, limits, sender verification and fallback behavior require current written verification and actual integration qualification. Nothing here authorizes procurement, registration or live activation.
+
+
+### Secure error disclosure — applicable common contract
+
+Apply the common contract to provider connection tests, message rendering, notification preview, recipient selection, dispatch status, webhooks, retry and delivery diagnostics. Do not pass through provider payloads, credentials, raw vendor errors, inaccessible recipient/channel details, message content or delivery evidence. Sanitize before external responses and diagnostic capture; a safe recipient-facing message is not evidence of delivery or non-delivery. Preserve No-URL/No-Link, approved language governance, required recovery communications and uncertain-outcome restrictions. Apply [Group 14 — Secure Error Disclosure Contract](14-Development-Standards-and-Final-Acceptance.md#secure-error-disclosure-contract) and [Group 10 — error disclosure boundary](10-Sensitive-Data-Classification-and-Protection.md#error-disclosure-boundary). Verification is included in the applicable operation acceptance evidence; no new lifecycle, permission or business rule is created.
+
+## 15. Decision 12.14 — Integrated Architecture, Cross-impact Review and Final Acceptance (Option C)
+
+### 15.1 Integrated service boundaries and flow
+
+All 13 preceding decision areas retain their own meanings. The integrated architecture is common, provider-independent, metadata-driven, extensible and security-governed. No mandatory separate physical service/database/deployment; no module-specific duplicate engines. Use common registered identities, contracts and controlled extension. Ordinary supported customer configuration never needs application code changes; development-defined executable semantics, business rules, lifecycle and Stable Core remain protected. Registration is not activation. No arbitrary scripts, SQL, network calls or fabricated authority.
+
+```mermaid
+flowchart TD
+  B[Authorized Business Module] --> E[Durable Event and Event Distribution]
+  S[Registered Time Trigger] --> N[Central Notification Service]
+  E --> N
+  N --> P[Effective Policy, Conditions, Timing, Recipients, Consent]
+  P --> I[Durable Intent and Delivery Plan]
+  I --> T[Channel-compatible Secure Template Rendering]
+  T --> C[Central Communication Service]
+  C --> R[Route and Final Dispatch Eligibility]
+  R --> A[Durable Delivery Attempt]
+  A --> V[Authentic Evidence and Reconciliation]
+  V --> H[Independent History, Audit and Commercial Records]
+```
+
+The sequence is logical, not a rigid execution order. Timing and purpose may require earlier, later or repeated evaluation. Protected proof and required recovery notices use their independent approved purpose contracts; no optional policy gate imposed on them. Audit and security apply throughout, not just at the end. External Integration/API and internal Event/Messaging remain separate from both common services. Modules own business transaction and record lifecycle; Notification owns policy, condition, recipient, preference/consent, timing, template and intent; Communication owns authorized channel, sender, route, provider, delivery/attempt and outcome; central authorization, data protection, audit, approval, entitlement and tenant controls remain independent. Provider adapter cannot grant authority or alter consent/business logic.
+
+### 15.2 Consolidated final defaults
+
+| Setting | Final approved default/requirement |
+|---|---|
+| Policy governance | Independent |
+| Normal applicability | Self |
+| Condition mode | Explicit Conditional or Unconditional; recovered final default Unconditional |
+| Normal timing | Immediate; no auto-activation |
+| Recipient preference | Inherit/Not Configured |
+| Automatic external retry | Disabled |
+| Additional external retries | 0 |
+| Retry strategy when enabled | Exponential with bounded jitter; explicit valid limits |
+| Automatic provider failover | Disabled |
+| Automatic channel fallback | Disabled |
+| UI language | English permanently |
+| Default message language | English permanently |
+| Preferred message language | English permanently, not configurable |
+| Non-English message variant | Explicit eligible purpose selection, not default/preference |
+| Automatic translation | Prohibited |
+| Automatic language fallback | Disabled by default; no unapproved fallback |
+| Empty digest | Skip |
+| Invalid calendar date | Skip |
+| Missed recurring occurrence | Skip |
+| Extra optional delivery window | None; independent restrictions apply |
+| Attachments/media | Default denied unless explicitly eligible |
+| Human-facing URL/link | Prohibited across channels |
+
+Defaults are not activation, permission, consent, entitlement or provider qualification. Protected purpose-specific requirements override ordinary optional controls as approved; cannot override unrelated legal/security/endpoint restrictions.
+
+### 15.3 Mandatory inventories and cross-impact
+
+Each present and future applicable Module must provide one Module Integration and Acceptance Specification preserving the following eleven separately traceable inventories. Do not create a twelfth duplicate inventory.
+
+| No. | Inventory | Required content |
+|---:|---|---|
+| 1 | Operation | Known supported operations, actual business semantics |
+| 2 | Event | All known applicable potential events, triggers, producer/consumer, schema, commit and applicability |
+| 3 | Condition Capability | Typed registered fields/operators, mode, source, evaluation, restrictions |
+| 4 | Recipient Capability | Supported selectors, identity/context and current eligibility |
+| 5 | Communication Purpose and Channel Requirements | Purpose, supported channel/capabilities, actual disclosure limits |
+| 6 | Universal Template and Content Capability | Variables, module/resource/purpose/channel variants, formatting, required/prohibited content |
+| 7 | Preference, Consent and Communication Governance | Optional/required, consent basis, preference scope, withdrawal, protected rules |
+| 8 | Timing, Scheduling, Reminder and Digest Capability | Reference fields, recurrence, windows, limits, stop, aggregation, misfire/expiry |
+| 9 | Notification Lifecycle and Outcome Capability | Common lifecycle, completion, cancellation, evidence, identity and revalidation |
+| 10 | Delivery Reliability, Recovery and Failure Handling Capability | Durable event, failure classes, safe retry/limits, dedupe, reconciliation, cost |
+| 11 | Notification Security, Data Protection and Audit Capability | Operation permissions, context, sender, field/channel disclosure, secrets, audit, verification |
+
+Document every applicable known Module/Resource/Action/Operation/Event/Purpose capability; supported configuration not hardcoded per customer. Future unknown features need not be guessed. Requirement applicability explicit; Not Applicable must have reliable rationale, not hide missing implementation/testing. Pending Implementation and Pending Verification remain distinguishable documentation classifications, not new app states. Inventory incomplete means module acceptance incomplete. Use common service contracts, no repeated implementation engine.
+
+| Cross-impact | Binding integrated interpretation |
+|---|---|
+| Group 01 mapping | Relationship independent; deactivated/terminated mapping cannot authorize new ineligible communication. Mapping is not permission or hierarchy. |
+| Group 02 ownership | Informational only, no implied recipient/administrative/provider rights. |
+| Group 03 accounts | Exclusive context bindings; independent identities/preferences; no inferred cross-organization natural-person rights. |
+| Group 04 authentication | OTP, initial Email-only temporary password, MFA, sessions, device security unchanged. |
+| Group 05 account governance | Independent lifecycle, required recovery security intents/eligible attempts; no automatic reversal of completed recovery. |
+| Group 06 permissions | Registered independent Resource/Action/Permission and context; no automatic grants. |
+| Group 07 scope/delegation | Current scope and valid delegation; no historical authority or uncontrolled worker rights. |
+| Group 08 direct deny | Effective deny remains binding at final dispatch and recovery. |
+| Group 09 approval | Notification/read/inbound button never itself business approval or execution. |
+| Group 10 data protection | Data classification independent of Permission Category, current field/recipient/channel disclosure and derived inference controls. |
+| Group 11 commercial | Provider and Customer plan families, organization-wide eligible pooled Business Unit capacity and applicable entitlements unchanged; provider usage/charges independent; no new infrastructure-based subscription limits or billing units. |
+| [Group 13 data governance](13-Data-Retention-Archival-Historical-Records-and-Data-Disposal-Governance.md) | Apply its finalized conceptual rules for history, audit, evidence, archives, disposal and secret retention. No ordinary destructive rewrite or invented retention durations. Documentary and implementation verification remain separate. |
+| [Group 14 development standards](14-Development-Standards-and-Final-Acceptance.md) | Apply the approved standards, mandatory inventories, SSOT/contracts, verification and acceptance requirements; respect their source-coverage limits. |
+
+Additional integrated invariants: conditional/unconditional are independent of security; historical event data versus authorized current source; technical retry preserves original evaluation, semantics and recipients while current authority/purpose eligibility revalidated; authorized fresh evaluation requires independent occurrence/reprocessing. Published policy independent from original author; new versions do not rewrite history, reset budgets or auto-resend. Preference Allow is not consent; required intent/eligible attempt is not guaranteed receipt nor bypass. Acceptance vs delivery vs read vs business approval distinct. Expiry/withdrawal block new work, not actual prior evidence. Terminal state immutable, late evidence separately appendable. Failover vs fallback separate; restore not auto-send. Message immutability does not authorize indefinite secret retention. Audit vs logs/ledger distinct. Internal operational limits do not create customer commercial restrictions.
+
+### 15.4 Approved supplementary 12.11 lifecycle acceptance scenarios (50)
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| L01 | Create eligible schedule occurrence | Pending |
+| L02 | Claim before due time | Block |
+| L03 | Due and eligible | Processing |
+| L04 | Durable required work commit | Completed |
+| L05 | No eligible next work | Skipped |
+| L06 | Authorized pending cancellation | Cancelled |
+| L07 | Evaluation expiry | Expired |
+| L08 | Definite failure, recovery exhausted | Failed |
+| L09 | Uncertain commit | No blind reprocessing |
+| L10 | Reminder intent materialized | Count once |
+| L11 | New digest collection | Open |
+| L12 | Eligible item within window | Membership allowed |
+| L13 | Duplicate item | No duplicate membership |
+| L14 | Closing boundary reached | No further ineligible admission |
+| L15 | Authorized close | Closed |
+| L16 | Cancel open collection | Cancelled |
+| L17 | Reopen closed collection | Block |
+| L18 | Collection closed, not sent | No false delivery claim |
+| L19 | Create intent | Pending |
+| L20 | Eligible planning | Processing |
+| L21 | Partial batch | Not completed |
+| L22 | Full plan committed | Completed |
+| L23 | No eligible communication recipient | Suppressed |
+| L24 | Definite planning failure, recovery exhausted | Failed |
+| L25 | Cancel before materialization | Cancelled |
+| L26 | Expire before materialization | Expired |
+| L27 | Modify finalized recipient set | Block unauthorized change |
+| L28 | Completed intent, pending delivery | Independent states |
+| L29 | New template version | Original rendered message immutable |
+| L30 | Replacement required | Authorized separate reprocessing |
+| L31 | New logical delivery | Pending |
+| L32 | Eligible delivery processing | Processing |
+| L33 | Attempt before dispatch | Prepared |
+| L34 | Safe cancel prepared attempt | Cancelled |
+| L35 | Start actual dispatch | Dispatching |
+| L36 | Uncertain response | Awaiting Evidence |
+| L37 | Confirmed rejection | Closed attempt with outcome |
+| L38 | Prior attempt demonstrably cannot subsequently deliver; recovery eligible | Approved transition to Pending |
+| L39 | Confirmed delivery | Completed — Confirmed Delivered |
+| L40 | Accepted; approved observation completion | Completed — Accepted Without Delivery Confirmation |
+| L41 | Authorized internal persistence | Completed — Internally Persisted |
+| L42 | Expiry during unknown outcome | Block new dispatch; reconcile evidence |
+| L43 | Cancellation during unknown outcome | No false terminal outcome |
+| L44 | Consent withdrawn, no outstanding dispatch | Applicable Suppressed transition |
+| L45 | Final non-delivery, recovery exhausted | Failed |
+| L46 | Reopen terminal | Block |
+| L47 | Authentic late evidence | Append, no transition rewrite |
+| L48 | Mark as Read | No business approval |
+| L49 | In-app access later revoked | Block current ineligible content |
+| L50 | Mixed delivery results | Independent outcomes and accurate derived summary |
+
+These 50 are supplementary; all 80 lifecycle checks, 44 allowed transitions, prohibited operations, actor/preconditions and concurrency requirements remain independently mandatory.
+
+### 15.5 Approved integrated acceptance scenarios (30)
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| I01 | New module uses common contracts | No separate notification engine |
+| I02 | Event inventory incomplete | Module acceptance incomplete |
+| I03 | Unconditional, recipient ineligible | Block dispatch |
+| I04 | Conditional not matched | No applicable notification |
+| I05 | Multiple legitimate policies per event | Independent eligible purposes |
+| I06 | Parent changes, valid override | Approved inheritance preserved |
+| I07 | Sub-Portal unauthorized Customer configuration | Block |
+| I08 | Ownership used as permission | Block |
+| I09 | Mapping terminated | No ineligible mapping-based communication |
+| I10 | New provider connection | Configurable if adapter supported |
+| I11 | RCS/Truecaller capability development | Common channel/security contracts |
+| I12 | Authorized shared provider across tenants | Independent sender, data, usage |
+| I13 | Change English default/preferred | Block |
+| I14 | Explicit authorized non-English variant | Eligible per final purpose rules |
+| I15 | URL in template/media/provider transform | Block |
+| I16 | Optional notifications off | Protected OTP/communications remain |
+| I17 | Administrative Recovery success, eligible destination | Required intent and attempt |
+| I18 | Withdrawal/dispatch race | Current dispatch-boundary checks |
+| I19 | Clearance revoked after digest rendering | Block ineligible digest |
+| I20 | Timeout and expiry | No blind retry; reconcile prior evidence |
+| I21 | SMS succeeds, email fails in same purpose | No duplicate SMS fallback |
+| I22 | Crash and concurrent recovery | No duplicate event/intent/dispatch |
+| I23 | Duplicate callback | Idempotent evidence/usage |
+| I24 | Acceptance without confirmation | No false delivered claim |
+| I25 | Active policy, entitlement ineligible | Independent commercial restriction |
+| I26 | CPU/RAM operational control | No unapproved customer charge/plan limit |
+| I27 | Secret requested in diagnostic export | Backend protection |
+| I28 | New configuration version | No history/count rewrite |
+| I29 | Applicable capability verification incomplete | Module acceptance incomplete |
+| I30 | Functional pass, coverage/security incomplete | Final development acceptance blocked |
+
+### 15.6 Requirements traceability and independent acceptance gates
+
+Each requirement must have decision/rule reference, authoritative SSOT location, applicable module/resource, capability inventory reference, implementation reference, scenario/verification reference, real evidence, verification result and unresolved gap. Do not duplicate normative text across documents when one SSOT reference is sufficient. Preserve all earlier approved scenarios and requirements; these 80 additional scenarios do not supersede them. Missing original text/matrices cannot be invented. All approved lifecycle definitions remain unchanged; every one requires 16-point standard, permitted/prohibited operations and concurrency checks.
+
+| Gate | Evidence required |
+|---|---|
+| Concept Approval | Explicit owner approval of concepts and rules (all 14 approved) |
+| Documentation Acceptance | Original approval traceability, complete coherent authoritative documents, reconciled terminology, matrices and cross-references |
+| Implementation Acceptance | Actual source, data model and common contracts conform; known gaps closed |
+| Verification Acceptance | Unit, functional, database integrity, contract, authorization, security, integration, E2E, concurrency, fault injection and regression evidence; the independent coverage thresholds in Group 14.10 (backend lines and frontend lines, statements, functions and branches each at least 90%) |
+| Provider Qualification | Actual provider-specific security, reliability, legality, commercial and SaaS compatibility, relevant live test evidence |
+| Production Readiness | All applicable independent security, technical and operational gates passed |
+
+No gate inferred from preceding gate. Functional tests and coverage independent; neither substitutes for required security/concurrency/contract evidence. No unsupported guarantee of delivery or completeness. Development suspension remains; concept approval does not authorize code, migration, provider procurement, git, live activation or production deployment.
+
+### Backend architecture integration
+
+Notification and Communication retain their separate responsibilities, events, messaging and integration boundaries within the domain-oriented modular monolith. Use controlled registered operation/event/provider contracts, domain-owned configuration and selective provider adapters. Required durable event capture and internal consumer deduplication are separate from external dispatch/retry/outcome reconciliation; claims and fencing alone cannot guarantee exactly-once external effects. Preserve all approved defaults, language, No-URL/No-Link, retry/failover/fallback, evidence and provider rules. Complete the approved common Foundation without inventing future module events or developing a pilot module. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
+
+
+## 16. Documentary reconciliation requirements and open evidence gaps
+
+### 16.1 Scope of future documentation-only work
+
+After group approval, reconcile authoritative Master Decisions and applicable Architecture Map, module standards, Resource/Action/Permission, Event Catalogue, Notification Policy, Recipient, Channel, Provider, Template, Authentication, Scheduling, Lifecycle matrices, Data Protection, Commercial, Audit, Agent Contracts, Agent Instructions, implementation backlog and acceptance matrices. Use existing SSOT structure where appropriate; do not create a separate document merely because a topic is listed. Remove contradictory/superseded normative rules, including configurable non-English default/preference. No concept evolution narrative in authoritative normative documents; preserve domain history, audit, actual implementation evidence and outstanding implementation gaps separately. Do not reopen approved decisions or invent missing ones. Ensure traceability to original approvals, preserve independent acceptance gates, and verify cross-document consistency before declaring closure. This document itself is a review baseline, not a verified repository SSOT update or coding instruction.
+
+### 16.2 Evidence limitations and reconciliation checklist
+
+| Item | Actual status |
+|---|---|
+| Owner approval of 12.01–12.14 | Established by formal conversation and recovered approval records |
+| Final English default/preferred correction | Established and applied throughout this baseline |
+| Exact original wording/numbered mapping of 12.01–12.03 | Detailed recovered semantics, not certified verbatim corpus |
+| Revised 12.04 complete rule/35-scenario matrix | Partial; exact revised text not recovered |
+| 12.05 selector catalogue, 65 rules and 40 scenarios, operation matrix | Partial; exact original enumerations not recovered |
+| 12.06 two lifecycle matrices and 60 rules/40 scenarios | Partial; exact original matrices/scenarios not recovered |
+| 12.07 exact option/rules/lifecycles/matrices/scenarios | Not recovered; later approved invariants retained, counts not authenticated |
+| 12.08–12.14 | Detailed visible approved proposals consolidated in English; scenario lists and available matrices retained; not a verbatim 883-rule transcription |
+| Overall rule, lifecycle and scenario count | Reported historical progress counts only, independently unverified |
+| Complete lifecycle inventories | 10 exact named definitions represented here (3 in 12.02–12.03, 2 in 12.08, 5 in 12.11); 2 additional definitions reported in 12.06 but original exact matrices missing; remaining definitions require source recovery |
+| Repository document reconciliation | Not performed |
+| Implementation conformity, runtime, coverage, production readiness | Not verified |
+| Provider selection, commercial quotes and qualification | Not final or verified for actual CBMS deployment |
+
+This file explicitly enumerates 330 approved acceptance scenarios from the detailed visible 12.08–12.14 material (50 + 40 + 60 + 50 + 50 + 50 + 30). Earlier scenario coverage is semantic/partial and not counted as fully recovered. Reported total 490 is not evidence that all 490 original rows are included. The exact 10 lifecycle definitions represented here have 48 states and 66 non-self transitions (Event 4/6, Policy 4/6, Policy Version 3/2, Template 4/6, Variant Version 3/2, five operational definitions 30/44). The reported group totals of 18/76/98 require recovery of the remaining exact definitions and reconciliation against original approvals; do not assume analogous lifecycle matrices. All 16 verification points must apply per original approved lifecycle.
+
+### 16.3 Final closure conditions
+
+1. All 14 conceptual decisions approved — complete.
+2. Recover missing original approval texts, full numbered requirements, lifecycle/operation matrices and scenario lists; reconcile reported totals — pending.
+3. Update authoritative project documents using approved final rules only — pending.
+4. Independently verify cross-document consistency, terminology, references, all applicable scenario/verification mapping and absence of superseded rules — pending.
+5. Record actual implementation gaps accurately without claiming runtime acceptance — pending.
+6. Obtain documentary closure acceptance — pending.
+
+Groups 13 and 14 have since reached conceptual finalization. The outstanding Group 12 documentary closure requirements remain binding and must not be treated as completed merely because the later concept reviews are complete. This specification does not authorize application development, repository modification, migration, provider purchase or deployment.
