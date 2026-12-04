@@ -450,7 +450,7 @@ This is a business-structure rule only. It has no meaning or application in cryp
 
 **Domain History**, also called Business History or History in a specific domain, is the structured, chronological record of meaningful business events and changes for one defined domain object or relationship, maintained for business reference. Each History record set must contain only events and information belonging to that domain. For example, GST Registration History records GST Registration changes and must not contain unrelated User ID or User profile changes.
 
-History is distinct from the Audit Trail. It is maintained throughout the existence of the relevant Business Identity/business context and must not be routinely purged while that business remains in existence. It may be removed only as part of authorized permanent deletion of the relevant business. History visibility is controlled by its own business permissions and scope; it is not automatically restricted to Audit Trail administrators.
+History is distinct from the Audit Trail. It is maintained throughout the existence of the relevant Business Identity/business context and must not be routinely purged while that business remains in existence. Business-lifetime retention remains mandatory except through authorized permanent disposal of the relevant business or a narrowly verified mandatory legal exception for targeted affected personal data under Group 13 §13.10. Such treatment must preserve non-affected Domain History and essential lawful evidence; a generic account-deletion request is not authority to destroy a business or its history. History visibility is controlled by its own business permissions and scope; it is not automatically restricted to Audit Trail administrators.
 
 ### 3.29 Audit Trail
 
@@ -1336,7 +1336,7 @@ The fixed platform-wide boundaries are:
 
 1. **Country and business market:** India.
 2. **Platform default language:** English.
-3. **Supported languages:** Indian languages only. Main Portal governs which Indian languages are enabled and available; the principle of Indian-language support does not require every language to be enabled at launch.
+3. **Communication and presentation language:** The application UI is English-only. English permanently remains the Default and Preferred Communication Language. No User or entity may configure an alternative default, preferred, or recipient language. Explicitly configured and approved non-English communication-template variants remain supported only for specific eligible purposes; they do not change the permanent English default or preference. Automatic translation and unapproved language fallback are prohibited.
 4. **Currency:** Indian Rupee (INR) only, represented by ₹. No selectable foreign currencies or multi-currency business operation.
 5. **Time zone:** Indian Standard Time (IST), using Asia/Kolkata, is the sole platform time zone. No multi-time-zone operation or user-selectable time zones.
 6. **Number presentation:** Indian number grouping, including thousand, lakh, and crore conventions where applicable.
@@ -1351,9 +1351,7 @@ Global Business Settings contains the following six approved setting domains. Th
 
 #### A. Language and Regional Language Settings
 
-This domain governs English as the platform default; Main Portal-governed availability of supported Indian languages; applicable business-scope default language; individual User language preference where supported; language applicability; and translation resources and language-specific presentation.
-
-A User's display-language preference does not change Business Identity, Legal Identity, Professional Identity, statutory names, source-language business records, or authoritative business content. It does not grant access or change transaction meaning.
+This domain governs the permanent English-only application UI and the permanent English Default and Preferred Communication Language. It does not provide User or entity language preferences or configurable alternative defaults. Explicitly configured and approved non-English communication-template variants may be selected for eligible specific purposes under Group 12; they do not change English priority. Automatic translation and unapproved fallback are prohibited. Authoritative business records, statutory names, and source-language content remain unchanged.
 
 #### B. Date, Time, and Calendar Settings
 
@@ -1417,7 +1415,7 @@ These paths do not grant authority by role name, structural position, service-pr
 
 All Global Business Settings are subject to Section 10. Each setting must identify its purpose, owning domain, eligible contexts, governing authority, default, inheritance path, permitted override levels, allowed values, effective date, version/change history, and audit requirements as applicable.
 
-Main Portal's mandatory India-only boundaries are non-overridable through Sub-Portal, Tenant, Organization, Distributor, Shop, or User configuration. This includes India-only country scope, INR-only currency, IST-only time zone, and Indian-languages-only language scope.
+Main Portal's mandatory India-only boundaries are non-overridable through Sub-Portal, Tenant, Organization, Distributor, Shop, or User configuration. This includes India-only country scope, INR-only currency, IST-only time zone, and the English-only application-language boundary. Approved purpose-specific non-English communication-template variants do not create a general language scope or localization preference.
 
 Within those fixed boundaries, Main Portal may establish platform defaults and mandatory policies; Sub-Portals may manage only delegated Service Provider-scoped settings; Organizations may configure eligible customer-business settings and defaults for their direct children; Distributors and Shops may override inherited settings only where explicitly permitted; and Users may set only supported personal presentation preferences. No lower-level setting may change a higher-level value or affect a sibling/unrelated context. Applicability must be explicit.
 
@@ -1451,7 +1449,7 @@ Global Business Settings may provide a shared default, display convention, or re
 
 Global Business Settings is a governed configuration/business-settings responsibility that may use Platform-wide Services, particularly Configuration & Policy Management Services and Localization & Reference Data Services. Those services provide infrastructure and common capabilities; they do not determine a setting's business meaning, authority, or domain ownership.
 
-The India-only scope is a product/business boundary, not a technical localization implementation specification. Generic technical capabilities in B6 do not authorize international language, country, currency, or time-zone support: CBM's enabled language set remains Indian languages only, country and regional references remain India-specific, currency remains INR, and time-zone handling remains IST / Asia/Kolkata. Language-resource implementation, formatting libraries, reference-data storage, and service decomposition remain outside this business and logical-architecture decision.
+The India-only scope is a product/business boundary, not a technical internationalization authorization. Generic technical capabilities in B6 do not authorize international country, currency, or time-zone support, or an alternative application UI language: the application UI remains English-only, English remains the permanent default and preferred communication language, approved purpose-specific non-English communication-template variants remain separately governed, country and regional references remain India-specific, currency remains INR, and time-zone handling remains IST / Asia/Kolkata. Language-resource implementation, formatting libraries, reference-data storage, and service decomposition remain outside this business and logical-architecture decision.
 
 ---
 
@@ -1475,7 +1473,7 @@ This Section establishes Business and Logical Architecture responsibilities. It 
 4. **Traceability:** Every posted record must be traceable to its originating source, authorized manual action, migration batch, or other valid accounting basis.
 5. **No silent mutation:** Posted records must not be silently overwritten or destructively altered. Corrections must preserve the original record and use governed reversal, adjustment, or correction records.
 6. **Domain separation:** Accounting owns the accounting treatment and accounting records, not the original commercial, operational, tax, payment, inventory, payroll, or identity records owned by other domains.
-7. **India-only boundaries:** Accounting operates within the approved India-only, INR-only, IST-only, Indian-language and regional boundaries in Sections 2 and 6B. Foreign-currency accounting and multi-currency operation are outside the approved product scope. A source import containing foreign-currency transactions must be identified as an exception; it must not be silently converted or posted as INR.
+7. **India-only boundaries:** Accounting operates within the approved India-only, INR-only, IST-only, English-only application UI, approved communication-template variants, and regional boundaries in Sections 2 and 6B. Foreign-currency accounting and multi-currency operation are outside the approved product scope. A source import containing foreign-currency transactions must be identified as an exception; it must not be silently converted or posted as INR.
 8. **Framework compliance:** Accounting Frameworks and Policies must reflect the legal and professional requirements applicable to the actual entity and purpose. Configurability cannot be used to select an inapplicable standard or override mandatory requirements.
 
 ### 6C.3 Accounting Contexts and Books of Accounts
@@ -3454,7 +3452,7 @@ Permission Category, Data Classification, Effective Clearance, Operation Permiss
 
 Backend enforcement covers direct, indirect, related, historical, query, export, cache, job, client and alternate paths. Clearance Management, Classification Management, Review and Data Use Authority remain independent. Grant Ceilings, self-amplification prevention, five-state Clearance lifecycle, eight transitions, Restoration Review, stale-request handling and Group 09.08-A apply. Conceptual Approval, Documentary Acceptance, Implementation Completion and Runtime Acceptance remain separate.
 
-Subsequent Development Acceptance requires exhaustive Resource/Field, disclosure-path and writer inventories; reuse of suitable existing central components without an unnecessary full rewrite; complete Classification/Clearance and Approval/Reviewer bindings; all 50 approved scenarios; complete lifecycle, invalid-transition, restoration, concurrency, fixed/Dynamic selector and future-integration verification; project quality/security/static-analysis/E2E/coverage gates; protected security-test integrity; SSOT/cross-document consistency; and actual workstream completion evidence. Backend Statements Coverage must be at least 90%; Frontend Statements, Branches, Functions and Lines Coverage must each be at least 90%, using approved scopes, commands and exclusions. Conceptual Approval, Documentary Acceptance, Implementation Completion and Runtime Acceptance remain separate. Physical implementation cannot alter approved concepts without Project Owner approval.
+Subsequent Development Acceptance requires exhaustive Resource/Field, disclosure-path and writer inventories; reuse of suitable existing central components without an unnecessary full rewrite; complete Classification/Clearance and Approval/Reviewer bindings; all 50 approved scenarios; complete lifecycle, invalid-transition, restoration, concurrency, fixed/Dynamic selector and future-integration verification; project quality/security/static-analysis/E2E/coverage gates; protected security-test integrity; SSOT/cross-document consistency; and actual workstream completion evidence. Backend application-wide Line Coverage must be at least 90%; Frontend application-wide Statements, Branches, Functions and Lines Coverage must each be at least 90%, using approved scopes, commands and exclusions. Conceptual Approval, Documentary Acceptance, Implementation Completion and Runtime Acceptance remain separate. Physical implementation cannot alter approved concepts without Project Owner approval.
 
 
 ---
@@ -3659,7 +3657,7 @@ Viewing taxpayer profiles, viewing registrations, amending records, verifying GS
 
 GST Registration History is a dedicated Domain History record set containing only GST Registration and GST Registration Assignment events. It records, as applicable, affected entity/context and registration, previous and new GSTIN/assignment, effective date/time, recorded date/time, reason, actor, approver, and supporting verification/document reference.
 
-It must not contain unrelated events such as User ID or User profile changes. Such events belong in the comprehensive Audit Trail and in a separate User History only if a distinct business need is approved. GST Registration History is preserved throughout the lifetime of the relevant business context and may be removed only as part of authorized permanent deletion of that business. Multiple appropriately authorized Users may view it under separate History permissions. It is not the Audit Trail.
+It must not contain unrelated events such as User ID or User profile changes. Such events belong in the comprehensive Audit Trail and in a separate User History only if a distinct business need is approved. GST Registration History is preserved throughout the lifetime of the relevant business context. It may be removed only through authorized permanent disposal of that business, or narrowly treated where a verified mandatory legal exception requires targeted personal-data erasure under Group 13 §13.10; non-affected history and essential lawful evidence remain preserved. Multiple appropriately authorized Users may view it under separate History permissions. It is not the Audit Trail.
 
 ### 12A.8 GST legal and policy boundary
 
@@ -4504,7 +4502,7 @@ A User ID or User profile change must never be inserted into GST Registration Hi
 
 Each History record set records only fields relevant to its own domain. As applicable, it may include affected domain object/relationship, event type, previous and new domain values/states, effective date/time, recorded date/time, reason, responsible actor, approver, and supporting reference. A significant domain change must not silently overwrite the only record of its previous state. Corrections must preserve the original entry and identify the correction or superseding event.
 
-History must be preserved throughout the existence of the relevant Business Identity/business context. It must not be routinely purged or deleted while that business remains in existence. It may be removed only as part of authorized permanent deletion of the relevant business.
+History must be preserved throughout the existence of the relevant Business Identity/business context. It must not be routinely purged or deleted while that business remains in existence. It may be removed only through authorized permanent disposal of the relevant business, or narrowly treated for affected personal data where a verified mandatory legal exception applies under Group 13 §13.10; non-affected history and essential lawful evidence remain preserved.
 
 History may be available to multiple appropriately authorized Users. Its visibility is controlled by separate History permissions and applicable business scope. Permission to view History does not grant permission to perform the underlying action or to view the Audit Trail.
 
@@ -4528,7 +4526,7 @@ Audit Trail must capture sufficient context to reconstruct what happened, when, 
 
 ### 17A.6 Retention, archival, and deletion
 
-Domain History is retained for the full lifetime of the relevant business context and may be removed only through authorized permanent deletion of that business. It must not be purged according to an Audit Trail retention schedule.
+Domain History is retained for the full lifetime of the relevant business context and may be removed only through authorized permanent disposal of that business, or narrowly treated for affected personal data where a verified mandatory legal exception applies under Group 13 §13.10. It must not be purged according to an Audit Trail retention schedule; non-affected history remains preserved.
 
 Audit Trail has a separate retention and archival policy. It is not required to be permanent in every case. Retention periods, archival, and eligible deletion are governed by Main Portal policy and applicable legal, regulatory, contractual, and security requirements.
 
@@ -4658,7 +4656,7 @@ The following statements summarize rules that must remain true across all future
 41. GSTIN eligibility is determined from the actual registered taxpayer, verified registration particulars, lawful Place of Business coverage, intended GST purpose, and applicable law. Owner ID, any Mapping, hierarchy, or service-provider association alone never establishes eligibility.
 42. GST Registration Assignment does not transfer a GST registration or permit an unrelated legal person/distinct person to use that GSTIN.
 43. User Scope Mapping, not merely a User's business level or Business Available Authority Scope, determines the specific entities/locations assigned to that User.
-44. Domain History is maintained separately for each approved domain and contains only that domain's events. It is preserved for the lifetime of the relevant business context and removed only through authorized permanent business deletion.
+44. Domain History is maintained separately for each approved domain and contains only that domain's events. It is preserved for the lifetime of the relevant business context and is eligible for removal only through authorized permanent business disposal, subject to Group 13 §13.10 targeted legally required personal-data treatment, preservation of non-affected history, and essential lawful evidence.
 45. Audit Trail is the comprehensive chronological record of relevant system events across all domains. It is separate from Domain History and follows its own retention policy; permanent retention is not universally required.
 46. History and Audit Trail have separate record sets and access permissions. A business History may be visible to multiple authorized Users without granting those Users Audit Trail access.
 47. Project Discussion History, Domain History, and Audit Trail are three distinct concepts.
@@ -4694,7 +4692,7 @@ The following statements summarize rules that must remain true across all future
 77. Platform-wide Services do not alter Main Portal's permanent supreme authority, downward-only delegation, ownership boundaries, business structure, or any other Stable Core constraint.
 
 78. CBM's approved product and business market scope is India-only. Multi-country operation and international localization are not part of the approved scope.
-79. English is the platform default language. Only Indian languages may be supported, and Main Portal governs which Indian languages are enabled and available.
+79. The application UI is English-only. English permanently remains the Default and Preferred Communication Language; no User or entity may configure an alternative default, preferred, or recipient language. Explicitly configured and approved non-English communication-template variants remain supported only for eligible specific purposes under Group 12 and do not change English priority. Automatic translation and unapproved language fallback are prohibited.
 80. INR is the only supported currency; IST / Asia/Kolkata is the only supported time zone. No lower-level configuration or User preference may introduce foreign currency or another time zone.
 81. Indian number grouping, Indian regional/address references, and the approved Metric baseline with relevant India-use units govern shared presentation and reference conventions.
 82. Global Business Settings provides shared defaults, preferences, and reference conventions; it does not take ownership of statutory determinations, authoritative business records, or domain-specific rules belonging to Business Modules.
@@ -4906,7 +4904,7 @@ Two separate User Accounts are provisioned for the same natural person in two di
 
 ### 20.19 India-only Global Business Settings and separate governance paths
 
-Main Portal establishes English as the platform default, enables selected Indian languages, and enforces INR-only and IST-only platform boundaries. Organization A receives service through Sub-Portal SP1, but SP1's delegated service-provider settings do not make SP1 the structural parent of Organization A or permit SP1 to override Organization A's business settings. Organization A establishes its permitted business-calendar and working-day defaults; its Distributor D1 and Shop S1 inherit those defaults unless an explicit Permission allows a context-specific override. A User may select an available Indian-language display preference but cannot select another time zone or currency. Accounting and Human Resource Management and Payroll Management continue to own their respective authoritative financial-year, statutory, payroll, and domain-calendar rules.
+Main Portal establishes the permanent English-only application UI, permanent English default and preferred communication language, and INR-only and IST-only platform boundaries. Explicitly approved non-English communication-template variants may be selected only for eligible purposes and do not create a User language preference. Organization A receives service through Sub-Portal SP1, but SP1's delegated service-provider settings do not make SP1 the structural parent of Organization A or permit SP1 to override Organization A's business settings. Organization A establishes its permitted business-calendar and working-day defaults; its Distributor D1 and Shop S1 inherit those defaults unless an explicit Permission allows a context-specific override. Accounting and Human Resource Management and Payroll Management continue to own their respective authoritative financial-year, statutory, payroll, and domain-calendar rules.
 
 
 ## 21. Documentation governance
