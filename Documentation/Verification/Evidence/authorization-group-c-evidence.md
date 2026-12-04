@@ -44,7 +44,7 @@ Result: **123 tests, 2,237 assertions, 0 failures**.
 
 ## Confirmed defects and corrections
 
-No independently actionable Group C defect was confirmed by the focused source review and 123-test PostgreSQL run within the tested legacy binding/recovery scope. Those tests do not verify the approved Ownership-independent administrative-account model. The remaining Group C limitation includes both implementation reconciliation of the resolved authority permitted to designate or replace Regular Administrative Accounts for Organization and Sub-Portal entities and the Group 03 reconciliation of the current Ownership Link prerequisite. DEC-1 is recorded separately in `../group-d-proposals/authorization-owner-governance-dec1-proposal.md`.
+No independently actionable Group C defect was confirmed by the focused source review and 123-test PostgreSQL run within the tested legacy binding/recovery scope. Those tests do not verify the approved Ownership-independent administrative-account model. The remaining Group C limitation includes both implementation reconciliation of the resolved authority permitted to designate or replace Regular Administrative Accounts for Organization and Sub-Portal entities and the Group 03 reconciliation of the current Ownership Link prerequisite. DEC-1 is recorded separately in `../../Historical/Decision-Records/authorization-owner-governance-dec1-proposal.md`.
 
 ## Decision-independent completion update
 

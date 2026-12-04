@@ -1,6 +1,6 @@
 # Entity-scoped authorization and configuration development plan
 
-Status: authorized implementation plan. Master Decisions and ../group-a-core/authorization-policy-decisions.md own the business rules; the stable backlog records current implementation evidence. No plan item is proof of runtime acceptance.
+Status: authorized implementation plan. Master Decisions and ../../Development/Authorization/authorization-policy-decisions.md own the business rules; the stable backlog records current implementation evidence. No plan item is proof of runtime acceptance.
 
 ## 1. Authority and baseline
 

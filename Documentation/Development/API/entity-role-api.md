@@ -1,6 +1,6 @@
 # Entity role administration API
 
-This reference describes current API behavior, not the target architecture. The Master Decisions and ../group-a-core/authorization-policy-decisions.md govern intended behavior; remaining implementation is tracked only in the stable authorization backlog. All entity-owned roles use the canonical `EntityRoles` workflow and the same role tables, with an optimistic `version` and explicit grant-authority limits separate from use permissions. No alternate role mutation or approval store exists.
+This reference describes current API behavior, not the target architecture. The Master Decisions and ../../Development/Authorization/authorization-policy-decisions.md govern intended behavior; remaining implementation is tracked only in the stable authorization backlog. All entity-owned roles use the canonical `EntityRoles` workflow and the same role tables, with an optimistic `version` and explicit grant-authority limits separate from use permissions. No alternate role mutation or approval store exists.
 
 ## Endpoints
 

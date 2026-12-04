@@ -2,7 +2,7 @@
 
 ## Authority and evidence
 
-This is the single focused acceptance matrix for Group A and AUTH-11. It is a status/evidence record, not a new architectural decision. Approved behavior remains governed by `../group-a-core/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md` and `../group-a-core/authorization-policy-decisions.md`; the stable workstream register remains `../group-a-core/authorization-development-backlog.md`.
+This is the single focused acceptance matrix for Group A and AUTH-11. It is a status/evidence record, not a new architectural decision. Approved behavior remains governed by `../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md` and `../../Development/Authorization/authorization-policy-decisions.md`; the stable workstream register remains `../../Development/Backlog/authorization-development-backlog.md`.
 
 ## Group A operation matrix
 

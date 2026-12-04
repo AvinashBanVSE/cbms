@@ -13,16 +13,16 @@ The available approval discussion provides the complete numbered rule and scenar
 
 ## Documentary handoff boundary
 
-**Review package status — 5 December 2026 (IST).** This package contains exactly fourteen group specifications plus one separate coding standards proposal. The documents are English review/reconciliation references. Their inclusion is not evidence of exhaustive original-approval traceability, repository conformity or implementation acceptance.
+**Review package status — 5 December 2026 (IST).** This package contains exactly fourteen group specifications plus one approved supplementary Coding Standards and Inline Documentation specification. The documents are English review/reconciliation references. Their inclusion is not evidence of exhaustive original-approval traceability, repository conformity or implementation acceptance.
 
 | Material | Authority and current status |
 |---|---|
 | Groups 01–14 | Conceptual baselines as described in each file; source-coverage limitations remain. Group 13 preserves the distinction between explicit owner approvals and delegated finalization. |
 | Approved Backend Architecture Contract | Approved by the Project Owner; 13 logical responsibilities, 50 BA rules and 40 BA scenarios. Physical implementation choices remain conditional where expressly stated. |
 | Secure Error Disclosure Contract | Owner-directed supplement; 23 ED rules and 24 ED scenarios, not a replacement for existing controls. |
-| [Coding Standards and Inline Documentation Governance](../../Proposals/CBMS-Coding-Standards-and-Inline-Documentation-Proposal.md) | Standalone **proposal pending explicit owner approval**. CS.R01–CS.R48 and CS.S01–CS.S30 are proposed only. Not a fifteenth concept group, not a second normative SSOT and not authorization to enforce a new toolchain. |
+| [Coding Standards and Inline Documentation Governance](../Development-Standards/CBMS-Coding-Standards-and-Inline-Documentation.md) | Approved and mandatory supplementary Coding Standards contract. CS.R01–CS.R48 and CS.S01–CS.S30, Option C and the package governance requirements are approved. Not a fifteenth concept group, not a second normative SSOT and not authorization to enforce a new toolchain or to begin implementation. |
 
-All approved Group 14.10 coverage thresholds remain independent: at least 90% application-wide backend line coverage and at least 90% separately for frontend line, statement, function and branch coverage. All other applicable original, BA and ED requirements and acceptance gates remain binding. The coding proposal must not be used to relax them.
+All approved Group 14.10 coverage thresholds remain independent: at least 90% application-wide backend line coverage and at least 90% separately for frontend line, statement, function and branch coverage. All other applicable original, BA and ED requirements and acceptance gates remain binding. The approved Coding Standards specification must not be used to relax them.
 
 For documentary reconciliation, match existing authoritative repository clauses against verified approved requirements and the source-coverage notes in each reference. The supplied files are not exhaustive replacement files for the repository's SSOT. Do not infer rejection of an existing approved rule merely because it is absent from a reconstructed reference. Resolve missing or conflicting original approval evidence before deleting, changing or certifying such a rule. Do not backfill a missing rule from an agent report, historical rejected alternative or an assumption. Maintain the approved federated SSOT, stable references, separate evidence and documented unresolved items. The current package does not authorize application source changes, package installation, migration, runtime execution, deployment or Git actions. Any authorized documentary reconciliation remains subject to existing project governance.
 

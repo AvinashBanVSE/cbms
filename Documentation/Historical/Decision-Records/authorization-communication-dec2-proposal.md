@@ -8,7 +8,7 @@
 - Optional notification messages must not contain credentials, target identity, links, or untrusted event payloads.
 - Communication delivery and notification routing remain separate concerns.
 
-Authoritative references include the Master Business and Architecture Decisions, `BusinessNotifications`, `ApprovedEmail`, `SetupDelivery`, `AccountRecovery`, and the current notification event matrix at `../group-c-verification/authorization-notification-event-matrix.md`.
+Authoritative references include the Master Business and Architecture Decisions, `BusinessNotifications`, `ApprovedEmail`, `SetupDelivery`, `AccountRecovery`, and the current notification event matrix at `../../Verification/Acceptance-Matrices/authorization-notification-event-matrix.md`.
 
 ## Current implementation
 
