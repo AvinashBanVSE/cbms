@@ -47,7 +47,6 @@ $required = [
     'DB_PORT' => '5432',
     'DB_DATABASE' => 'cbms_test',
     'DB_USERNAME' => 'cbms_test_runner',
-    'DB_URL' => '',
 ];
 
 if (($developmentEnvironment['DB_DATABASE'] ?? null) === $required['DB_DATABASE']) {
@@ -98,13 +97,15 @@ if ($developmentDatabase !== null && $developmentDatabase === $required['DB_DATA
     throw new RuntimeException('Tests refuse to use the configured development database.');
 }
 
-if (
-    getenv('DATABASE_URL') !== false
-    || isset($_ENV['DATABASE_URL'])
-    || isset($_SERVER['DATABASE_URL'])
-    || array_key_exists('DATABASE_URL', $environment)
-) {
-    throw new RuntimeException('Tests refuse a conflicting DATABASE_URL.');
+foreach (['DB_URL', 'DATABASE_URL'] as $urlKey) {
+    if (
+        getenv($urlKey) !== false
+        || isset($_ENV[$urlKey])
+        || isset($_SERVER[$urlKey])
+        || array_key_exists($urlKey, $environment)
+    ) {
+        throw new RuntimeException("Tests refuse a conflicting {$urlKey}.");
+    }
 }
 
 Dotenv::createImmutable($applicationRoot, ['.env.testing'])->load();
