@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        config()->set('database.connections', [
+            'pgsql' => config('database.connections.pgsql'),
+        ]);
     }
 }

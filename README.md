@@ -4,24 +4,34 @@
 **Official abbreviation:** CBMS  
 **Official domain:** `cbmsys.in`
 
-The domain is the approved product identity; DNS, hosting, HTTPS and deployment configuration must be verified separately. This documentation change does not configure deployment automatically.
+CBMS is an India-only, multi-tenant B2B SaaS Foundation. Approved project requirements and architecture are indexed in [`Documentation/README.md`](Documentation/README.md). Normative documentation is authoritative; implementation and verification evidence do not replace approved requirements.
 
-Laravel 13 serves the CBMS API. The web client uses React and TypeScript.
-The current development branch contains installation, the first Main Portal Owner account, browser sign-in and the authorized service category catalogue.
+## Approved architecture
 
-## Install the first portal
+- Laravel 13 API-only backend.
+- Laravel-native, domain-oriented Modular Monolith.
+- PostgreSQL as the authoritative relational database.
+- Next.js and TypeScript frontend, with the approved AdminCN/shadcn direction at its separately authorized implementation stage.
+- Centralized authorization, tenant isolation, Secure Error Disclosure, auditability, and Foundation-first delivery.
 
-1. In `backend`, install dependencies with Composer under PHP 8.3 or later. Copy `.env.example` to `.env`, set the production database, HTTPS application URL, session storage, `APP_ENV=production`, `APP_DEBUG=false` and `SESSION_SECURE_COOKIE=true`. Configure shared session and cache storage for multiple application instances. Generate the application encryption key with `php artisan key:generate`.
-2. On the deployment machine generate a random 32-byte secret. For example, run `openssl rand -hex 32` in a private terminal. Give the secret to the authorized installer. Store only its SHA-256 hex digest in `CBM_SETUP_CODE_SHA256`. Compute the digest over the literal secret text without a trailing newline. Run `php artisan migrate --force`.
-3. Build the client in `frontend` with `npm install` and `npm run build`. Serve its `dist` folder and route `/api/` on the same HTTPS origin to Laravel's `public/index.php`.
-4. Open the portal. Enter the legal and trading names and the deployment secret. On the next screen enter the owner's name, email, permanent password and deployment secret. Save the assigned user code.
-5. Sign in using the user code, email and password. The first account has an explicit permission to view the Main Portal service category catalogue. Remove the setup digest from deployment configuration and refresh Laravel's configuration cache. The database stage also prevents reuse after owner creation.
-6. Run Laravel's scheduler in the deployment environment by invoking `php artisan schedule:run` from `backend` once a minute. Every five minutes the scheduler queues eligible automatic Subscription renewals. With the default database queue, run a persistent worker using `php artisan queue:work database` from `backend`. A renewal invoice is issued according to the lead time recorded on the term. Unsettled renewals follow their configured grace period and feature policy. Full activation requires the start date and invoice settlement. Reinstatement after suspension requires an authorized action.
+## Current status: pre-development environment
 
-## Verification
+Application business development has not started. The current `backend/` directory is an initial Laravel 13 API-only scaffold, not a completed CBMS application. It currently provides framework configuration, a JSON API bootstrap, a health route, default framework migrations, and a health test. No portal installation, owner-account workflow, browser sign-in, service catalogue, subscription workflow, or other business feature is claimed by this README.
 
-Run `composer test:coverage` from the backend with a PHP coverage driver enabled. Run `npm test` and `npm run build` from the frontend. Each coverage threshold is 90%.
+The seven qualified project skills are preserved under `.agents/skills/`. Their qualification, provenance, integrity, and recovery evidence is recorded under `Documentation/Verification/`. Optional MCP, plugin, hook, and sub-agent integrations remain deferred.
 
-## Indian postal reference data
+## Local prerequisites
 
-Download the Department of Posts [All India Pincode Directory](https://data.gov.in/resource/all-india-pincode-directory-till-last-month) CSV and run `php artisan reference:import-postal /path/to/directory.csv` from `backend` after migrating. The import replaces the directory transactionally. The settings dashboard searches the installed snapshot by PIN and returns matching offices, districts and states or union territories. This is a postal reference lookup. It does not establish that an individual street address is valid.
+- PHP 8.3 or later; the verified local runtime is PHP 8.4.27.
+- Composer; the verified local version is 2.8.8.
+- Laravel Framework 13.45.0 is installed in the current backend lockfile/vendor environment.
+- Larastan 3.16.0 and PHPStan 2.4.0 are installed as development-only dependencies and qualified with the canonical `backend/phpstan.neon.dist` configuration.
+- PHPUnit 12.5.47 and Pint 1.32.3 are installed. PCOV is required for coverage but is not available in the current PHP runtime; its installation requires owner-assisted runtime administration.
+- PostgreSQL is the approved database technology. PHP PostgreSQL extensions and client tools are available, but an approved server/database identity must be independently established before database operations or migrations.
+- Node.js is available locally for future frontend work, but no frontend has been initialized in this phase.
+
+Use `backend/.env.example` as the safe configuration template. Keep actual environment files and credentials local and never commit them. Preserve `backend/composer.lock` for reproducibility. Do not run setup, migration, seeding, dependency installation, or application development commands without the applicable authorized task.
+
+## Verification boundary
+
+The current scaffold-level health test is not CBMS Foundation acceptance. Future acceptance must use the approved PostgreSQL, security, concurrency, coverage, traceability, frontend, browser, accessibility, recovery, and integrated gates documented in the normative requirements.

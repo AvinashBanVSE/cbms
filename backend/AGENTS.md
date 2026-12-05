@@ -1,47 +1,21 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# CBMS Backend Agent Adapter
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+The repository-wide `AGENTS.md` and `Instructions.md` are authoritative. Read them first, then read `Documentation/README.md` and the applicable approved requirements. This file is a scoped navigation adapter for work under `backend/`; it does not override root governance or authorize application development.
 
-## Prerequisites
+## Backend environment
 
-Verify that PHP and Composer are available:
+The backend is a Laravel 13 API-only scaffold. Verify the installed PHP and Composer versions before version-sensitive work:
 
 ```sh
 php -v
 composer -V
+php artisan --version
 ```
 
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
+Use the existing `composer.lock` and `.env.example`. Do not install, update, remove, or publish dependencies without explicit task authority. Do not run `composer` scripts, Artisan setup, migrations, seeders, cache-clearing commands, or database operations unless the task explicitly authorizes their side effects and the environment is identified as an isolated development context.
 
-macOS:
+## Development boundary
 
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
+Do not install Laravel Boost into the CBMS backend. The qualified Laravel skills are already available under the repository `.agents/skills/` tree. Do not initialize the frontend, add MCP/plugin/hook integrations, or implement CBMS business functionality under a preparation-only task.
 
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+For authorized backend implementation, follow the approved Laravel 13 API-only, PostgreSQL, domain-oriented Modular Monolith, centralized authorization, tenant-isolation, Secure Error Disclosure, testing, coverage, and recovery requirements. Verify version-sensitive Laravel behavior against official Laravel documentation and inspect relevant source, consumers, and tests before changing files.

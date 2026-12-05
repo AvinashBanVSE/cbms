@@ -24,6 +24,17 @@ Verify repository root, Git common directory, worktree, branch, HEAD, staged, un
 
 Before any development, modification, dependency, configuration, test or documentation action, check whether an applicable task-specific skill is available in the repository or the authorized agent skill registry. If an applicable skill exists, invoke it and follow its workflow before acting; if multiple skills apply, identify their order and use each relevant skill. If no applicable skill is available, record that result and continue only under these instructions and the approved documentation. Do not invent, import, install or execute a skill from an untrusted or unspecified source; adding a skill requires its own authorized source and review.
 
+
+## Workspace hygiene and single source of truth
+
+Every new first-party file must have an identifiable, authorized purpose. Reuse or update a suitable existing file instead of creating duplicate instructions, reports, manifests or backups. Do not create speculative empty directories or placeholder files without a demonstrated framework, architecture or implementation requirement.
+
+Binding project rules have one authoritative source. Scoped adapter files may route tools to that source but must not duplicate or conflict with it. Normative requirements remain under `Documentation/Normative/`; development, verification, historical and generated documents must not become alternative normative authorities.
+
+Temporary scripts, disposable qualification environments and analysis manifests belong outside the active repository in controlled locations with a defined lifecycle. Do not place temporary backups beside live source files. Persistent recovery artifacts remain outside the active workspace and active skill-discovery directories; never overwrite an existing backup without authorization.
+
+Ordinary assignment reports are returned in conversation. Create or update persistent verification evidence only when durable provenance, acceptance, security or recovery evidence genuinely requires it. Preserve lockfiles, safe configuration templates, qualified skills and required evidence. Protect environment values and credentials, and review every file created, modified, moved, archived or removed before completion.
+
 ## 4. Architecture and authoritative operations
 
 Follow Group 14 §14.03 and the Approved Backend Architecture Contract (BA.R01–BA.R50, BA.S01–BA.S40). Use Laravel 13 API-only with PostgreSQL, a Laravel-native domain-oriented Modular Monolith, the approved thirteen logical responsibilities, and the approved reference directory convention. Logical responsibility does not require a physical package per domain. Use supported Laravel mechanisms where suitable; introduce patterns, layers, adapters and infrastructure only for demonstrated needs. No universal microservices, strict DDD, Event Sourcing, CQRS or interface-per-class mandate. Do not create empty architectural scaffolding merely to match a diagram.
