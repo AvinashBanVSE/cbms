@@ -47,8 +47,13 @@
             "@php artisan serve --host=0.0.0.0 --port=8000"
         ],
         "test": [
-            "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
+        ],
+        "test:coverage": [
+            "@php -r '$dir=\"storage/framework/coverage\"; if (!is_dir($dir) && !mkdir($dir, 0775, true)) throw new RuntimeException(\"Coverage output directory could not be created.\"); if (!is_writable($dir)) throw new RuntimeException(\"Coverage output directory is not writable.\"); foreach ([\"clover.xml\", \".sha256\"] as $file) { $path=\"$dir/$file\"; if (file_exists($path) && (!is_file($path) || !unlink($path))) throw new RuntimeException(\"Coverage artifact could not be removed.\"); if (file_exists($path)) throw new RuntimeException(\"Coverage artifact removal could not be verified.\"); }'",
+            "@php -d pcov.enabled=1 -d pcov.directory=app vendor/bin/phpunit --coverage-clover=storage/framework/coverage/clover.xml",
+            "@php -r '$report=\"storage/framework/coverage/clover.xml\"; $marker=\"storage/framework/coverage/.sha256\"; if (!is_file($report) || !is_readable($report)) throw new RuntimeException(\"Coverage report was not generated.\"); $hash=hash_file(\"sha256\", $report); if ($hash === false || file_put_contents($marker, $hash, LOCK_EX) !== strlen($hash) || !is_file($marker) || trim((string)file_get_contents($marker)) !== $hash) throw new RuntimeException(\"Coverage marker could not be written or verified.\");'",
+            "@php tools/check-coverage.php storage/framework/coverage/clover.xml storage/framework/coverage/.sha256"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

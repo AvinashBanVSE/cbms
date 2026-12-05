@@ -26,8 +26,8 @@ The seven qualified project skills are preserved under `.agents/skills/`. Their 
 - Composer; the verified local version is 2.8.8.
 - Laravel Framework 13.45.0 is installed in the current backend lockfile/vendor environment.
 - Larastan 3.16.0 and PHPStan 2.4.0 are installed as development-only dependencies and qualified with the canonical `backend/phpstan.neon.dist` configuration.
-- PHPUnit 12.5.47 and Pint 1.32.3 are installed. PCOV is required for coverage but is not available in the current PHP runtime; its installation requires owner-assisted runtime administration.
-- PostgreSQL is the approved database technology. PHP PostgreSQL extensions and client tools are available, but an approved server/database identity must be independently established before database operations or migrations.
+- PHPUnit 12.5.47 and Pint 1.32.3 are installed. PCOV 1.0.12 is available in the PHP 8.4.27 runtime for explicit coverage collection.
+- PostgreSQL 18.7 is the approved database technology. The approved development endpoint is `cbms-postgres:5432` with `cbms_dev`/`cbms_dev_owner`; testing uses `cbms_test`/`cbms_test_runner`. Credentials remain in protected local files and are never tracked.
 - Node.js is available locally for future frontend work, but no frontend has been initialized in this phase.
 
 Use `backend/.env.example` as the safe configuration template. Keep actual environment files and credentials local and never commit them. Preserve `backend/composer.lock` for reproducibility. Do not run setup, migration, seeding, dependency installation, or application development commands without the applicable authorized task.
