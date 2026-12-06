@@ -71,6 +71,10 @@ Authorized activation/deactivation/archive requires impact review of dependencie
 
 At development time identify all known applicable potential operations and events, including success, failure, lifecycle, system and workflow events where relevant; define actual trigger and semantics, source/producer/consumer, context and applicability, Resource/Action/Permission references, schema, field security, recipient/template/condition capabilities and verification. Unknown future requirements need not be predicted. This inventory is mandatory in the Module Development Standards, common contracts and acceptance; not a mandate to send a message for every event.
 
+### 3.4 Foundation event-inventory review scope
+
+For the Foundation, explicitly assess applicable event occurrences for account provisioning and recovery initiation; role assignment, revocation and change; restriction, scope and clearance changes; account state and effective access changes; delegation issuance and revocation; designated-account replacement and protected owner recovery; approval-policy and permission-catalogue changes; business lifecycle and provider changes; module availability and overrides; notification configuration; and other applicable operations, including the protected proof, domain, commercial and data-governance contracts. For each applicable operation define the actual registered event and producer contract, source, context, outcome, classification, permitted purposes and consumers, required authorization and acceptance evidence. These are operation review families, not prescribed machine event codes, mandatory optional notifications or permission grants. An inapplicable event requires a justified determination under the common Module Event Inventory. No event may be invented solely to reproduce another implementation.
+
 ## 4. Decision 12.03 — Notification Policy, Configuration Authority and Inheritance (Option C)
 
 ### 4.1 Authority and applicability
@@ -136,22 +140,45 @@ Mandatory semantic acceptance coverage includes unconditional with independent g
 - Common architecture covers Email, SMS, WhatsApp, In-app, Mobile Push and Desktop Push. Web Push, RCS, Truecaller and other future technologies may be added through appropriate contracts and qualification; no automatic activation. Internal In-app delivery need not use an external provider. Push delivery and authenticated In-app content access are distinct.
 - Channel choice must satisfy purpose, recipient, preferences, consent, endpoint, content, provider and commercial eligibility. Availability is not permission. Stable Core No-URL/No-Link and protected authentication delivery restrictions apply regardless of channel; future channel features cannot override them.
 - Channel-specific templates, content types, encoding, formatting, length, media, provider external registration, actual delivery evidence and device exposure must be validated independently. Provider-independent business code and common channel integration contracts are mandatory. New channel capability must not require rewriting unrelated modules.
-- Distinguish Channel Catalogue and Channel Contract Version lifecycles. The required inventory comprises two definitions, seven states and eight transitions; exact states, transitions and operation matrices remain unresolved under §16. Do not infer them from analogous catalogue lifecycles. Immutable versioned contracts, independent activation, current compatibility and retained history remain mandatory.
+- Distinguish Channel Catalogue and Channel Contract Version lifecycles. Immutable versioned contracts, independent activation, current compatibility and retained history remain mandatory.
 
-**Required completeness:** Complete the required 60-rule/40-scenario mapping and both lifecycle/operation matrices under §16 before affected channel operations are exposed.
+### 7.1 Channel Catalogue lifecycle
+
+Initial Draft; terminal Archived. Four states and six non-self transitions. Catalogue registration is not live activation.
+
+| From | Allowed destinations |
+|---|---|
+| Draft | Active, Archived |
+| Active | Inactive, Archived |
+| Inactive | Active, Archived |
+| Archived | None |
+
+### 7.2 Channel Contract Version lifecycle
+
+Initial Draft; Published and Discarded are terminal. Three states and two non-self transitions. Published contracts are immutable; publication does not independently authorize live delivery or activate the Channel.
+
+| From | Allowed destinations |
+|---|---|
+| Draft | Published, Discarded |
+| Published | None |
+| Discarded | None |
+
+All transitions remain subject to current registered capability, governing authority, applicability, required impact review, compatibility, independent qualification, security and audit. Only an eligible Active Channel and compatible applicable published contract may serve; historical contract references remain intact. Inactive or Archived does not authorize automatic replacement, historical rewriting or deletion. Verify all sixteen lifecycle checks for each definition. Together these definitions comprise seven states and eight non-self transitions.
+
+**Required completeness:** Apply both lifecycle transition matrices and complete the required 60-rule/40-scenario mapping and exact operation/authority matrices under §16 before affected channel operations are exposed.
 
 ## 8. Decision 12.07 — Provider Management, Routing and Failover
 
-The following approved invariants govern provider management, routing and failover. Complete the unresolved lifecycle, operation and deterministic route-resolution contracts under §16 before affected operations are exposed.
+The following approved invariants govern provider management, routing and failover. Complete the unresolved provider lifecycle, operation and detailed route-selection contracts under §16 before affected operations are exposed.
 
 - Separate Channel, Provider Definition, Provider Connection, Sender Identity, External Registration, Route and their configuration/contracts. One Provider may offer multiple channels and multiple independently authorized connections/senders. Shared connection requires explicit authorized applicability, commercial eligibility, sender isolation and multi-tenant usage rights; no cross-tenant data or credential sharing.
 - Use registered provider adapters with verified capability, current connection/route eligibility, provider-specific templates and external registration compatibility, secure credentials, actual evidence capabilities and independent qualification. A provider approval is not CBMS authorization or consent. No mandatory stable-core provider dependency. Supported account/sender/route configuration should not require business-code changes; new technical capability requires an adapter or registered extension.
 - Keep independently configured multi-channel delivery, same-provider retry, same-channel provider failover and channel fallback distinct. Automatic failover and automatic channel fallback are Disabled by default. No blind retry, failover or fallback when prior dispatch outcome is uncertain. Require trustworthy evidence the prior attempt cannot subsequently deliver, plus current authority, validity, recipient/endpoint/consent, provider compatibility and budgets before a new attempt. Same-channel failover uses another Attempt under the same logical Delivery; fallback uses independently related Delivery and channel-compatible Message, never a different recipient.
-- Supported routes must be deterministically resolved from eligible configuration, not arbitrary guesses. Independent sender, provider/connection and purpose eligibility; provider-specific error normalization and delivery evidence. Provider accepted is not delivered. External callback authenticity/context binding, deduplication, reconciliation and actual commercial evidence are independent. Provider outage/health is an operational condition, not automatic catalogue lifecycle mutation.
+- Resolve eligible routes deterministically from registered configuration: filter by exact purpose, channel, provider, connection, sender, route, current authority, consent, entitlement and all independent eligibility conditions; use explicit configured priority followed by a stable deterministic tie-break among otherwise equally eligible candidates where the registered selection contract permits it. Do not use tie-breaking to resolve contradictory configuration, unknown eligibility, invalid sender rights or an uncertain prior attempt. Missing or conflicting applicable authority fails closed. The same selection mechanism does not authorize automatic failover or channel fallback. Independent sender, provider/connection and purpose eligibility; provider-specific error normalization and delivery evidence. Provider accepted is not delivered. External callback authenticity/context binding, deduplication, reconciliation and actual commercial evidence are independent. Provider outage/health is an operational condition, not automatic catalogue lifecycle mutation.
 - Distinguish provider attempt, actual usage and charges, entitlement reservation and customer billable usage. Do not automatically charge the customer per attempt or assume failed/unknown attempt has no cost. Preserve authorized financial history, current commercial rules and controlled reconciliation. No unapproved pricing units or plan changes.
 - Route/connection/provider changes and historical evidence must be independently governed; protect credentials, apply current restrictions and preserve immutable historical references. Do not automatically use a replacement provider or route after reactivation, restore revoked credentials, or bypass actual sender/registration restrictions. Validate fallback cycle prevention, cumulative recovery budget and already-selected destination/channel duplication per 12.12.
 
-**Required completeness:** The exact provider/connection/sender/routing lifecycle definitions, operation matrices, routing precedence and full acceptance scope remain unresolved. Do not activate affected operations before the authoritative definitions and their acceptance mapping are established under §16.
+**Required completeness:** The exact provider/connection/sender/routing lifecycle definitions, operation matrices, detailed route-selection and failover eligibility contracts, and full acceptance scope remain unresolved. Do not activate affected operations before the authoritative definitions and their acceptance mapping are established under §16.
 
 ## 9. Decision 12.08 — Universal Message Template, Language and Content Architecture (Option C)
 
@@ -1132,10 +1159,10 @@ Use the current Master and this Group together. Complete missing mandatory norma
 | 12.01–12.03 | Complete exact requirement/scenario mapping against current semantics. |
 | 12.04 | Complete conditional/unconditional contract and 35-scenario matrix; exact numbered requirements not fully enumerated. |
 | 12.05 | Complete per-family selector contracts, precedence, operation/authority matrix and required 40 scenarios; approved selector families are specified in §6. |
-| 12.06 | Complete exact Channel Catalogue and Channel Contract Version lifecycles (two definitions, seven states, eight transitions), operation matrix and required 40 scenarios. |
+| 12.06 | Apply §§7.1–7.2 (two definitions, seven states, eight transitions); complete exact operation/authority matrices and required 40 scenarios. |
 | 12.07 | Complete provider connection/routing/failover requirements, lifecycle/operation matrices and acceptance scenarios; current semantics are partial. |
 | 12.08–12.14 | Apply the enumerated 330 acceptance scenarios and available detailed contracts; complete actual requirement-level traceability. |
-| Lifecycle completeness | Current ten exact definitions contain 48 states and 66 non-self transitions. Complete remaining required definitions and all sixteen lifecycle verification points; do not assume analogous transitions. |
+| Lifecycle completeness | Current twelve defined lifecycle transition matrices contain 55 states and 74 non-self transitions. Complete remaining required definitions, their operation matrices and all sixteen lifecycle verification points; do not assume analogous transitions. |
 | Operational qualification | Select and qualify actual providers, supported channels and required test evidence before serving; do not infer live eligibility or fees. |
 
 ### 16.3 Closure gate
