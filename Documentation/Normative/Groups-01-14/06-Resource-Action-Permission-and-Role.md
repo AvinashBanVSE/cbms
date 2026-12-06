@@ -1,6 +1,6 @@
 # CBMS — Group 06: Resource, Action, Permission and Role Architecture
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
 **Authoritative reference:** [Master §9.5.2](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#952-final-group-06-resource-action-permission-category-role-and-template-baseline) — Catalogue, category, template and role rules, refresh, assignment and freeze.
 
@@ -60,3 +60,7 @@ Domain and White Label management uses development-registered supported Resource
 ## Support integration
 
 Register the explicit Group 15 Support resources, actions and applicable exact-target operations. Support roles/teams do not themselves grant authority, and do not generate Cartesian permissions. Apply existing Normal/Sensitive categories, versioned templates and registered operation bindings; no new account type or runtime executable catalogue. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Register Group 04 Session operation bindings, including Sensitive administrative view, revoke, bulk, history/export and configuration; Normal eligible policy view; intrinsic own-account security operations are not ordinary assignable business roles. No role label, designation, device or support assignment creates session authority. Normal/Sensitive categories remain independent of classification. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

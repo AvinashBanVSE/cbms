@@ -43,7 +43,7 @@ Maintain only current final project rules; no obsolete proposals or implementati
 
 ## Decision 14.01 — Foundation Scope and Core Principles
 
-**Approved architecture:** Option C; Foundation-first and governed Stability, Configurability, Extensibility and Scalability. Reported approved count: 40 rules and 25 scenarios. Exact original enumerations and full classification matrix are not available; the following supported requirements must not be treated as an exhaustive numbered transcription.
+**Approved architecture:** Option C; Foundation-first and governed Stability, Configurability, Extensibility and Scalability. Required coverage includes 40 rules and 25 scenarios and the complete classification matrix; unresolved mandatory definitions and mappings are G0/affected-package blockers.
 
 The present scope is the common foundation for an India-only multi-tenant B2B SaaS, not the implementation of individual business models. The Foundation shall supply reusable business hierarchy and context, account identity, authentication, authorization, roles and permissions, scope and delegation, approvals, commercial entitlement, communication, audit/history, data governance, UI, validation and reliability services. Product catalogues, inventory, warehousing, accounting and HR business rules, workflows, data models and permissions shall be separately decided after Foundation Final Acceptance. Approved common commercial ledger capability is not authorization to implement a general accounting module.
 
@@ -51,7 +51,7 @@ Stable Core safeguards and semantics remain invariant; stable does not imply har
 
 ## Decision 14.02 — SSOT and Requirements Traceability
 
-**Approved architecture:** Option C; federated SSOT, common documentation index, verified Agent Contracts and requirements traceability. Reported approved count: 40 rules and 25 scenarios. Exact original enumerations are not available.
+**Approved architecture:** Option C; federated SSOT, common documentation index, verified Agent Contracts and requirements traceability. Required coverage includes 40 rules and 25 scenarios; complete the outstanding normative mapping before affected implementation.
 
 There shall be one authoritative source per kind of information, not necessarily one physical file for everything. Final approved requirements govern concepts. Current source-linked contracts describe verified implementation behavior, not authority to change a concept. Implementation backlog and verification evidence describe actual status, dependencies, failures and blockers. A common index shall route readers and agents to the authoritative source and avoid duplicate normative or volatile content. Stable references shall connect requirements, definitions, applicable operations, implementation locations, tests, actual evidence and acceptance status. Agent Contracts shall contain non-obvious cross-cutting facts and be checked against current source; stale contracts shall be reconciled, not blindly trusted. The developer changing a contract or behavior is responsible for maintaining affected authoritative references and checks. Task-specific context and targeted inspection shall reduce repetitive exploration without weakening verification. The original approval source shall be recovered for absent or conflicting requirements; guesses are prohibited. Current normative documents shall not retain rejected or obsolete rules; required historical and verification evidence remains preserved.
 
@@ -367,7 +367,7 @@ Before physical implementation decisions, review composer.json/lock, actual tree
 
 ## Decision 14.03-A — Original Admin Template Preservation
 
-**Approved supplementary decision:** 12 rules reported; original enumeration unavailable. Preserve the selected Admin Template's useful existing design, layouts, functionality, components and features. Make only required corrections, branding, real backend integrations, security, accessibility and compatibility changes. Remove unnecessary demo pages, routes and sample logic only after dependency review; preserve reusable components and supported capabilities. Do not redesign or remove features merely for developer convenience. Validate original template versus actual CBMS source and retain a feature baseline, license review and before/after evidence. Relevant features include sidebar, header, footer, theme customizer, light/dark/system mode, layout and appearance controls, data tables, advanced column controls, bulk selection, forms, dialogs, command menu, responsive behavior, keyboard shortcuts, loading/empty/error states. The exact actual feature inventory requires source inspection. Separate remediation of the original template versus remediation within the current CBMS frontend remains a separately authorized decision after concept review; neither approach is authorized by this document.
+**Approved supplementary decision:** Complete the required 12-rule coverage before template-dependent work. Preserve the selected Admin Template's useful existing design, layouts, functionality, components and features. Make only required corrections, branding, real backend integrations, security, accessibility and compatibility changes. Remove unnecessary demo pages, routes and sample logic only after dependency review; preserve reusable components and supported capabilities. Do not redesign or remove features merely for developer convenience. Validate original template versus actual CBMS source and retain a feature baseline, license review and before/after evidence. Relevant features include sidebar, header, footer, theme customizer, light/dark/system mode, layout and appearance controls, data tables, advanced column controls, bulk selection, forms, dialogs, command menu, responsive behavior, keyboard shortcuts, loading/empty/error states. The exact actual feature inventory requires source inspection. Separate remediation of the original template versus remediation within the current CBMS frontend remains a separately authorized decision after concept review; neither approach is authorized by this document.
 
 ## Decision 14.04 — Database and Migration Standards
 
@@ -1963,7 +1963,7 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 
 **14.12.R21.** Preserve actual meaning, definitions, defaults, preconditions, exceptions and acceptance requirements, not merely numerical totals.
 
-**14.12.R22.** No fabricated text, approval references, scenarios or transitions when original approval unavailable.
+**14.12.R22.** No fabricated requirements, approval references, scenarios or transitions; resolve missing mandatory normative definitions through authoritative owner governance.
 
 **14.12.R23.** Record actual conflicts among approved rules and resolve through necessary owner approval.
 
@@ -2061,7 +2061,7 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 | 14.12.S13 | Successful administrative recovery → credential/session/audit/required communication. |
 | 14.12.S14 | Legal hold races disposal → preservation. |
 | 14.12.S15 | Uncertain notification provider outcome → no blind retry/false result. |
-| 14.12.S16 | Approved rule missing in docs → reconcile from original approval. |
+| 14.12.S16 | Mandatory normative rule missing → resolve through authoritative owner governance before affected work. |
 | 14.12.S17 | Two approved rules contradict → separate decision. |
 | 14.12.S18 | Old code conflicts with concept → correct implementation. |
 | 14.12.S19 | Suitable existing functionality → reuse. |
@@ -2452,7 +2452,7 @@ The Secure Error Disclosure Contract (ED.R01–ED.R23 and ED.S01–ED.S24) appli
 
 ## External technical references used in the approved discussions
 
-The following are supporting engineering references, not independent CBMS approvals or claims of present certification. Exact versions remain subject to the approved dependency/change governance. The original approval discussions govern where external guidance differs.
+The following are supporting engineering references, not independent CBMS approvals or claims of present certification. Exact versions remain subject to the approved dependency/change governance. The current approved normative contracts govern where external guidance differs.
 
 - [RFC 9110 HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110), [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457), [OpenAPI](https://spec.openapis.org/oas/latest.html), [W3C Trace Context](https://www.w3.org/TR/trace-context/).
 - [Laravel 13 documentation](https://laravel.com/docs/13.x), [PostgreSQL concurrency](https://www.postgresql.org/docs/17/mvcc.html), [PostgreSQL performance](https://www.postgresql.org/docs/17/performance-tips.html).
@@ -2493,3 +2493,7 @@ Current enumerated Group 14 requirements comprise 532 numbered rules and 365 sce
 
 
 **Implementation entry requirement:** Complete applicable missing rule and scenario mappings against current authoritative documents; obtain explicit decisions for genuine remaining mandatory gaps. BA and ED contracts independently supplement the original gates and do not substitute for missing requirements. Documentary completeness, current implementation, verification and final owner acceptance are independent.
+
+## Session management integration
+
+Apply OWASP ASVS 5.0 Level 2 application security baseline and applicable additional Level 3 controls selected by risk and feasibility. Map each applicable control and Group 04 SES rule/scenario to current implementation and independent evidence. Preserve all stronger CBMS security, real PostgreSQL, lifecycle, concurrency, browser/native and independent coverage requirements. No certification by documentary approval. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

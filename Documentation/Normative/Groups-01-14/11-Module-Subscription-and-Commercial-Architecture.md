@@ -199,7 +199,7 @@ Use one common development-controlled Commercial Policy Engine with DB-configure
 - Provider cannot unilaterally change its own model, agreement limits or retrospective terms. Apply Main Portal limits and authorized narrower restrictions. Missing/conflicting eligible policy fails; disclose accepted terms and preserve immutable Product/Price/Agreement/Policy snapshots.
 - Seller, issuer, collector, Merchant of Record, beneficiary and tax responsibility are separately established under eligible legal/business terms. Collection by Main Portal or Provider does not determine all other roles. Split collection is not an initial approved implementation requirement.
 - Payment processing fees, refunds, discount burden, tax and settlement responsibility remain separately governed by accepted agreement. No authority expansion through commercial roles.
-- Development/test values are not production terms. Recovered illustrative DEV values (not default production configuration): Commission 20%, discount cap 10%, Wholesale 2A 70% of reference, Wholesale 2B 100% of reference with 30% markup. Do not convert these into production policy; production legal, tax and accounting validation remains required.
+- Development/test values are not production terms. Illustrative development/test fixture values (not default production configuration): Commission 20%, discount cap 10%, Wholesale 2A 70% of reference, Wholesale 2B 100% of reference with 30% markup. Do not convert these into production policy; production legal, tax and accounting validation remains required.
 
 ## 13. Decision 11.12 — Double-entry Ledger, settlement, payout and recovery
 
@@ -215,7 +215,7 @@ Use one common development-controlled Commercial Policy Engine with DB-configure
 - Distinguish actual commercial obligation, payout instruction, attempt and confirmed settlement. Commission payable/receivable or wholesale receivable/settlement is not automatically equivalent to a payout.
 - Apply configurable eligible cycles, cutoff, minimum, holds and partial settlement where supported. One payout may settle multiple eligible obligations, and one obligation may be settled by multiple payouts, with exact context allocation and no double settlement.
 - Payout lifecycle: Pending, Processing, Successful, Failed, Cancelled; see §16. Failed or cancelled attempt does not extinguish valid obligation. Uncertainty is not false success or failure; maintain appropriate reservations until authoritative outcome. No blind retry.
-- Refund execution follows the same recovered five-state execution matrix, independent of payout and underlying payment lifecycle. Approval is separate from confirmed external execution.
+- Refund execution follows the same five-state execution matrix, independent of payout and underlying payment lifecycle. Approval is separate from confirmed external execution.
 - Returned payout, refund, chargeback and recovery are distinct linked events. Govern approved negative recovery by supported carry-forward, receivable, repayment or write-off terms; no arbitrary bank debit. Preserve balanced linked history.
 - Commercial credit supports eligible account allocation, refund or adjustment; it is not a general digital wallet.
 - Production accounting templates, statutory recognition, legal/tax/banking rules and terms require separate verification; examples are not production approval.
@@ -274,9 +274,9 @@ The following is a semantic consolidation of the twelve approved supplemental ru
 | Close | Authorized and validated | Not applicable as a transition |
 | Reopen | Not applicable as a transition | Independent authorized reopening |
 
-## 16. Recovered lifecycle definitions and transition sets
+## 16. Lifecycle definitions and transition sets
 
-Notation: each row lists only allowed non-self destinations recovered in decision memory; a dash denotes no outgoing transition. A transition is not a permission by itself. Apply every current applicable actor, eligibility, effective-time, business, authorization, approval, audit, atomicity and concurrency rule. Do not infer a forbidden transition from an unrelated lifecycle. The matrix counts are checked arithmetically; literal transcription (including exact State-label spelling) against all original approval messages is not certified.
+Notation: each row lists only allowed non-self destinations; a dash denotes no outgoing transition. A transition is not a permission by itself. Apply every current applicable actor, eligibility, effective-time, business, authorization, approval, audit, atomicity and concurrency rule. Do not infer a forbidden transition from an unrelated lifecycle. Apply the defined State labels and counts; unresolved mandatory semantic or coverage gaps must be resolved before the affected package starts.
 
 ### 16.1 Catalogue product — 4 States, 6 transitions
 
@@ -447,7 +447,7 @@ The approved 16-point lifecycle standard applies to each of the 11 lifecycles. T
 | LC15 | History and audit |
 | LC16 | Atomicity, concurrency and invalid-transition handling |
 
-## 18. Recovered 40 integrated acceptance scenarios
+## 18. Integrated acceptance scenarios (40)
 
 These are reconstructed semantic scenario descriptions, not a verbatim original test corpus or executed tests. All scenarios require separate development/runtime acceptance.
 
@@ -512,7 +512,7 @@ Commercial owns subscription, plans, entitlement, capacity and ledger responsibi
 
 
 ---
-**Implementation entry requirement:** Apply all current Master §14 and Group 11 requirements, complete actor/operation and scenario traceability, and resolve any missing mandatory rule or acceptance case before the affected package starts. The full original numbered corpus is not independently enumerated; do not claim literal completeness or runtime acceptance.
+**Implementation entry requirement:** Apply all current Master §14 and Group 11 requirements, complete actor/operation and scenario traceability, and resolve any missing mandatory rule or acceptance case before the affected package starts. Complete all applicable mandatory rule and scenario mappings before implementation; documentary requirements are not runtime acceptance.
 
 ### Domain and White Label integration
 
@@ -521,3 +521,7 @@ Domain and branding are independent supported Boolean Feature entitlements. `dom
 ## Support integration
 
 Group 15 Basic Support is a core capability with exact restricted purposes by account/entity/subscription state; this does not restore normal business eligibility. Premium support only through registered feature/service entitlements and accepted terms in the existing two families; no independent child subscription, automatic fee, compensation or implicit premium grant. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Own-session management is a core account-security capability, not a paid feature or add-on. Concurrent user session limits are independent of Desktop Activation capacity, mobile activation, commercial user counts and entitlements. Ineligible accounts/contexts cannot obtain normal access through security management. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

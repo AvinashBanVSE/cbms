@@ -1,6 +1,6 @@
 # CBMS — Group 07: Scope and Delegation
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
 **Authoritative reference:** [Master §8](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#8-delegated-authority) — Delegation eligibility, authority, duration, exact state/transition and operation conditions (§8.8); see §9.3 for assigned scope.
 
@@ -67,3 +67,7 @@ Hostname entry boundaries may narrow but cannot enlarge current Authority Scope.
 ## Support integration
 
 Group 15 support scope is purpose-bound and current to the exact customer/provider/desk/record. Assignment, participation, IAR and communication mandate are not independent positive grants, delegation or customer business authority. No peer-provider or redelegation bypass; default nondelegatable unless explicitly registered eligible. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Session administration must cover the entire possible effect of the exact session/account, including all applicable Business Unit scope. Distributor or Shop association alone cannot authorize account-wide revocation; actual independently enforced restriction is required for unit-limited action. No new unit session mode or cross-context delegation. Default nondelegatable until explicit eligible registration. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

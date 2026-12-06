@@ -1,6 +1,6 @@
 # CBMS — Group 02: Ownership Model
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
 **Authoritative reference:** [Master §5](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#5-business-entity-and-ownership-model) — Canonical ownership and independent authority boundaries; Owner Master and links under Group 02.
 

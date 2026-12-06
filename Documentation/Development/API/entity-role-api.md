@@ -7,3 +7,7 @@ The [approved Greenfield Roadmap](../Architecture/CBMS-Greenfield-Development-Ro
 The [single status register](../Backlog/authorization-development-backlog.md) owns implementation and acceptance status. No application development is authorized.
 
 Apply [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) when establishing actual support API contracts, including server-derived provider routing, exact record binding and separate customer-facing/internal projections. No upstream identity fields or unsupported endpoints are implied.
+
+## Session management integration
+
+Derive actual session API contracts from Group 04: own and administrative operations, exact account/session targets, bounded bulk action, fresh proof, independent lifecycle, authoritative expiry/revocation and safe response projections. Do not expose bearer credentials or invent endpoints before source exists. See [Group 04 — Central Session and Token Management](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

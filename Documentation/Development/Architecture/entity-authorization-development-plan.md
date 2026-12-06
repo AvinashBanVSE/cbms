@@ -5,3 +5,7 @@ Use the [CBMS Greenfield Foundation Development Roadmap](CBMS-Greenfield-Develop
 Approved authorization semantics are governed by [Master Decisions](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md), applicable [Group specifications](../../Normative/Groups-01-14) and [D1–D4](../Authorization/authorization-policy-decisions.md), subject to normative precedence. The [single development-status register](../Backlog/authorization-development-backlog.md) records implementation, verification and acceptance. No application development is authorized by this reference.
 
 Include the independently approved [Group 15 Support record-binding family](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) in the registered evaluator and operation contracts; retain the existing Mapping-specific binding. Support kernel, commercial applicability and customer workflow delivery follow GF-06E, GF-07F and GF-08E, with host/client and migration gates at GF-09D and GF-10B/C.
+
+## Session management integration
+
+Include exact Session Record-binding Family and full affected-scope validation under Group 04, together with intrinsic own-session security and independent administrative permission/approval gates. Verify scope overlap, protected owner exclusion and bulk per-target current authority. See [Group 04 — Central Session and Token Management](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

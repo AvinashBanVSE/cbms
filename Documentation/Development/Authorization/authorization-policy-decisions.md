@@ -48,3 +48,7 @@ The [single Greenfield Development Status Register](../Backlog/authorization-dev
 ## Support-specific integration
 
 Apply the [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) independent exact-target Support record-binding family and purpose-bound complaint, diagnostic and communication-mandate authority. D1–D4 and applicable independent approval/reviewer boundaries remain binding; support assignment or resolution does not create positive business authority.
+
+## Session management integration
+
+Group 04 defines independent Session Record-binding and purpose-bound intrinsic own security operations. Administrative Session actions require exact account/session, current full affected scope, fresh proof and configured approval where applicable. No override of Direct Deny, owner protection or independent recovery rules. See [Group 04 — Central Session and Token Management](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

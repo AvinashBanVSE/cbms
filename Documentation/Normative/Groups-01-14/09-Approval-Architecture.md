@@ -1,6 +1,6 @@
 # CBMS — Group 09: Approval Architecture
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
 **Authoritative reference:** [Master §11.6–11.15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#116-final-approval-architecture-and-customer-autonomy-0901) — Policy precedence, reviewer authority, request/policy lifecycle, operation binding and uncertainty reconciliation.
 
@@ -60,3 +60,7 @@ Eligible Domain and White Label operations use the existing Common Operation Int
 ## Support integration
 
 Group 15 ticket resolution, escalation/IAR acceptance and complaint review are distinct from approval of a business operation. Apply exact registered operation/reviewer binding and currently applicable configured approval; no universal approval floor or self-review of a complaint. Diagnostic or communication mandate cannot bypass underlying authority. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Session administrative revocation and policy writers use current exact operation/reviewer authority, applicable configured approval, fresh proof and affected-scope checks under Group 04. Intrinsic current logout and own-account security reduction cannot be blocked by ordinary business-role configuration. Approval cannot revive revoked sessions, expand scope or bypass security. Bulk action revalidates each target at execution. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

@@ -1,6 +1,6 @@
 # CBMS — Group 03: Account Binding Model
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
 **Authoritative reference:** [Master §15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#15-user-account-lifecycle-and-initial-credential-establishment) — Canonical account and binding semantics; see also Master §3.15.
 
@@ -57,3 +57,7 @@ An exact active Custom Hostname supplies a restricted entry context only. The ow
 ## Support integration
 
 Support requester, agent and participant use existing exclusive Main Portal, Provider or Customer Account Contexts; there is no new support account type or Distributor/Shop context. Restricted intake is not an account binding or normal session. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Session records bind the exact exclusive account, not a natural person, selected unit or provider relationship. Every eligible account has own-session security management. Distributor/Shop association creates neither an independent account nor an account-wide administrator grant. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

@@ -1,8 +1,8 @@
 # CBMS — Group 08: Direct Deny and Record-level Authorization
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
-**Authoritative reference:** [Master §8.10–8.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#810-restriction-governance-boundaries-0801-a) — Exact Direct Deny and Deny Exception selectors, lifecycle states/transitions, operation and restoration matrices, and Mapping record binding and the separately approved Group 15 Support record-binding family.
+**Authoritative reference:** [Master §8.10–8.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#810-restriction-governance-boundaries-0801-a) — Exact Direct Deny and Deny Exception selectors, lifecycle states/transitions, operation and restoration matrices, and Mapping, Support and Session record-binding families.
 
 ## 1. Direct Deny
 
@@ -28,7 +28,7 @@ Deny Exception states: Scheduled, Active, Suspended, Expired, Revoked, Terminate
 ## 4. Record-level authorization (08.05)
 
 - Record-level binding is a server-owned exact-target authorization boundary, independent of generic entity/resource authorization.
-- The approved record-binding model supports **Distributor–Shop Mapping** among the original 22 reviewed resource families and the separately approved **Support Record-binding Family** under [Group 15](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md). Exact Support parent/child targets and applicable registered operations are defined there; no generic independent binding, record-specific positive-grant architecture or expansion of other families by inference. Preserve all existing Mapping-specific rules.
+- Independent record binding is restricted to **Distributor–Shop Mapping**, [Support](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md) and [Session](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a). Apply each canonical operation/parent-child target contract, including exact account/session and full affected scope for Session. No generic independent binding, record-specific positive-grant architecture or expansion of other families by inference. Preserve all Mapping-specific rules.
 - Resolve the exact participating entities, target record and applicable operation using trusted server-side context. The applicable independent role/permission, scope, delegation, deny and approval checks remain mandatory.
 - Record binding must not be replaced by caller-supplied arbitrary record claims, broad tenant scope alone, or a commercial entitlement check.
 

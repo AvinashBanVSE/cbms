@@ -1273,7 +1273,7 @@ All applicable fields must be determined, implemented and verified. Not Applicab
 | Concept finalization 13.01–13.12 | Complete: 3 explicit approvals plus 9 delegated finalizations |
 | Independent Group 13 baseline | This document; final English semantic reference |
 | Authoritative repository-document reconciliation | Not performed; requires separately authorized scope |
-| Original approvals and cross-document traceability | 13.01–13.03 numbered semantics and scenarios reproduced from visible approved conversation; prior-group repository consistency and exact source corpus still require verification |
+| Normative and cross-document traceability | Apply the 13.01–13.03 requirements and scenarios; verify complete applicable semantics, repository consistency and exact operation/test mapping before delivery |
 | Implementation | Not performed by this task; actual code/data/constraints/adapter state not independently reviewed |
 | Verification | Required acceptance scenarios and matrices are specifications, not executed tests |
 | Legal qualification | Current reference-level review only; actual processing roles, contracts, applicable legal requirements, effective dates/corrigenda and production compliance require verification |
@@ -1321,3 +1321,7 @@ Domain mapping, verification evidence, brand versions, certificate references, o
 ## Support integration
 
 Group 15 ticket/conversation, assignment/responsibility and SLA history, IAR, complaint, attachment, diagnostic, feedback and knowledge records require separate applicable record-purpose/retention inventories. Preserve legal hold, independent audit, authorized migration, minimal handover and former-provider live revocation. Terminal ticket or removed attachment is not authorization for physical disposal. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Session lifecycle history, login/security activity and comprehensive Audit Trail remain distinct logical record purposes. Apply exact retention, legal hold, protection and disposal policy; terminal session secrets cannot be reused and must be handled under protected credential cleanup rules. Retained history never restores authentication. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

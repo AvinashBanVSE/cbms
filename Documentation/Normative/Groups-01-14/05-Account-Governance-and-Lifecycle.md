@@ -1,6 +1,6 @@
 # CBMS — Group 05: Account Governance and Lifecycle
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
 **Authoritative reference:** [Master §15.12](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1512-final-group-05-administrative-account-lifecycle-and-recovery-baseline) — Exact designation jurisdiction, account-state transitions, self-service and administrative recovery, lockout protection and recovery persistence.
 
@@ -66,3 +66,7 @@ Hostname failure, suspension or release is independent of account lifecycle and 
 ## Support integration
 
 Apply current account eligibility, revocation, authorized representative and restricted support purpose boundaries under Group 15; no terminated account access, no normal session via support intake, no new administrative recovery or designation authority. Ineligible agent access ends immediately and eligible work is requeued without SLA reset. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Apply the exact credential/account/device/session invalidation and lock boundaries in Group 04. Administrative session revocation is distinct from credential recovery, account suspension, designation and independent device activation. Protected Main Portal Owner self-management and authorized console-only emergency revocation preserve the protected identity and independent recovery path. No ordinary administrator or bulk operation may revoke protected owner sessions. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

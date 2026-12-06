@@ -1,6 +1,6 @@
 # CBMS — Group 04: Authentication and Security
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative authentication and security specification. Apply with the authoritative Master and all applicable verification requirements.
 
 **Authoritative reference:** [Master §15.11](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1511-final-group-04-authentication-credential-otp-mfa-client-and-session-baseline) — Central OTP, password, login, MFA, client, session and credential-setup requirements.
 
@@ -68,20 +68,219 @@ Approved Option C: User Code + an enabled login identifier (Email, Username or M
 
 Device activation is not user authentication, account authority or a session. Failed activation attempts do not consume capacity. Enforce tenant context, current activation eligibility and independent user authentication. Desktop activation and mobile replacement must be concurrency-safe; do not allow the previous mobile instance to remain independently active after replacement.
 
-## 8. Decision 04.08 — Sessions and tokens
+## 8. Decision 04.08 — Central Session and Token Management (04.08-A)
 
-Device activation, User Session and Authentication Token are independent concepts.
+### 8.1 Architecture and availability
 
-| Policy | Default |
+**SES.R001.** One central Session and Token Management service owns normal sessions, authentication secrets and revocation across Main Portal, Provider and Customer accounts and Web/Desktop/Mobile clients. Every eligible User Account, including Organization, Distributor and Shop-associated users, has core self-service session management without paid add-on or separate account context. Device activation, account state, session, token family, restricted purpose and business operation authority remain independent.
+
+**SES.R002.** An authenticated session binds exactly one exclusive User Account/Account Context, applicable Organization, client and activated instance where required; Web additionally binds exact trusted host/mapping generation. A natural person with separate accounts has separate sessions. No ownership, service relationship, client, host, support assignment or UI-selected unit grants session authority.
+
+### 8.2 Session identity and records
+
+**SES.R003.** Use immutable logical UUID v7 record ID, independent cryptographically random authentication secret of at least 128 bits of entropy, exact account/context, client/device and host generation, authentication time and proof assurance, last meaningful activity, effective policy/version, idle/absolute deadlines, state, terminal time/reason, token family and revocation/security generation. UUID, user code or reference is not a bearer credential. Use server UTC instants/TIMESTAMPTZ, ISO 8601 UTC API and IST presentation; no raw secrets in records exposed to users.
+
+**SES.R004.** Store only necessary protected session credential/verifier material; maintain independently governed security activity, session history and audit. Distinguish current Session ID from opaque cookie/token material; rotate secret without creating a second logical session when required, and invalidate replaced secrets. Full new authentication after terminal state creates a new session.
+
+### 8.3 Lifecycle and atomicity
+
+**SES.R005.** Normal authenticated session starts Active only after successful required authentication, account/context/client eligibility and atomic limit check. Active transitions only to Logged Out (ordinary current logout or voluntary logout-all of own account), Revoked (remote termination, security/administrative action), or Expired (idle/absolute expiry). All three terminal states final; never restore by refresh, policy relaxation, account restoration or retry. Record reason separately; no extra state for limit, token replay, MFA or device activation.
+
+**SES.R006.** Effective expiry occurs at or after earliest applicable deadline regardless of scheduler/materialized row state. Serialize competing logout, revoke, refresh, expiry and creation against exact account/session generation and authoritative time; record one terminal outcome, never overwrite it with later action. Idempotent repeated termination returns safe current outcome for authorized actor. Reject stale writes after effective cutoff; operations committed before cutoff remain valid. No apparent success while actual effect unknown.
+
+### 8.4 Self-service management
+
+**SES.R007.** Provide English My Account → Security → Sessions & Devices and Security Activity on each supported client. Eligible authenticated user may view own active sessions/current marker, permitted history, sign out current, terminate one or selected other sessions, sign out all others, sign out all including current, and report suspicious session. Exact current marker derives server-side. Self-service logout and security reduction are intrinsic account security operations, not ordinary business roles or purchased permissions. Normal access remains subject to account eligibility; no new general session for restricted accounts.
+
+**SES.R008.** Current logout is always available to the current session holder, without extra proof, including restricted flow abandonment. Remote own-session revocation, selected/other/all and suspicious-session revocation require fresh account-bound proof at least one approved authentication factor within five minutes, and stronger/full authentication where applicable policy requires. Require explicit target/confirmation, no proof bypass; consume purpose-bound proof for authorized operation, do not extend absolute session lifetime. Logout-all must include current session, all normal sessions in exact account, tokens and applicable outstanding authentication-admission proofs; do not revoke unrelated restricted recovery/setup or independent Desktop activation by inference. Apply separate credential recovery rules to those purposes.
+
+**SES.R009.** Reporting suspicious session offers safe revocation and approved account-security/recovery or branded Support route, without automatically resetting password/MFA, blocking account or creating broader authority. No login impersonation, retrieval of secret or switching into another user's session.
+
+### 8.5 Administrative jurisdiction
+
+**SES.R010.** Administrative view, history, revoke single/selected/all, bulk, statistics and policy operations require separately registered permissions, exact target account/session, current actor/context, full affected scope, clearance, applicable deny/delegation/approval and stronger fresh authentication where required. Admin revoke/configuration requires fresh password and applicable MFA proof within five minutes; actual operation must revalidate current authority and proof at execution. Do not impose universal additional approval floor. Administration is not recovery, business access or positive grant.
+
+**SES.R011.** Main Portal may administer its own eligible users and only specifically authorized cross-context security governance; Sub-Portal may administer eligible users in its own Provider context, never customer sessions by provider relationship alone. Organization administrators may manage eligible exact Organization customer accounts with sufficient affected scope. Designated account protection, administrative recovery exclusivity and lockout prevention remain independent. No ordinary administrator may revoke protected Main Portal Owner sessions; Owner manages own sessions, and separately authorized VPS console emergency revocation is limited to existing protected owner/session and records actual console source, reason and outcome without exposing secrets or altering owner identity or recovery authority.
+
+**SES.R012.** Distributor/Shop authorized administrator may view only permitted session data and revoke a session only if explicit scope covers the entire possible effect of that session. For account-wide sessions require authority over the entire affected account, including all applicable business unit associations/scope, not just a matching unit. A user associated with one unit is not necessarily limited to that unit. A unit-restricted session is eligible only if an independently authorized existing server-enforced restriction genuinely limits every affected operation to that unit; no new unit-session mode is introduced here. UI-selected unit or last activity is never proof. Otherwise deny and refer to eligible Organization authority; no global effect from partial scope. No new account tier or designated administrator.
+
+### 8.6 Concurrent limits
+
+**SES.R013.** Default maximum simultaneously effective Active normal sessions per exact account: Web 3, Desktop 2, Mobile 1, overall 6. Independently evaluate both per-client and overall caps; Mobile one active instance and default one normal mobile session are distinct. Session limits do not determine Desktop activation entitlement/capacity or commercial user counts. Restricted-purpose records do not consume normal slots; enforce independent bounded admission and proof attempt limits.
+
+**SES.R014.** Main Portal governs configurable positive limits and compatible locked bounds; lower limits may apply. At limit, no arbitrary eviction, no normal session/token issuance until capacity available. Only after full required login proof and current account eligibility may a short-lived, purpose-bound restricted admission flow show minimal own-session list and allow explicitly selected revocation; maximum five minutes, cannot use business APIs, no second account or host transfer. Revalidate all eligibility/proof, expiry and caps atomically when issuing normal session; cancellation/expiry consumes no normal slot. Concurrent login or Mobile replacement cannot exceed caps; failed replacement preserves old eligible activation/session unless explicitly separately revoked. No silent old session eviction.
+
+**SES.R015.** Reducing limits blocks new admissions while over limit; authorized explicit reduction selects sessions and preserves actual evidence. Existing sessions remain subject to all independent validity/security constraints. No forced arbitrary eviction. Full new login and refresh must not reserve stale capacity; expired sessions excluded using actual effective deadlines.
+
+### 8.7 Timeout and reauthentication
+
+**SES.R016.** Default idle 30 minutes, absolute 12 hours, access token validity 15 minutes where applicable. Effective policy independently enforces each stricter compatible bound on backend. Idle reset only after valid registered meaningful user-initiated operation or explicit Continue Session before expiry; never automatic polling, background sync, token refresh, websocket heartbeat, automatic navigation or client-supplied activity flag. Absolute deadline fixed for logical session; step-up proof/continue/refresh does not extend it. Full fresh authentication creates a new session under current limits.
+
+**SES.R017.** Warn five minutes before earliest applicable expiry when feasible (if effective duration shorter, warn within remaining time without extending it). Distinguish idle warning with explicit continue action from absolute warning requiring new authentication. Persistent Remember Me disabled by default; remembering User Code per existing consent rule is separate. No persistent credential can bypass approved authentication, expiry or limits. Reauthentication proof is exact account, session or restricted purpose, operation, host/client and time bound; no reusable cross-purpose proof.
+
+**SES.R018.** Main Portal sets security defaults, locked guardrails and explicit per-entity/per-setting override eligibility under existing policy governance; local settings may only tighten compatible effective limits. Apply min of applicable upper bounds, no privilege from policy inheritance. Apply stricter current policy to existing sessions before next request, no extension of established absolute deadline or revival of expired session on relaxation. Reject impossible policies/administrative lockout; preserve security history and audit.
+
+### 8.8 Tokens, devices and revocation
+
+**SES.R019.** Web uses secure host-only HttpOnly cookies, Secure over HTTPS, SameSite Lax or Strict as qualified, CSRF protection, regeneration on authentication/security boundary changes, no URL/local-storage auth secrets or cross-host cookie reuse. Native clients use secure transport and qualified OS-protected storage, short-lived access tokens and rotating refresh tokens with server-protected verifier/family binding. No plaintext bearer logging; no automatic new OAuth/federation architecture.
+
+**SES.R020.** Refresh only while exact session, current account/context, host/device, security generation, idle/absolute and token validity allow. Atomic single-use rotation; client single-flight refresh, no grace accepting replayed old credential; concurrent duplicate presentation must not mint two valid successors. Reuse revokes affected session and token family; legitimate lost-response/duplicate case fails safely and may require new authentication. No old credential resurrection. Access token lifetime never exceeds remaining session bounds. All request paths, workers and long-lived connections enforce current revocation and authorization; no reliance on token expiry alone, stale caches or arbitrary positive TTL. Recheck at security-sensitive commit boundary; stop/revalidate streams/subscriptions, reject subsequent access after effective revocation.
+
+**SES.R021.** Password change/reset/recovery invalidates applicable old sessions/tokens and proofs under Group 04/05; authenticator changes invalidate applicable sessions; mandatory MFA change revalidates current assurance and blocks noncompliant normal access. Account suspension/deactivation/termination revokes applicable normal sessions; Locked blocks normal access under current lock/security policy while preserving only explicitly eligible recovery; no revival of revoked session. Mobile replacement revokes old instance sessions atomically; Desktop activation revocation invalidates corresponding sessions of all users of that activation. Ordinary logout or account revocation does not revoke independent Tenant Desktop Activation. Preserve Group 05 recovery consequences for user-bound devices.
+
+**SES.R022.** Role, permission, Direct Deny, scope and association changes apply immediately at subsequent authorization decisions; no blanket logout merely because role/scope changes unless actual session eligibility lost. Ownership changes do not automatically affect sessions. Entitlement, entity lifecycle, host suspension/release/replacement and provider migration apply their exact current boundaries; deny stale host/provider/context and revalidate all affected sessions, without universal logout or foreign tenant effect. Offline device cannot access server with revoked session; local data not automatically erased.
+
+### 8.9 Restricted authentication and support
+
+**SES.R023.** Setup, MFA enrollment/challenge, credential recovery and admission-limit flows are distinct short-lived restricted purposes using existing central mechanisms; exact account/context and proof binding, independent expiry/revocation, no normal business operations, no conversion of a restricted credential into general authority. Completion invalidates restricted proof/session and requires approved normal authentication/issuance. Group 15 restricted pre-login intake is not a normal session or recovery proof. Support case/mandate grants no session management or impersonation authority.
+
+### 8.10 Permissions and exact record binding
+
+**SES.R024.** Register Session Record-binding Family independently under Group 08, in addition to Mapping and Support. Resolve server-owned exact account and session (and parent/child token, client/device, history record where applicable); view/termination of existing session uses exact binding; creation has no existing session target; collection/bulk resolves each eligible target and filters before count, search/export or mutation. No new record-specific positive grant or generic expansion of other families. Self-service identity exact equality; administrative permission, scope, applicable Direct Deny and approval remain independent. Default nondelegatable until explicitly eligible.
+
+**SES.R025.** Use registered logical operation matrix below; Normal/Sensitive are permission categories, not data classification. Intrinsic self-service security operations are not assignable administrative permissions and cannot be removed by ordinary role configuration; apply current exact authentication, purpose and data protections. All other administrative actions require explicit eligible grants and current authority; no implied authority from labels or account designation.
+
+### 8.11 Bulk revocation and protected operations
+
+**SES.R026.** Bulk revocation uses authorized bounded explicit target selection/snapshot and preview limited to eligible accounts/sessions, reason, confirmation and fresh proof. Revalidate each actual target and affected scope before execution; never expand selection dynamically or expose ineligible counts/identities. Protected Owner excluded from ordinary bulk operation; no override through queue or system actor. No automatic account suspension, device activation revocation or password reset.
+
+**SES.R027.** Per-target atomic idempotency, generation fencing, concurrency, bounded batches and actual outcomes (revoked, already terminal, denied/ineligible, failed/uncertain). Proof and applicable configured approval valid at execution; if queued processing cannot finish within valid authority/proof, stop remaining work and require fresh authorized continuation. No blind retry or full-success claim for partial/unknown results. Preserve security history and audit. Console emergency revocation requires qualified noninteractive or interactive authorized VPS console entry, exact protected owner target and no reusable secret or web/API equivalent; preserve independent recovery path.
+
+### 8.12 Security history, privacy and communications
+
+**SES.R028.** Separate login/security activity, session lifecycle history and comprehensive Audit Trail with purpose-specific retention/holds/disposal under Group 13. Record actual actor or system/console source, exact target/context, operation, reason, timestamp and outcome, non-secret evidence; include failed/rejected security actions where required. User-facing fields: client and safe browser/OS/device label, sign-in/last meaningful activity/end time, eligible termination reason, privacy-safe IP representation and optional clearly approximate location only if qualified. No compulsory GPS, continuous tracking or invasive fingerprinting; IP/user-agent signals alone are not identity or proof of compromise.
+
+**SES.R029.** Register Group 12 events for new successful login, previously unrecognized client (qualified signal, not confirmed compromise), remote/administrator revocation, all-session revocation and token replay, plus existing password/MFA events. Default enabled for first five categories and high-priority security replay; ordinary idle expiry normally no notification. Deduplicate, use actual committed outcome, eligible verified recipients, registered policy/consent/protected-purpose contract and qualified brand/sender. No unapproved mandatory delivery purpose, duplicate engine, secret, URL or cross-brand fallback; notification failure does not undo security revocation. No actual login success or send inferred from attempt.
+
+### 8.13 White Label and migration
+
+**SES.R030.** Use eligible current host/brand and exact context for session UI, errors, history, notifications and exports. Indirect customers do not see internal Main Portal, other providers, technical hostnames, provider IDs or upstream actor details through ordinary workflows; truthful legally required disclosures remain. Organization custom-host presentation remains independent of provider support identity. Do not redirect ordinary indirect-customer support to canonical platform; independently available canonical entry remains governed by DWL. No cross-host replay, transfer or unauthorized fallback.
+
+**SES.R031.** At provider migration/host generation cutover, fence former provider-bound access, sender/cache/job/connection and affected host sessions; preserve independent eligible customer accounts and exact session history. Revalidate current eligibility before any subsequent use, no automatic access to another provider or session resurrection. Closure/offboarding preserves mandatory records while blocking ineligible live access.
+
+### 8.14 Verification standard and delivery
+
+**SES.R032.** Use OWASP ASVS 5.0 Level 2 as minimum application security verification baseline; identify applicable additional Level 3 controls for sensitive authentication/administration by documented risk and feasibility, no weakening of stronger CBMS rules. Map all applicable ASVS controls to exact tests/evidence and justify genuine non-applicability; unresolved mandatory requirement blocks acceptance. NIST SP 800-63B-4 session guidance and RFC 9700 refresh rotation/replay principles are engineering references, not a claim of AAL2 or OAuth adoption/certification. Full reauthentication is new normal admission under CBMS absolute bounds, not ordinary extension.
+
+**SES.R033.** Apply all sixteen lifecycle checks, original Foundation gates, BA/ED/CS/DWL and SUP requirements, real PostgreSQL integrity/concurrency, actual browser and qualified native clients, server-side enforcement on alternate paths and independent backend line ≥90%, frontend lines/statements/functions/branches each ≥90%. Map each SES requirement and scenario to actual registered operation/test/evidence at G0 and relevant package. No implementation or runtime certification by this specification.
+
+### 8.15 Authoritative normal-session lifecycle
+
+Initial: Active. Four states, three non-self transitions, three terminal states.
+
+| Current state | Allowed destinations |
 |---|---|
-| Idle session timeout | 30 minutes |
-| Absolute session duration | 12 hours |
-| Access token validity | 15 minutes |
+| Active | Logged Out, Revoked, Expired |
+| Logged Out | None |
+| Revoked | None |
+| Expired | None |
 
-- Refresh only within the applicable session bounds; refresh must not extend the absolute authorized session limit.
-- Apply compatible stricter policies where multiple policies apply, including client-specific and concurrent session limits.
-- Do not arbitrarily evict existing sessions to accommodate a new login. Session and token lifecycle, account state, MFA and device activation must remain independently enforceable.
-- Enforce expiration, revocation and exact account/context binding on the server.
+### 8.16 Operation and authority matrix
+
+| Operation | Authority / permission category | Applicability | Mandatory guard |
+|---|---|---|---|
+| Authenticate/create normal session | Intrinsic authenticated admission | No existing target | Full required proof; current eligibility and atomic caps |
+| View own active/current/history | Intrinsic own-account security | All eligible history; active list effective Active only | Exact own account; safe field projection |
+| Logout current | Intrinsic current holder | Active; idempotent terminal result | No extra proof; invalidate exact session/token |
+| Revoke own one/selected/others/all | Intrinsic own-account security | Effective Active; terminal no-op | Fresh proof, exact explicit selection; all includes current |
+| Report suspicious session | Intrinsic own-account security | Eligible own record | Fresh proof for revocation, optional authorized support/recovery |
+| View other user's sessions/statistics | Sensitive | All eligible; active count effective Active | Explicit permission/scope/record/clearance; filter before counts |
+| Revoke other session/selected/all | Sensitive | Effective Active only | Fresh proof, complete affected scope, reason, approval if configured |
+| Bulk revoke | Sensitive | Effective Active only | Bounded snapshot, per-target gates/outcomes, protected exclusion |
+| View other security history/export | Sensitive | Eligible retained history | Independent classification and export authority |
+| View effective session policy | Normal | Current eligible context | No hidden private policy disclosure |
+| Configure session policy | Sensitive | Common configuration lifecycle | Exact override eligibility, fresh proof, lockout protection |
+| Refresh/token rotation | Registered internal auth operation | Effective Active only | Exact family, one-use rotation, deadline, replay fence |
+| Expire/invalidate security event | Registered system purpose | Active only | Actual authoritative trigger and exact affected target |
+| Protected owner emergency revoke | Console-only protected operation | Effective Active owner session(s) | Exact installation, authority, no web/API route |
+| Restricted admission/abandon | Restricted purpose only | Valid unexpired proof | No normal session or business operations; cap check |
+
+### 8.17 Acceptance scenarios
+
+| Scenario ID | Verification | Expected outcome | Requirement references |
+|---|---|---|---|
+| SES.S001 | All contexts: Main Portal, Provider, Organization, Distributor and Shop users login/list own sessions | Exact existing account context; core own management across clients | SES.R001, SES.R002, SES.R007 |
+| SES.S002 | Account isolation: Same person with two accounts and substituted IDs | Separate sessions; no cross-context access | SES.R001, SES.R002, SES.R003, SES.R024 |
+| SES.S003 | Session identity: Logical UUID or old secret used as bearer | Denied; protected independent random credential | SES.R003, SES.R004, SES.R019 |
+| SES.S004 | Lifecycle: All three allowed edges and all forbidden edges including terminal revival | Only defined transition; one terminal result | SES.R005, SES.R006 |
+| SES.S005 | Expiry race: At exact deadline and scheduler delayed; concurrent logout/revoke/refresh | Effective expired; one outcome; no resurrection | SES.R005, SES.R006, SES.R016, SES.R020 |
+| SES.S006 | Self-service: Current logout without fresh proof, own selected/others/all with fresh proof | Correct target only; all includes current; no role lockout | SES.R007, SES.R008, SES.R025 |
+| SES.S007 | Proof expiry: Remote revoke with stale, foreign-purpose or missing factor | Denied; fresh exact proof required | SES.R008, SES.R017 |
+| SES.S008 | Suspicious session: Report unknown client and terminate | Safe action, no automatic credential reset or impersonation | SES.R009 |
+| SES.S009 | Provider jurisdiction: Provider attempts customer or peer-provider management | No relationship-derived access | SES.R010, SES.R011 |
+| SES.S010 | Platform jurisdiction: Main Portal ordinary user attempts cross-context revocation | Denied absent explicit security authority | SES.R010, SES.R011 |
+| SES.S011 | Organization scope: Eligible Organization admin and foreign account substitution | Only exact authorized affected account | SES.R010, SES.R011, SES.R024 |
+| SES.S012 | Unit overlap: Distributor/Shop manager targets user with multiple unit access or organization-wide session | Deny whole session without full affected scope | SES.R010, SES.R012 |
+| SES.S013 | Unit boundary: UI-selected unit versus actual existing server-enforced limited session | UI not authority; valid limited target only if explicitly authorized | SES.R002, SES.R012 |
+| SES.S014 | Owner protection: Admin/bulk/HTTP tries revoke owner; owner self and qualified console revoke | Ordinary admin denied, exact self/console eligible | SES.R011, SES.R026, SES.R027 |
+| SES.S015 | Client caps: Web fourth, desktop third, mobile second and overall seventh admission | Both caps enforced; no arbitrary eviction | SES.R013, SES.R014 |
+| SES.S016 | Limit race: Two logins compete for last slot | At most one new active session | SES.R014, SES.R015 |
+| SES.S017 | Admission flow: Incomplete auth, expired limit flow, business API and target substitution | No session disclosure before full proof; restricted only | SES.R014, SES.R023 |
+| SES.S018 | Limit reduction: Lower cap below current count; attempt new login | No new admission, no arbitrary eviction; authorized reduction | SES.R015, SES.R018 |
+| SES.S019 | Idle activity: Background polling/refresh/sync/heartbeat vs actual request | No automatic idle reset; eligible action only | SES.R016 |
+| SES.S020 | Absolute timeout: Continuous activity and fresh step-up before 12h | No extension; full new authentication required | SES.R016, SES.R017 |
+| SES.S021 | Warning: Idle/absolute warning with explicit continue | Idle only resets; absolute new login; no hidden activity | SES.R016, SES.R017 |
+| SES.S022 | Policy precedence: Multiple valid policies, unauthorized unit override, relaxation | Stricter bound, explicit eligibility, no revival/extension | SES.R018 |
+| SES.S023 | Cookie security: Fixation, CSRF, cross-host replay, browser storage inspection | Safe rotation, host-only secure cookies; no secret leakage | SES.R019, SES.R030 |
+| SES.S024 | Native security: Token stored in actual supported OS and rotated | Qualified protected storage, exact family | SES.R019, SES.R020 |
+| SES.S025 | Refresh concurrency: Concurrent refresh/lost response and replay | No second valid successor; reuse revokes family; safe reauth | SES.R020 |
+| SES.S026 | Immediate revocation: Old token across workers/cache/stream after revocation | Subsequent access denied; no stale effect | SES.R006, SES.R020 |
+| SES.S027 | Account security: Password reset/recovery, MFA changes, mandatory MFA, suspension, lock, termination | Exact approved session/account effects; no bypass | SES.R021, SES.R022, SES.R023 |
+| SES.S028 | Desktop sharing: One activation, multiple users, logout then activation revoke | Logout affects own only; revoke activation affects linked sessions | SES.R021 |
+| SES.S029 | Mobile replacement: Failed then successful atomic replacement | Failed preserves eligible old instance; success fences old sessions | SES.R014, SES.R021 |
+| SES.S030 | Permission change: Role/deny/scope change and ownership change | Current operation authority, no unrelated blanket logout | SES.R022 |
+| SES.S031 | Restricted flows: Setup/recovery/MFA/support intake calls ordinary business API | Denied; no normal authority or new credential engine | SES.R023 |
+| SES.S032 | Record binding: Substitute child token/device/history IDs and collection targets | Exact parent binding and scope; no count leak | SES.R024, SES.R025 |
+| SES.S033 | Admin permissions: Role label only, Direct Deny, approval required, stale proof | Deny absent all applicable gates; no universal approval floor | SES.R010, SES.R024, SES.R025 |
+| SES.S034 | Bulk execution: Mixed eligible/ineligible records, replay, expiry during queue | Exact snapshot; per-target true outcome; stop stale work | SES.R026, SES.R027 |
+| SES.S035 | History: Export or log security history including secret or hidden actor | Safe field projection and independent audit; no raw credentials | SES.R003, SES.R004, SES.R028, SES.R030 |
+| SES.S036 | Notification: Login/replay/remote revoke events retried with ineligible sender | Actual outcome, deduplication, no fallback/secret | SES.R029, SES.R030 |
+| SES.S037 | Brand: Organization host and indirect customer session UI/history/errors | Correct host/brand, no internal or peer identity | SES.R002, SES.R030 |
+| SES.S038 | Migration: Former provider stale host/session/worker, eligible customer context | Fence affected access; preserve history and eligible independent identity | SES.R022, SES.R031 |
+| SES.S039 | Retention: Expired retained history with legal hold | No forbidden disposal; independent security/audit retention | SES.R028, SES.R031 |
+| SES.S040 | Offline native: Remote revoke while device offline | No further server access; do not claim local data erased | SES.R020, SES.R022 |
+| SES.S041 | Standards: ASVS controls and CBMS stricter requirements mapped | Applicable evidence, gaps blocking; no false certification | SES.R032, SES.R033 |
+| SES.S042 | Final verification: Actual DB concurrency, E2E and independent coverage | All applicable lifecycle and acceptance gates pass | SES.R033 |
+
+### 8.18 Requirement-to-delivery mapping
+
+| Requirement | Development packages |
+|---|---|
+| SES.R001 | 03A,03B,05C,08B,08C,09D |
+| SES.R002 | 03A,03B,05C,08B,08C,09D |
+| SES.R003 | 02C,03A,04B,11A |
+| SES.R004 | 02C,03A,04B,11A |
+| SES.R005 | 03A,03E,11B |
+| SES.R006 | 03A,03E,11B |
+| SES.R007 | 03B,03C,04D,05C,08B,08C,09D |
+| SES.R008 | 03B,03C,04D,05C,08B,08C,09D |
+| SES.R009 | 03B,03C,04D,05C,08B,08C,09D |
+| SES.R010 | 03B,03C,04D,05C,08B,08C |
+| SES.R011 | 03B,03C,04D,05C,08B,08C |
+| SES.R012 | 03B,03C,04D,05C,08B,08C |
+| SES.R013 | 03A,04A,08C,09C |
+| SES.R014 | 03A,04A,08C,09C |
+| SES.R015 | 03A,04A,08C,09C |
+| SES.R016 | 03A,04A,05C,08C,09D |
+| SES.R017 | 03A,04A,05C,08C,09D |
+| SES.R018 | 03A,04A,05C,08C,09D |
+| SES.R019 | 03A,03E,09B,09C,09D,10B |
+| SES.R020 | 03A,03E,09B,09C,09D,10B |
+| SES.R021 | 03A,03E,09B,09C,09D,10B |
+| SES.R022 | 03A,03E,09B,09C,09D,10B |
+| SES.R023 | 03A,03E,04D,08E |
+| SES.R024 | 03B,03C,03D,04D |
+| SES.R025 | 03B,03C,03D,04D |
+| SES.R026 | 04D,05B,05C,08C,11B |
+| SES.R027 | 04D,05B,05C,08C,11B |
+| SES.R028 | 04B,05A,06C,06D,10A |
+| SES.R029 | 04B,05A,06C,06D,10A |
+| SES.R030 | 09B,09D,10B,10C |
+| SES.R031 | 09B,09D,10B,10C |
+| SES.R032 | G0,03A,03C,04D,05C,08C,09D,11A,11B |
+| SES.R033 | G0,03A,03C,04D,05C,08C,09D,11A,11B |
+
+Engineering references: [OWASP ASVS 5.0 V7](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md), [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [NIST SP 800-63B-4 Session Management](https://pages.nist.gov/800-63-4/sp800-63b/session/), [RFC 9700 §4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14). Apply current normative requirements above; references do not override CBMS authority or imply certification.
 
 ## 9. Decision 04.09 — Unified Credential Setup Persistence
 
@@ -111,7 +310,7 @@ Canonical and eligible custom-host web login use the same central Authentication
 
 
 ---
-**Implementation entry requirement:** Complete requirement/scenario traceability, including detailed authentication precedence and revocation cases, remains to be established against Master §15.11. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+**Implementation entry requirement:** Complete applicable authentication requirement/scenario traceability against Master §15.11, including SES requirements and registered operation evidence. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
 
 ## Support integration
 

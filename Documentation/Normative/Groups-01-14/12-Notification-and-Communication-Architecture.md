@@ -1102,7 +1102,7 @@ Each requirement must have decision/rule reference, authoritative SSOT location,
 | Gate | Evidence required |
 |---|---|
 | Concept Approval | Explicit owner approval of concepts and rules (all 14 approved) |
-| Documentation Acceptance | Original approval traceability, complete coherent authoritative documents, reconciled terminology, matrices and cross-references |
+| Documentation Acceptance | Complete normative traceability, coherent authoritative documents, reconciled terminology, matrices and cross-references |
 | Implementation Acceptance | Actual source, data model and common contracts conform; known gaps closed |
 | Verification Acceptance | Unit, functional, database integrity, contract, authorization, security, integration, E2E, concurrency, fault injection and regression evidence; the independent coverage thresholds in Group 14.10 (backend lines and frontend lines, statements, functions and branches each at least 90%) |
 | Provider Qualification | Actual provider-specific security, reliability, legality, commercial and SaaS compatibility, relevant live test evidence |
@@ -1176,3 +1176,7 @@ Domain activation, requalification, expiry, suspension and renewal events use re
 ## Support integration
 
 Apply Group 15 support event families, all applicable eleven inventories and provider-specific truthful sender identity. IAR/internal notes are not automatically customer-notifiable. Revalidate current provider relationship, brand, consent, sender, route and recipient on delivery; no cross-brand fallback, internal thread forwarding or outbound URL exception. Use the existing common communication engine. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Register Group 04 session-security events (successful login, unrecognized client, remote/administrative/all-session revocation, token replay) using the existing common architecture and applicable inventories. Use actual committed outcomes, current verified recipients, eligible truthful brand/sender, approved content, consent/protected-purpose and no-URL contracts. No duplicate logical event, raw secret or cross-brand fallback. Notification failure cannot undo revocation. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

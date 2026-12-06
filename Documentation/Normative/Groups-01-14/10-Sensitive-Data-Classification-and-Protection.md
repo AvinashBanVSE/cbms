@@ -1,6 +1,6 @@
 # CBMS — Group 10: Sensitive Data Classification and Protection
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
 **Authoritative reference:** [Master §11.16–11.23](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1116-data-and-field-classification-architecture-1001) — Classification, clearance selectors, write/disclosure rules, exact lifecycle and restoration matrix.
 
@@ -69,3 +69,7 @@ Public brand rendering exposes only registered safe presentation fields. Domain 
 ## Support integration
 
 Apply Group 15 conversation visibility, protected attachment, minimum diagnostic projection, mandate-bound access, restricted complaint and White Label identity leakage rules. A ticket ID, customer consent or assignment is not clearance or independent data authority. Customer-facing API, search, reports, logs and notifications must not expose internal platform/peer-provider or protected metadata. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Session and token secrets are non-disclosable; separate logical record ID from bearer credential. Own and administrative session/history projections are explicit allowlists with current authority, clearance, concealed-existence and privacy-safe metadata; no cross-brand, other-account, hidden-actor or raw-secret disclosure through counts, logs, errors, UI or exports. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

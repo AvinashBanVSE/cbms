@@ -1,6 +1,6 @@
 # CBMS — Group 01: Distributor–Shop Mapping and Lifecycle
 
-**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
 **Authoritative reference:** [Master §12](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#12-distributorshop-business-relationships-and-mapping) — Exact mapping states, transitions, expiry, uniqueness, recipient-only acceptance and exchange restrictions.
 

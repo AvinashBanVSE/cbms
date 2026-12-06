@@ -7,3 +7,7 @@ Use the [approved Greenfield Roadmap](../Architecture/CBMS-Greenfield-Developmen
 No implementation or contract freshness is certified here; no application development is authorized.
 
 For Support, derive and verify actual [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) operation, lifecycle, authorization, sender/brand, queue, SLA, diagnostic, migration and field projection contracts from qualified greenfield source. No source-derived claim before implementation.
+
+## Session management integration
+
+Derive actual session, restricted admission, token rotation, host/device/account generation, authorization, activity, policy and revocation contracts from qualified greenfield source and verify Group 04 SES rules. No source-derived claim before implementation. See [Group 04 — Central Session and Token Management](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
