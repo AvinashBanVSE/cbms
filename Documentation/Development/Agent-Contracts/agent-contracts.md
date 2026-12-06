@@ -1,7 +1,7 @@
 # CBMS Agent Contracts — greenfield baseline
 
-**Status:** Actual greenfield source-derived contracts and their integrity manifest have not yet been established or verified. At G0 and during each authorized delivery, maintain this reference from actual source under Group 14. Do not assume that former physical paths, migration names, symbols, APIs or behavior exist. Do not use the previous checksum manifest to certify this baseline.
+**Status:** Actual greenfield source-derived contracts and their integrity manifest have not yet been established or verified. At G0 and during each authorized delivery, maintain this reference from actual source under Group 14. Verify exact physical paths, migrations, symbols, APIs and behavior; generate and verify the applicable current checksum manifest.
 
 Use the [approved Greenfield Roadmap](../Architecture/CBMS-Greenfield-Development-Roadmap.md), [Master Decisions](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md), [Group 14](../../Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md), and [current status register](../Backlog/authorization-development-backlog.md). Approved normative requirements, including D1–D4 where applicable, remain binding; source-linked facts do not create authority.
 
-The [former source-derived contracts](https://github.com/AvinashBanVSE/cbms/blob/2dc704b6910ae0108f28c9ab1ec553a6da1e20da/Documentation/Development/Agent-Contracts/agent-contracts.md) and [former integrity manifest](https://github.com/AvinashBanVSE/cbms/blob/2dc704b6910ae0108f28c9ab1ec553a6da1e20da/Documentation/Generated/Checksums/agent-contracts.sha256) are preserved as historical evidence, not development dependencies. No implementation or contract freshness is certified here; no application development is authorized.
+No implementation or contract freshness is certified here; no application development is authorized.

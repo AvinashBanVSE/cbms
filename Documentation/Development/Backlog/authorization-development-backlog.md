@@ -1,16 +1,15 @@
 # CBMS Greenfield Development Status Register
 
-**Status date:** 2026-12-06 | **Sequencing authority:** [Approved Greenfield Roadmap](../Architecture/CBMS-Greenfield-Development-Roadmap.md)
+**Sequencing authority:** [Greenfield Roadmap](../Architecture/CBMS-Greenfield-Development-Roadmap.md)
 
-This is the sole current implementation, verification and owner-acceptance status register. It replaces the former AUTH-01–AUTH-30 implementation-status scheme for the greenfield project. The approved requirements formerly referenced by AUTH IDs remain binding wherever retained in normative documents; old progress counts, source names and test results are not greenfield evidence. The complete former register is preserved in [Git history](https://github.com/AvinashBanVSE/cbms/blob/2dc704b6910ae0108f28c9ab1ec553a6da1e20da/Documentation/Development/Backlog/authorization-development-backlog.md). No historical implementation or evidence is deleted from Git history.
+This is the sole current implementation, verification and acceptance status register. Record actual greenfield evidence; normative requirements remain independently authoritative.
 
-## Current baseline and authorization
+## Current readiness and authority
 
-- Roadmap: approved, documentation publication authorized; application development explicitly not authorized.
-- G0: OPEN — owner roadmap approval received; remote/local reconciliation, actual greenfield source and environment baseline, traceability, template qualification, execution authority and Stage 1 authorization remain to be established. Previous local environment acceptance and configuration commits are not discarded; their current validity must be verified where relevant. No source-level or runtime acceptance is inferred.
-- All 36 packages are unaccepted and not authorized to start under this roadmap. Actual pre-existing scaffold/configuration must be reconciled at G0; do not infer that it is missing or completed. Concept approval is separate.
+- G0: OPEN. Roadmap sequencing authorized; actual baseline reconciliation, current normative traceability, runtime/tooling/template, approved bootstrap and Stage 01 execution authority remain pending. Verify accepted local scaffold/configuration where relevant.
+- No application development is authorized. No package implementation or acceptance is established by documentation publication.
 
-| Work package | Implementation status | Verification | Owner implementation acceptance |
+| Work package | Implementation status | Verification | Independent acceptance |
 |---|---|---|---|
 | GF-01A | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-01B | Pending baseline reconciliation / not authorized | Not established | Pending |
@@ -24,6 +23,7 @@ This is the sole current implementation, verification and owner-acceptance statu
 | GF-03B | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-03C | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-03D | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-03E | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-04A | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-04B | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-04C | Pending baseline reconciliation / not authorized | Not established | Pending |
@@ -31,7 +31,6 @@ This is the sole current implementation, verification and owner-acceptance statu
 | GF-05A | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-05B | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-05C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-05D | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-06A | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-06B | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-06C | Pending baseline reconciliation / not authorized | Not established | Pending |
@@ -40,6 +39,7 @@ This is the sole current implementation, verification and owner-acceptance statu
 | GF-07B | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-07C | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-07D | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-07E | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-08A | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-08B | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-08C | Pending baseline reconciliation / not authorized | Not established | Pending |
@@ -48,7 +48,15 @@ This is the sole current implementation, verification and owner-acceptance statu
 | GF-09B | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-09C | Pending baseline reconciliation / not authorized | Not established | Pending |
 | GF-09D | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-10A | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-10B | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-10C | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-10D | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-11A | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-11B | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-11C | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-11D | Pending baseline reconciliation / not authorized | Not established | Pending |
 
-## Maintenance and progression
+## Maintenance
 
-Update this register with actual work package, revision, changed scope, requirement/test/evidence references, separate implementation/verification/acceptance status, dependencies, failures and blockers when authorized work occurs. Apply roadmap §5 and Group 14; preserve all 22 original Foundation gates and applicable BA/ED/CS/DWL requirements. Do not begin an independent next stage before current acceptance. Never import old AUTH completion counts or old coverage as current proof. No second active backlog or sequencing document.
+Record actual revision, authorized scope, requirement/operation/test/evidence references, dependencies, withheld operations and their named completion package, failures and blockers. Apply roadmap §5 and Group 14, independent coverage, original Foundation gates and BA/ED/CS/DWL. Do not start an independent next stage before acceptance. Keep the current register accurate; no parallel backlog or speculative completion counts.

@@ -4938,7 +4938,7 @@ Main Portal establishes the permanent English-only application UI, permanent Eng
 
 ## 21. Documentation governance
 
-**Approved development sequence (6 December 2026):** The [CBMS Greenfield Foundation Development Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) replaces the previous development sequence under explicit Project Owner approval. G0 is a readiness gate, not a tenth development stage; GF-01–GF-09 and their 36 work packages govern sequencing, dependencies, staged exposure and acceptance. All approved business concepts, Group 14 gates and both supplementary specifications remain binding. No application development or deployment is authorized by roadmap approval. Use the [single development-status register](../../Development/Backlog/authorization-development-backlog.md); historical source/roadmaps and prior implementation evidence are not greenfield development dependencies.
+**Development sequencing:** The [CBMS Greenfield Foundation Development Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole approved sequence. G0 is a readiness gate; GF-01–GF-11 and their 45 work packages govern dependency order, staged exposure and cumulative acceptance. All approved business concepts, Group 14 gates and supplementary specifications remain binding. Use the [single development-status register](../../Development/Backlog/authorization-development-backlog.md). Application development and deployment require separate authorization.
 
 ### 21.1 Documentation completeness
 

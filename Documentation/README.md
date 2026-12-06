@@ -51,7 +51,7 @@ Two approved supplementary specifications:
 
 ## Approved development roadmap
 
-The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current sequencing authority, replacing the prior roadmap by explicit owner approval on 6 December 2026. G0 and GF-01–GF-09 (36 work packages) preserve Foundation-first scope and all mandatory independent acceptance gates. No implementation is authorized by this publication. The [single status register](Development/Backlog/authorization-development-backlog.md) tracks current greenfield implementation, verification and acceptance independently.
+The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current sequencing authority. G0 and GF-01–GF-11 (45 work packages) define dependency order, staged exposure, Foundation-first scope and all mandatory cumulative acceptance gates. Implementation requires separate authorization. The [single status register](Development/Backlog/authorization-development-backlog.md) tracks actual implementation, verification and acceptance.
 
 ## How to locate a requirement
 
@@ -61,11 +61,11 @@ The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CB
 | Domain, Custom Hostname, DNS/TLS lifecycle, White Label or brand presentation | Master §6.6 → `Normative/Master/CBMS-Domain-and-White-Label-Governance.md` |
 | A development standard, coverage gate or acceptance requirement | Group 14, then the Backend Architecture / Error Disclosure / Coding Standards contracts |
 | An authorization policy invariant | `Development/Authorization/authorization-policy-decisions.md` |
-| Current implemented behavior of a cross-cutting contract | `Development/Agent-Contracts/agent-contracts.md` — greenfield source-derived contracts must be established against the actual source at G0 and during delivery; historical contracts are not implementation authority |
+| Current implemented behavior of a cross-cutting contract | `Development/Agent-Contracts/agent-contracts.md` — establish and verify from actual greenfield source at G0 and during delivery |
 | Approved development sequence, dependencies and stage gates | `Development/Architecture/CBMS-Greenfield-Development-Roadmap.md` |
 | Implementation, verification or blocker status | `Development/Backlog/authorization-development-backlog.md` (sole current register) |
 | Current API behavior | `Development/API/entity-role-api.md` — establish and verify current greenfield contracts as operations are delivered |
-| Acceptance matrices and verification evidence | `Verification/…`; existing pre-greenfield artifacts are historical checkpoint evidence only, not current greenfield acceptance |
+| Acceptance matrices and verification evidence | `Verification/…`; use only evidence tied to the actual authorized scope, revision and environment |
 | A resolved decision record or historical audit | `Historical/…` |
 
 Do not scan the whole repository for a requirement: use the routing table above and the SSOT it points to. Do not duplicate a rule across documents.
@@ -78,7 +78,7 @@ Do not scan the whole repository for a requirement: use the routing table above 
 | Technical reference | `Development/` | Architecture maps, API behavior, agent contracts, development plans, backlog. Describes current or intended implementation; not concept authority. |
 | Verification | `Verification/` | Acceptance matrices, classification inventories and evidence records. Evidence of what was tested at a checkpoint; not new requirements. |
 | Historical | `Historical/` | Resolved decision records and review evidence. Preserved for provenance; historical alternatives are superseded, not active choices. |
-| Generated | `Generated/` | Source-derived integrity manifests. The pre-greenfield `Checksums/agent-contracts.sha256` is historical until a current manifest is established from actual source; it is not a greenfield verification result. |
+| Generated | `Generated/` | Source-derived integrity manifests; establish and verify the current manifest from actual source when applicable. |
 | Proposals | `Proposals/` | Only genuinely unresolved owner decisions. Currently empty; resolved proposals are retained under `Historical/Decision-Records/`. |
 
 ## Documentary source-coverage limitations
