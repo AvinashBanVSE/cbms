@@ -297,48 +297,68 @@ Stable Core is invariant; configurable settings are bounded, validated, authoriz
 
 Map these scenarios to existing tests where they fully establish the required behavior; otherwise provide necessary new verification. Do not claim that a static check proves runtime security. All applicable original scenarios remain binding.
 
-| Reference | Test | Required result |
-|---|---|---|
-| BA.S01 | Unauthorized use of another module's internal class | Architecture verification fails. |
-| BA.S02 | Use of an allowed public contract | Permitted with applicable protections. |
-| BA.S03 | Unauthorized cross-module SQL write | Prohibited; detection blocks acceptance. |
-| BA.S04 | Authorized cross-domain report | Approved scope and disclosure enforced. |
-| BA.S05 | Static dependency cycle | Architecture verification fails. |
-| BA.S06 | Circular runtime calls | Prohibited. |
-| BA.S07 | Unrelated business logic in shared infrastructure | Architecture review fails. |
-| BA.S08 | New approved module added | Existing Foundation rules and contracts preserved. |
-| BA.S09 | Protected operation invoked by a job rather than an HTTP controller | Same authoritative security rules enforced. |
-| BA.S10 | Direct internal invocation | Cannot bypass applicable authorization. |
-| BA.S11 | Incorrect caller-supplied tenant context | Safe rejection. |
-| BA.S12 | Stale permission in a job payload | Approved current-authority rules enforced. |
-| BA.S13 | System actor attempts an unapproved operation | Prohibited. |
-| BA.S14 | Entitlement exists but permission is absent | Operation blocked. |
-| BA.S15 | Approval exists but execution authority is absent | Approved execution governance enforced. |
-| BA.S16 | Count or pagination of unauthorized records | No prohibited information disclosed. |
-| BA.S17 | Field-level disclosure restriction | Independent protection enforced. |
-| BA.S18 | Worker retains previous tenant context | Security test fails. |
-| BA.S19 | Record inconsistent with its authoritative context | Integrity controls enforced. |
-| BA.S20 | Missing database context | Applicable protected access denied. |
-| BA.S21 | Privileged role bypass on an RLS-protected table | No unauthorized bypass. |
-| BA.S22 | Connection reused after tenant change | No cross-context leakage. |
-| BA.S23 | Savepoint rollback with RLS context | Context remains safe or access is denied. |
-| BA.S24 | Concurrent permission revocation and protected mutation | Approved consistency ordering preserved. |
-| BA.S25 | Duplicate logical request | No unauthorized duplicate effect. |
-| BA.S26 | Capacity allocation race | No over-allocation. |
-| BA.S27 | Deadlock or eligible transaction retry | Current preconditions re-evaluated. |
-| BA.S28 | Populated-data migration | Approved data and integrity preserved. |
-| BA.S29 | Mandatory atomic audit capture fails | Approved mutation integrity preserved. |
-| BA.S30 | Failed-operation evidence required | Applicable durable capture and failure handling enforced. |
-| BA.S31 | Process crashes after commit | Required durably captured event is not lost. |
-| BA.S32 | Same internal event received again | No duplicate logical effect. |
-| BA.S33 | External provider response lost | Unknown outcome; no blind retry. |
-| BA.S34 | Stale worker resumes after lease expiry | Applicable stale-worker and duplicate protections enforced. |
-| BA.S35 | Safe UI message but raw API contains SQL error | Security test fails. |
-| BA.S36 | Error reveals protected record existence | Security test fails. |
-| BA.S37 | Runtime setting attempts to bypass Stable Core | Prohibited. |
-| BA.S38 | New permission registered | Existing authority does not automatically expand. |
-| BA.S39 | Static checks pass but runtime security bypass exists | Final acceptance incomplete. |
-| BA.S40 | Approved Foundation capability omitted for pilot scope | Foundation acceptance incomplete. |
+| Reference | Test | Required result | Primary rule references |
+|---|---|---|---|
+| BA.S01 | Unauthorized use of another module's internal class | Architecture verification fails. | BA.R11, BA.R45 |
+| BA.S02 | Use of an allowed public contract | Permitted with applicable protections. | BA.R09, BA.R11, BA.R12 |
+| BA.S03 | Unauthorized cross-module SQL write | Prohibited; detection blocks acceptance. | BA.R12 |
+| BA.S04 | Authorized cross-domain report | Approved scope and disclosure enforced. | BA.R13, BA.R24 |
+| BA.S05 | Static dependency cycle | Architecture verification fails. | BA.R14, BA.R45 |
+| BA.S06 | Circular runtime calls | Prohibited. | BA.R15 |
+| BA.S07 | Unrelated business logic in shared infrastructure | Architecture review fails. | BA.R17 |
+| BA.S08 | New approved module added | Existing Foundation rules and contracts preserved. | BA.R02, BA.R03, BA.R10, BA.R40, BA.R50 |
+| BA.S09 | Protected operation invoked by a job rather than an HTTP controller | Same authoritative security rules enforced. | BA.R18, BA.R19, BA.R20 |
+| BA.S10 | Direct internal invocation | Cannot bypass applicable authorization. | BA.R18, BA.R20 |
+| BA.S11 | Incorrect caller-supplied tenant context | Safe rejection. | BA.R21 |
+| BA.S12 | Stale permission in a job payload | Approved current-authority rules enforced. | BA.R21, BA.R25 |
+| BA.S13 | System actor attempts an unapproved operation | Prohibited. | BA.R22 |
+| BA.S14 | Entitlement exists but permission is absent | Operation blocked. | BA.R23 |
+| BA.S15 | Approval exists but execution authority is absent | Approved execution governance enforced. | BA.R23 |
+| BA.S16 | Count or pagination of unauthorized records | No prohibited information disclosed. | BA.R24 |
+| BA.S17 | Field-level disclosure restriction | Independent protection enforced. | BA.R24, BA.R27 |
+| BA.S18 | Worker retains previous tenant context | Security test fails. | BA.R25, BA.R32 |
+| BA.S19 | Record inconsistent with its authoritative context | Integrity controls enforced. | BA.R29, BA.R30 |
+| BA.S20 | Missing database context | Applicable protected access denied. | BA.R30, BA.R31, BA.R32 |
+| BA.S21 | Privileged role bypass on an RLS-protected table | No unauthorized bypass. | BA.R30, BA.R31, BA.R32 |
+| BA.S22 | Connection reused after tenant change | No cross-context leakage. | BA.R31, BA.R32 |
+| BA.S23 | Savepoint rollback with RLS context | Context remains safe or access is denied. | BA.R32 |
+| BA.S24 | Concurrent permission revocation and protected mutation | Approved consistency ordering preserved. | BA.R33 |
+| BA.S25 | Duplicate logical request | No unauthorized duplicate effect. | BA.R34 |
+| BA.S26 | Capacity allocation race | No over-allocation. | BA.R33, BA.R34 |
+| BA.S27 | Deadlock or eligible transaction retry | Current preconditions re-evaluated. | BA.R33, BA.R34 |
+| BA.S28 | Populated-data migration | Approved data and integrity preserved. | BA.R29, BA.R30, BA.R47 |
+| BA.S29 | Mandatory atomic audit capture fails | Approved mutation integrity preserved. | BA.R33, BA.R37 |
+| BA.S30 | Failed-operation evidence required | Applicable durable capture and failure handling enforced. | BA.R37 |
+| BA.S31 | Process crashes after commit | Required durably captured event is not lost. | BA.R35 |
+| BA.S32 | Same internal event received again | No duplicate logical effect. | BA.R35, BA.R34 |
+| BA.S33 | External provider response lost | Unknown outcome; no blind retry. | BA.R36 |
+| BA.S34 | Stale worker resumes after lease expiry | Applicable stale-worker and duplicate protections enforced. | BA.R34, BA.R35, BA.R36 |
+| BA.S35 | Safe UI message but raw API contains SQL error | Security test fails. | BA.R27 |
+| BA.S36 | Error reveals protected record existence | Security test fails. | BA.R24, BA.R27 |
+| BA.S37 | Runtime setting attempts to bypass Stable Core | Prohibited. | BA.R38, BA.R39 |
+| BA.S38 | New permission registered | Existing authority does not automatically expand. | BA.R40, BA.R41 |
+| BA.S39 | Static checks pass but runtime security bypass exists | Final acceptance incomplete. | BA.R45, BA.R47, BA.R48 |
+| BA.S40 | Approved Foundation capability omitted for pilot scope | Foundation acceptance incomplete. | BA.R02, BA.R48, BA.R50 |
+
+**Current rule-to-acceptance allocation.** The existing numbered scenario text is unchanged. Primary references are not exhaustive of a rule's full obligations. The following checks are derived from existing rules lacking a direct numbered example; apply them with all relevant independent controls, the Foundation Requirement Map and approved Roadmap. Bind actual operation/source/test/evidence at authorized delivery; this is documentary allocation, not execution or new approval.
+
+| Existing rule | Required verification at delivery |
+|---|---|
+| BA.R01 | Verify actual Laravel 13 API-only, PostgreSQL and modular-monolith architecture against approved scope. |
+| BA.R04 | Review logical domain boundaries without mandating a separate physical package, service or database per responsibility. |
+| BA.R05 | Review selected architecture patterns against actual need, security and complexity. |
+| BA.R06 | Reject unsupported universal Event Sourcing, strict DDD, microservices or interface-per-class mandates. |
+| BA.R07 | Verify suitable framework-native reuse and actual contract conformity. |
+| BA.R08 | Review approved reference directory convention without needless relocation or empty directories. |
+| BA.R16 | Verify explicit workflow/transaction ownership for each applicable cross-domain operation. |
+| BA.R26 | Exercise direct service, HTTP, job and integration input paths; authoritative validation survives client/Form Request bypass. |
+| BA.R28 | Review shared PostgreSQL database/schema preference against actual data context; no premature physical mandate. |
+| BA.R42 | Verify governed idempotent catalogue/configuration/extension synchronization and no uncontrolled boot-time writes. |
+| BA.R43 | Review shared state and worker isolation against actual scaling evidence. |
+| BA.R44 | Verify discoverable boundary and operation contracts in existing SSOT and Agent Contracts. |
+| BA.R46 | Verify required outcomes using suitable tools; no unsupported universal tool mandate. |
+| BA.R49 | Verify physical design, RLS, dependency allowlist and relocation decisions against actual authorized repository evidence. |
+
 
 #### Architecture acceptance requirements
 
@@ -481,6 +501,24 @@ Every applicable requirement has an exact source locator; every logical operatio
 **TPL.R11.** Qualify accessibility, security, licensing, dependency compatibility, lint/build/tests and actual representative browser behavior.
 
 **TPL.R12.** Compare baseline and delivered feature evidence; separately authorize any remediation requiring an unapproved redesign or change to source template.
+
+**TPL rule-specific acceptance allocation.** These checks supplement existing 14.06 and 14.10 acceptance, not a recovered original numbered scenario set. Apply G0, GF-01A, affected UI packages, GF-09D and GF-11A–B; qualification requires actual template evidence at delivery.
+
+| Existing rule | Required verification |
+|---|---|
+| TPL.R01 | Inspect actual licensed selected template and exact revision/dependencies/license before use. |
+| TPL.R02 | Inventory actual useful verified layouts, navigation, components and behaviors. |
+| TPL.R03 | Compare applicable original sidebar/header/footer/layout and appearance controls; justify changes. |
+| TPL.R04 | Verify applicable light/dark/system mode, customization and responsive behavior. |
+| TPL.R05 | Verify applicable table features, column controls, selection and filtering against actual baseline. |
+| TPL.R06 | Verify reusable forms, validation presentation, dialogs, menu/command and keyboard behavior. |
+| TPL.R07 | Verify loading, empty, error and accessibility behavior; correct actual deficiencies. |
+| TPL.R08 | Review removal of demo routes/data/logic against dependencies and reusable feature preservation. |
+| TPL.R09 | Verify authoritative backend integration, English UI and no client-side security or fake success. |
+| TPL.R10 | Verify branding and White Label truth/security under approved rules. |
+| TPL.R11 | Verify actual accessibility, security, licensing, dependencies, lint/build/tests and browser behavior. |
+| TPL.R12 | Compare before/after feature evidence and verify separate authority for remediation requiring unapproved redesign. |
+
 
 Verify each TPL requirement against actual source, including allowed and prohibited changes, resulting layout/component behavior and evidence. No specific feature is certified merely because listed as a candidate. Current template source and remediation choice remain unqualified until G0/01A.
 
@@ -1351,32 +1389,41 @@ Examples are English-only presentation guidance, not newly registered codes or a
 
 These are additional checks of the owner's error-disclosure instruction, not invented missing historical scenarios. Map them into the existing Requirements Traceability and applicable test suites; no separate application inventory is mandated.
 
-| Reference | Test | Required result |
-|---|---|---|
-| ED.S01 | Wrong login identifier vs wrong password for an existing account | Equivalent safe observable rejection where identity is protected; no account existence or factor hint. |
-| ED.S02 | Unknown, suspended, locked or terminated account before verified authority | No state/existence disclosure; actual lifecycle and security controls remain effective. |
-| ED.S03 | Recovery or OTP request for existing and nonexistent protected identifiers | No destination, identity or delivery hint; approved flow and rate limits preserved. |
-| ED.S04 | Invalid/expired/used proof or inaccessible MFA/activation target | No protected factor/device/attempt details; approved verification and consumption remain correct. |
-| ED.S05 | Inaccessible record ID compared with nonexistent record ID | Conceal existence when required; equivalent safe status/body/headers and other observable behavior. |
-| ED.S06 | Cross-tenant uniqueness or availability check | No conflicting identity, value, tenant or record existence disclosed. |
-| ED.S07 | Authorized user enters malformed email or missing required field | Useful safe English field-level guidance; backend rejects invalid input. |
-| ED.S08 | Authorized user encounters a permitted record-version conflict | Safe actionable reload guidance; no hidden version, actor or unrelated record details. |
-| ED.S09 | Restricted role, scope, deny, approval or entitlement blocks action | No protected reason/configuration revealed; authorization unchanged. |
-| ED.S10 | Unexpected SQL exception with synthetic secret in exception/parameters | No SQL, values, stack trace or internal schema in client response or unsafe diagnostics. |
-| ED.S11 | Malformed error response or unexpected provider payload | Safe allowlisted fallback; no raw provider payload or credentials. |
-| ED.S12 | Inspect browser network response and server-rendered/hydration payload | No prohibited data even if UI hides it. |
-| ED.S13 | Inspect console, local storage, URL, history, crash report and telemetry | No protected error content or secret disclosure. |
-| ED.S14 | Malformed request, middleware rejection, proxy error or framework exception | Safe response across alternative paths; no public debug output. |
-| ED.S15 | Error message contains malicious markup or reflected input | No unsafe rendering or arbitrary exception/input echo. |
-| ED.S16 | Compare protected-equivalent cases under controlled repeatable timing and size measurements | No practical unauthorized discriminator in tested conditions; investigate measured gaps. |
-| ED.S17 | Cached error reused after account switch or logout | No stale protected context or shared-cache leakage. |
-| ED.S18 | Ordinary user attempts diagnostic lookup with another request reference | Denied safely without existence hint; reference alone grants no authority. |
-| ED.S19 | Authorized support examines sanitized diagnostics | Only permitted minimum details, no non-disclosable material; accountable access. |
-| ED.S20 | Notification/provider test fails, including ambiguous dispatch outcome | No protected recipient/vendor details or false delivery/failure claim. |
-| ED.S21 | Archive, audit, export or legal-hold access fails | No object paths, protected record/count/hold details or raw diagnostics. |
-| ED.S22 | Commit completed but response lost | Safe indeterminate message; no false rollback or unauthorized retry. |
-| ED.S23 | Error serializer or diagnostic logger fails | Safe minimal fallback and existing mandatory audit/failure semantics; no bypass. |
-| ED.S24 | Safe UI text but raw response contains protected information | Test fails and relevant acceptance blocked until correction/regression evidence. |
+| Reference | Test | Required result | Primary rule references |
+|---|---|---|---|
+| ED.S01 | Wrong login identifier vs wrong password for an existing account | Equivalent safe observable rejection where identity is protected; no account existence or factor hint. | ED.R07, ED.R09 |
+| ED.S02 | Unknown, suspended, locked or terminated account before verified authority | No state/existence disclosure; actual lifecycle and security controls remain effective. | ED.R04, ED.R07 |
+| ED.S03 | Recovery or OTP request for existing and nonexistent protected identifiers | No destination, identity or delivery hint; approved flow and rate limits preserved. | ED.R06, ED.R07, ED.R09 |
+| ED.S04 | Invalid/expired/used proof or inaccessible MFA/activation target | No protected factor/device/attempt details; approved verification and consumption remain correct. | ED.R06, ED.R07 |
+| ED.S05 | Inaccessible record ID compared with nonexistent record ID | Conceal existence when required; equivalent safe status/body/headers and other observable behavior. | ED.R04, ED.R08, ED.R09 |
+| ED.S06 | Cross-tenant uniqueness or availability check | No conflicting identity, value, tenant or record existence disclosed. | ED.R04, ED.R10 |
+| ED.S07 | Authorized user enters malformed email or missing required field | Useful safe English field-level guidance; backend rejects invalid input. | ED.R10, ED.R20 |
+| ED.S08 | Authorized user encounters a permitted record-version conflict | Safe actionable reload guidance; no hidden version, actor or unrelated record details. | ED.R10, ED.R20 |
+| ED.S09 | Restricted role, scope, deny, approval or entitlement blocks action | No protected reason/configuration revealed; authorization unchanged. | ED.R04, ED.R08 |
+| ED.S10 | Unexpected SQL exception with synthetic secret in exception/parameters | No SQL, values, stack trace or internal schema in client response or unsafe diagnostics. | ED.R02, ED.R03, ED.R05, ED.R06, ED.R17 |
+| ED.S11 | Malformed error response or unexpected provider payload | Safe allowlisted fallback; no raw provider payload or credentials. | ED.R03, ED.R13, ED.R18 |
+| ED.S12 | Inspect browser network response and server-rendered/hydration payload | No prohibited data even if UI hides it. | ED.R02, ED.R14 |
+| ED.S13 | Inspect console, local storage, URL, history, crash report and telemetry | No protected error content or secret disclosure. | ED.R06, ED.R14, ED.R17, ED.R18 |
+| ED.S14 | Malformed request, middleware rejection, proxy error or framework exception | Safe response across alternative paths; no public debug output. | ED.R02, ED.R15 |
+| ED.S15 | Error message contains malicious markup or reflected input | No unsafe rendering or arbitrary exception/input echo. | ED.R03, ED.R13 |
+| ED.S16 | Compare protected-equivalent cases under controlled repeatable timing and size measurements | No practical unauthorized discriminator in tested conditions; investigate measured gaps. | ED.R09, ED.R22 |
+| ED.S17 | Cached error reused after account switch or logout | No stale protected context or shared-cache leakage. | ED.R16 |
+| ED.S18 | Ordinary user attempts diagnostic lookup with another request reference | Denied safely without existence hint; reference alone grants no authority. | ED.R12, ED.R17 |
+| ED.S19 | Authorized support examines sanitized diagnostics | Only permitted minimum details, no non-disclosable material; accountable access. | ED.R12, ED.R17 |
+| ED.S20 | Notification/provider test fails, including ambiguous dispatch outcome | No protected recipient/vendor details or false delivery/failure claim. | ED.R04, ED.R18, ED.R19 |
+| ED.S21 | Archive, audit, export or legal-hold access fails | No object paths, protected record/count/hold details or raw diagnostics. | ED.R04, ED.R05, ED.R08 |
+| ED.S22 | Commit completed but response lost | Safe indeterminate message; no false rollback or unauthorized retry. | ED.R19 |
+| ED.S23 | Error serializer or diagnostic logger fails | Safe minimal fallback and existing mandatory audit/failure semantics; no bypass. | ED.R03, ED.R17, ED.R19 |
+| ED.S24 | Safe UI text but raw response contains protected information | Test fails and relevant acceptance blocked until correction/regression evidence. | ED.R02, ED.R14, ED.R22, ED.R23 |
+
+**Current rule-to-acceptance allocation.** The existing numbered scenario text is unchanged. Primary references are not exhaustive of a rule's full obligations. The following checks are derived from existing rules lacking a direct numbered example; apply them with all relevant independent controls, the Foundation Requirement Map and approved Roadmap. Bind actual operation/source/test/evidence at authorized delivery; this is documentary allocation, not execution or new approval.
+
+| Existing rule | Required verification at delivery |
+|---|---|
+| ED.R01 | Exercise all applicable clients, operations and outcomes, including successful, partial, denial and timeout responses, against the same independent disclosure boundary. |
+| ED.R11 | Verify actual RFC 9457/OpenAPI response schema, safe allowlisted fields, matching HTTP/body status and no protected information encoded in type/code/extension. |
+| ED.R21 | Attempt configuration weakening or raw-error enablement; verify registered error extension remains governed and cannot grant disclosure authority. |
+
 
 #### Supporting engineering references
 

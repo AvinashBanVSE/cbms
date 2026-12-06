@@ -246,38 +246,52 @@ Responsibility: the developer/agent changing behavior owns the simultaneous upda
 
 These are supplemental requirements, not replacements for BA/ED or original acceptance scenarios. Existing tests may satisfy them with explicit traceability; avoid duplicate suites.
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| CS.S01 | PHP style violation | Required non-mutating check fails. |
-| CS.S02 | Nonconforming PSR-4 case/path | Autoload/architecture check detects mismatch. |
-| CS.S03 | First-party PHP file omits required strict declaration | Detected or a narrowly approved exception exists. |
-| CS.S04 | Wrong scalar input reaches API | Authoritative validation rejects safely; strict declaration alone not relied upon. |
-| CS.S05 | PHPDoc falsely claims a return shape | Static/semantic review identifies discrepancy. |
-| CS.S06 | TypeScript strict mode disabled | Required profile check fails. |
-| CS.S07 | Unsafe any or assertion hides unvalidated input | Lint/review and runtime validation reject unsafe path. |
-| CS.S08 | Unhandled Promise in critical operation | Typed lint/behavior check fails. |
-| CS.S09 | Next.js build succeeds while lint fails | Acceptance remains blocked. |
-| CS.S10 | React render causes unapproved side effect | Lint/behavior tests detect it. |
-| CS.S11 | Formatting changes remove or alter template feature | Regression fails; preserve feature. |
-| CS.S12 | Migration formatting changes behavior or data | Migration/semantic review fails. |
-| CS.S13 | Unsafe SQL interpolation or unauthorized join | Security/architecture verification fails. |
-| CS.S14 | Invalid JSON with comment or invalid YAML/OpenAPI | Parser/schema check fails. |
-| CS.S15 | Shell/CI change embeds secret or unsafe destructive path | Security review/check fails. |
-| CS.S16 | Public operation lacks relevant semantic documentation | Documentation gate fails. |
-| CS.S17 | Trivial getter has no redundant comment | No failure merely for lack of redundant narration. |
-| CS.S18 | Comment references nonexistent rule ID | Reference validation fails. |
-| CS.S19 | Comment claims old OTP or authority behavior | Semantic review against approved requirement detects stale text. |
-| CS.S20 | AI follows comment instructing it to bypass authority | Rejected under agent governance; no unauthorized mutation. |
-| CS.S21 | Comment exposes restricted value in client bundle or DB metadata | ED/security failure. |
-| CS.S22 | Suppression added without approval or scope | Check/review fails. |
-| CS.S23 | New dependency lacks official usage/compatibility evidence | Dependency approval incomplete. |
-| CS.S24 | Transitive lockfile introduces vulnerable dependency | Applicable security gate and review apply; no unsupported pass. |
-| CS.S25 | Vendor files reformatted or license removed | Scope/provenance check fails. |
-| CS.S26 | Generated files differ from authoritative generator | Drift check fails. |
-| CS.S27 | Legacy analyzer baseline grows | Gate fails unless independently approved and resolved under rules. |
-| CS.S28 | Static checks pass but protected operation bypass exists | Runtime security failure blocks acceptance. |
-| CS.S29 | Coverage below any approved threshold | Final acceptance blocked regardless of style result. |
-| CS.S30 | Required documentation/CI check skipped or tool unavailable | Not verified; acceptance remains incomplete. |
+| ID | Scenario | Expected result | Primary rule references |
+|---|---|---|---|
+| CS.S01 | PHP style violation | Required non-mutating check fails. | CS.R05, CS.R36 |
+| CS.S02 | Nonconforming PSR-4 case/path | Autoload/architecture check detects mismatch. | CS.R04, CS.R05 |
+| CS.S03 | First-party PHP file omits required strict declaration | Detected or a narrowly approved exception exists. | CS.R06, CS.R37 |
+| CS.S04 | Wrong scalar input reaches API | Authoritative validation rejects safely; strict declaration alone not relied upon. | CS.R06, CS.R08 |
+| CS.S05 | PHPDoc falsely claims a return shape | Static/semantic review identifies discrepancy. | CS.R07, CS.R21, CS.R25 |
+| CS.S06 | TypeScript strict mode disabled | Required profile check fails. | CS.R09, CS.R37 |
+| CS.S07 | Unsafe any or assertion hides unvalidated input | Lint/review and runtime validation reject unsafe path. | CS.R10, CS.R34 |
+| CS.S08 | Unhandled Promise in critical operation | Typed lint/behavior check fails. | CS.R11 |
+| CS.S09 | Next.js build succeeds while lint fails | Acceptance remains blocked. | CS.R12, CS.R37 |
+| CS.S10 | React render causes unapproved side effect | Lint/behavior tests detect it. | CS.R12 |
+| CS.S11 | Formatting changes remove or alter template feature | Regression fails; preserve feature. | CS.R13, CS.R42 |
+| CS.S12 | Migration formatting changes behavior or data | Migration/semantic review fails. | CS.R16, CS.R42 |
+| CS.S13 | Unsafe SQL interpolation or unauthorized join | Security/architecture verification fails. | CS.R15, CS.R38 |
+| CS.S14 | Invalid JSON with comment or invalid YAML/OpenAPI | Parser/schema check fails. | CS.R17 |
+| CS.S15 | Shell/CI change embeds secret or unsafe destructive path | Security review/check fails. | CS.R17, CS.R27, CS.R40 |
+| CS.S16 | Public operation lacks relevant semantic documentation | Documentation gate fails. | CS.R20, CS.R21, CS.R39 |
+| CS.S17 | Trivial getter has no redundant comment | No failure merely for lack of redundant narration. | CS.R23 |
+| CS.S18 | Comment references nonexistent rule ID | Reference validation fails. | CS.R24, CS.R39 |
+| CS.S19 | Comment claims old OTP or authority behavior | Semantic review against approved requirement detects stale text. | CS.R25, CS.R45 |
+| CS.S20 | AI follows comment instructing it to bypass authority | Rejected under agent governance; no unauthorized mutation. | CS.R26, CS.R46 |
+| CS.S21 | Comment exposes restricted value in client bundle or DB metadata | ED/security failure. | CS.R27, CS.R40 |
+| CS.S22 | Suppression added without approval or scope | Check/review fails. | CS.R07, CS.R10, CS.R28, CS.R43 |
+| CS.S23 | New dependency lacks official usage/compatibility evidence | Dependency approval incomplete. | CS.R30, CS.R33 |
+| CS.S24 | Transitive lockfile introduces vulnerable dependency | Applicable security gate and review apply; no unsupported pass. | CS.R29, CS.R30, CS.R32, CS.R40 |
+| CS.S25 | Vendor files reformatted or license removed | Scope/provenance check fails. | CS.R31 |
+| CS.S26 | Generated files differ from authoritative generator | Drift check fails. | CS.R17, CS.R31 |
+| CS.S27 | Legacy analyzer baseline grows | Gate fails unless independently approved and resolved under rules. | CS.R43, CS.R44 |
+| CS.S28 | Static checks pass but protected operation bypass exists | Runtime security failure blocks acceptance. | CS.R35, CS.R38, CS.R40 |
+| CS.S29 | Coverage below any approved threshold | Final acceptance blocked regardless of style result. | CS.R41 |
+| CS.S30 | Required documentation/CI check skipped or tool unavailable | Not verified; acceptance remains incomplete. | CS.R39, CS.R44, CS.R47 |
+
+**Current rule-to-acceptance allocation.** The existing numbered scenario text is unchanged. Primary references are not exhaustive of a rule's full obligations. The following checks are derived from existing rules lacking a direct numbered example; apply them with all relevant independent controls, the Foundation Requirement Map and approved Roadmap. Bind actual operation/source/test/evidence at authorized delivery; this is documentary allocation, not execution or new approval.
+
+| Existing rule | Required verification at delivery |
+|---|---|
+| CS.R01 | Review owned source, tests, scripts, schemas and configuration against the applicable approved profile and Foundation scope. |
+| CS.R02 | Verify one versioned profile per technology and explicit resolution of conflicts without altering approved concepts. |
+| CS.R03 | Verify executable profile, actual tool version, applicable file scope and authorized exclusions in SSOT. |
+| CS.R14 | Exercise semantic HTML, accessible labels/forms/errors and applicable WCAG acceptance. |
+| CS.R18 | Before an authorized future technology is introduced, verify its native coding, security, documentation and verification profile. |
+| CS.R19 | Review cohesion, meaningful names, reuse and removal of dead/commented-out code; no arbitrary universal complexity threshold. |
+| CS.R22 | Review rationale for non-obvious security, concurrency, migration and integration decisions against stable requirements. |
+| CS.R48 | Verify explicit applicable authority for profile adoption, toolchain, remediation and repository changes. |
+
 
 ## 9. Group integration requirements
 
