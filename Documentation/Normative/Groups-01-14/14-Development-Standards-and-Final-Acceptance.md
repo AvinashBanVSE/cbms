@@ -2526,30 +2526,32 @@ Production customers need not be live for Foundation acceptance. Applicable Foun
 
 #### Twenty-two mandatory final acceptance gates
 
-| No. | Gate | Required result |
-|---:|---|---|
-| 01 | Concept completeness | All approved Foundation rules clear |
-| 02 | Documentary reconciliation | No unauthorized normative contradictions |
-| 03 | Implementation completeness | All applicable mandatory capabilities implemented |
-| 04 | Requirements traceability | 100% |
-| 05 | Mandatory acceptance scenarios | 100% successful |
-| 06 | Backend line coverage | ≥90% |
-| 07 | Frontend line coverage | ≥90% |
-| 08 | Frontend statement coverage | ≥90% |
-| 09 | Frontend function coverage | ≥90% |
-| 10 | Frontend branch coverage | ≥90% |
-| 11 | Database/migration | All applicable tests pass |
-| 12 | Authentication/authorization | All mandatory security tests pass |
-| 13 | Tenant isolation | No accepted violations |
-| 14 | Duplicates/races | All approved invariants protected |
-| 15 | Browser/template | All applicable workflows/features verified |
-| 16 | Validation | All applicable layers verified |
-| 17 | Friendly UI/accessibility | Approved standards met |
-| 18 | Performance/recovery | Applicable approved objectives met |
-| 19 | Vulnerabilities | Zero unresolved Critical/High |
-| 20 | Independent review | Completed on actual evidence |
-| 21 | Repository/release integrity | Authorized revision and evidence align |
-| 22 | Foundation final approval | Owner or explicitly authorized reviewer |
+The original gate labels and required results remain unchanged. The allocation columns distinguish what must be specified before development from the actual qualifying evidence required at delivery; neither changes the gate, the approved Roadmap or execution authority. G0 is a readiness boundary, not a development stage. All applicable gates are cumulative and reviewed independently under GF-11A–D.
+
+| No. | Gate | Required result | Specification and evidence boundary | Roadmap allocation (GF-) |
+|---:|---|---|---|---|
+| 01 | Concept completeness | All approved Foundation rules clear | Complete approved canonical rules; explicitly resolve genuine missing concepts under Owner authority. | G0, affected packages, 11A, 11D |
+| 02 | Documentary reconciliation | No unauthorized normative contradictions | Independently reconcile Master, Groups, supplements, references, logical matrices and governing status; no unresolved mandatory contradictions. | G0, affected packages, 11A, 11D |
+| 03 | Implementation completeness | All applicable mandatory capabilities implemented | Define complete applicable logical operation and acceptance scope; actual source capability evidence is separate. | Each delivery package; 11A–B |
+| 04 | Requirements traceability | 100% | Map every canonical requirement to owner, exact logical operation/guard, package and acceptance criterion; append actual source/test/evidence at delivery. | G0, each package, 11A |
+| 05 | Mandatory acceptance scenarios | 100% successful | Preserve and identify every applicable mandatory scenario and expected result; actual execution and independent results required at delivery. | Each package; 11B |
+| 06 | Backend line coverage | ≥90% | Define application-wide backend line metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 07 | Frontend line coverage | ≥90% | Define independent frontend line metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 08 | Frontend statement coverage | ≥90% | Define independent frontend statement metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 09 | Frontend function coverage | ≥90% | Define independent frontend function metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 10 | Frontend branch coverage | ≥90% | Define independent frontend branch metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 11 | Database/migration | All applicable tests pass | Complete logical integrity, cardinality, migration/preservation, transaction and isolation obligations; verify actual PostgreSQL schemas, constraints, migrations and applicable upgrades. | 01A–C, 02A–D, 10B, 11B |
+| 12 | Authentication/authorization | All mandatory security tests pass | Complete authentication, authorization, protected-core, proof/lifecycle and applicable ASVS criteria; verify real permitted/denied paths and security effects. | 03A–E, 04A–D, 05A–C, 09B–D, 11B |
+| 13 | Tenant isolation | No accepted violations | Define exact tenant/account/provider/context, record binding and field disclosure boundaries; verify actual isolation across all paths and applicable RLS. | 01C, 02A–D, 03B–E, 04B–D, 08A–E, 09A–D, 10B–C, 11B |
+| 14 | Duplicates/races | All approved invariants protected | Define applicable idempotency, atomicity, deadline, concurrent-state and uncertain-outcome invariants; execute independent real conflict orders and inspect durable results. | 01C, affected packages, 11B |
+| 15 | Browser/template | All applicable workflows/features verified | Define required template preservation, workflow and cross-client acceptance; qualify actual baseline, real representative browser and applicable native workflows. | G0, 01A, affected UI packages, 09D, 11B |
+| 16 | Validation | All applicable layers verified | Define input/type, context, field and cross-record validation, secure errors and backend authority; verify actual frontend/backend/DB applicable validation paths. | 01B–D, 04D, affected packages, 11B |
+| 17 | Friendly UI/accessibility | Approved standards met | Define English UI, user-friendly terminology, applicable accessibility and practical UX standards; verify actual rendered behavior and keyboard/accessibility evidence. | 01A, affected UI packages, 09D, 11B |
+| 18 | Performance/recovery | Applicable approved objectives met | Define applicable approved performance, bounded recovery, backup/restore and operational acceptance objectives; execute qualified load, recovery and resilience tests. | 01A–D, 10D, 11C |
+| 19 | Vulnerabilities | Zero unresolved Critical/High | Specify applicable security and dependency qualification controls; actual current scan, review and resolution evidence with zero unresolved Critical/High. | G0, each affected package, 11B–C |
+| 20 | Independent review | Completed on actual evidence | Specify independent reviewer scope, evidence identity and stop conditions; independent documentary review and actual stage/final evidence review remain distinct. | G0, each stage, 11D |
+| 21 | Repository/release integrity | Authorized revision and evidence align | Specify authorized revision, protected evidence, controlled Git/CI/CD, environment and release/migration/rollback rules; verify actual revision and release evidence without assuming deployment permission. | G0, each package, 11C |
+| 22 | Foundation final approval | Owner or explicitly authorized reviewer | Specify explicit Foundation final approval boundary; owner/authorized reviewer accepts only after all mandatory gates, actual evidence and independent review pass. | 11D |
 
 The Secure Error Disclosure Contract (ED.R01–ED.R23 and ED.S01–ED.S24) applies within the existing security, validation, frontend, database/API, independent review and traceability gates; it is not a substitute for the original 22 gates. The Approved Backend Architecture Contract (BA.R01–BA.R50 and BA.S01–BA.S40) and its architecture acceptance requirements likewise supplement, and do not replace, the original 22 gates. Any unmet mandatory gate blocks Foundation Final Acceptance; retain valid individual evidence, do not restart completed work unnecessarily. After Foundation final acceptance each business module independently defines business concepts, rules, data, operations, permissions, lifecycles, validation, approval, commercial model, events/communication, data governance, practical UI and tests. Reuse Group 12's eleven approved inventories and Group 13's Module Data Governance Inventory rather than invent independent engines. New genuine Foundation gaps need controlled review and separate concept approval. This document does not authorize any further development, repository modification or agent instruction.
 
