@@ -21,3 +21,16 @@ Required contract families: canonical ingress/context; account binding and desig
 ## Installation and provider contract inventory
 
 Register the Group 04 §11 INS console-only target, operator, secret verifier/attempt, prospective identity/proof, atomic commit, permanent closure and reconciliation boundaries. Register Group 12 §8 CPR five independent configuration lifecycles, current qualification, secret generations, route selection, dispatch admission and evidence reconciliation. Exact actor, current authority, version/generation, data protection, dependency and runtime evidence required; no fabricated source symbols or reusable bootstrap.
+
+## Cross-contract dependency and verification references
+
+Use the [canonical logical contract allocation in the API reference](../API/entity-role-api.md#canonical-logical-contract-allocation) as a shared index rather than copying its operation inventory here. Maintain the actual source-derived facts under the existing contract inventory only after authorized delivery. In addition to each canonical owner contract, verify the following existing dependencies where applicable:
+
+| Contract family | Independent dependencies to reconcile |
+|---|---|
+| INS | Group 02 legal Ownership versus Group 03 account binding and Group 05 designation; Group 04 proofs and protected recovery; CPR protected-purpose qualification; D3 configured approval boundary; Group 13 preservation and Group 14 acceptance |
+| SES | Groups 03–05 account/proof/lifecycle; Groups 06–10 exact record binding, full affected scope and independent administrative guards; Group 12 event/purpose/brand delivery; Group 13 history/retention and DWL current host/provider generation |
+| CPR | Group 12 policy/consent/template/timing/delivery and evidence contracts; Groups 06–10 exact operation authority and disclosure; Group 11 reservations/actual charges; Group 13 retention; DWL and SUP sender/mandate boundaries |
+| SUP | Groups 03–10 exact account, authorization and record context; Group 11 core/restricted/commercial availability; Group 12 registered communication; Group 13 history and retention; DWL routing and truthful attribution |
+
+This is a dependency index, not independent normative authority. Keep source integrity checks, actual tests, evidence and reviewer results distinct from documentary references. Missing mandatory normative definitions or qualification must not be replaced by guessed behavior.

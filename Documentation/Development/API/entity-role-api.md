@@ -32,3 +32,18 @@ Source-derived names, methods, paths, schema and observed behavior remain unesta
 ## Protected installation and communication configuration
 
 Group 04 §11 INS is console-only, not a public API or user session; no HTTP/native bootstrap route is permitted. Group 12 §8 CPR uses registered configuration, qualification, rotation, activation and evidence operations with exact context, current generations, secret-free projections, and no dispatch by mere configuration. Derive actual operation interfaces and tests only from authorized source.
+
+## Canonical logical contract allocation
+
+The following references allocate already approved logical operations to the existing owner contracts. They are not endpoint names, new permission grants, a physical schema or a substitute for the complete canonical operation matrices. Apply every applicable independent guard in the logical operation contract above and the approved Roadmap; implementation-specific names, types, status codes and test identifiers must be derived and verified at authorized delivery.
+
+| Logical operation family | Canonical operation authority and acceptance | Interface boundary |
+|---|---|---|
+| Installation prerequisite qualification, admission, secret issuance/verification, staging, finalization, abort and reconciliation | [Group 04 §11](../../Normative/Groups-01-14/04-Authentication-and-Security.md#11-decision-0410--protected-first-installation), INS.R001–R027 and INS.S001–S027 | Restricted authorized console only; no public application API or normal session |
+| Normal session authentication, admission, own-session views/actions, refresh, logout, expiry and security invalidation | [Group 04 SES](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a), SES.R001–R009, R013–R025, R028–R033 | Server-derived exact account, purpose, session, client/device and host binding; separate restricted admission/proof flows |
+| Administrative session views, single/selected/all and bulk revocation, policy and security history | Group 04 SES.R010–R012, R018, R024–R033 and corresponding SES scenarios/matrices | Separate current authority and full affected scope; no ordinary administrative protected-owner bypass; per-target bounded bulk outcomes |
+| Provider configuration registration, versioning, qualification, activation/deactivation/archive and credential management | [Group 12 §8](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md#8-decision-1207--provider-management-routing-and-failover), CPR.R001–R020, R032–R035 and corresponding CPR scenarios | Exact authorized configuration record and generation, protected credential reference, secret-free ordinary projections; no implied serving |
+| Route eligibility, dispatch admission, retry/failover/fallback, callbacks and reconciliation | Group 12 CPR.R021–R035, §§12–14 and §§16.7–16.9 | Exact immutable plan and current qualified route; authenticated evidence interface distinct from user-facing content; no blind retry |
+| Support ticket, assignment, reply, escalation/IAR, diagnostic request, intake, attachment, complaint, mandate, incident/problem, article and feedback | [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md), SUP.R001–R058, SUP.S001–S064, §§21–24 | Exact registered parent/child record binding and responsible context; separate customer/internal projections, current mandate and approved lifecycle |
+
+Use the [Foundation Requirement Map](../Architecture/CBMS-Foundation-Requirement-Map.md) and the canonical scenario allocations for package applicability. No source-derived API contract is asserted by this allocation.

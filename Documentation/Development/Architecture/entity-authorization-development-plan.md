@@ -9,3 +9,7 @@ Include the independently approved [Group 15 Support record-binding family](../.
 ## Session management integration
 
 Include exact Session Record-binding Family and full affected-scope validation under Group 04, together with intrinsic own-session security and independent administrative permission/approval gates. Verify scope overlap, protected owner exclusion and bulk per-target current authority. See [Group 04 — Central Session and Token Management](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
+
+## Installation and provider operation applicability
+
+Apply the [canonical logical contract allocation](../API/entity-role-api.md#canonical-logical-contract-allocation) with Group 04 INS, Group 12 CPR and the independent approval rules in D3. The restricted installation console does not acquire ordinary application authority by implication. Provider definition, connection, sender, registration, route, qualification, secret operation and delivery/evidence targets retain the exact registered owner/context and independent applicable guards of Group 12. Register actual resource/action and target applicability during authorized delivery; do not infer ordinary positive grants, universal approval floors, a new generic record-binding family or source-derived endpoint contracts from this reference.
