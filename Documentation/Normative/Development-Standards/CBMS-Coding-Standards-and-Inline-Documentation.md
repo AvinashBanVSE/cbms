@@ -292,7 +292,7 @@ Apply this single Coding Standards contract to every applicable Group and the cu
 | 05 Account governance | Document designation/recovery jurisdiction and lifecycle guards, account/authentication coordination and lockout protection. |
 | 06 Catalogue/roles | Document registration versus runtime assignments, stable IDs, role/template independence and synchronization invariants. |
 | 07 Scope/delegation | Document selectors, trusted facts, authority ceilings, no redelegation and current-authority ordering; no inferred rules. |
-| 08 Direct Deny | Document deny priority, exception scope and AUTH-11 boundaries; include authorized reads and no indirect disclosure. |
+| 08 Direct Deny | Document deny priority, exception scope and approved record-level binding boundaries; include authorized reads and no indirect disclosure. |
 | 09 Approvals | Document independent approval, execution revalidation, uncertain outcome and one authoritative mutation path. |
 | 10 Data Protection | Document permissible disclosure and non-disclosable data; public source comments/schema/metadata are potential exposure surfaces; preserve ED. |
 | 11 Commercial | Document capacity/ledger/rounding and reconciliation invariants only as approved, entitlement independence and immutable evidence; verify unit/currency handling. |

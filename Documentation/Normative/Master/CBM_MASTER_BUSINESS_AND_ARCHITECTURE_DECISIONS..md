@@ -3000,7 +3000,7 @@ Each Exception remains bound to its exact Parent identity. A Parent Direct Deny 
 | Terminal restoration | No | No | No | No |
 | Ordinary runtime hard delete | No | No | No | No |
 
-### 8.16 AUTH-11 Record-level Authorization and Binding (08.05)
+### 8.16 Record-level Authorization and Binding (08.05)
 
 Operation Authorization, Mandatory Target Validation, and Selective Independent Record Binding are distinct. A Resource is not an individual record; a row or identifier does not itself require Record Binding. Every applicable record operation validates authoritative target, Account Context, Entity relationship, jurisdiction, operation eligibility, and lifecycle. Record identity grants no authority and Record Binding creates neither Permission nor Scope.
 
@@ -3353,7 +3353,7 @@ An unauthorized Business Mutation is recorded as an independent Integrity Incide
 
 ### 11.14 Permission Writers and Operation Bindings (09.09)
 
-Every path changing stored or effective authority requires authoritative Operation identity, explicit approval applicability, jurisdiction, current authorization, target validation, operation-specific Policy and Reviewer bindings, authoritative parameters, final validation, idempotency/atomicity, and audit. Generic management authority is not proof of operation-specific approval coverage; missing integration is not explicit No Approval. This applies to Role/Template, grants, Parent–Child, Scope, Delegation, Direct Deny/Exception, Catalogue, Policy/reviewer, Account lifecycle/designation/recovery, Mapping, bulk, indirect, API, job, service, controller, and command writers. All alternate paths share the authoritative contracts. Bulk operations validate every affected subject/target and impact; they cannot bypass approval, redelegation, Direct Deny, Exceptions, Scope, Freeze, Account Security, or Lockout Protection. Distributor–Shop internal Approval remains separate from required Recipient Acceptance and policies/Account Contexts are not merged. AUTH-05 and AUTH-21 remain mandatory; existing operation rows do not establish final writer/reviewer or runtime completeness.
+Every path changing stored or effective authority requires authoritative Operation identity, explicit approval applicability, jurisdiction, current authorization, target validation, operation-specific Policy and Reviewer bindings, authoritative parameters, final validation, idempotency/atomicity, and audit. Generic management authority is not proof of operation-specific approval coverage; missing integration is not explicit No Approval. This applies to Role/Template, grants, Parent–Child, Scope, Delegation, Direct Deny/Exception, Catalogue, Policy/reviewer, Account lifecycle/designation/recovery, Mapping, bulk, indirect, API, job, service, controller, and command writers. All alternate paths share the authoritative contracts. Bulk operations validate every affected subject/target and impact; they cannot bypass approval, redelegation, Direct Deny, Exceptions, Scope, Freeze, Account Security, or Lockout Protection. Distributor–Shop internal Approval remains separate from required Recipient Acceptance and policies/Account Contexts are not merged. Complete operation-specific writer and reviewer coverage remains mandatory; registration or an operation row alone does not establish runtime completeness.
 
 ### 11.15 Integrated Approval Architecture and Acceptance (09.10)
 
@@ -4374,7 +4374,7 @@ Web entry through an eligible Custom Hostname uses the same central Authenticati
 
 The approved logical architecture is Unified Credential Setup Persistence with one Central Credential Establishment Service across normal Main Portal, Sub-Portal Provider, and Organization Customer contexts, while preserving separate mutually exclusive Account Bindings. Every setup process binds to one exact User Account and valid context; proofs, credentials, and sessions cannot cross contexts. At most one Initial Credential Setup process may be active per User Account. Authorized replacement revokes the prior setup and related credentials/sessions without bypassing Central OTP counters or blocking. Temporary Password, OTP, and Both Required remain supported; completion is atomic; temporary credentials and restricted sessions are invalidated; only necessary non-secret history and audit are retained.
 
-The existing `portal_user_setups`, `provider_user_setups`, and `organization_user_setups` structures and related logic require reconciliation to this approved logical model. Exact columns, constraints, migration strategy, physical schema, retention schedules, and protected Main Portal Owner recovery persistence remain implementation design matters deferred to their specified later groups.
+Establish the physical setup persistence from the approved logical model in the authorized greenfield implementation. Exact columns, constraints, physical schema, migration strategy, retention schedules, and protected Main Portal Owner recovery persistence must conform to the applicable approved integrity, security and data-governance contracts.
 
 ### 15.12 Final Group 05 administrative account, lifecycle, and recovery baseline
 

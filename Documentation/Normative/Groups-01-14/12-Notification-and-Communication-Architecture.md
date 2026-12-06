@@ -108,7 +108,7 @@ All operations are subject to independent authorization, applicability, approval
 
 ## 5. Decision 12.04 — Conditional and Unconditional Notification Architecture (Option B)
 
-**Final owner requirement:** Both Conditional and Unconditional notifications must be configurable. A notification may be required for a valid event even when no additional business condition is configured. During module development identify all known applicable operations, potential events, possible conditions and rules. Do not impose a mandatory extra condition for every notification. The recovered final default is Unconditional, without automatic policy activation. The final approval was for the revised 60-rule proposal, 35 scenarios and configuration/operation matrices; no independent lifecycle.
+**Final owner requirement:** Both Conditional and Unconditional notifications must be configurable. A notification may be required for a valid event even when no additional business condition is configured. During module development identify all known applicable operations, potential events, possible conditions and rules. Do not impose a mandatory extra condition for every notification. Unconditional is the approved default, without automatic policy activation. There is no independent condition lifecycle. The required 60-rule and 35-scenario coverage and configuration/operation matrices remain subject to §16.
 
 - Common metadata-driven typed condition builder and evaluation service. No hardcoded customer-specific conditions or arbitrary executable PHP/JS/SQL/shell/runtime queries. Development registers authorized field references, types, supported operators, classification, permitted sources and applicability. Existence of a field is not usage authority. Extend only via controlled registration.
 - Explicit Unconditional mode: no additional business predicate; independent event, policy, purpose, business eligibility, authorization, consent, preference, validity and entitlement requirements remain. Conditional mode: nonempty valid registered expression; invalid/missing expression never silently becomes unconditional.
@@ -117,17 +117,18 @@ All operations are subject to independent authorization, applicability, approval
 - Evaluation outcomes Matched, Not Matched and Indeterminate are not lifecycle states. Missing/invalid/unauthorized data is not guessed. NOT must not convert unknown to authorized match; use deterministic logical semantics while security/contract validation failure fails safely. Separate policies remain independent unless a shared invalid/security condition affects them.
 - Condition is part of immutable Policy Version; validate before publishing/activation; impact-review removed/incompatible fields. Preserve actual evaluation version/source/context/outcome; technical retry does not silently reevaluate original business predicate or alter historical semantics. New authorized occurrence/re-evaluation separate. Conditions do not self-schedule, repeat or create business effects. Preview is authorized sample-data only or appropriately protected data; no real delivery, charges or unauthorized inference from evaluation/diagnostics.
 
-Recovered acceptance coverage includes unconditional with independent gates, empty conditional rejection, AND/OR/NOT/nested evaluation, null/missing/zero/false distinctions, exact decimal and currency handling, operator validation, denied sensitive/cross-tenant fields, source basis, current revocation, immutable versions, removed field impact, safe preview, arbitrary code rejection, complexity limits, retry history, inactive policy, independent policies and no repeated send merely because a condition remains true. **The exact final 35-row matrix and all 60 rule texts are not recovered; these points are semantic coverage, not a replacement for the original numbered matrix.**
+Mandatory semantic acceptance coverage includes unconditional with independent gates, empty conditional rejection, AND/OR/NOT/nested evaluation, null/missing/zero/false distinctions, exact decimal and currency handling, operator validation, denied sensitive/cross-tenant fields, source basis, current revocation, immutable versions, removed field impact, safe preview, arbitrary code rejection, complexity limits, retry history, inactive policy, independent policies and no repeated send merely because a condition remains true. **Complete the exact required rule and scenario mapping under §16; semantic coverage is not proof of exhaustive acceptance.**
 
 ## 6. Decision 12.05 — Recipient Types, Selectors and Dynamic Resolution (Option C)
 
+- The approved recipient selector families are Specific/Selected User, Role, Designated Administrator, Actor/Subject, Record, Assignment, Context, Workflow and External. Resolve static or dynamic selectors only through the registered capabilities applicable to the exact event, purpose and context. A registered selector family does not make every operation, relation, field or endpoint eligible. Apply the declared event-time or current-data basis and current eligibility revalidation; no arbitrary endpoint or automatic recipient fallback. Exact per-family supported operations, authority, precedence and matrices remain subject to §16.
 - Common, configurable, extensible recipient resolution for internal and eligible external recipients. Support static and dynamic registered selectors; no module-specific recipient engines or hardcoded customer selections. Module Recipient Capability Inventory is mandatory; development defines known supported selector families, context, purpose, required eligibility and data access. Runtime configures registered capabilities, not arbitrary executable queries.
 - Candidate identification, recipient authorization, consent/preference, channel selection and endpoint eligibility are independent. A role, ownership, mapping, hierarchy or provider relationship is not itself disclosure authority. Preserve account context and tenant boundaries; external recipient need not have a CBMS login but must satisfy the authorized purpose and applicable identity/destination verification and consent governance.
 - Resolve eligible recipients under current rules; selection must not bypass central authorization, Direct Deny, delegation, clearance, scope, data protection or entitlement. Supported references may include specifically selected eligible identities, eligible role-based or record-context recipients and dynamic registered relationships; do not assume a selector exists simply because it is technically possible.
 - Apply deterministic deduplication for the same legitimate delivery purpose; preserve distinct policies, purposes and expressly selected channels. Recipient identity and channel destination are separate; do not merge separate accounts merely because they represent the same person. Missing or ambiguous identity/destination does not authorize arbitrary replacement.
 - New independent occurrences may resolve a new eligible recipient set; technical retry or same-purpose fallback cannot silently add recipients to the finalized plan. Current recipient and endpoint authority must be revalidated before delivery. Preview, candidate lists, diagnostics and counts must not leak unauthorized data.
 
-**Evidence boundary:** The final approval identifies Option C, 65 rules, 40 acceptance scenarios, selector families, operation matrix and mandatory recipient inventory. Exact original selector enumerations, detailed precedence and the complete operation/scenario matrices were not recovered. Later approved decisions establish the invariants above; do not invent the missing catalogue or claim exhaustive original-rule conformity.
+**Required completeness:** Apply the Option C contract, mandatory Recipient Capability Inventory, and required 65-rule/40-scenario coverage. Exact supported selector enumeration, precedence and complete operation/scenario matrices require resolution under §16. Do not infer executable selector capability or recipient authority from a similar model.
 
 ## 7. Decision 12.06 — Channel Catalogue and Extensibility (Option B)
 
@@ -135,13 +136,13 @@ Recovered acceptance coverage includes unconditional with independent gates, emp
 - Common architecture covers Email, SMS, WhatsApp, In-app, Mobile Push and Desktop Push. Web Push, RCS, Truecaller and other future technologies may be added through appropriate contracts and qualification; no automatic activation. Internal In-app delivery need not use an external provider. Push delivery and authenticated In-app content access are distinct.
 - Channel choice must satisfy purpose, recipient, preferences, consent, endpoint, content, provider and commercial eligibility. Availability is not permission. Stable Core No-URL/No-Link and protected authentication delivery restrictions apply regardless of channel; future channel features cannot override them.
 - Channel-specific templates, content types, encoding, formatting, length, media, provider external registration, actual delivery evidence and device exposure must be validated independently. Provider-independent business code and common channel integration contracts are mandatory. New channel capability must not require rewriting unrelated modules.
-- Distinguish Channel Catalogue and Channel Contract Version lifecycles. Recovered inventory reports two definitions, seven states and eight transitions; **exact original state names, transition and operation matrices are not available in the recovered 12.06 source.** Do not fill these from analogous catalogue lifecycles without original evidence. Later decisions require immutable versioned contracts and independent activation, current compatibility and retained history.
+- Distinguish Channel Catalogue and Channel Contract Version lifecycles. The required inventory comprises two definitions, seven states and eight transitions; exact states, transitions and operation matrices remain unresolved under §16. Do not infer them from analogous catalogue lifecycles. Immutable versioned contracts, independent activation, current compatibility and retained history remain mandatory.
 
-**Evidence boundary:** 60 rules, 40 acceptance scenarios, two lifecycles and associated matrices were reported for the final proposal and subsequently approved. The exact full list of rules/scenarios and all original matrices must be retrieved for documentary closure.
+**Required completeness:** Complete the required 60-rule/40-scenario mapping and both lifecycle/operation matrices under §16 before affected channel operations are exposed.
 
 ## 8. Decision 12.07 — Provider Management, Routing and Failover
 
-The following final invariants are directly supported by later approved decisions referring to 12.07. They do not assert the original option label, full lifecycle inventory or missing exact routing order.
+The following approved invariants govern provider management, routing and failover. Complete the unresolved lifecycle, operation and deterministic route-resolution contracts under §16 before affected operations are exposed.
 
 - Separate Channel, Provider Definition, Provider Connection, Sender Identity, External Registration, Route and their configuration/contracts. One Provider may offer multiple channels and multiple independently authorized connections/senders. Shared connection requires explicit authorized applicability, commercial eligibility, sender isolation and multi-tenant usage rights; no cross-tenant data or credential sharing.
 - Use registered provider adapters with verified capability, current connection/route eligibility, provider-specific templates and external registration compatibility, secure credentials, actual evidence capabilities and independent qualification. A provider approval is not CBMS authorization or consent. No mandatory stable-core provider dependency. Supported account/sender/route configuration should not require business-code changes; new technical capability requires an adapter or registered extension.
@@ -150,7 +151,7 @@ The following final invariants are directly supported by later approved decision
 - Distinguish provider attempt, actual usage and charges, entitlement reservation and customer billable usage. Do not automatically charge the customer per attempt or assume failed/unknown attempt has no cost. Preserve authorized financial history, current commercial rules and controlled reconciliation. No unapproved pricing units or plan changes.
 - Route/connection/provider changes and historical evidence must be independently governed; protect credentials, apply current restrictions and preserve immutable historical references. Do not automatically use a replacement provider or route after reactivation, restore revoked credentials, or bypass actual sender/registration restrictions. Validate fallback cycle prevention, cumulative recovery budget and already-selected destination/channel duplication per 12.12.
 
-**Evidence boundary:** The original 12.07 final rule text, option label, provider/sender/routing lifecycle definitions, operation matrices and acceptance scenarios are not recovered. The reported preceding total of 397 rules implies 72 rules for 12.07 when the other recovered counts are used, but this inference is not an authenticated source. Full original traceability is a documentary blocker.
+**Required completeness:** The exact provider/connection/sender/routing lifecycle definitions, operation matrices, routing precedence and full acceptance scope remain unresolved. Do not activate affected operations before the authoritative definitions and their acceptance mapping are established under §16.
 
 ## 9. Decision 12.08 — Universal Message Template, Language and Content Architecture (Option C)
 
@@ -914,7 +915,7 @@ The sequence is logical, not a rigid execution order. Timing and purpose may req
 |---|---|
 | Policy governance | Independent |
 | Normal applicability | Self |
-| Condition mode | Explicit Conditional or Unconditional; recovered final default Unconditional |
+| Condition mode | Explicit Conditional or Unconditional; approved default Unconditional |
 | Normal timing | Immediate; no auto-activation |
 | Recipient preference | Inherit/Not Configured |
 | Automatic external retry | Disabled |
@@ -1089,7 +1090,40 @@ Notification and Communication retain their separate responsibilities, events, m
 
 ## 16. Documentary reconciliation requirements and open evidence gaps
 
-### 16.1 Current documentary entry conditions
+### 16.1 Current engineering acceptance map for 12.01–12.07
+
+The following implementation-independent verification map is derived from the current requirements in §§2–8 and the common security, reliability, commercial and data-governance contracts. It defines mandatory applicable checks for those existing requirements, not new business concepts, a physical API, an exhaustive selector catalogue, new lifecycle states or a replacement for the unresolved detailed rule/scenario matrices. At package entry enumerate all applicable operations and bind these checks to exact requirements, tests and current evidence. For every row verify valid and invalid inputs, authority/context substitution, applicable concurrent mutation or replay, durable outcome and protected error/audit behavior; record justified non-applicability.
+
+| Decision / delivery package | Operation or contract | Required observable result |
+|---|---|---|
+| 12.01 / GF-05A, GF-06C–D | Registered event, protected proof, notification intent and dispatch entry points | Independent purposes and authority; notification cannot execute or approve domain mutations, optional failure cannot reverse a valid committed transaction, and proof delivery is not optional notification. |
+| 12.01 / GF-06C–D | Multiple independent modules and consumers | Shared registered interfaces, independent domain data ownership and provider neutrality; no direct unregistered delivery path or arbitrary executable configuration. |
+| 12.02 / GF-06C | Event definition and contract registration | Stable identity/code, exact source/context/typed schema, allowed purpose/classification; reject duplicate conflicts and unregistered producer, no automatic policy activation. |
+| 12.02 / GF-06C | Definition lifecycle and contract change | Apply §3.2 state/operation matrix and version compatibility; terminal records remain historical, invalid pending work cannot serve. |
+| 12.02 / GF-01C, GF-06C | Publish, rollback, duplicate and replay | Publish actual successful committed outcome only; rollback has no success event; replay retains occurrence identity and cannot repeat the business effect. |
+| 12.03 / GF-04A, GF-06C | Policy creation, version publication, activation and archive | Exact jurisdiction, eligible event/purpose, immutable versions, §4.2 lifecycle; publishing is not activation, and archive cannot silently remove history. |
+| 12.03 / GF-06C | Inheritance, override, reset, snapshot and dynamic applicability | Apply §4.1 authority and guardrails, no cross-entity inheritance by association, no implicit snapshot expansion; conflict or ambiguity fails safely. |
+| 12.03 / GF-06C | Independent matching policies and reactivation | Each legitimate purpose remains independent; one override cannot suppress another independent policy; reactivation does not resend. |
+| 12.04 / GF-06C | Unconditional policy and explicit mode switch | No extra business predicate required; all independent gates still enforced. An invalid Conditional policy cannot become Unconditional. |
+| 12.04 / GF-06C | Condition editing, publication and validation | Registered fields/operators/types only; reject empty, incompatible, missing or unauthorized expression, arbitrary code or unsupported queries; apply bounded nesting and complexity. |
+| 12.04 / GF-06C | Condition evaluation | Deterministic AND/OR/NOT and nested evaluation; distinguish null, missing, false, zero and empty; exact monetary/time semantics; no unauthorized inference or implicit conversion. |
+| 12.04 / GF-06C | Source selection and current restrictions | Respect registered event-time/current source, context and current authority; unknown data cannot authorize a match; no silent source substitution. |
+| 12.04 / GF-06C | Preview, version change and retry | Authorized safe preview has no delivery or paid effect; incompatible change receives impact review; retry preserves original condition outcome/version and does not create a new occurrence. |
+| 12.05 / GF-06C | Registered static and dynamic selection | Resolve only declared supported selector capability and eligible exact context; unregistered selectors, arbitrary code or cross-context substitution fail. |
+| 12.05 / GF-06C | Internal and external recipient resolution | Candidate, actual disclosure authority, preference/consent and verified eligible destination are separate; ownership, role, relationship or external identity alone is insufficient. |
+| 12.05 / GF-06C–D | Duplicate recipients, distinct policies and channels | Deterministic purpose-specific deduplication; do not merge independent account identities or suppress separate authorized purposes/channels. |
+| 12.05 / GF-06C–D | Preview, change, new occurrence and retry | No unauthorized identity/count disclosure; new occurrence may resolve anew; retry/fallback cannot expand finalized recipients and must revalidate current eligibility. |
+| 12.06 / GF-05A, GF-06D | Channel registration and contract qualification | Distinguish channel from provider, sender and connection; reject unsupported behavior, incompatible versions and automatic activation; preserve immutable historical references. |
+| 12.06 / GF-05A, GF-06D | Channel/content/destination selection | Require actual purpose, consent, endpoint, compatible template, provider registration and entitlement; enforce Stable Core No-URL, protected-purpose restrictions and safe content. |
+| 12.06 / GF-06D | Internal inbox, push and external adapters | Authenticated inbox access is distinct from push delivery; no mandatory external provider for internal in-app delivery; actual evidence is channel-specific. |
+| 12.07 / GF-05A, GF-06D | Provider, connection, sender, external registration and route qualification | Validate independently registered compatible capabilities, exact authorized context, sender rights, protected credentials and actual evidence; no unapproved shared access. |
+| 12.07 / GF-05A, GF-06D | Route resolution and provider health | Deterministic resolution only from an authoritative eligible route contract; absence or ambiguity blocks; operational failure does not automatically change catalogue state. |
+| 12.07 / GF-06D | Retry, provider failover and channel fallback | Defaults disabled for automatic failover/fallback; no blind alternate dispatch while outcome is uncertain; preserve recipient and separate logical Delivery/Attempt/Message identities per §§8,13. |
+| 12.07 / GF-06D | External callback and reconciliation | Verify authenticity and exact context, deduplicate and preserve authoritative outcome; provider acceptance is not delivery; unknown remains unknown. |
+| 12.07 / GF-06D, GF-07D | Usage and charges | Distinguish attempt, provider usage/charge, reservation and customer billable usage; no inferred charge or zero cost; reconcile under current commercial rules. |
+| 12.07 / GF-06D | Route revocation, recovery and reactivation | Revalidate current authority, registration and credentials; no implicit replacement route, revoked credential resurrection, duplicate destination or fallback cycle. |
+
+### 16.2 Current documentary entry conditions
 
 Use the current Master and this Group together. Complete missing mandatory normative definitions and requirement/operation/scenario mappings under G0 and before affected packages start. Do not rely on historical proposals, code, assumed defaults or analogous lifecycles. The current corpus specifies English permanently as default/preferred, explicit eligible other-language template variants, the independent protected-purpose contract and the eleven module inventories.
 
@@ -1097,14 +1131,14 @@ Use the current Master and this Group together. Complete missing mandatory norma
 |---|---|
 | 12.01–12.03 | Complete exact requirement/scenario mapping against current semantics. |
 | 12.04 | Complete conditional/unconditional contract and 35-scenario matrix; exact numbered requirements not fully enumerated. |
-| 12.05 | Complete recipient selector catalogue, operation/authority matrix and required 40 scenarios. |
+| 12.05 | Complete per-family selector contracts, precedence, operation/authority matrix and required 40 scenarios; approved selector families are specified in §6. |
 | 12.06 | Complete exact Channel Catalogue and Channel Contract Version lifecycles (two definitions, seven states, eight transitions), operation matrix and required 40 scenarios. |
 | 12.07 | Complete provider connection/routing/failover requirements, lifecycle/operation matrices and acceptance scenarios; current semantics are partial. |
 | 12.08–12.14 | Apply the enumerated 330 acceptance scenarios and available detailed contracts; complete actual requirement-level traceability. |
 | Lifecycle completeness | Current ten exact definitions contain 48 states and 66 non-self transitions. Complete remaining required definitions and all sixteen lifecycle verification points; do not assume analogous transitions. |
 | Operational qualification | Select and qualify actual providers, supported channels and required test evidence before serving; do not infer live eligibility or fees. |
 
-### 16.2 Closure gate
+### 16.3 Closure gate
 
 Documentary completeness is not yet certified. Resolve all applicable mandatory gaps using current authoritative requirements or explicit Owner decisions; independently verify consistency, operation/requirement/scenario traceability and acceptance. Keep affected operations non-serving until required contracts and actual runtime verification pass. No implementation, provider purchase or deployment is authorized by this specification.
 

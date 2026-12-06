@@ -25,7 +25,7 @@ Direct Deny states: Scheduled, Active, Expired, Revoked, Terminated. The approve
 
 Deny Exception states: Scheduled, Active, Suspended, Expired, Revoked, Terminated; exactly 14 non-self transitions. Apply the complete [Master §8.14](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#814-direct-deny-lifecycle-0803) and [§8.15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#815-deny-exception-lifecycle-0804) state/operation and restoration matrices.
 
-## 4. Record-level authorization — AUTH-11
+## 4. Record-level authorization (08.05)
 
 - Record-level binding is a server-owned exact-target authorization boundary, independent of generic entity/resource authorization.
 - The approved record-binding model supports **Distributor–Shop Mapping** as the applicable record-binding family among the 22 reviewed resource families. Do not expand the approved record-binding list by inference from similar operations or present arbitrary resource families as approved.
@@ -43,7 +43,7 @@ A denied record operation must not disclose whether an inaccessible record exist
 
 ### Backend architecture integration
 
-Authorization retains Direct Deny and record-level enforcement in the central decision model. Apply current authorization to every relevant entry point, query, count, report and mutation; controlled data access and applicable concurrency protection prevent stale or substituted restrictions. RLS, middleware and public module contracts are not alternative authority sources. Preserve AUTH-11 and all approved deny/exception semantics. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
+Authorization retains Direct Deny and record-level enforcement in the central decision model. Apply current authorization to every relevant entry point, query, count, report and mutation; controlled data access and applicable concurrency protection prevent stale or substituted restrictions. RLS, middleware and public module contracts are not alternative authority sources. Preserve the approved record-level binding contract under Master §8.16 and all approved deny/exception semantics. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
 
 ### Domain and White Label integration
 

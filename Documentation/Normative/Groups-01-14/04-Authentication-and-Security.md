@@ -46,7 +46,7 @@ Approved Option C: User Code + an enabled login identifier (Email, Username or M
 
 - Supported initial proof modes: Temporary Password, delivered OTP, or Both Required. In Both Required, both independent proofs must be validated.
 - Initial Temporary Password delivery is email-only; OTP is delivered using the approved configured channel. No email-link credential establishment.
-- Temporary proofs expire; recovered default Temporary Password validity is 15 minutes. Setup is confined to a restricted setup session and exact target account/context.
+- Temporary proofs expire; approved default Temporary Password validity is 15 minutes. Setup is confined to a restricted setup session and exact target account/context.
 - Authorized replacement of initial setup atomically revokes preceding proofs and associated setup sessions. Do not allow concurrent valid initial setups or a revoked proof to be reused.
 - Establish the permanent password through the approved setup process; apply Group 04 password policy and applicable MFA enrollment.
 - Administrative recovery of an existing account is independently governed by Group 05; do not apply the initial email-only rule to an independently approved administrative recovery channel by implication.

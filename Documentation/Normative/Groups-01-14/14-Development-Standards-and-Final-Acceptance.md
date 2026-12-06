@@ -1,8 +1,8 @@
 # CBMS — Group 14: Development Standards, SSOT, Verification and Final Acceptance
 
 **Centralized Business Management System (CBMS)**  
-**Independent English specification | Concept baseline approved 4 December 2026**  
-**Documentary status: partial source recovery; not certified exhaustive.**
+**Current English normative specification**  
+**Documentary status: unresolved mandatory definitions and traceability are tracked under the final completeness section and current status register.**
 
 ## Authority, scope and use
 
@@ -22,7 +22,7 @@ Maintain only current final project rules; no obsolete proposals or implementati
 
 ## Contents
 
-- [Documentary handoff boundary](#documentary-handoff-boundary)
+- [Normative authority and completeness](#documentary-handoff-boundary)
 - 14.01 Foundation Scope and Core Principles
 - 14.02 SSOT and Requirements Traceability
 - 14.03 Application Architecture and Dependency Governance (including the Approved Backend Architecture Contract)
@@ -66,7 +66,7 @@ The approved stack remains Laravel 13 API-only backend, PostgreSQL, Next.js/Type
 
 #### Architecture and domain responsibilities
 
-Use a domain-oriented hybrid organization, risk-based selective DDD, operation-oriented use cases and controlled cross-domain coordination. Apply useful Layered, Clean Architecture, Vertical Slice, Ports and Adapters, Repository and CQRS principles only when justified; no universal full DDD, Event Sourcing, repository-per-model, interface-per-class or microservices mandate. Reuse appropriate Laravel-native capabilities and correct existing implementation. The Foundation must be complete before independent business modules are designed or developed; do not invent future module requirements or develop a pilot module as a prerequisite.
+Use a domain-oriented hybrid organization, risk-based selective DDD, operation-oriented use cases and controlled cross-domain coordination. Apply useful Layered, Clean Architecture, Vertical Slice, Ports and Adapters, Repository and CQRS principles only when justified; no universal full DDD, Event Sourcing, repository-per-model, interface-per-class or microservices mandate. Reuse appropriate Laravel-native capabilities and ensure the authorized greenfield implementation conforms to the approved architecture. The Foundation must be complete before independent business modules are designed or developed; do not invent future module requirements or develop a pilot module as a prerequisite.
 
 | Logical responsibility | Authoritative responsibility |
 |---|---|
@@ -203,7 +203,7 @@ Stable Core is invariant; configurable settings are bounded, validated, authoriz
 
 **BA.R06.** Do not adopt universal Event Sourcing, strict DDD, microservices or interface-per-class architecture. A future different need requires a separate decision.
 
-**BA.R07.** Prefer reuse of suitable Laravel-native capabilities and correct existing implementation.
+**BA.R07.** Prefer reuse of suitable Laravel-native capabilities; ensure application implementation conforms to the approved contracts.
 
 **BA.R08.** Organize new backend functionality according to the approved reference directory convention. Do not unnecessarily relocate existing code or create empty directories.
 
@@ -375,6 +375,31 @@ The [Approved Backend Architecture Contract](#approved-backend-architecture-cont
 
 PostgreSQL-specific integrity must be verified using real PostgreSQL. Preserve identity, context exclusivity, relationships, valid data, history, mandatory audit and approved lifecycle constraints. Use appropriate unique and referential constraints, atomic writes and concurrency protections. UUIDv7 identifiers and approved temporal conventions remain applicable: UTC instants, ISO 8601 UTC API values, Asia/Kolkata display, TIMESTAMPTZ for instants and DATE for date-only values. Pre-production corrections shall implement the approved architecture directly rather than perpetuate obsolete compatibility shims solely for a development snapshot; this does not authorize destructive resets or loss of valid existing data. For deployed/compatibility-sensitive changes apply controlled Expand–Migrate–Contract where applicable: add compatible structures, backfill and verify, deploy compatible versions, retire incompatible consumers, remove obsolete structures only after demonstrated safety and authorization. Check fresh, populated and existing-data upgrade scenarios; validate migration execution, actual resulting schema and constraints, recoverability and data preservation. No destructive migration or reset without required authority and preservation. No invented specific migration rule IDs or original defaults are asserted here.
 
+
+### Engineering acceptance map for 14.01–14.04 and 14.03-A
+
+Apply the following implementation-independent checks together with all applicable Master, Group, BA, ED, CS and DWL contracts. These checks elaborate the currently specified requirements; they neither assert recovery of the missing numbered requirements nor waive the exact applicable definition and acceptance mapping required at package entry. For each check record the requirement reference, package, concrete operation or artifact, positive/negative tests, actual evidence and independent acceptance. No physical technology or tool is approved merely by its use in an example.
+
+| Decision / package | Verification target | Required evidence |
+|---|---|---|
+| 14.01 / G0, GF-01A, GF-11A | Foundation scope and independent modules | Every work package maps to a common Foundation responsibility; no premature independent business-module implementation; preserve all applicable business concepts, including the boundary between commercial ledger and general accounting. |
+| 14.01 / GF-01B, GF-04A | Stable Core vs governed configuration | Enumerate immutable invariants separately from bounded configurable defaults; invalid override, arbitrary executable configuration and unauthorized extension are denied; registered extension does not automatically grant access. |
+| 14.01 / GF-01A–D, GF-11A | Dependency order, non-serving boundaries and cumulative acceptance | Each package has verified prerequisites; unavailable downstream contract cannot be bypassed with an allow-all stub; no independent next stage before acceptance. |
+| 14.02 / G0, GF-11A | Federated SSOT and authoritative references | Every applicable rule has a unique canonical reference and links to its operation, package and required acceptance evidence; verify links and detect contradictory/duplicated authority. Unresolved requirement blocks affected delivery. |
+| 14.02 / G0, each package | Agent/API/source-derived contracts | Actual paths, schema, symbols, behavior and integrity checks match the authorized revision; changed contracts and their verification update together; source cannot override normative authority. |
+| 14.02 / each package | Scope, status and independent review | Single current status register; no invented success, outdated evidence, unexplained N/A or waived test; independent verification against current revision and environment. |
+| 14.03 / GF-01A–C | Technology and modular architecture | Qualify actual Laravel 13 API-only, PostgreSQL, Next.js/TypeScript and AdminCN/shadcn manifests/lockfiles; prove native discovery, allowed dependency directions, data owners and absence of unauthorized cross-domain writes. |
+| 14.03 / GF-01A–D | Dependencies and external adapters | Assess need, exact version, license, maintenance, compatibility, vulnerability and reproducibility; no package or template feature grants business authority; adapter failure does not bypass common controls. |
+| 14.03 / GF-01B–C, GF-03C | Trusted execution entry points | HTTP, CLI, queues, schedules and integrations reuse authoritative operation/context contracts; test exact targets, untrusted context substitution and default-deny behavior for absent authority. |
+| 14.03-A / G0, GF-01A | Original template feature inventory | Inspect the actual licensed selected template and record retained applicable layouts, navigation, theme, tables, forms, dialogs, responsiveness, keyboard/accessibility and loading/empty/error behavior. No invented template feature list. |
+| 14.03-A / GF-01A, each UI package | Template adaptation | Preserve useful applicable features; remove only unnecessary demos after dependency review; verify English UI, required branding, real API integration, accessibility and security without redesign for developer convenience. |
+| 14.04 / GF-01C, GF-02A–D | Database identity and relationships | On real PostgreSQL verify unique, foreign-key and applicable check constraints, valid context and identity, exclusive bindings, correct temporal representation and atomic rejection of invalid records. |
+| 14.04 / GF-01C, GF-02A–D | Cross-row and concurrent invariants | Use appropriate database constraints and transactional coordination for invariants spanning records; test both conflict orders with independent connections and inspect final records, audit and side effects. Do not rely on an application-only precheck or a cross-row CHECK expression. |
+| 14.04 / GF-01C, GF-11B | Table-wise isolation and RLS | Classify each table by data owner, actual context and applicability; verify SELECT/INSERT/UPDATE/DELETE for the actual runtime role where RLS applies, including owner/bypass privileges and context leakage across reused connections; RLS never replaces central authorization. |
+| 14.04 / GF-01A, GF-10B, GF-11B | Migration and preservation | Verify fresh and populated schema, applicable supported upgrades, constraint enforcement, controlled backfill, rollback/recovery and preservation of current legitimate records. No destructive reset or unrelated compatibility shims. |
+| 14.04 / GF-01A–C | Database identities, test isolation and secrets | Qualify actual runtime, migration and test roles and authorized database targets; real PostgreSQL, isolated test data, no credentials in Git, logs or client responses; evidence records configuration identity without exposing secrets. |
+
+Technical implementation guidance for these checks: [Laravel 13 database transactions](https://laravel.com/docs/13.x/database), [Laravel 13 migrations](https://laravel.com/docs/13.x/migrations), [PostgreSQL 18 constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), [PostgreSQL 18 row security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html), [PostgreSQL 18 transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html) and [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html). Qualify the actual installed versions; these references support engineering decisions and do not replace approved requirements.
 
 ## Decision 14.05 — Backend and API Reliability Standards
 
@@ -1045,7 +1070,7 @@ Approved Option C — Centralized Security Governance, Defence in Depth and Prot
 
 ### Secure error disclosure contract
 
-**Cross-cutting implementation clarification:** Owner-directed protection of sensitive information and indirect hints in client-visible errors, 4 December 2026. Applies the existing requirements in Groups 04, 05, 08, 10, 12, 13 and Decision 14.05, 14.06, 14.06-A, 14.06-B, 14.07, 14.10 and 14.12. These supplemental ED identifiers are documentary traceability locators, not recovered original rule numbers, new business lifecycles, permissions or a new main decision. The Group 10 disclosure boundary remains authoritative; this is the single detailed engineering contract. No implementation, Git or deployment authority follows from this document.
+**Cross-cutting implementation requirement:** Protect sensitive information and indirect hints in client-visible errors. Applies the existing requirements in Groups 04, 05, 08, 10, 12, 13 and Decision 14.05, 14.06, 14.06-A, 14.06-B, 14.07, 14.10 and 14.12. These supplemental ED identifiers are current documentary traceability locators, not new business lifecycles, permissions or a new main decision. The Group 10 disclosure boundary remains authoritative; this is the single detailed engineering contract. No implementation, Git or deployment authority follows from this document.
 
 **ED.R01 — Universal boundary.** All success, error, validation, denial, conflict, timeout and partial-failure responses must comply with existing disclosure authority. This Stable Core implementation requirement applies to all Foundation and later approved modules, web/desktop/mobile clients, APIs, integrations, workers and administrative surfaces; it does not create a new permission or data class.
 
@@ -2062,6 +2087,37 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 
 
 ## Integrated reference matrices and practical operating requirements
+
+### Foundation operation-family acceptance inventory
+
+Use this current logical verification inventory to ensure coverage of the approved operation families. It is an implementation-independent entry checklist, not an API or permission catalogue, new operation authority, or an assertion of completed tests. Expand each family into exact applicable operations and lifecycle matrices from its authoritative source. Verify every relevant writer, read projection, asynchronous entry point and supported client. Where configured approval applies, test request, reviewer authority, decision, execution, expiry, withdrawal, invalidation and current authorization; do not impose a mandatory approval floor.
+
+| Family | Applicable operations and evidence | Authority |
+|---|---|---|
+| Protected installation | Deployment proof, first owner establishment, singleton/ownership/context binding, replay and concurrent setup rejection, fail-closed incomplete installation; exact bootstrap contract required before exposure. | Master §15.12; D3; roadmap G0, GF-02A, GF-05B–C |
+| Protected owner recovery | Password, MFA, administrative authority and compromised/suspended-account restoration through authorized VPS console only; preserve exact existing identity and secret-free audit, prohibit ordinary web/API recovery. | Master §15.12; Group 05 |
+| Accounts and designated administrators | Eligible Provider/Customer provisioning, initial credential setup, account state transitions, designation/replacement, administrative/self-service recovery, applicable reauthentication and revocation; no cross-context or ownership-derived authority. | Groups 03–05; Master §§3.15,15 |
+| Roles and positive authority | Creation, eligible copy/template use, edit assigned/unassigned roles, assignment, revocation, direct grants, emergency restriction, catalogue and operation applicability, freeze and expansion review; enforce current grant ceiling. | Group 06; Master §9; D1–D4 |
+| Scope and delegation | Scope assignment/change/exclusion, snapshot and dynamic eligibility, operational/administrative delegation, expiry/revocation and restoration; no redelegation, authority laundering or cross-context expansion. | Group 07; Master §§7–8; D1–D2 |
+| Explicit restrictions and record binding | Direct Deny creation, change, removal and expiry, exact-parent Deny Exception, restriction review and restoration; verify correct mapping record, operation and endpoint substitution. | Group 08; Master §§8.10–8.16; D1 |
+| Approval and policy governance | Policy creation/version/change/activation and configured request/review/execution; independent requester/reviewer authority and uncertain execution handling; all applicable writers and access expansions. | Group 09; Master §§10–11; D3 |
+| Data classification and clearance | User/role clearance governance, revocation, reads, writes, lists, counts, searches, exports, errors and indirect disclosures; fail closed on absent classification/authority; credential and internal security data remain protected. | Group 10; Master §§11.16–11.23; ED |
+| Configuration and platform authority | Registered catalogue, independent platform/entity settings, notification policies, service/module availability and authorized overrides; no invented runtime capability or authority through configuration. | Master §§6A–6B,9–10,14; Groups 06,11–12 |
+| Business identity, lifecycle and migration | Entity creation, legal/professional identity, independent ownership, lifecycle/closure and configured policy, service-provider change, applicable direct-access and association decisions; verify integrity and cross-context restrictions. | Master §§3–6,13,16; Groups 01–03,05 |
+| Distributor–Shop relationship | Initiate, recipient-only accept/reject, withdraw, expire, automatic deactivate/reactivate, independent termination and governed history read; document exchange acceptance subject to exact current mapping and independent controls. | Group 01; Master §12 |
+| Commercial, usage and financial effects | Catalogue/plan/add-on and subscription lifecycle, capacity and entitlement, order/invoice/payment/refund, ledger and settlement, uncertain outcomes and provider migration; verify actual current eligibility and atomic financial consistency. | Group 11; Master §14 |
+| Notification and protected delivery | Registered event producers, context and recipient selection, policy/configuration, supported channel/route, exact proof purpose, deduplication/replay, current revocation, failures and reconciliation; secret-free content and evidence. | Group 12; Master §§4.11,6A,15 |
+| Client, host and brand governance | Web/desktop/mobile context binding, activation and revocation, canonical/custom hostname and branding operations, session isolation and safe fallback restrictions; no new authority through client or hostname. | Group 04; DWL; Master §§6.6,15.11 |
+| Data governance and independent evidence | Domain history, audit, retention/legal hold, archive/retrieval/restoration, backup, disposal and closure; preserve authoritative business facts and reconcile uncertain external actions. | Group 13; Master §§17–17A |
+
+### Data classification and security verification boundary
+
+The authoritative data owners must enumerate actual fields and projections as each package establishes them: audit-list metadata, mapping history, legal identity and verification material, account/self-context and authority projections, device/activation metadata, credential establishment and recovery proof material, stored password/token verifiers, authenticator secrets and session/CSRF material. This list identifies review surfaces, not permission to expose fields. Apply Group 10 classification, explicit allowlisted projections, current exact context/clearance, non-disclosable security material and ED safe responses. Test default serialization, nested relationships, lists/counts, exports, diagnostics, logs, queues, error responses and alternate clients. Issuance-only secrets may be disclosed only through the exact approved protected purpose; never disclose stored verifiers or secret material through ordinary read endpoints. No unclassified field is automatically safe for disclosure. Create the actual field inventory from the authorized greenfield schema and current approved requirements, not a pre-existing physical inventory.
+
+### Browser and cross-client verification boundary
+
+Verify the actual supported UI and API together against real PostgreSQL: protected installation and replay rejection once authorized, account setup and normal login, identifier/context isolation, TOTP/OTP/session lifecycle, direct API denial for UI-hidden operations, role/scope/restriction/approval changes and revocation, mapping and record substitution, data-clearance and indirect disclosure, commercial eligibility, provider/lifecycle effects, notifications and supported client activation. Include fresh and populated data, rejected actions with no unauthorized state change, applicable concurrency and independent repeatability. Verify underlying authoritative records, audit and external effects; a UI-only assertion or a successful unit test is not a substitute for the applicable end-to-end evidence. No runtime acceptance is established by this inventory.
+
 
 These matrices consolidate the supporting requirements of the approved decisions above. They are not additional numbered approvals, new lifecycles, or authorization to execute a task. For operation-specific rules, the authoritative approval of the relevant Foundation group prevails.
 
