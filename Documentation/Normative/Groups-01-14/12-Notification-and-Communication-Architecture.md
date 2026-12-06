@@ -1310,6 +1310,34 @@ The following implementation-independent verification map is derived from the cu
 | 12.07 / GF-06D, GF-07D | Usage and charges | Distinguish attempt, provider usage/charge, reservation and customer billable usage; no inferred charge or zero cost; reconcile under current commercial rules. |
 | 12.07 / GF-06D | Route revocation, recovery and reactivation | Revalidate current authority, registration and credentials; no implicit replacement route, revoked credential resurrection, duplicate destination or fallback cycle. |
 
+#### Exact clause-level verification map for currently specified 12.01–12.03
+
+The clause locators below refer to the existing canonical paragraphs, in their current order; acceptance checks are derived from those clauses, not represented as recovered original numbered scenarios. Each check retains the independent common guards and applicable Group 14 verification obligations. Package references follow the approved Roadmap; the final actual test/evidence bindings are established during authorized delivery.
+
+| Canonical clause | Logical operation / artifact | Required acceptance checks | Package |
+|---|---|---|---|
+| §2 bullet 1 | Common service responsibility and dependency contract | Distinguish Notification, Communication, Event/Messaging and Integration/API; reject duplicate module-specific engines or mandatory physical service separation inferred from logical boundaries. | GF-05A, GF-06C–D |
+| §2 bullet 2 | Owner-domain operation and event consumption | No business mutation/approval from notification; optional delivery failure does not undo committed valid operation; independently required delivery remains governed. | GF-05A, GF-06C–D |
+| §2 bullet 3 | Intent planning / dispatch | Notification resolves eligible policy, purpose, recipient and intent; Communication consumes authorized plan without changing recipient or policy; provider substitution cannot rewrite business logic. | GF-05A, GF-06C–D |
+| §2 bullet 4 | Register capability / configure integration | Reuse registered common interfaces; reject arbitrary executable text and unsupported capability; isolate credentials; registration alone does not activate. | GF-05A, GF-06C–D |
+| §2 bullet 5 | Protected proof / optional notification / disclosure | No URL across channels; no authority grant by message; separate credential purpose from notification preferences; reject foreign context and denied disclosure. | GF-05A, GF-06C–D |
+| §2 bullet 6 | Persist event, intent, message, delivery, attempt and actual evidence | Distinct identifiers and semantics; durable idempotent processing; rollback and uncertain outcomes never reported as successful. | GF-01C, GF-06C–D |
+| §3.1 bullet 1 | Event catalogue and consumer registration | One catalogue independent of permissions; multiple eligible events/consumers; registered event may have no notification; external exposure separately authorized. | GF-06C |
+| §3.1 bullet 2 | Event identity and definition | Reject duplicate/conflicting code or ID repurpose; preserve independent occurrence and definition; verify exact supported context and English metadata. | GF-06C |
+| §3.1 bullet 3 | Register/update contract | Idempotent repeat, reject conflicting or fabricated producer/schema; semantic change creates new identity; preserve version/history and pending-work compatibility. | GF-06C |
+| §3.1 bullet 4 | Publish/consume fields | Enforce typed schema, producer, purpose-specific field access and classification; deny unauthorized rendering/selection/evaluation despite payload presence; no ordinary event secrets. | GF-06C |
+| §3.1 bullet 5 | Record occurrence / publish / replay | Correct identity/time/context/correlation; committed success only; rollback no success; actual failure distinct; repeated occurrence has no duplicate effect. | GF-01C, GF-06C |
+| §3.2 | Event Definition lifecycle and operation matrix | Verify every permitted and forbidden transition, initial/terminal state and operation cell; impact, pending-work fencing, no resend/reactivation of policy by implication, preserve history. | GF-06C |
+| §§3.3–3.4 | Module Event Inventory | Every known applicable operation reviewed; explicit purpose/schema/producer/consumer/authority/capability references and justified non-applicability; no invented machine codes or mandatory optional send. | GF-05A, GF-06C, GF-11A |
+| §4.1 bullet 1 | Create policy / bind event and configuration | Stable ID and exact compatible registered references; policy independent of event activation. | GF-04A, GF-06C |
+| §4.1 bullet 2 | Configure within jurisdiction | Own eligible context; reject sibling, foreign provider/customer or mapping/ownership-derived authority. | GF-04A, GF-06C |
+| §4.1 bullet 3 | Configure applicability / resolve membership | Self default; selected exact targets; snapshot does not expand; dynamic follows expressly authorized current/future membership; no implicit inheritance. | GF-04A, GF-06C |
+| §4.1 bullet 4 | Inherit / override / reset / migrate | Independent default; authorized bounded local override; centrally managed restrictions; reset uses current eligible parent; no transfer by migration alone. | GF-04A, GF-06C |
+| §4.1 bullet 5 | Resolve effective policy / independent policies | One effective base/override per logical policy; independent policies retained; conflicts fail safe; consent and entitlement evaluated independently. | GF-06C |
+| §4.2 | Policy and Policy Version lifecycle / operation matrices | Every allowed/forbidden transition and operation cell; immutable published version, no activation by publication; impact review, pending-work revalidation, no automatic resend, history retained. | GF-04A, GF-06C |
+
+This map covers the available clause groups, not the unverified original rule/scenario inventory. The missing original coverage remains explicitly tracked under §16.2 and the single Status Register.
+
 ### 16.2 Current documentary entry conditions
 
 Use the current Master and this Group together. Complete missing mandatory normative definitions and requirement/operation/scenario mappings under G0 and before affected packages start. Do not rely on historical proposals, code, assumed defaults or analogous lifecycles. The current corpus specifies English permanently as default/preferred, explicit eligible other-language template variants, the independent protected-purpose contract and the eleven module inventories.

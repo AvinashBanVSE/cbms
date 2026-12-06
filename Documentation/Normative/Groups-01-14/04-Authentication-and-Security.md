@@ -411,7 +411,7 @@ Apply INS.R002–R005, R011–R017 and Group 12 §8 together. The authorized con
 | Aborted, expired, blocked or uncertain | Registered enforcement and authorized console reconciliation/cleanup under INS.R008–R010, R020–R021 | Blind retry, counter reset, extending cutoff, duplicate owner |
 | Installed | Normal Group 04 authentication and separately authorized existing-owner recovery (INS.R022–R024, R026) | Reopening bootstrap, installing another owner, installation secret as login credential |
 
-The designated Main Portal Owner administrative account subject is distinct from the informational Legal Ownership records; no legal Ownership Link is an eligibility credential or authority grant (Master §12 and Group 02). The required valid installation Ownership records remain part of atomic integrity under INS.R001 and R018.
+The designated Main Portal Owner administrative account subject is distinct from the informational Legal Ownership records; no legal Ownership Link is an eligibility credential or authority grant ([Master §5.3–5.3.1](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#53-ownership-links-and-ownership-identity) and [Group 02](02-Ownership-Model.md)). The required valid installation Ownership records remain part of atomic integrity under INS.R001 and R018.
 
 ### 11.3 Acceptance scenarios and delivery
 

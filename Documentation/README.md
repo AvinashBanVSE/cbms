@@ -14,7 +14,9 @@ This directory is the single organized root-level documentation system for the p
 
 The approved final documents include **fifteen concept-group documents plus two approved supplementary specifications**: Coding Standards and Inline Documentation, and Domain Name and White Label Governance. Neither supplement is a concept group.
 
-## Final approved documents (seventeen)
+## Concept-approved specifications (seventeen)
+
+Concept approval is distinct from complete recovery of all approved normative definitions and documentary acceptance. The current open completeness conditions are recorded in the Status Register; the following inventory is not a certification that every specification is exhaustive.
 
 Fifteen concept groups:
 
