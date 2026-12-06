@@ -678,68 +678,102 @@ Approved Option C — Governed Modular Backend with Comprehensive Idempotency, C
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.05.S01 | Same key and same request replay → one logical mutation. | R21, R22, R23, R26, R27 |
+| 14.05.S02 | Concurrent same-key requests → one authorized execution. | R21, R24, R26, R31, R32 |
+| 14.05.S03 | Same key with different request → safe rejection. | R24, R25 |
+| 14.05.S04 | Required key missing → consistent error. | R21, R12, R17 |
+| 14.05.S05 | Commit succeeded but response lost → no duplicate mutation. | R22, R23, R27, R28, R40 |
+| 14.05.S06 | Different keys attempt prohibited duplicate → business uniqueness protects. | R29, R31, R32 |
+| 14.05.S07 | Another tenant's key → no unauthorized effect. | R24, R15, R16 |
+| 14.05.S08 | Permission revoked before replay → no unauthorized disclosure. | R27, R15, R19 |
+| 14.05.S09 | Replay window expired → no unauthorized critical repeat. | R28, R29 |
+| 14.05.S10 | Idempotency data contains protected input → no unnecessary storage or secret disclosure. | R25, R72 |
+| 14.05.S11 | Two requests for final desktop capacity → no capacity breach. | R31, R32, R35, R36, R78 |
+| 14.05.S12 | Concurrent use of same activation secret → single-use protection. | R30, R31, R32 |
+| 14.05.S13 | Concurrent mobile replacement → one valid instance. | R30, R31, R32 |
+| 14.05.S14 | Conflicting account bindings concurrently created → exclusivity maintained. | R16, R31, R32 |
+| 14.05.S15 | Two admins edit stale version → no lost update. | R33 |
+| 14.05.S16 | Induced deadlock → safe rollback and eligible recovery. | R37, R38 |
+| 14.05.S17 | Serialization failure → whole eligible transaction retried. | R38 |
+| 14.05.S18 | Concurrent multi-record invariant change → no invalid write skew. | R31, R32, R34, R78 |
+| 14.05.S19 | Lock timeout → controlled conflict/failure. | R37, R38 |
+| 14.05.S20 | Unknown commit → no blind retry. | R28, R40 |
+| 14.05.S21 | Concurrent OTP verification → atomic consumption. | R30, R31, R32 |
+| 14.05.S22 | Concurrent wrong OTP attempts → accurate counter/block. | R30, R32 |
+| 14.05.S23 | Resend races old OTP verification → issued-proof semantics. | R30, R31, R35 |
+| 14.05.S24 | Setup replacement races old request → obsolete authority rejected. | R30, R35, R36 |
+| 14.05.S25 | Password reset races authentication → credential integrity. | R30, R35, R36 |
+| 14.05.S26 | Concurrent refresh on same session → approved token/session protection. | R30, R64 |
+| 14.05.S27 | Role revocation races protected operation → authoritative ordering. | R15, R35, R36 |
+| 14.05.S28 | Direct deny races mutation → deny semantics. | R15, R35, R36 |
+| 14.05.S29 | Delegation revocation races execution → no unauthorized effect. | R15, R35, R36 |
+| 14.05.S30 | Concurrent administrative authority removals → lockout protection. | R15, R31, R35, R36 |
+| 14.05.S31 | Concurrent mapping requests for same pair → no prohibited duplicate pending request. | R21, R31, R32 |
+| 14.05.S32 | Mapping acceptance races expiry → validity boundary. | R31, R35, R36 |
+| 14.05.S33 | Termination races reactivation → terminal state remains final. | R31, R35, R36 |
+| 14.05.S34 | Closure races mapping mutation → lifecycle integrity. | R31, R35, R36 |
+| 14.05.S35 | Concurrent approval decisions → approved approver model. | R31, R32, R35 |
+| 14.05.S36 | Duplicate approval execution → one logical execution. | R21, R26, R31 |
+| 14.05.S37 | Approval execution races expiry/withdrawal → approved governance. | R31, R35, R36, R60 |
+| 14.05.S38 | Duplicate subscription renewal → no unauthorized commercial effect. | R21, R29, R31 |
+| 14.05.S39 | Hold races disposal → preservation. | R31, R35, R36, R60 |
+| 14.05.S40 | Unverified archive → operational removal blocked. | R39, R60 |
+| 14.05.S41 | Crash after commit before outbox publication → durable event recovery. | R39, R41, R47 |
+| 14.05.S42 | Event published twice → no duplicate consumer effect. | R43, R44 |
+| 14.05.S43 | Consumer commits then crashes before acknowledgment → safe reprocessing. | R44, R47 |
+| 14.05.S44 | Old worker resumes after lease expiry → stale protected writes rejected. | R45, R46 |
+| 14.05.S45 | Two workers process same job → safe claim/integrity. | R26, R45, R46 |
+| 14.05.S46 | Provider accepts but response lost → no blind resend. | R50, R54, R55, R56, R60 |
+| 14.05.S47 | Forged callback → rejection. | R53 |
+| 14.05.S48 | Repeated authentic callback → no duplicate effect/billing. | R43, R44, R53, R60 |
+| 14.05.S49 | Old callback follows current outcome → no unauthorized regression. | R43, R53, R54 |
+| 14.05.S50 | Multi-layer retry attempt → budget/owner protection. | R57, R58 |
+| 14.05.S51 | Delayed old search response → current results preserved. | R61 |
+| 14.05.S52 | Protected response arrives after context change → no leakage. | R61, R63 |
+| 14.05.S53 | Client cancels after server commits → correct outcome reconciliation. | R62, R28 |
+| 14.05.S54 | Unbounded pagination/expensive query → resource protection. | R65, R69 |
+| 14.05.S55 | Revoked permission cached → no unauthorized mutation. | R35, R36, R68 |
+| 14.05.S56 | Ineligible record in bulk action → safe contract-specific handling. | R49, R66 |
+| 14.05.S57 | Mandatory audit capture fails → no unauthorized successful mutation. | R39 |
+| 14.05.S58 | Error response contains secret/internal query → disclosure prevented. | R13, R19, R67, R72 |
+| 14.05.S59 | High concurrent load plus faults → integrity/resources/recovery protected. | R37, R49, R50, R57, R59, R69, R78 |
+| 14.05.S60 | General tests pass but real concurrency evidence absent → final acceptance incomplete. | R78, R79, R80 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.05.S01 | Same key and same request replay → one logical mutation. |
-| 14.05.S02 | Concurrent same-key requests → one authorized execution. |
-| 14.05.S03 | Same key with different request → safe rejection. |
-| 14.05.S04 | Required key missing → consistent error. |
-| 14.05.S05 | Commit succeeded but response lost → no duplicate mutation. |
-| 14.05.S06 | Different keys attempt prohibited duplicate → business uniqueness protects. |
-| 14.05.S07 | Another tenant's key → no unauthorized effect. |
-| 14.05.S08 | Permission revoked before replay → no unauthorized disclosure. |
-| 14.05.S09 | Replay window expired → no unauthorized critical repeat. |
-| 14.05.S10 | Idempotency data contains protected input → no unnecessary storage or secret disclosure. |
-| 14.05.S11 | Two requests for final desktop capacity → no capacity breach. |
-| 14.05.S12 | Concurrent use of same activation secret → single-use protection. |
-| 14.05.S13 | Concurrent mobile replacement → one valid instance. |
-| 14.05.S14 | Conflicting account bindings concurrently created → exclusivity maintained. |
-| 14.05.S15 | Two admins edit stale version → no lost update. |
-| 14.05.S16 | Induced deadlock → safe rollback and eligible recovery. |
-| 14.05.S17 | Serialization failure → whole eligible transaction retried. |
-| 14.05.S18 | Concurrent multi-record invariant change → no invalid write skew. |
-| 14.05.S19 | Lock timeout → controlled conflict/failure. |
-| 14.05.S20 | Unknown commit → no blind retry. |
-| 14.05.S21 | Concurrent OTP verification → atomic consumption. |
-| 14.05.S22 | Concurrent wrong OTP attempts → accurate counter/block. |
-| 14.05.S23 | Resend races old OTP verification → issued-proof semantics. |
-| 14.05.S24 | Setup replacement races old request → obsolete authority rejected. |
-| 14.05.S25 | Password reset races authentication → credential integrity. |
-| 14.05.S26 | Concurrent refresh on same session → approved token/session protection. |
-| 14.05.S27 | Role revocation races protected operation → authoritative ordering. |
-| 14.05.S28 | Direct deny races mutation → deny semantics. |
-| 14.05.S29 | Delegation revocation races execution → no unauthorized effect. |
-| 14.05.S30 | Concurrent administrative authority removals → lockout protection. |
-| 14.05.S31 | Concurrent mapping requests for same pair → no prohibited duplicate pending request. |
-| 14.05.S32 | Mapping acceptance races expiry → validity boundary. |
-| 14.05.S33 | Termination races reactivation → terminal state remains final. |
-| 14.05.S34 | Closure races mapping mutation → lifecycle integrity. |
-| 14.05.S35 | Concurrent approval decisions → approved approver model. |
-| 14.05.S36 | Duplicate approval execution → one logical execution. |
-| 14.05.S37 | Approval execution races expiry/withdrawal → approved governance. |
-| 14.05.S38 | Duplicate subscription renewal → no unauthorized commercial effect. |
-| 14.05.S39 | Hold races disposal → preservation. |
-| 14.05.S40 | Unverified archive → operational removal blocked. |
-| 14.05.S41 | Crash after commit before outbox publication → durable event recovery. |
-| 14.05.S42 | Event published twice → no duplicate consumer effect. |
-| 14.05.S43 | Consumer commits then crashes before acknowledgment → safe reprocessing. |
-| 14.05.S44 | Old worker resumes after lease expiry → stale protected writes rejected. |
-| 14.05.S45 | Two workers process same job → safe claim/integrity. |
-| 14.05.S46 | Provider accepts but response lost → no blind resend. |
-| 14.05.S47 | Forged callback → rejection. |
-| 14.05.S48 | Repeated authentic callback → no duplicate effect/billing. |
-| 14.05.S49 | Old callback follows current outcome → no unauthorized regression. |
-| 14.05.S50 | Multi-layer retry attempt → budget/owner protection. |
-| 14.05.S51 | Delayed old search response → current results preserved. |
-| 14.05.S52 | Protected response arrives after context change → no leakage. |
-| 14.05.S53 | Client cancels after server commits → correct outcome reconciliation. |
-| 14.05.S54 | Unbounded pagination/expensive query → resource protection. |
-| 14.05.S55 | Revoked permission cached → no unauthorized mutation. |
-| 14.05.S56 | Ineligible record in bulk action → safe contract-specific handling. |
-| 14.05.S57 | Mandatory audit capture fails → no unauthorized successful mutation. |
-| 14.05.S58 | Error response contains secret/internal query → disclosure prevented. |
-| 14.05.S59 | High concurrent load plus faults → integrity/resources/recovery protected. |
-| 14.05.S60 | General tests pass but real concurrency evidence absent → final acceptance incomplete. |
+| 14.05.R01 | Inspect actual stack and approved BA modular boundaries; no unapproved backend architecture. |
+| 14.05.R02 | Inspect route, middleware, controller, validation, operation, domain, persistence and integration responsibilities; no bypass. |
+| 14.05.R03 | Compare equivalent authorized HTTP, CLI, worker and scheduler paths for identical operation semantics. |
+| 14.05.R04 | Inspect dependency and owner maps for duplicate common security, approval, audit or reliability engines. |
+| 14.05.R05 | Verify framework-native reuse and justify any added abstraction or dependency. |
+| 14.05.R06 | Reject unregistered foreign-domain mutation or authority through shared services. |
+| 14.05.R07 | Inspect reusable integrity mechanism and actual database enforcement across modules. |
+| 14.05.R08 | Inspect each applicable operation contract for atomicity, idempotency, concurrency, authority, effects and recovery. |
+| 14.05.R09 | Review stable core, configuration, extension, reuse and scalability against approved architecture. |
+| 14.05.R10 | Compare operations, APIs and permissions against authorized Foundation scope. |
+| 14.05.R11 | Verify HTTP/JSON contracts and authorized exceptions for files, streaming and webhooks. |
+| 14.05.R14 | Validate machine-readable API schemas against actual authorized request, response and error behavior. |
+| 14.05.R18 | Attempt generic update, mass assignment or deletion bypass of operation, lifecycle, approval and disposal. |
+| 14.05.R20 | Verify controlled API versioning, compatibility and client migration; no insecure legacy exception. |
+| 14.05.R42 | Rollback an applicable business mutation; inspect absence of fictitious success event. |
+| 14.05.R48 | Revoke current applicable authority or eligibility before deferred work executes; no stale effect. |
+| 14.05.R51 | Inspect registered adapters and authorized integration boundaries; reject unregistered integration. |
+| 14.05.R52 | Exercise unauthorized endpoints, unsafe redirects, TLS failure, credentials and bounded timeout controls. |
+| 14.05.R70 | Compare applicable original template features before and after integration; no unnecessary redesign. |
+| 14.05.R71 | Inspect distinct correlated operation, request, event, job, attempt, version and outcome references. |
+| 14.05.R73 | Verify applicable contention, retry, queue lag, stale worker and outcome measurements. |
+| 14.05.R74 | Attempt to weaken Stable Core or use invalid configuration; enforce authority, bounds, version and audit. |
+| 14.05.R75 | Verify per-operation applicability entries for integrity, authority, effects, recovery and acceptance. |
+| 14.05.R76 | Verify common inventories and API contract traceability, not duplicate authoritative inventories. |
+| 14.05.R77 | Review affected client, backend, database, security, approval, communication and integration contracts. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01B–C, GF-03A–E, GF-04D and applicable integration packages; cumulative GF-11A–B. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
 
 
 ## Decision 14.06 — Frontend and Client Application Standards
@@ -848,48 +882,67 @@ Approved Option C — Template-first, Component-preserving, Accessible, Secure a
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.06.S01 | Suitable existing component required → reuse. | R03, R07, R08, R44 |
+| 14.06.S02 | Demo page removed → required shared components preserved. | R05, R06 |
+| 14.06.S03 | Feature lost after integration → reconcile. | R03, R04, R06 |
+| 14.06.S04 | Unnecessary layout change → acceptance incomplete. | R04, R06 |
+| 14.06.S05 | Light/dark modes → correct rendering and behavior. | R11, R39 |
+| 14.06.S06 | Scaling/density changed → required functions preserved. | R11, R39 |
+| 14.06.S07 | Preference changed → no unauthorized context impact. | R12 |
+| 14.06.S08 | Language change attempted → English-only rule. | R10 |
+| 14.06.S09 | Repeated save clicks → no duplicate logical mutation. | R19, R20 |
+| 14.06.S10 | Response lost → reconciliation, no blind resubmit. | R19, R24 |
+| 14.06.S11 | Old search response arrives late → current results preserved. | R21 |
+| 14.06.S12 | Filter changes before old response → ignore stale result. | R21 |
+| 14.06.S13 | Response arrives after navigation → no irrelevant update. | R21 |
+| 14.06.S14 | Old request returns after context change → no leakage. | R22, R34 |
+| 14.06.S15 | Protected response after logout → no disclosure. | R22, R34 |
+| 14.06.S16 | Two tabs edit same record → approved version conflict handling. | R23 |
+| 14.06.S17 | Concurrent refresh requests → approved session protection. | R19, R33 |
+| 14.06.S18 | Client cancels but backend commits → actual outcome recognized. | R24 |
+| 14.06.S19 | Direct protected page URL → current authorization. | R13, R17, R36 |
+| 14.06.S20 | Direct API for hidden action → backend protection. | R13, R17, R31 |
+| 14.06.S21 | Demo admin role inserted in browser → no actual authority. | R14, R31 |
+| 14.06.S22 | Unauthorized sensitive column → omitted from API response. | R26, R31 |
+| 14.06.S23 | Browser back after logout → no unauthorized protected data. | R22, R34 |
+| 14.06.S24 | Search client bundle for provider secret → no exposure. | R32 |
+| 14.06.S25 | Unsafe HTML/script input → safe rendering. | R35 |
+| 14.06.S26 | Protected download after authority revoked → current authorization. | R13, R28, R31 |
+| 14.06.S27 | Large table → bounded retrieval. | R25, R26, R40 |
+| 14.06.S28 | Page select-all → only clearly selected records. | R27 |
+| 14.06.S29 | Filter changed after selection → no ambiguous stale bulk selection. | R21, R27 |
+| 14.06.S30 | Ineligible bulk record → safe contract handling. | R28 |
+| 14.06.S31 | Invalid form input → clear related errors. | R29 |
+| 14.06.S32 | Leave required unsaved form → applicable warning. | R29 |
+| 14.06.S33 | Background request accepted → no false completion. | R24 |
+| 14.06.S34 | Keyboard-only forms/dialogs → accessibility. | R37, R38 |
+| 14.06.S35 | Screen reader controls → appropriate labels/semantics. | R37, R38 |
+| 14.06.S36 | Theme/scaling changes contrast → accessibility preserved. | R38, R39 |
+| 14.06.S37 | Small screen → responsive behavior. | R39 |
+| 14.06.S38 | Network lost → no false success or unauthorized offline mutation. | R24, R42 |
+| 14.06.S39 | Functional tests pass but coverage below 90% → incomplete. | R47 |
+| 14.06.S40 | Tests pass but template regression/browser verification absent → incomplete. | R02, R06, R46, R47 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.06.S01 | Suitable existing component required → reuse. |
-| 14.06.S02 | Demo page removed → required shared components preserved. |
-| 14.06.S03 | Feature lost after integration → reconcile. |
-| 14.06.S04 | Unnecessary layout change → acceptance incomplete. |
-| 14.06.S05 | Light/dark modes → correct rendering and behavior. |
-| 14.06.S06 | Scaling/density changed → required functions preserved. |
-| 14.06.S07 | Preference changed → no unauthorized context impact. |
-| 14.06.S08 | Language change attempted → English-only rule. |
-| 14.06.S09 | Repeated save clicks → no duplicate logical mutation. |
-| 14.06.S10 | Response lost → reconciliation, no blind resubmit. |
-| 14.06.S11 | Old search response arrives late → current results preserved. |
-| 14.06.S12 | Filter changes before old response → ignore stale result. |
-| 14.06.S13 | Response arrives after navigation → no irrelevant update. |
-| 14.06.S14 | Old request returns after context change → no leakage. |
-| 14.06.S15 | Protected response after logout → no disclosure. |
-| 14.06.S16 | Two tabs edit same record → approved version conflict handling. |
-| 14.06.S17 | Concurrent refresh requests → approved session protection. |
-| 14.06.S18 | Client cancels but backend commits → actual outcome recognized. |
-| 14.06.S19 | Direct protected page URL → current authorization. |
-| 14.06.S20 | Direct API for hidden action → backend protection. |
-| 14.06.S21 | Demo admin role inserted in browser → no actual authority. |
-| 14.06.S22 | Unauthorized sensitive column → omitted from API response. |
-| 14.06.S23 | Browser back after logout → no unauthorized protected data. |
-| 14.06.S24 | Search client bundle for provider secret → no exposure. |
-| 14.06.S25 | Unsafe HTML/script input → safe rendering. |
-| 14.06.S26 | Protected download after authority revoked → current authorization. |
-| 14.06.S27 | Large table → bounded retrieval. |
-| 14.06.S28 | Page select-all → only clearly selected records. |
-| 14.06.S29 | Filter changed after selection → no ambiguous stale bulk selection. |
-| 14.06.S30 | Ineligible bulk record → safe contract handling. |
-| 14.06.S31 | Invalid form input → clear related errors. |
-| 14.06.S32 | Leave required unsaved form → applicable warning. |
-| 14.06.S33 | Background request accepted → no false completion. |
-| 14.06.S34 | Keyboard-only forms/dialogs → accessibility. |
-| 14.06.S35 | Screen reader controls → appropriate labels/semantics. |
-| 14.06.S36 | Theme/scaling changes contrast → accessibility preserved. |
-| 14.06.S37 | Small screen → responsive behavior. |
-| 14.06.S38 | Network lost → no false success or unauthorized offline mutation. |
-| 14.06.S39 | Functional tests pass but coverage below 90% → incomplete. |
-| 14.06.S40 | Tests pass but template regression/browser verification absent → incomplete. |
+| 14.06.R01 | Verify qualified Next.js, TypeScript and selected AdminCN baseline. |
+| 14.06.R09 | Inspect consistent navigation, forms, messages, loading, empty, error and confirmation behavior. |
+| 14.06.R15 | Inspect separate server, UI, form, query, cache and preference state responsibilities. |
+| 14.06.R16 | Verify common authorized API client and schema-derived types where possible. |
+| 14.06.R18 | Attempt bypass through server component/action, proxy or BFF; Laravel authority still applies. |
+| 14.06.R30 | Verify menus, search, dashboard and quick actions reflect current eligibility; metadata creates no operation. |
+| 14.06.R41 | Verify shared backend/API and independent web, desktop and mobile security/device contracts. |
+| 14.06.R43 | Review stability, configuration, extension, reuse, maintainability and testability. |
+| 14.06.R45 | Review actual shared component, theme, responsive, API/security and applicable client regressions. |
+| 14.06.R48 | Verify current SSOT/contracts and no unapproved future-module screen, workflow or permission. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01A, applicable UI packages, GF-09D and GF-11A–B. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
 
 
 ## Decision 14.06-A — User-friendly Terminology and Practical User Experience
@@ -927,6 +980,24 @@ Approved supplementary decision. Internal technical complexity shall be translat
 ### Acceptance applicability
 
 No separate numbered scenario set was enumerated for 14.06-A; verify its requirements through the applicable frontend, usability and integrated acceptance scenarios.
+
+Apply the following checks to all twelve existing requirements. These are rule-specific acceptance obligations, not a newly numbered scenario sequence. Apply GF-01A and each affected UI package, GF-09D and cumulative GF-11A–B.
+
+| Existing rule | Required observable acceptance check |
+|---|---|
+| 14.06-A.R01 | Review ordinary UI and user-facing messages for clear practical English. |
+| 14.06-A.R02 | Review friendly purpose-oriented menu, title, action, field and setting names. |
+| 14.06-A.R03 | Verify ordinary views do not expose internal technical codes or database names as labels. |
+| 14.06-A.R04 | Verify friendly permission/resource/action names and descriptions against authoritative metadata. |
+| 14.06-A.R05 | Verify safe useful guidance for validation, denial, conflict and indeterminate outcomes. |
+| 14.06-A.R06 | Inject faults; ordinary user views disclose no stack trace, SQL error, internal exception or secret. |
+| 14.06-A.R07 | Review complex configuration for necessary contextual help and examples. |
+| 14.06-A.R08 | Compare consistent terminology for equivalent functions across applicable clients. |
+| 14.06-A.R09 | Verify friendly-label changes do not change stable machine IDs or registered operation identity. |
+| 14.06-A.R10 | Verify simplified wording preserves exact authority, lifecycle, business effect and actual outcome. |
+| 14.06-A.R11 | Verify technical details appear only through independently authorized safe advanced projections. |
+| 14.06-A.R12 | Independently review representative language, navigation, forms, errors and permission presentation. |
+
 
 ## Decision 14.06-B — Comprehensive Data Validation
 
@@ -978,23 +1049,35 @@ Approved supplementary decision. Frontend validation provides timely assistance;
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.06-B.S01 | Invalid email format → timely clear guidance. | R02, R04, R16, R17 |
+| 14.06-B.S02 | Required field empty → relevant message. | R04, R16, R17 |
+| 14.06-B.S03 | Bypass frontend via API → backend rejects invalid data. | R01, R03 |
+| 14.06-B.S04 | Invalid numeric value → safe rejection. | R01, R04 |
+| 14.06-B.S05 | Null, zero and false → validate according to actual meaning. | R07 |
+| 14.06-B.S06 | Contradictory related fields → validation failure. | R05 |
+| 14.06-B.S07 | Password policy changes → current frontend requirements. | R09, R11 |
+| 14.06-B.S08 | Delayed availability response → ignore stale result. | R11 |
+| 14.06-B.S09 | Concurrent same identifier requests → no prohibited duplicate. | R06, R12, R13 |
+| 14.06-B.S10 | Unauthorized existence check → no disclosure. | R14, R15 |
+| 14.06-B.S11 | Input at min/max boundaries → exact validation. | R04, R19 |
+| 14.06-B.S12 | Invalid bulk import records → approved contract handling. | R01, R18 |
+| 14.06-B.S13 | Correct file extension but invalid content → backend rejection. | R01, R04, R18 |
+| 14.06-B.S14 | Corrected input → obsolete error removed as appropriate. | R16, R17 |
+| 14.06-B.S15 | Validation unavailable → no false success. | R01, R11, R12, R13, R19 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.06-B.S01 | Invalid email format → timely clear guidance. |
-| 14.06-B.S02 | Required field empty → relevant message. |
-| 14.06-B.S03 | Bypass frontend via API → backend rejects invalid data. |
-| 14.06-B.S04 | Invalid numeric value → safe rejection. |
-| 14.06-B.S05 | Null, zero and false → validate according to actual meaning. |
-| 14.06-B.S06 | Contradictory related fields → validation failure. |
-| 14.06-B.S07 | Password policy changes → current frontend requirements. |
-| 14.06-B.S08 | Delayed availability response → ignore stale result. |
-| 14.06-B.S09 | Concurrent same identifier requests → no prohibited duplicate. |
-| 14.06-B.S10 | Unauthorized existence check → no disclosure. |
-| 14.06-B.S11 | Input at min/max boundaries → exact validation. |
-| 14.06-B.S12 | Invalid bulk import records → approved contract handling. |
-| 14.06-B.S13 | Correct file extension but invalid content → backend rejection. |
-| 14.06-B.S14 | Corrected input → obsolete error removed as appropriate. |
-| 14.06-B.S15 | Validation unavailable → no false success. |
+| 14.06-B.R08 | Attempt unauthorized truncation, conversion or meaning-changing autocorrection; preserve semantics. |
+| 14.06-B.R10 | Verify controlled common validation extension for a newly approved rule; no bypass. |
+| 14.06-B.R20 | Compare frontend, backend, database, security, SSOT and tests after validation-rule change. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01B, GF-04D, each affected operation package and GF-11A–B. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
 
 
 ## Decision 14.07 — Security, Authorization and Protected Core
