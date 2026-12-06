@@ -56,3 +56,7 @@ Domain and White Label management uses development-registered supported Resource
 
 ---
 **Implementation entry requirement:** Use the Master template/role rules and applicable D1–D4; complete remaining operation matrix and scenario traceability. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Register the explicit Group 15 Support resources, actions and applicable exact-target operations. Support roles/teams do not themselves grant authority, and do not generate Cartesian permissions. Apply existing Normal/Sensitive categories, versioned templates and registered operation bindings; no new account type or runtime executable catalogue. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

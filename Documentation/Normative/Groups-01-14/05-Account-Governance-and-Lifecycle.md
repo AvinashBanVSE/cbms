@@ -62,3 +62,7 @@ Hostname failure, suspension or release is independent of account lifecycle and 
 
 ---
 **Implementation entry requirement:** Use the exact lifecycle and authority in Master §15.12; complete operation/scenario traceability before delivery. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Apply current account eligibility, revocation, authorized representative and restricted support purpose boundaries under Group 15; no terminated account access, no normal session via support intake, no new administrative recovery or designation authority. Ineligible agent access ends immediately and eligible work is requeued without SLA reset. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

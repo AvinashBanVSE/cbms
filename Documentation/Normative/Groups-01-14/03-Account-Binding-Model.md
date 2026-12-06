@@ -53,3 +53,7 @@ An exact active Custom Hostname supplies a restricted entry context only. The ow
 
 ---
 **Implementation entry requirement:** Complete requirement/scenario traceability and physical binding constraints require G0 review; use the current Master and this Group. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Support requester, agent and participant use existing exclusive Main Portal, Provider or Customer Account Contexts; there is no new support account type or Distributor/Shop context. Restricted intake is not an account binding or normal session. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

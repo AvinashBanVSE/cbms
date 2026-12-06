@@ -65,3 +65,7 @@ Public brand rendering exposes only registered safe presentation fields. Domain 
 
 ---
 **Implementation entry requirement:** Use Master §11.16–11.23 for exact clearance lifecycle and protection; complete detailed selector/write and scenario traceability. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Apply Group 15 conversation visibility, protected attachment, minimum diagnostic projection, mandate-bound access, restricted complaint and White Label identity leakage rules. A ticket ID, customer consent or assignment is not clearance or independent data authority. Customer-facing API, search, reports, logs and notifications must not expose internal platform/peer-provider or protected metadata. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

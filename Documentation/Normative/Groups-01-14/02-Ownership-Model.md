@@ -88,3 +88,7 @@ Business Ownership retains the independent Owner Master, Ownership Links and his
 
 ---
 **Implementation entry requirement:** Complete requirement/scenario traceability remains to be established; use current ownership requirements in Master and this Group. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Legal Ownership, common ownership or Owner Master linkage does not grant Support Agent, requester, complaint reviewer, ticket or diagnostic-disclosure authority. Support uses existing independently authorized Account Context and exact record scope. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

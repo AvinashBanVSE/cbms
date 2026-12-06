@@ -517,3 +517,7 @@ Commercial owns subscription, plans, entitlement, capacity and ledger responsibi
 ### Domain and White Label integration
 
 Domain and branding are independent supported Boolean Feature entitlements. `domain.custom` applies only to the owning Sub-Portal or Organization. Eligible Shop presentation under the Organization's `branding.custom` does not establish a separate Shop subscription; Distributor/Shop hostnames remain unsupported. Current Central Effective Entitlement Resolver, Product/Price and lifecycle rules govern both features. No implicit plan entitlement, price, charge or accepted-contract change. See [Domain and White Label Governance, §3](../Master/CBMS-Domain-and-White-Label-Governance.md#3-registry-configuration-and-entitlement-governance).
+
+## Support integration
+
+Group 15 Basic Support is a core capability with exact restricted purposes by account/entity/subscription state; this does not restore normal business eligibility. Premium support only through registered feature/service entitlements and accepted terms in the existing two families; no independent child subscription, automatic fee, compensation or implicit premium grant. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

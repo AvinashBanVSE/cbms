@@ -112,3 +112,7 @@ Canonical and eligible custom-host web login use the same central Authentication
 
 ---
 **Implementation entry requirement:** Complete requirement/scenario traceability, including detailed authentication precedence and revocation cases, remains to be established against Master §15.11. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Restricted branded pre-login assistance is independently governed by Group 15. It neither replaces authentication/recovery proof nor permits account discovery, cross-host session transfer, credential reset, device bypass or protected-owner recovery. Preserve existing independently known canonical entry; normal indirect-customer support cannot redirect to platform identity. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

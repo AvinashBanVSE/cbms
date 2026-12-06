@@ -5,7 +5,7 @@
 
 ## 1. Authority and operating principles
 
-Use the current [Documentation Index](../../README.md), [Master Decisions](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md), [Groups 01–14](../../Normative/Groups-01-14), [Coding Standards](../../Normative/Development-Standards/CBMS-Coding-Standards-and-Inline-Documentation.md) and [Domain and White Label Governance](../../Normative/Master/CBMS-Domain-and-White-Label-Governance.md). All applicable approved requirements, original 22 Foundation gates, BA/ED/CS/DWL contracts and independently required acceptance obligations remain binding. The roadmap is the sole sequencing authority, not a replacement for business requirements. The number of stages/packages follows real dependencies, not a predetermined quota.
+Use the current [Documentation Index](../../README.md), [Master Decisions](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md), [Groups 01–14](../../Normative/Groups-01-14), [Group 15 — Support](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md), [Coding Standards](../../Normative/Development-Standards/CBMS-Coding-Standards-and-Inline-Documentation.md) and [Domain and White Label Governance](../../Normative/Master/CBMS-Domain-and-White-Label-Governance.md). All applicable approved requirements, original 22 Foundation gates, BA/ED/CS/DWL contracts and independently required acceptance obligations, including SUP.R001–R058 and SUP.S001–S064, remain binding. The roadmap is the sole sequencing authority, not a replacement for business requirements. The number of stages/packages follows real dependencies, not a predetermined quota.
 
 The Foundation is a domain-oriented Laravel 13 API-only backend with Next.js/TypeScript web UI, approved AdminCN/shadcn conventions and real PostgreSQL. English-only UI; India-only, INR, UTC instants, Asia/Kolkata business display/scheduling; UUID v7. Separate hierarchy, ownership, provider relationship, account binding, role/scope/delegation/deny, approval, classification/clearance, entitlement and relationship semantics. Preserve mandatory audit, domain-owned history, independent evidence and protected secrets. Use one authoritative owner for each domain fact and one common mechanism per shared responsibility.
 
@@ -133,10 +133,11 @@ Where a later prerequisite is genuinely needed, the current package may be accep
 | 06B | Provider-neutral file/document/storage infrastructure, metadata/versioning, upload validation/malware controls, protected access/retrieval, safe storage accounting interfaces; shared search/report/export/analytics infrastructure with authorized projections. Enforce holds/retention constraints; metered operations not exposed until 07 eligibility. | 04B,05C |
 | 06C | Expand 05A into Group 12 common event/notification architecture: event registration, policy/conditions, recipients, preferences/consent, protected purpose, all approved channels/provider/sender/templates/language/branding controls. Implement applicable eleven inventories; no future-module events or second OTP engine. | 05A,06A,06B |
 | 06D | Immediate/scheduled/reminder/digest and message/delivery lifecycles, callbacks, bounded retry/failover/fallback, queue/scheduler, out-of-order/uncertain outcomes, history/audit/retention and monitoring. Real provider evidence for required routes; require effective entitlement before commercial dependent dispatch. | 06C |
+| 06E | Common Group 15 Support domain: independent customer/provider/internal contexts, tickets and eight lifecycles, routing contract, assignment, SLA/OLA, IAR/escalation, conversation, protected attachments/diagnostics, complaint/mandate, incident/problem, knowledge, feedback and registered events. Integrate exact Support binding, approval/clearance, current projection, security and data owners; keep operations requiring actual customer/provider/commercial/host/client context non-serving until 07F/08E/09D. Use only synthetic isolated fixtures for unavailable business context. | 04D,06B,06D |
 
-**Authority:** Master §§4.11,6A,6B,10,15,17A; G04,05,10,12–14.
+**Authority:** Master §§4.11,6.7,6A,6B,10,15,17A; G04,05,10,12–15.
 
-**Exit:** All applicable shared services, registered operations and communication scenarios proven; no wrong recipient/tenant, protected proof cannot be disabled, no URL/secret disclosure, authorized files/search, retry and external outcome evidence. Commercial-dependent public routes stay closed until 07/08.
+**Exit:** All applicable shared services, registered operations and communication scenarios proven; no wrong recipient/tenant, protected proof cannot be disabled, no URL/secret disclosure, authorized files/search, retry and external outcome evidence. Support kernel and applicable actual operations must meet Group 15 acceptance; commercial-dependent or unqualified customer routes stay closed until 07F/08E/09D.
 
 ### GF-07 — Commercial catalogue, eligibility and financial governance
 
@@ -149,10 +150,11 @@ Where a later prerequisite is genuinely needed, the current package may be accep
 | 07C | Independent immutable balanced double-entry commercial ledger, accounting contexts, financial periods, financial account catalogue, registered event/posting and source identity contracts; source events and postings remain distinct. Establish atomic posting, idempotency, period and reconciliation invariants before authoritative financial effects. | 07B |
 | 07D | Order/invoice/payment/refund/allocation/reconciliation, provider revenue, settlement/payout/negative balance recovery, immutable snapshots and uncertain external outcomes; integrate all required 07C posting/period contracts before executing financial effects. No real charges or payouts without separate authority. | 07C |
 | 07E | Compose all commercial and security/approval/notification/usage contracts; configure eligible Main Portal catalogue operations, prove concurrent last-slot and eligibility enforcement with real DB fixtures; connect storage and communications; operational customer purchase/onboarding only at 08. | 07A,07B,07C,07D,06D |
+| 07F | Register and integrate Basic Support core applicability, restricted lifecycle/account purposes and Premium Support feature/service entitlements, accepted SLA terms and calendar selection under Group 11/15. Prove no normal business access or implicit premium/paid grant; preserve actual contracts, no third plan family, independent unit subscription or automatic compensation. Operational customer support at 08E. | 06E,07E |
 
-**Authority:** Master §§14,6A,16; G09–14, DWL.
+**Authority:** Master §§14,6A,16; G09–15, DWL.
 
-**Exit:** Catalogue and two-family semantics, capacity races, plan snapshots, ledger/period/payment/settlement correctness and real applicable sandbox qualification. No fixture subscription or payment authorizes live business access.
+**Exit:** Catalogue and two-family semantics, capacity races, plan snapshots, ledger/period/payment/settlement correctness and real applicable sandbox qualification. Verify Group 15 core/restricted support and premium eligibility independently. No fixture subscription or payment authorizes live business access.
 
 ### GF-08 — Governed business lifecycle, onboarding and relationships
 
@@ -164,10 +166,11 @@ Where a later prerequisite is genuinely needed, the current package may be accep
 | 08B | Complete authorized Main Portal/Provider onboarding: Sub-Portal and required designated Provider Account, Organization/Tenant direct or eligible provider relationship, required designated Customer Account. Required records/ownership/binding atomically valid, creation distinct from commercial activation, proper credential delivery, grants and role/scope assignment. Pending identities follow approved lifecycle; no access until each independent gate passes. | 05C,08A |
 | 08C | Eligible Distributor and Shop as direct Organization children, combined capacity, ordinary account creation/association, local role/scope assignment, authorized account management and exact context web workflows. No independent child account tier or subscription; exercise real multi-tenant browser/API and adverse state/capacity changes. | 08B |
 | 08D | Distributor–Shop mapping, recipient-only acceptance, all seven states, expiry/withdrawal/rejection, duplicate pair prevention, deactivation/restoration/termination, selective record binding, exchange and receiver-acceptance contracts. Integrate endpoint lifecycle effects before mapping is enabled; no fictional business-document module. | 08A,08C |
+| 08E | Operational Group 15 customer/provider/internal support: current primary-provider routing, eligible requester/desk/agent, independent complaint/security review, qualified communication mandate, restricted pre-login/continuity and customer/agent portals, current entitlement and lifecycle effects. Verify actual multi-tenant records, SLA and provider accountability, no peer/upstream disclosure. Expose only qualified existing entry/brand/sender contexts; custom-host/native-dependent operations withheld until 09D and migration/closure until 10B/C. | 06E,07F,08B,08C,08D |
 
-**Authority:** Master §§5–7,12–16; G01–13.
+**Authority:** Master §§5–7,12–16; G01–13,15.
 
-**Exit:** Actual governed end-to-end onboarding, root/provider/customer isolation, identity/ownership and role boundaries, independent activation, capacity, account/session effects, mapping expiry/terminality and race tests. No live route with unimplemented required lifecycle/eligibility. Closure, migration, DNS and client capabilities remain separately unavailable until their packages.
+**Exit:** Actual governed end-to-end onboarding, root/provider/customer isolation, identity/ownership and role boundaries, independent activation, capacity, account/session effects, mapping expiry/terminality and race tests. No live route with unimplemented required lifecycle/eligibility. Verify operational Support routing, complaints and actual restricted intake with eligible current context. Closure, migration, DNS and client capabilities remain separately unavailable until their packages.
 
 ### GF-09 — Domain, White Label and application clients
 
@@ -178,9 +181,9 @@ Where a later prerequisite is genuinely needed, the current package may be accep
 | 09A | Central exact-host registry, entitlement/uniqueness/reservation, one non-serving replacement candidate, DNS control/routing/TLS, all ten domain states, renewal/reverification/release and revocation fences; no registrar, wildcard customer domain or managed subdomain. | 07E,08B,06B |
 | 09B | Canonical and host-bound authentication/session, trusted edge, same-origin API, independent brand resolution, safe logo/favicon/colors and eligible Shop presentation; protected storage, legal/security disclosures, fallback, no host authority. Verify all applicable domain lifecycle and commercial/account changes before enabling serving. | 09A,08A,06B |
 | 09C | Desktop tenant activation, expiring single-use secret and success-only capacity; one active Mobile instance per User; supported native clients, shared API, device/session/revocation and entitlement/lifecycle consequences. No separate branded binaries or new platform by inference. | 08C,07E,03E |
-| 09D | Actual controlled staging DNS/TLS and browser/client/device verification: replacement, old-host denial, replay, expiry/suspension, cache/worker races, domain/brand independence, canonical recovery and migration interface; no serving until each qualifying route passes. | 09A,09B,09C |
+| 09D | Actual controlled staging DNS/TLS and browser/client/device verification: replacement, old-host denial, replay, expiry/suspension, cache/worker races, domain/brand independence, canonical recovery and migration interface; qualify Group 15 provider-branded support, intake, sender/notification, no canonical support redirect, same-origin and cross-client leakage protection; no serving until each qualifying route passes. | 09A,09B,09C,08E |
 
-**Authority:** DWL.R01–R64/S01–S66/C01–C23 and matrices; Master §§6.6,14–16; G03–14.
+**Authority:** DWL.R01–R64/S01–S66/C01–C23 and matrices; Master §§6.6,14–16; G03–15.
 
 **Exit:** Real controlled DNS/TLS and approved target clients, single serving hostname, no cross-host/tenant replay, valid fallback subject to independent controls, correct revocation and lifecycle consequences. Live production changes not authorized.
 
@@ -191,8 +194,8 @@ Where a later prerequisite is genuinely needed, the current package may be accep
 | Package | Deliverable | Explicit dependencies |
 |---|---|---|
 | 10A | Complete Group 13 record categories/retention/legal hold, provider-neutral archive and object storage, retrieval/restoration, offboarding/export and eligibility gates using earlier data-owner/history/audit/preservation contracts; no deletion until verified prerequisites. | 06B,08A,09D |
-| 10B | Service Provider migration preserves Organization/Tenant identity, ownership, users, structure, mappings/data/history, commercial/financial continuity and hostname/branding; current authority cutover/fencing, recovery and independently eligible routing. | 08D,09D,10A |
-| 10C | Complete governed closure/offboarding and integrated cascades, exact restoration, preservation, authorized disposal and verification, pending work, domain/device release and history/ledger protection. Qualify all withheld lifecycle/exposure paths before enabling; no destructive shortcut. | 10A,10B |
+| 10B | Service Provider migration preserves Organization/Tenant identity, ownership, users, structure, mappings/data/history, commercial/financial continuity and hostname/branding; current authority cutover/fencing, recovery and independently eligible routing. Apply Group 15 ticket continuity, separate provider responsibility/SLA history, minimal handover, former-provider and stale-job/sender fencing. | 08D,08E,09D,10A |
+| 10C | Complete governed closure/offboarding and integrated cascades, exact restoration, preservation, authorized disposal and verification, pending work, domain/device release and history/ledger protection. Preserve Group 15 Support ticket, communication, complaint, SLA and audit obligations. Qualify all withheld lifecycle/exposure paths before enabling; no destructive shortcut. | 10A,10B |
 | 10D | Application backup/restore, observability, load/stress, capacity, queue/database/storage/outage failure and recovery, incident/reconciliation and operational readiness under approved isolated test scope. No Development Server backup or infrastructure change by inference. | 10A,10B,10C |
 
 **Authority:** Master §§13–17A,18; G01,03–05,07–14, DWL.
@@ -205,12 +208,12 @@ Where a later prerequisite is genuinely needed, the current package may be accep
 
 | Package | Deliverable | Explicit dependencies |
 |---|---|---|
-| 11A | Full requirement, operation, lifecycle, scenario and dependency traceability; current source/schema/API/UI/Agent Contracts and all applicable original Foundation gates plus BA/ED/CS/DWL; no duplicate authority or unresolved normative ambiguity. | 10D |
+| 11A | Full requirement, operation, lifecycle, scenario and dependency traceability; current source/schema/API/UI/Agent Contracts and all applicable original Foundation gates plus BA/ED/CS/DWL/SUP; no duplicate authority or unresolved normative ambiguity. | 10D |
 | 11B | Execute full cumulative backend/frontend suites, real fresh/populated upgrade and deterministic concurrency, actual browser E2E, native/provider qualification, security/tenant isolation, dependency and accessibility gates; verify independent coverage and protected core. | 11A |
 | 11C | Approved load/recovery/backup-restore and release/CI/CD integrity, environment, migration and rollback boundaries, final evidence bound to exact revision. | 11B |
 | 11D | Independent reviewer and owner acceptance against all mandatory requirements; fix verified defects and rerun affected cumulative tests. Record Foundation final acceptance separately from production authorization; no new independent module before acceptance. | 11A,11B,11C |
 
-**Authority:** G14.05–14.12, BA/ED/CS, G01–14 and DWL.
+**Authority:** G14.05–14.12, BA/ED/CS, G01–15 and DWL.
 
 **Exit:** All applicable mandatory scenarios pass, 100% traceability, backend line and four independent frontend metrics ≥90%, no unresolved mandatory failure/flakiness or missing evidence, independent final approval; no zero-future-defect claim.
 
@@ -233,7 +236,7 @@ The above ten review categories organize existing gates; they are not replacemen
 
 ### 5.1 Regression impact inventory
 
-For each change evaluate applicability of all of: entity structure, ownership, provider relationship, account binding, authentication/recovery/MFA/session/device, catalogue/roles/grants, scope/delegation/deny, approval/pending effects, data protection/errors, configuration/defaults/overrides, subscriptions/capacity/billing, mapping/exchange, DNS/branding/host cache, events/communication, audit/history/retention, database/schema/migrations, API/clients/UI, jobs/integrations, operational performance, security and documentation. Record affected earlier package, invariant, test, result and evidence; for N/A record reason. Do not rerun unrelated expensive audits merely to fill a report, but cumulative tests and protected security gates remain mandatory.
+For each change evaluate applicability of all of: entity structure, ownership, provider relationship, account binding, authentication/recovery/MFA/session/device, catalogue/roles/grants, scope/delegation/deny, approval/pending effects, data protection/errors, configuration/defaults/overrides, subscriptions/capacity/billing, mapping/exchange, DNS/branding/host cache, events/communication, support/brand identity/SLA/complaint/continuity, audit/history/retention, database/schema/migrations, API/clients/UI, jobs/integrations, operational performance, security and documentation. Record affected earlier package, invariant, test, result and evidence; for N/A record reason. Do not rerun unrelated expensive audits merely to fill a report, but cumulative tests and protected security gates remain mandatory.
 
 ### 5.2 Stage status and stop conditions
 
@@ -268,6 +271,7 @@ The following map is a planning index, not a substitute for requirement-level tr
 | G12 Notification/Communication | 01C,05A,06C/D | 07–11 |
 | G13 Retention/History/Audit | 01C/D,04B,06B | Every record-owning package; 10A–D,11 |
 | G14, BA, ED, CS | G0, every package | 11 |
+| G15 Support & White Label service desk | G0,03B/C,04D,06E,07F,08E | 09D,10B/C,11 |
 | DWL supplement | 07A,09A–D | 10B/C,11 |
 | Master §6B Global Settings | 01B,04A,06A | 07–11 |
 | Master §§13,16 Lifecycle/Migration | 02B/D,08A/D | 09,10B/C,11 |
@@ -292,9 +296,9 @@ All applicable Foundation capabilities in each category must be mapped to actual
 | C1 Audit & History Infrastructure | 01C/D | Every record-owning operation,10,11 |
 | C2 Observability & Monitoring | 01C | 06D,07,09,10D,11 |
 | C3 Background Processing & Scheduling | 01C,06D | 07,09,10,11 |
-| C4 Platform Administration & Operational Management | 05C,06A,07E | 08–11 |
+| C4 Platform Administration & Operational Management | 05C,06A,06E,07E | 07F,08E,09D,10B/C,11 |
 
-The thirteen BA logical responsibilities are covered by: Platform & Business Structure (02,05,08,10); Identity & Account Governance (02,03,05,08); Authentication & Security (01,03,05,09); Business Ownership (02,05,08); Business Relationships (08); Authorization (03,04); Approvals (04); Data Protection (01,04); Commercial (07); Notification & Communication (05,06); Audit & Accountability (01 and every applicable operation); Data Governance (01,04,06,10); Configuration (01,04,06 and domain-owned settings). These are logical responsibilities, not a mandate for separate physical services/packages/databases.
+The fourteen BA logical responsibilities are covered by: Platform & Business Structure (02,05,08,10); Identity & Account Governance (02,03,05,08); Authentication & Security (01,03,05,09); Business Ownership (02,05,08); Business Relationships (08); Authorization (03,04); Approvals (04); Data Protection (01,04); Commercial (07); Notification & Communication (05,06); Audit & Accountability (01 and every applicable operation); Data Governance (01,04,06,10); Configuration (01,04,06 and domain-owned settings); Support & Service Desk (06E,07F,08E,09D,10B/C,11). These are logical responsibilities, not a mandate for separate physical services/packages/databases.
 
 ### 6.2 Deferred integration closure register (mandatory dependency links)
 
@@ -306,6 +310,9 @@ The thirteen BA logical responsibilities are covered by: Platform & Business Str
 | 06 shared storage/communication | Metered or commercial-dependent public operations | 07E and eligible actual entity in 08 |
 | 07 commercial and entitlement contracts | Live customer onboarding, account activation and capacity-consuming operations | 08A–C |
 | 08 business/account/mapping lifecycle | Hostname and client dependent operations | 09A–D |
+| 06E Support kernel, 07F applicability | Actual customer/provider operations | 08E |
+| 08E Support workflows | Custom host/native-dependent support, sender and brand qualification | 09D |
+| 08E/09D Support workflows | Provider migration/closure/retention effects | 10A–C |
 | 08/09 lifecycle interfaces | Full provider migration, closure, archive/offboarding/disposal | 10A–C |
 | All accepted stages | Foundation final acceptance and release readiness | 11A–D |
 

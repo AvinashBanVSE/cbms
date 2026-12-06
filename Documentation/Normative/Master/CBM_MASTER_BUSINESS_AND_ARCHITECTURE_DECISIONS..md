@@ -123,7 +123,7 @@ The current project vision excludes:
 - Service Centre Management.
 - Warranty Management.
 
-These exclusions describe the current approved product vision. They are not an implementation decision about how any future scope change must be delivered.
+The independent Service Centre Management business module exclusion does not exclude the Group 15 Foundation support and ticketing capability. These exclusions describe the current approved product vision. They are not an implementation decision about how any future scope change must be delivered.
 
 ### 2.5 Design qualities
 
@@ -1155,6 +1155,10 @@ White Label selection is automatic for the exact active hostname. The owning Pro
 
 The detailed authoritative rules, lifecycle and operation matrices, configuration registry requirements, implementation contracts and acceptance scenarios are defined in [CBMS Domain Name and White Label Governance](CBMS-Domain-and-White-Label-Governance.md). The supplement specializes this Master decision and must not contradict other approved Stable Core rules. Development and runtime acceptance remain separate from approval of this concept.
 
+### 6.7 Support, Service Desk and Strict White Label Governance
+
+Support is a mandatory Foundation platform capability governed by [Group 15](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md). Use one common Support domain and independently governed service desks; this is not the excluded Service Centre Management business module. A customer's current Primary Service Provider remains its sole ordinary support identity and responsible desk, including eligible Organization, Distributor and Shop requests. Main Portal directly serves its own customers and handles Provider requests and independently authorized upstream assistance; customer tickets and internal work requests remain separate. No unrestricted customer data access, account recovery, peer-provider routing or new authority follows from support. Confidential complaints and security concerns use a restricted independent review behind the same branded interface, with a truthful purpose-bound communication mandate. No unauthorized platform/peer identity leakage, cross-brand fallback or ordinary indirect-customer canonical support redirect. Existing canonical entry, lawful attribution and independent identity/host security remain unchanged. Basic Support is core with restricted purpose eligibility; Premium Support only through approved Group 11 feature/service entitlements. Migration preserves ticket identity, customer-visible history, SLA evidence and responsibility intervals; former-provider live access ends at cutover. Group 15 owns detailed lifecycle, scope, communication, SLA, data protection, configuration and acceptance rules.
+
 ---
 
 ## 6A. Platform-wide Services Architecture
@@ -1288,7 +1292,7 @@ Examples include scheduled report generation, bulk notification delivery, export
 
 **C4. Platform Administration & Operational Management Services**
 
-Shared capabilities supporting administration and operation of the CBMS platform and its service-provider ecosystem, including platform service registry, service lifecycle administration, Service Provider administration support, operational configuration, capacity/resource management, backup and disaster-recovery coordination, maintenance, and operational readiness.
+Shared capabilities supporting administration and operation of the CBMS platform and its service-provider ecosystem, including platform service registry, service lifecycle administration, Service Provider administration support, operational configuration, the Group 15 common Support and Service Desk capability, capacity/resource management, backup and disaster-recovery coordination, maintenance, and operational readiness.
 
 Main Portal retains supreme ecosystem governance and control. A Sub-Portal may administer only the service-provider and operational matters delegated to it by Main Portal. Tenant or Business administrators may manage only matters explicitly delegated to their scope. This category does not grant any administrative actor broader authority, cross-Sub-Portal access, or customer-business ownership. Backup and disaster-recovery coordination must preserve Data Isolation, identity and ownership integrity, and the separate retention obligations for business data, Domain History, and Audit Trail.
 
@@ -3006,7 +3010,7 @@ Operation Authorization, Mandatory Target Validation, and Selective Independent 
 
 Record Binding Definitions are development-controlled and reference Permission identity, Resource/Action, Record Type, target resolution, Entity/Account Context, participant/relationship, and operation semantics. Runtime administrators cannot toggle required binding. One central Record Target Resolution mechanism is used under Central Authorization.
 
-The Foundation has 22 classified Resource Families. Distributor–Shop Mapping is the only explicitly approved independent Record Binding family. No generic independent binding is introduced for the other 21 without explicit requirement; mandatory target validation remains universal where applicable.
+The original 22 classified Resource Families retain their approved applicability. Distributor–Shop Mapping and the explicitly approved Support Record-binding Family under Group 15 are the only independent Record Binding families. Support includes authorized exact-target bindings for its registered related records; this is not generic record-specific positive-grant authority or expansion of the other original families. Mandatory target validation remains universal. See [Group 15](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
 
 | Operation | Existing Mapping Record required | Independent Record Binding |
 |---|---|---|
@@ -4939,7 +4943,7 @@ Main Portal establishes the permanent English-only application UI, permanent Eng
 
 ## 21. Documentation governance
 
-**Development sequencing:** The [CBMS Greenfield Foundation Development Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole approved sequence. G0 is a readiness gate; GF-01–GF-11 and their 45 work packages govern dependency order, staged exposure and cumulative acceptance. All approved business concepts, Group 14 gates and supplementary specifications remain binding. Use the [single development-status register](../../Development/Backlog/authorization-development-backlog.md). Application development and deployment require separate authorization.
+**Development sequencing:** The [CBMS Greenfield Foundation Development Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole approved sequence. G0 is a readiness gate; GF-01–GF-11 and their 48 work packages govern dependency order, staged exposure and cumulative acceptance. All approved business concepts, Group 14 gates and supplementary specifications remain binding. Use the [single development-status register](../../Development/Backlog/authorization-development-backlog.md). Application development and deployment require separate authorization.
 
 ### 21.1 Documentation completeness
 

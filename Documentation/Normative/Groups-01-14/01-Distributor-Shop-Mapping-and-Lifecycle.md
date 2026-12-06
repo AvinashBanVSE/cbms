@@ -119,3 +119,7 @@ Business Relationships owns mapping operations and their data mutations; other d
 
 ---
 **Implementation entry requirement:** Complete requirement/scenario traceability remains to be established; the Master defines the lifecycle and operating rules. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Mapping does not grant counterparty support ticket, conversation, attachment or diagnostic access. Distributor and Shop may submit only within their authorized Organization Account Context and affected Business Entity; route to the Organization's current Primary Service Provider. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

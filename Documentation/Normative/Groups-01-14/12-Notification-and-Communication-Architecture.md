@@ -1172,3 +1172,7 @@ Documentary completeness is not yet certified. Resolve all applicable mandatory 
 ### Domain and White Label integration
 
 Domain activation, requalification, expiry, suspension and renewal events use registered Event/Purpose/Channel contracts. Branding input does not change Sender Identity, consent, external registration, routing or recipient authority. No outbound URL, auto-linked hostname or URL-resolving QR is permitted, including activation or recovery messages. Authorized in-application management fields are governed separately. See [Domain and White Label Governance, §5](../Master/CBMS-Domain-and-White-Label-Governance.md#5-entry-context-authentication-authorization-and-white-label).
+
+## Support integration
+
+Apply Group 15 support event families, all applicable eleven inventories and provider-specific truthful sender identity. IAR/internal notes are not automatically customer-notifiable. Revalidate current provider relationship, brand, consent, sender, route and recipient on delivery; no cross-brand fallback, internal thread forwarding or outbound URL exception. Use the existing common communication engine. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

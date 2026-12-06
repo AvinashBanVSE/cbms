@@ -56,3 +56,7 @@ Eligible Domain and White Label operations use the existing Common Operation Int
 
 ---
 **Implementation entry requirement:** Use the Master §11.6–11.15 and D3; complete operation/timeout and scenario traceability. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Group 15 ticket resolution, escalation/IAR acceptance and complaint review are distinct from approval of a business operation. Apply exact registered operation/reviewer binding and currently applicable configured approval; no universal approval floor or self-review of a complaint. Diagnostic or communication mandate cannot bypass underlying authority. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

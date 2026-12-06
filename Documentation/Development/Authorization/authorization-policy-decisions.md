@@ -44,3 +44,7 @@ Master Decisions §9.5.2 governs the final Group 06 Template architecture throug
 ## Acceptance ownership
 
 The [single Greenfield Development Status Register](../Backlog/authorization-development-backlog.md) tracks implementation, verification and independent acceptance. Master Decisions Sections 9, 11, 14.4 and 15.9 govern catalogue status/freeze, configurable approval, module entitlements and recovery respectively. Test every applicable writer, query, client and queued operation; verify authorization, configured approval, audit and concurrency independently.
+
+## Support-specific integration
+
+Apply the [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) independent exact-target Support record-binding family and purpose-bound complaint, diagnostic and communication-mandate authority. D1–D4 and applicable independent approval/reviewer boundaries remain binding; support assignment or resolution does not create positive business authority.

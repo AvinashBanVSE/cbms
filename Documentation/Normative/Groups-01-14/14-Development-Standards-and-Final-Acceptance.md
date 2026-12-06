@@ -12,8 +12,9 @@ This is the current Group 14 development, architecture, security, verification a
 
 | Current normative material | Authority |
 |---|---|
-| Groups 01–14 | Apply current Master and each applicable Group together. |
-| [Approved Backend Architecture Contract](#approved-backend-architecture-contract) | 13 logical responsibilities; BA.R01–R50 and BA.S01–S40. |
+| Groups 01–15 | Apply current Master and each applicable Group together. |
+| [Approved Backend Architecture Contract](#approved-backend-architecture-contract) | 14 logical responsibilities; BA.R01–R50 and BA.S01–S40. |
+| [Group 15 — Support](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md) | SUP.R001–R058, SUP.S001–S064; independent mandatory Foundation requirements. |
 | [Secure Error Disclosure Contract](#secure-error-disclosure-contract) | ED.R01–R23 and ED.S01–S24. |
 | [Coding Standards and Inline Documentation Governance](../Development-Standards/CBMS-Coding-Standards-and-Inline-Documentation.md) | CS.R01–R48 and CS.S01–S30; one supplementary contract. |
 | [Domain and White Label Governance](../Master/CBMS-Domain-and-White-Label-Governance.md) | DWL.R01–R64, DWL.S01–S66, DWL.C01–C23 and the associated matrices. |
@@ -46,7 +47,7 @@ Maintain only current final project rules; no obsolete proposals or implementati
 
 The present scope is the common foundation for an India-only multi-tenant B2B SaaS, not the implementation of individual business models. The Foundation shall supply reusable business hierarchy and context, account identity, authentication, authorization, roles and permissions, scope and delegation, approvals, commercial entitlement, communication, audit/history, data governance, UI, validation and reliability services. Product catalogues, inventory, warehousing, accounting and HR business rules, workflows, data models and permissions shall be separately decided after Foundation Final Acceptance. Approved common commercial ledger capability is not authorization to implement a general accounting module.
 
-Stable Core safeguards and semantics remain invariant; stable does not imply hardcoding every value. Configuration shall be validated, bounded, authorized, auditable and limited to registered supported capabilities; configuration must not disable Stable Core or manufacture new executable authority. Extensibility shall use controlled registered contracts for new capabilities, not arbitrary executable runtime logic. Scalability shall support growth without weakening integrity or imposing unnecessary distributed infrastructure. Reuse, maintainability, testability, practical simplicity and security remain mandatory. No concept change without explicit owner approval. The [CBMS Greenfield Foundation Development Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current approved sequence (G0 readiness gate, GF-01–GF-11, 45 work packages). Dependencies, staged exposure, cumulative acceptance and explicit owner authorization govern every stage. All original 22 Foundation gates, approved coverage and independent acceptance obligations remain binding. Roadmap approval is not Stage 01 execution authorization.
+Stable Core safeguards and semantics remain invariant; stable does not imply hardcoding every value. Configuration shall be validated, bounded, authorized, auditable and limited to registered supported capabilities; configuration must not disable Stable Core or manufacture new executable authority. Extensibility shall use controlled registered contracts for new capabilities, not arbitrary executable runtime logic. Scalability shall support growth without weakening integrity or imposing unnecessary distributed infrastructure. Reuse, maintainability, testability, practical simplicity and security remain mandatory. No concept change without explicit owner approval. The [CBMS Greenfield Foundation Development Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current approved sequence (G0 readiness gate, GF-01–GF-11, 48 work packages). Dependencies, staged exposure, cumulative acceptance and explicit owner authorization govern every stage. All original 22 Foundation gates, approved coverage and independent acceptance obligations remain binding. Roadmap approval is not Stage 01 execution authorization.
 
 ## Decision 14.02 — SSOT and Requirements Traceability
 
@@ -62,7 +63,7 @@ The approved stack remains Laravel 13 API-only backend, PostgreSQL, Next.js/Type
 
 ### Approved Backend Architecture Contract
 
-**Normative architecture:** Laravel-native, domain-oriented Modular Monolith with enforced module boundaries, authoritative application operations, trusted centralized RBAC + ABAC authorization and reusable Foundation services. Laravel 13 API-only and PostgreSQL remain the approved backend stack. All fourteen groups' existing approved business rules, security semantics, defaults, lifecycles and acceptance requirements remain binding. This contract is approved; it does not authorize source edits, repository changes, implementation, agent execution or deployment. Physical implementation choices explicitly identified as conditional remain subject to evidence and separate authorization.
+**Normative architecture:** Laravel-native, domain-oriented Modular Monolith with enforced module boundaries, authoritative application operations, trusted centralized RBAC + ABAC authorization and reusable Foundation services. Laravel 13 API-only and PostgreSQL remain the approved backend stack. All fifteen groups' existing approved business rules, security semantics, defaults, lifecycles and acceptance requirements remain binding. This contract is approved; it does not authorize source edits, repository changes, implementation, agent execution or deployment. Physical implementation choices explicitly identified as conditional remain subject to evidence and separate authorization.
 
 #### Architecture and domain responsibilities
 
@@ -83,8 +84,9 @@ Use a domain-oriented hybrid organization, risk-based selective DDD, operation-o
 | Audit & Accountability | Mandatory audit and applicable security evidence |
 | Data Governance | Retention, archive, legal hold, restoration, preservation and disposal governance |
 | Configuration | Domain-owned settings and common configuration mechanisms |
+| Support & Service Desk | Group 15 customer/provider/internal ticket and assistance records, SLA, conversation, assignment, independent reviews, support knowledge and governed service reporting |
 
-These thirteen logical responsibilities do not mandate thirteen physical packages. Preserve independent account, ownership, mapping, authorization, approval, entitlement and disclosure semantics. Domain history remains owned by its originating domain; Data Governance governs its retention and preservation. Domain-specific configuration remains under the relevant domain. Commercial ledger, audit, diagnostic and delivery evidence are independent. The actual module/data-owner map and permitted dependency allowlist must be established from repository evidence, not presumed from these labels.
+These fourteen logical responsibilities do not mandate fourteen physical packages. Preserve independent account, ownership, mapping, authorization, approval, entitlement and disclosure semantics. Domain history remains owned by its originating domain; Data Governance governs its retention and preservation. Domain-specific configuration remains under the relevant domain. Commercial ledger, audit, diagnostic and delivery evidence are independent. The actual module/data-owner map and permitted dependency allowlist must be established from repository evidence, not presumed from these labels.
 
 Logical execution view (not a fixed execution sequence or static dependency graph): authorized HTTP, CLI, job, scheduler, integration and internal entry points use trusted execution context and authoritative operations, enforcing independent applicable authorization, approval, entitlement, disclosure, eligibility and validation requirements within appropriate consistency boundaries. Domain operations use explicit contracts, controlled workflow coordination and appropriate shared infrastructure (persistence, transactions, concurrency, idempotency, durable events, queues, scheduling, secure errors, integration, cache, locks, monitoring and recovery). PostgreSQL is the authoritative relational store. Web, desktop and mobile use common API contracts; non-HTTP entry points cannot bypass applicable protections.
 
@@ -1919,7 +1921,7 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 ### Binding rules
 
 
-**14.12.R01.** Develop Foundation on the integrated basis of applicable approved concepts, common services, security controls and development standards of all fourteen groups.
+**14.12.R01.** Develop Foundation on the integrated basis of applicable approved concepts, common services, security controls and development standards of all fifteen groups.
 
 **14.12.R02.** Preserve Foundation-first scope.
 
@@ -1951,7 +1953,7 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 
 **14.12.R16.** Apply 14.05 idempotency, concurrency, atomicity, TOCTOU and distributed reliability throughout.
 
-**14.12.R17.** Make final approved concepts of all fourteen groups available with official decision/requirement references.
+**14.12.R17.** Make final approved concepts of all fifteen groups available with official decision/requirement references.
 
 **14.12.R18.** Align group specs, master decisions, architecture, APIs, Agent Contracts and traceability with approved SSOT.
 
@@ -2106,6 +2108,7 @@ Use this current logical verification inventory to ensure coverage of the approv
 | Business identity, lifecycle and migration | Entity creation, legal/professional identity, independent ownership, lifecycle/closure and configured policy, service-provider change, applicable direct-access and association decisions; verify integrity and cross-context restrictions. | Master §§3–6,13,16; Groups 01–03,05 |
 | Distributor–Shop relationship | Initiate, recipient-only accept/reject, withdraw, expire, automatic deactivate/reactivate, independent termination and governed history read; document exchange acceptance subject to exact current mapping and independent controls. | Group 01; Master §12 |
 | Commercial, usage and financial effects | Catalogue/plan/add-on and subscription lifecycle, capacity and entitlement, order/invoice/payment/refund, ledger and settlement, uncertain outcomes and provider migration; verify actual current eligibility and atomic financial consistency. | Group 11; Master §14 |
+| Support & Service Desk | Group 15 exact record binding, provider routing, ticket/IAR lifecycle, SLA, complaint/mandate, restricted intake, attachment/diagnostics, brand projection, continuity and migration; verify all SUP scenarios. | [Group 15](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md) |
 | Notification and protected delivery | Registered event producers, context and recipient selection, policy/configuration, supported channel/route, exact proof purpose, deduplication/replay, current revocation, failures and reconciliation; secret-free content and evidence. | Group 12; Master §§4.11,6A,15 |
 | Client, host and brand governance | Web/desktop/mobile context binding, activation and revocation, canonical/custom hostname and branding operations, session isolation and safe fallback restrictions; no new authority through client or hostname. | Group 04; DWL; Master §§6.6,15.11 |
 | Data governance and independent evidence | Domain history, audit, retention/legal hold, archive/retrieval/restoration, backup, disposal and closure; preserve authoritative business facts and reconcile uncertain external actions. | Group 13; Master §§17–17A |

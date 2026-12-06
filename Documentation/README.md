@@ -1,22 +1,22 @@
 # CBMS Documentation
 
-Centralized Business Management System (CBMS) — India-only multi-tenant B2B SaaS Foundation.
+Centralized Business Management System (CBMS) — India-only multi-tenant B2B SaaS and White Label Foundation.
 
 This directory is the single organized root-level documentation system for the project. It holds current approved normative requirements, current technical/development references and applicable independent verification evidence. This index routes readers and AI agents to the authoritative source for each kind of information; it does not restate business rules.
 
 ## Authority and precedence
 
-1. **Current approved normative requirements govern.** Apply the fourteen concept groups, both supplements and Master together. Resolve any actual conflict or mandatory missing definition explicitly before affected implementation; do not choose between contradictory rules by date or assumption.
+1. **Current approved normative requirements govern.** Apply the fifteen concept groups, both supplements and Master together. Resolve any actual conflict or mandatory missing definition explicitly before affected implementation; do not choose between contradictory rules by date or assumption.
 2. **Master Decisions** are the authoritative business and architecture reference and the primary Single Source of Truth (SSOT).
 3. **Federated SSOT:** apply each current authoritative contract in its defined responsibility. Cross-references do not cancel applicable rules.
 4. **Implementation descriptions and verification results do not override approved requirements.** The application source code does not override an approved concept.
 5. **No approved concept, lifecycle, security rule, architecture decision, development standard or acceptance requirement may be changed** without explicit Project Owner approval. Approved status is separate from implementation acceptance.
 
-The approved final documents include **fourteen concept-group documents plus two approved supplementary specifications**: Coding Standards and Inline Documentation, and Domain Name and White Label Governance. Neither supplement is a fifteenth concept group.
+The approved final documents include **fifteen concept-group documents plus two approved supplementary specifications**: Coding Standards and Inline Documentation, and Domain Name and White Label Governance. Neither supplement is a concept group.
 
-## Final approved documents (sixteen)
+## Final approved documents (seventeen)
 
-Fourteen concept groups:
+Fifteen concept groups:
 
 | # | Document | Group |
 |---|---|---|
@@ -34,6 +34,7 @@ Fourteen concept groups:
 | 12 | [Notification and Communication Architecture](Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) | Notifications and delivery |
 | 13 | [Data Retention, Archival, Historical Records and Data Disposal Governance](Normative/Groups-01-14/13-Data-Retention-Archival-Historical-Records-and-Data-Disposal-Governance.md) | Data governance |
 | 14 | [Development Standards, SSOT, Verification and Final Acceptance](Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md) | Development and acceptance standards |
+| 15 | [Support, Service Desk and Ticket Management](Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) | Strict White Label support, SLA, escalation and continuity |
 
 Two approved supplementary specifications:
 
@@ -45,20 +46,21 @@ Two approved supplementary specifications:
 ## Other authoritative normative references
 
 - [Master Business and Architecture Decisions](Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md) — primary SSOT for business concepts and architecture.
-- [Approved Backend Architecture Contract](Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) — 13 logical responsibilities; BA.R01–BA.R50, BA.S01–BA.S40.
+- [Approved Backend Architecture Contract](Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) — 14 logical responsibilities; BA.R01–BA.R50, BA.S01–BA.S40.
 - [Secure Error Disclosure Contract](Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md#secure-error-disclosure-contract) — ED.R01–ED.R23, ED.S01–ED.S24.
 - [Authorization Policy Decisions](Development/Authorization/authorization-policy-decisions.md) — ratified authorization policy invariants (D1–D4).
 
 ## Approved development roadmap
 
-The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current sequencing authority. G0 and GF-01–GF-11 (45 work packages) define dependency order, staged exposure, Foundation-first scope and all mandatory cumulative acceptance gates. Implementation requires separate authorization. The [single status register](Development/Backlog/authorization-development-backlog.md) tracks actual implementation, verification and acceptance.
+The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current sequencing authority. G0 and GF-01–GF-11 (48 work packages) define dependency order, staged exposure, Foundation-first scope and all mandatory cumulative acceptance gates. Implementation requires separate authorization. The [single status register](Development/Backlog/authorization-development-backlog.md) tracks actual implementation, verification and acceptance.
 
 ## How to locate a requirement
 
 | You need… | Go to |
 |---|---|
-| A business concept, lifecycle or architecture rule | `Normative/Master/…` then the relevant Group 01–14 document |
+| A business concept, lifecycle or architecture rule | `Normative/Master/…` then the relevant Group 01–15 document |
 | Domain, Custom Hostname, DNS/TLS lifecycle, White Label or brand presentation | Master §6.6 → `Normative/Master/CBMS-Domain-and-White-Label-Governance.md` |
+| Support ticket routing, SLA, complaints, IAR, knowledge or support data | Master §6.7 → [Group 15](Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) |
 | A development standard, coverage gate or acceptance requirement | Group 14, then the Backend Architecture / Error Disclosure / Coding Standards contracts |
 | An authorization policy invariant | `Development/Authorization/authorization-policy-decisions.md` |
 | Current implemented behavior of a cross-cutting contract | `Development/Agent-Contracts/agent-contracts.md` — establish and verify from actual greenfield source at G0 and during delivery |

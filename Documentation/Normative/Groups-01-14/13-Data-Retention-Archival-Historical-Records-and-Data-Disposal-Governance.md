@@ -1317,3 +1317,7 @@ Additional independent acceptance obligations: six logical lifecycle definitions
 ### Domain and White Label integration
 
 Domain mapping, verification evidence, brand versions, certificate references, operational attempts and Audit Trail follow registered record classification, retention/hold/disposal and recovery reconciliation contracts. Released-host history and revocation fences must not resurrect an invalid mapping after restore. No duplicate perpetual audit retention or secret storage. See [Domain and White Label Governance, §§6,8](../Master/CBMS-Domain-and-White-Label-Governance.md).
+
+## Support integration
+
+Group 15 ticket/conversation, assignment/responsibility and SLA history, IAR, complaint, attachment, diagnostic, feedback and knowledge records require separate applicable record-purpose/retention inventories. Preserve legal hold, independent audit, authorized migration, minimal handover and former-provider live revocation. Terminal ticket or removed attachment is not authorization for physical disposal. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).

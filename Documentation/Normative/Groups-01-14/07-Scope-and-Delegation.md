@@ -63,3 +63,7 @@ Hostname entry boundaries may narrow but cannot enlarge current Authority Scope.
 
 ---
 **Implementation entry requirement:** Use the exact Master §8.8 lifecycle; complete selector/authority and scenario traceability, including any missing configured duration defaults. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Group 15 support scope is purpose-bound and current to the exact customer/provider/desk/record. Assignment, participation, IAR and communication mandate are not independent positive grants, delegation or customer business authority. No peer-provider or redelegation bypass; default nondelegatable unless explicitly registered eligible. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
