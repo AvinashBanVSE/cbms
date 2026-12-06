@@ -1422,9 +1422,9 @@ The state matrices in §§7.1–7.2 are exhaustive; an operation not explicitly 
 |---|---|---|---|
 | Register channel | None | Draft | Development-controlled registered adapter/capability and immutable identity; no live dispatch |
 | Edit catalogue metadata | Draft | Draft | Authorized metadata only; no executable capability by runtime config |
-| Create/edit version | Draft/Active/Inactive | Draft version | Registered capabilities, destination/content and evidence contract; no active version mutation |
+| Create/edit version | Channel Catalogue Draft/Active/Inactive; edited Contract Version must be Draft | New or existing Draft Contract Version | Registered capabilities, destination/content and evidence contract; no published version mutation or parent activation |
 | Validate version | Draft/Published | Unchanged | Actual compatible registered capability; published verification read-only |
-| Publish version | Draft version | Published | Valid contract, approval/impact review; no activation |
+| Publish version | Draft Contract Version | Published Contract Version | Valid contract, applicable approval/impact review and existing catalogue applicability; no parent activation or independent serving authority |
 | Discard version | Draft version | Discarded | Authorized discard; no use |
 | Select effective version | Published version; eligible channel | Unchanged | Compatible qualified version, exact authorized configuration; retain prior historical references |
 | Activate/reactivate channel | Draft/Inactive | Active | Qualified current version and applicability; no implicit provider activation or resend |
@@ -1457,6 +1457,28 @@ Apply the five independent configuration lifecycles and authority in §§8.1–8
 | No eligible route | Durable non-serving outcome and authorized operational alert, no foreign sender or automatic canonical platform disclosure. |
 
 Verify each row with eligible success, missing/foreign/ineligible target, policy/version or generation change, applicable concurrency/replay, durable actual outcome and protected audit. Provider-specific retryability and evidence must be qualified against the actual provider contract. Engineering guidance: [Microsoft Retry pattern](https://learn.microsoft.com/azure/architecture/patterns/retry), [transient fault handling](https://learn.microsoft.com/azure/architecture/best-practices/transient-faults), [OWASP ASVS](https://asvs.owasp.org/).
+
+#### Cross-check of current canonical 12.04–12.07 clauses
+
+The following cross-check links the current approved semantic clauses to their detailed operation contracts. It does not reproduce unavailable original numbered rules or introduce any alternative evaluator or selection rule. Every row includes the current applicable positive, negative, boundary, authority and concurrency checks. Actual registered capabilities, exact actor/operation bindings and execution evidence remain governed by the existing Roadmap.
+
+| Current source | Existing operation/check allocation | Mandatory observable boundary |
+|---|---|---|
+| §5 final requirement and bullet 2 | §16.4 Mode selection, Evaluation; 12.14/I03–I04 | Unconditional has no extra predicate; Conditional cannot serve without a valid nonempty registered expression; neither bypasses independent gates. |
+| §5 bullets 1, 3 | §16.4 Configuration jurisdiction, Expression representation, Boolean groups, Operator registration, typed value rows | Registered field/type/source/operator compatibility; bounded pure expressions; strict values and exact currency/time semantics; no runtime executable code. |
+| §5 bullets 4–5 | §16.4 Null and missing, Logical outcomes, Data source, Evaluation | Event/current basis as registered; distinguish predicate outcome from independent security/contract failure; no unauthorized read or inference. |
+| §5 bullet 6 and final acceptance paragraph | §16.4 Draft/validate/publish, Preview, Retry and re-evaluation, Capability changes, Evidence | Immutable versions; safe preview without live side effects; preserve original evaluation for retry; current guards and independent new occurrence. |
+| §6 bullets 1–2 | §16.5 nine selector families; Register capability, Configure selector, Publish/activate | Each actual supported selector registered with exact event/purpose/context and source; family name alone creates no executable selector or authority. |
+| §6 bullets 3–4 | §16.5 Resolve candidates, Eligibility filter; 12.14/I03,I08–I09 | Current independent eligibility before planning/disclosure; exact internal account or verified eligible external recipient; no authority inferred from relationship. |
+| §6 bullets 5–6 | §16.5 Deduplicate, Finalize delivery plan, Retry/revalidate, Preview/report, Capability withdrawal; §12.4 | Deduplicate within legitimate purpose; preserve independent accounts/channels; no recipient expansion after plan finalization; no unauthorized counts or automatic replacement. |
+| §7 bullets 1–2 | §§7.1–7.2, 16.6 Register channel, Create/edit version; 12.14/I11 | Independent channel/contract and provider configuration; no serving by registration; future technology requires registered qualified capability; internal In-app has no fictional provider. |
+| §7 bullets 3–4 | §16.6 Plan and dispatch; §§9.2–9.3, 14.3 | Current purpose, endpoint, consent, content, delivery evidence, disclosure, device exposure and protected-purpose restrictions; no human-facing URL. |
+| §7 bullet 5 and §§7.1–7.2 | §16.6 all operation rows; §16.8 channel definitions | Independently check seven states, eight transitions and 32 verification points, including immutable contract version, no automatic substitution or terminal revival. |
+| §8 bullets 1–2 | CPR.R001–R020, R031–R033 and corresponding CPR scenarios | Five independent definition identities and exact external rights; current qualification, credentials, compatibility and sharing restrictions; no business-code dependency on a named provider. |
+| §8 bullets 3–4 | CPR.R021–R029, §16.7 route/attempt rows, §§12.6–12.8, 13.2 | Current eligibility before deterministic ordering; same-channel failover versus separate linked fallback; no new send during unknown outcome; accepted is not delivered. |
+| §8 bullets 5–6 | CPR.R011–R018, R023–R035, §16.7 billing/change rows; Group 11/13 | Separate actual cost, entitlement reservation, customer billing and evidence; revocation fences current work without rewriting history or silently activating alternate routes. |
+
+Apply all 35 existing CPR scenarios and the five configuration lifecycles with their exact operation and authority matrix. For 12.04–12.06 the current contracts and derived verification rows are binding within the approved semantics, but the original 60/35, 65/40 and 60/40 coverage remains independently unresolved. No numerical completion claim is made.
 
 ### 16.8 Lifecycle inventory and acceptance allocation
 

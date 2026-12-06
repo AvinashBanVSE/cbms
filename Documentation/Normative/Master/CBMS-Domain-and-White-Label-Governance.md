@@ -358,6 +358,24 @@ Each scenario requires real executed evidence at the appropriate layer; unit moc
 | DWL.S65 | Existing canonical login, OTP/MFA, session and recovery | Existing contracts pass unchanged; no URL or custom-host dependency | R05,R33–38,R44 |
 | DWL.S66 | Every invalid lifecycle transition and unauthorized operation | Reject, preserve valid state/history; all allowed edges tested including races | §6,R54 |
 
+**Rule-specific acceptance allocation.** The 66 existing numbered scenarios retain their original outcomes and local rule references. The reference column uses this supplement's R identifiers, section numbers, C setting identifiers and P presentation identifiers. Apply all referenced requirements in full, including applicable operation and lifecycle matrix cells; the following 11 existing rules have no direct R identifier in the numbered scenario table and require these derived checks. These checks do not create new numbered approvals or modify business semantics.
+
+| Existing rule | Required verification at authorized delivery |
+|---|---|
+| DWL.R01 | Review registry, ingress/context and brand resolution contracts across eligible entities; no second resolver, new entity type or independent business module. |
+| DWL.R02 | Verify platform namespace and protected governance remain with authorized Main Portal actors; reject unauthorized reserved-host or peer-entity operation. |
+| DWL.R07 | Independently vary ownership, professional/legal identity, DNS proof and brand; none automatically changes access, entitlement or other identity. |
+| DWL.R09 | Verify immutable mapping UUID v7, exact owner/type/purpose and normalized hostname; reject unsupported types and unauthorized platform registry writes. |
+| DWL.R45 | Exercise every canonical transition, actor/time/generation/reason/policy/audit boundary, immediate serving fence, and terminal/releasing prohibition. |
+| DWL.R55 | Verify proof, certificate, edge generation, brand, session, entitlement, operation evidence, domain history and audit retain independent authority and lifecycle. |
+| DWL.R56 | Review logical registry fields and conflicts across platform/customer mapping types; verify exact current context, immutable identity and canonical references without imposing physical schema. |
+| DWL.R57 | Execute real independent PostgreSQL races for hostname reservation, owner slot/candidate cardinality and generation-safe durable publication; verify constraints and bounded reconciliation. |
+| DWL.R58 | Verify independent Brand Profile identity/applicability and immutable published selection; preview cannot change public brand; fallback and cache version preserve history and entitlement. |
+| DWL.R59 | Exercise all registered domain and branding operation families with exact authority, safe status/error projections and no public disclosure of sensitive configuration. |
+| DWL.R64 | Verify UTC/API/IST and UUID conventions, bounded authenticated external operations and callbacks; separate non-production DNS/TLS fixture evidence from live qualification. |
+
+Apply the existing Foundation Requirement Map and Roadmap, including GF-01B, GF-03A, GF-07A/07E, GF-09A–D, GF-10B/C and GF-11A/B as applicable. All actual test/evidence and runtime/provider qualifications remain separate.
+
 ## 11. Documentation and acceptance boundary
 
 This approved supplement specializes Master §6.6. Maintain the Master first and reconcile narrow references in affected Groups and development requirements whenever an explicitly approved change occurs. Use the current normative corpus and the authorized Greenfield Roadmap as the implementation authority. No unresolved choices belong in normative text. Existing Group 14 documentation/implementation gates, source-linked agent contracts and coverage rules remain in force. Acceptance of this concept does not establish runtime readiness, pricing, DNS ownership, certificate issuance, code coverage or production release. Implementation sequencing follows the [Greenfield Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md), especially 07A and 09A–D, with integrated migration and final acceptance in GF-10–11. No stage or task starts automatically.
