@@ -6,7 +6,7 @@ This directory is the single organized root-level documentation system for the p
 
 ## Authority and precedence
 
-1. **Approved normative requirements govern.** The fourteen concept-group documents and the approved Coding Standards specification are final and approved. Where an older document contradicts a newer approved final document, the newer final document takes precedence.
+1. **Approved normative requirements govern.** The fourteen concept-group documents and both approved supplementary specifications are final and approved, subject to their recorded documentary source-coverage limits. Where an older document contradicts a newer approved final document, the newer final document takes precedence.
 2. **Master Decisions** are the authoritative business and architecture reference and the primary Single Source of Truth (SSOT).
 3. **Valid older requirements are preserved** unless superseded. A requirement is not cancelled merely because it is not repeated in a newer document.
 4. **Implementation descriptions, verification results and historical evidence do not override approved requirements.** The application source code does not override an approved concept.
@@ -49,6 +49,10 @@ Two approved supplementary specifications:
 - [Secure Error Disclosure Contract](Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md#secure-error-disclosure-contract) — ED.R01–ED.R23, ED.S01–ED.S24.
 - [Authorization Policy Decisions](Development/Authorization/authorization-policy-decisions.md) — ratified authorization policy invariants (D1–D4).
 
+## Approved development roadmap
+
+The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current sequencing authority, replacing the prior roadmap by explicit owner approval on 6 December 2026. G0 and GF-01–GF-09 (36 work packages) preserve Foundation-first scope and all mandatory independent acceptance gates. No implementation is authorized by this publication. The [single status register](Development/Backlog/authorization-development-backlog.md) tracks current greenfield implementation, verification and acceptance independently.
+
 ## How to locate a requirement
 
 | You need… | Go to |
@@ -57,10 +61,11 @@ Two approved supplementary specifications:
 | Domain, Custom Hostname, DNS/TLS lifecycle, White Label or brand presentation | Master §6.6 → `Normative/Master/CBMS-Domain-and-White-Label-Governance.md` |
 | A development standard, coverage gate or acceptance requirement | Group 14, then the Backend Architecture / Error Disclosure / Coding Standards contracts |
 | An authorization policy invariant | `Development/Authorization/authorization-policy-decisions.md` |
-| Current implemented behavior of a cross-cutting contract | `Development/Agent-Contracts/agent-contracts.md` (source-linked; not authority) |
-| Implementation, verification or blocker status | `Development/Backlog/authorization-development-backlog.md` |
-| Current API behavior | `Development/API/entity-role-api.md` |
-| Acceptance matrices and verification evidence | `Verification/…` |
+| Current implemented behavior of a cross-cutting contract | `Development/Agent-Contracts/agent-contracts.md` — greenfield source-derived contracts must be established against the actual source at G0 and during delivery; historical contracts are not implementation authority |
+| Approved development sequence, dependencies and stage gates | `Development/Architecture/CBMS-Greenfield-Development-Roadmap.md` |
+| Implementation, verification or blocker status | `Development/Backlog/authorization-development-backlog.md` (sole current register) |
+| Current API behavior | `Development/API/entity-role-api.md` — establish and verify current greenfield contracts as operations are delivered |
+| Acceptance matrices and verification evidence | `Verification/…`; existing pre-greenfield artifacts are historical checkpoint evidence only, not current greenfield acceptance |
 | A resolved decision record or historical audit | `Historical/…` |
 
 Do not scan the whole repository for a requirement: use the routing table above and the SSOT it points to. Do not duplicate a rule across documents.
@@ -73,7 +78,7 @@ Do not scan the whole repository for a requirement: use the routing table above 
 | Technical reference | `Development/` | Architecture maps, API behavior, agent contracts, development plans, backlog. Describes current or intended implementation; not concept authority. |
 | Verification | `Verification/` | Acceptance matrices, classification inventories and evidence records. Evidence of what was tested at a checkpoint; not new requirements. |
 | Historical | `Historical/` | Resolved decision records and review evidence. Preserved for provenance; historical alternatives are superseded, not active choices. |
-| Generated | `Generated/` | Documentation integrity manifests (for example `Checksums/agent-contracts.sha256`). |
+| Generated | `Generated/` | Source-derived integrity manifests. The pre-greenfield `Checksums/agent-contracts.sha256` is historical until a current manifest is established from actual source; it is not a greenfield verification result. |
 | Proposals | `Proposals/` | Only genuinely unresolved owner decisions. Currently empty; resolved proposals are retained under `Historical/Decision-Records/`. |
 
 ## Documentary source-coverage limitations

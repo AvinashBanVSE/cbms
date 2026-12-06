@@ -1,5 +1,7 @@
 # AUTH-25 Browser Acceptance Matrix
 
+> **Historical checkpoint evidence — not greenfield acceptance.** The original evidence below is preserved. The Project Owner approved the replacement [Greenfield Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) on 6 December 2026. Do not use these old implementation results, source paths, schema assumptions or scenario completion counts as current verification or as development dependencies. Preserve the underlying approved obligations and establish current traceability and evidence in the [single status register](../../Development/Backlog/authorization-development-backlog.md).
+
 Status: foundation browser acceptance is repeatably verified (9/9) against a fresh isolated database. Populated acceptance ran 23/27 in the complete mutable-fixture suite; four late entity-picker lookups failed, while the ordinary-revocation failure passed in an isolated rerun. Populated suite repeatability remains incomplete and this matrix does not claim full AUTH-25 closure. The approved Master Decisions, D1–D4, authorization policy decisions, and stable backlog remain authoritative; this matrix does not create requirements.
 
 Execution environment for the passing rows: Chromium through Playwright, Next.js at `127.0.0.1:3001`, Laravel at `127.0.0.1:19000`, disposable PostgreSQL database `cbms_group_eb_fresh`, fresh migrations, `PW_WORKERS=1`.

@@ -1,5 +1,7 @@
 # Group A and AUTH-11 Acceptance Matrices
 
+> **Historical checkpoint evidence — not greenfield acceptance.** The original evidence below is preserved. The Project Owner approved the replacement [Greenfield Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) on 6 December 2026. Do not use these old implementation results, source paths, schema assumptions or scenario completion counts as current verification or as development dependencies. Preserve the underlying approved obligations and establish current traceability and evidence in the [single status register](../../Development/Backlog/authorization-development-backlog.md).
+
 ## Authority and evidence
 
 This is the single focused acceptance matrix for Group A and AUTH-11. It is a status/evidence record, not a new architectural decision. Approved behavior remains governed by `../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md` and `../../Development/Authorization/authorization-policy-decisions.md`; the stable workstream register remains `../../Development/Backlog/authorization-development-backlog.md`.

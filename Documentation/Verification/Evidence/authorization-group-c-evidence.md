@@ -1,5 +1,7 @@
 # Group C — Administrative Lockout and Provider Lifecycle Evidence
 
+> **Historical checkpoint evidence — not greenfield acceptance.** The original evidence below is preserved. The Project Owner approved the replacement [Greenfield Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) on 6 December 2026. Do not use these old implementation results, source paths, schema assumptions or scenario completion counts as current verification or as development dependencies. Preserve the underlying approved obligations and establish current traceability and evidence in the [single status register](../../Development/Backlog/authorization-development-backlog.md).
+
 ## Scope and current result
 
 Group C is **not yet Verified Complete** because implementation reconciliation of the resolved Group 05 designation/replacement jurisdiction and broader final acceptance remain outstanding. The independently actionable implementation paths below are present and were verified against disposable PostgreSQL by the focused regression run. No new recovery authority or Owner governance model was introduced.

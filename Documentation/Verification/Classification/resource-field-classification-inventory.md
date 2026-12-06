@@ -1,5 +1,7 @@
 # Resource field classification inventory — audit and mapping history metadata increments
 
+> **Historical checkpoint evidence — not greenfield acceptance.** The original evidence below is preserved. The Project Owner approved the replacement [Greenfield Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) on 6 December 2026. Do not use these old implementation results, source paths, schema assumptions or scenario completion counts as current verification or as development dependencies. Preserve the underlying approved obligations and establish current traceability and evidence in the [single status register](../../Development/Backlog/authorization-development-backlog.md).
+
 This is a bounded inventory of inspected live projections, not a complete classification of foundation data. Normal/Sensitive are the only clearance categories. Unclassified means no classification decision has been made; it is not a third category. Do not enable disclosure of unclassified fields in new classified projections.
 
 | Source / operation | Fields | Current decision / boundary |
