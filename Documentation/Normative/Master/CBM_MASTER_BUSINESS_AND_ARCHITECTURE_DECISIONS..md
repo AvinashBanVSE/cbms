@@ -4,19 +4,18 @@
 | Document attribute | Value |
 |---|---|
 | Document status | Approved baseline of finalized decisions |
-| Baseline date | 19 November 2026 |  
-| Domain and White Label supplement approval | 6 December 2026 |
+| Product status | Greenfield Foundation — pre-development readiness |
 | Document role | Single authoritative source for finalized business and architectural decisions captured to date |
 | Project stage | Business concept and logical architecture definition |
 | Implementation authorization | This document does not authorize software implementation or deployment |
-| Language | English; legacy CBM domain references are retained where necessary to preserve previously approved definitions |
+| Language | English |
 
 ## Contents
 
 1. [Purpose, authority, and use](#1-purpose-authority-and-use-of-this-document)
 2. [Project vision and product scope](#2-project-vision-and-product-scope)
 3. [Canonical terminology and definitions](#3-canonical-terminology-and-definitions)
-4. [How the relationship model must be read](#3a-how-the-cbm-relationship-model-must-be-read)
+4. [How the relationship model must be read](#3a-how-the-cbms-relationship-model-must-be-read)
 5. [Stable Core principles](#4-stable-core-principles)
 6. [Business entity and ownership model](#5-business-entity-and-ownership-model)
 7. [Service-provider architecture](#6-service-provider-architecture) — [Domain and White Label governance (§6.6)](#66-domain-name-and-entity-specific-white-label-governance)
@@ -25,12 +24,12 @@
 10. [Accounting Management](#6c-accounting-management)
 11. [Business Module Boundaries, Shared Models, and Connectivity Architecture](#6d-business-module-boundaries-shared-models-and-connectivity-architecture)
 12. [Inventory Management and Warehouse Management Boundaries](#6e-inventory-management-and-warehouse-management-boundaries)
-13. [Product/Item Management, Product Identity, Variants, Identifiers, and Trade Packaging](#6f-product-item-management-product-identity-variants-identifiers-and-trade-packaging)
+13. [Product/Item Management, Product Identity, Variants, Identifiers, and Trade Packaging](#6f-productitem-management-product-identity-variants-identifiers-and-trade-packaging)
 14. [Pricing, Price References, Price Determination, and Price History](#6g-pricing-price-references-price-determination-and-price-history)
 15. [HSN/SAC Classification, GST Rate Applicability, and Tax Determination](#6h-hsnsac-classification-gst-rate-applicability-and-tax-determination)
 16. [Business Authority Scope](#7-business-authority-scope)
 17. [Delegated Authority](#8-delegated-authority)
-18. [Users, Roles, and Permissions](#9-user-roles-permissions-and-action-authorization)
+18. [Users, Roles, and Permissions](#9-users-roles-permissions-and-action-authorization)
 19. [Configuration governance](#10-configuration-governance-defaults-inheritance-and-overrides)
 20. [Approval Workflow governance](#11-approval-workflow-governance)
 21. [Distributor–Shop relationships and mapping](#12-distributorshop-business-relationships-and-mapping)
@@ -44,14 +43,14 @@
 29. [Cross-concept invariants](#19-required-cross-concept-invariants)
 30. [Illustrative scenarios](#20-illustrative-scenarios)
 31. [Documentation governance](#21-documentation-governance)
-32. [Source basis and decision provenance](#22-source-basis-and-decision-provenance)
+32. [Technical and statutory references](#22-technical-and-statutory-references)
 ---
 
 ## 1. Purpose, authority, and use of this document
 
 ### 1.1 Purpose
 
-This document consolidates the project vision and all business-level and logical-architecture decisions explicitly finalized through 19 November 2026, with the subsequently approved official product identity recorded in Section 2.1. It is the authoritative baseline from which subsequent project documentation is to be derived.
+This document defines the current approved project vision, business rules and logical architecture. It is the authoritative Master reference, specialized by the applicable current normative contracts in the Documentation Index.
 
 The document exists to prevent finalized decisions from being lost, contradicted, interpreted inconsistently, or omitted when later architecture and development documents are prepared.
 
@@ -64,7 +63,7 @@ When a later discussion explicitly changes an approved decision:
 1. The change must be clearly approved by the project owner.
 2. This master document must be updated to reflect the new decision.
 3. Any dependent documentation must then be reviewed and updated consistently.
-4. The change history must be kept separately from the authoritative decision text.
+4. Maintain only current final decisions in project documentation. Do not create or retain separate chronological project-decision history or obsolete alternatives. Required business Domain History, Audit Trail and current verification evidence remain independently governed.
 
 ### 1.3 Final-decision-only rule
 
@@ -74,7 +73,7 @@ The absence of a topic from this document must not be interpreted as approval of
 
 ### 1.4 Interpretation rules
 
-- Definitions in Section 3 govern the meaning of capitalized CBM domain terms used throughout this document.
+- Definitions in Section 3 govern the meaning of capitalized CBMS domain terms used throughout this document.
 - “Must” and “must not” express mandatory rules.
 - “May” expresses an allowed capability, subject to all applicable higher-level rules and permissions.
 - “For example” introduces an illustration, not an exhaustive list.
@@ -89,7 +88,7 @@ The absence of a topic from this document must not be interpreted as approval of
 
 The officially approved product name is **Centralized Business Management System (CBMS)**. The official product domain is **`cbmsys.in`**.
 
-Earlier references to **CBM**, **CBM Portal**, or **Central Business Management (CBM) Portal** in existing architecture terminology are legacy product-name references; they do not establish a separate product or override this finalized name. Established architecture terms such as Main Portal and Sub-Portal retain their existing meanings. This identity decision does not by itself assert DNS configuration, hosting, certificate issuance, or deployment readiness.
+Earlier references to **CBMS**, **CBMS Portal**, or **Central Business Management (CBMS) Portal** in existing architecture terminology are legacy product-name references; they do not establish a separate product or override this finalized name. Established architecture terms such as Main Portal and Sub-Portal retain their existing meanings. This identity decision does not by itself assert DNS configuration, hosting, certificate issuance, or deployment readiness.
 
 The official product domain is distinct from eligible externally controlled Custom Hostnames. Platform hostname governance, optional custom-domain capability, canonical entry, and entity-specific White Label presentation are governed by §6.6. No identity statement establishes live DNS, certificate, hosting or implementation readiness.
 
@@ -97,9 +96,9 @@ CBMS is a comprehensive SaaS-based business-management platform combined with a 
 
 ### 2.2 Product objective
 
-CBM is intended to provide practical, user-friendly business-management services to different types of businesses while supporting independent service providers, strong business boundaries, centralized platform governance, and long-term expansion.
+CBMS is intended to provide practical, user-friendly business-management services to different types of businesses while supporting independent service providers, strong business boundaries, centralized platform governance, and long-term expansion.
 
-CBM's product objective is to provide a unified portal ecosystem through which an eligible business can access the broad set of business capabilities it needs in one coherent environment. This unified experience must be achieved by composing independently bounded Business Modules, Shared Domain Models, and Internal Platform Capabilities—not by merging domain responsibilities, creating duplicate sources of truth, or weakening ownership and isolation. The capabilities presented to each business must be governed by explicit applicability, Service/Subscription entitlements where relevant, authority, User Scope, Permissions, and configuration. The product must be extensible to new business needs without assuming that every capability is mandatory or applicable to every business.
+CBMS's product objective is to provide a unified portal ecosystem through which an eligible business can access the broad set of business capabilities it needs in one coherent environment. This unified experience must be achieved by composing independently bounded Business Modules, Shared Domain Models, and Internal Platform Capabilities—not by merging domain responsibilities, creating duplicate sources of truth, or weakening ownership and isolation. The capabilities presented to each business must be governed by explicit applicability, Service/Subscription entitlements where relevant, authority, User Scope, Permissions, and configuration. The product must be extensible to new business needs without assuming that every capability is mandatory or applicable to every business.
 
 ### 2.3 Initial business-management capabilities
 
@@ -128,7 +127,7 @@ These exclusions describe the current approved product vision. They are not an i
 
 ### 2.5 Design qualities
 
-The CBM architecture must support:
+The CBMS architecture must support:
 
 - Scalability.
 - Configurability.
@@ -154,7 +153,7 @@ Every business concept, capability, module, workflow, integration, configuration
 4. **Customization:** Can a business adapt permitted behaviour, presentation, workflows, and operational choices to its own legitimate needs without changing another business's context?
 5. **Override capability:** Can an authorized level override an inherited default or policy where explicitly permitted, while remaining within higher-level authority and immutable system limits?
 6. **Applicability:** Can a feature, rule, configuration, workflow, or policy be applied to the correct business types, entities, users, roles, actions, locations, and circumstances—without unintentionally affecting contexts for which it is not intended?
-7. **Business-specific variation:** Can different businesses use different permitted settings and workflows within the same CBM platform, without requiring separate product forks?
+7. **Business-specific variation:** Can different businesses use different permitted settings and workflows within the same CBMS platform, without requiring separate product forks?
 8. **Maintainability and operability:** Can these variations be understood, audited, tested, supported, and evolved without uncontrolled complexity?
 
 These dimensions are design obligations, not a requirement to make every feature configurable. For each capability, the architecture must deliberately decide what is invariant, what is configurable, what is customizable, what may be overridden, and where it applies. A capability may remain fixed when variation would create security, integrity, consistency, or disproportionate complexity risks.
@@ -167,7 +166,7 @@ An explicitly authorized business interaction does not merge the parties' data b
 
 #### 2.6.2 One platform, many legitimate business needs
 
-CBM must be capable of supporting materially different business requirements through governed applicability, configuration, customization, and extension wherever appropriate. Differences between businesses must not automatically require separate product versions or code forks.
+CBMS must be capable of supporting materially different business requirements through governed applicability, configuration, customization, and extension wherever appropriate. Differences between businesses must not automatically require separate product versions or code forks.
 
 This flexibility must be designed intentionally and independently at the relevant business scope. A setting or customization for one business must not silently affect another business. Higher-level governance may establish mandatory defaults, limits, and policies; lower-level variation is permitted only where expressly authorized.
 
@@ -177,7 +176,7 @@ The existence of a configuration facility, extension point, customization mechan
 
 #### 2.6.4 Separate domain responsibilities; compose through explicit relationships
 
-A real-world business subject may have many different aspects, attributes, records, rules, and lifecycle events. CBM must not place all information concerning that subject into one oversized record, one universal master, or one Business Module merely because the information refers to the same Product, Service, Employee, Customer, Supplier, Asset, Transaction, or other subject.
+A real-world business subject may have many different aspects, attributes, records, rules, and lifecycle events. CBMS must not place all information concerning that subject into one oversized record, one universal master, or one Business Module merely because the information refers to the same Product, Service, Employee, Customer, Supplier, Asset, Transaction, or other subject.
 
 Where aspects have different business purposes, authoritative owners, lifecycles, applicability, permissions, sensitivity, validation, history, or change frequency, they must be represented and managed by the appropriate separate domain model or responsible capability. Their relationship to the common subject must be established through explicit, typed, governed references and contracts. The common subject identity may serve as the stable reference point; it does not absorb ownership of every related fact.
 
@@ -193,43 +192,43 @@ A composed screen, report, workflow, calculation, or transaction may consume sev
 
 This section defines terms that must be used consistently. Similar-sounding terms are not interchangeable.
 
-### 3.1 CBM Ecosystem
+### 3.1 CBMS Ecosystem
 
-The **CBM Ecosystem** is the complete platform environment governed by Main Portal. It includes Main Portal, Sub-Portals, customer Organizations/Tenants, Distributors, Shops, their users, their permitted business relationships, and the services and data managed within CBM.
+The **CBMS Ecosystem** is the complete platform environment governed by Main Portal. It includes Main Portal, Sub-Portals, customer Organizations/Tenants, Distributors, Shops, their users, their permitted business relationships, and the services and data managed within CBMS.
 
 ### 3.2 Main Portal
 
-**Main Portal** is the central and permanently supreme platform authority and the primary SaaS service provider of the CBM Ecosystem. It governs the platform, establishes mandatory ecosystem rules, determines and controls subordinate authority, and may provide software services directly to customer businesses.
+**Main Portal** is the central and permanently supreme platform authority and the primary SaaS service provider of the CBMS Ecosystem. It governs the platform, establishes mandatory ecosystem rules, determines and controls subordinate authority, and may provide software services directly to customer businesses.
 
 Main Portal is not merely another Sub-Portal. Its supreme authority is a permanent Stable Core principle.
 
 ### 3.3 Sub-Portal
 
-A **Sub-Portal** is an independently owned and operated SaaS service-provider business operating within the CBM Ecosystem under authority delegated by Main Portal. It may have its own owner, service-provider identity, branding, and permitted customer operations.
+A **Sub-Portal** is an independently owned and operated SaaS service-provider business operating within the CBMS Ecosystem under authority delegated by Main Portal. It may have its own owner, service-provider identity, branding, and permitted customer operations.
 
 A Sub-Portal is a service provider. It is not a Tenant and is not a customer Organization. It has no authority over another Sub-Portal and cannot establish or enlarge its own platform authority.
 
 ### 3.4 Service Provider
 
-A **Service Provider** is the platform business that makes CBM software services available to a customer business. For a given customer service context, the provider is Main Portal directly or an authorized Sub-Portal.
+A **Service Provider** is the platform business that makes CBMS software services available to a customer business. For a given customer service context, the provider is Main Portal directly or an authorized Sub-Portal.
 
 Being a Service Provider does not make that provider the owner of the customer business, its data, or its assets. Service provision, business ownership, and platform authority are separate relationships.
 
 ### 3.5 Organization
 
-An **Organization** is an independent customer business that uses CBM software services. It has its own Business Identity, ownership, business data, internal business structure, and associated users. It may receive services directly from Main Portal or through an authorized Sub-Portal.
+An **Organization** is an independent customer business that uses CBMS software services. It has its own Business Identity, ownership, business data, internal business structure, and associated users. It may receive services directly from Main Portal or through an authorized Sub-Portal.
 
 An Organization may have multiple direct structural children of either or both permitted types: Distributor and Shop. Multiple Distributors may be grouped as a **Distribution Network**; multiple Shops may be grouped as a **Retail Network**. An Organization with both distribution and retail operations has a **Hybrid Network** configuration. These are operating configurations/groupings, not separate Business Identities, Owners, Service Providers, or customer businesses. Each Distributor and Shop retains its own Business Identity, independent Owner ID Set, and separately recorded Ownership Links and Ownership IDs. Structural membership does not determine or automatically inherit Ownership.
 
 ### 3.6 Tenant
 
-A **Tenant** is the logical customer-service and isolation context within CBM for an Organization's use of the platform. Tenant is a service/data-boundary concept; it is not a Service Provider, Owner, User, or Business Relationship.
+A **Tenant** is the logical customer-service and isolation context within CBMS for an Organization's use of the platform. Tenant is a service/data-boundary concept; it is not a Service Provider, Owner, User, or Business Relationship.
 
 For the initial business model, an Organization has one primary Tenant context. The Organization's business identity and the Tenant's logical isolation purpose remain conceptually distinct even when associated one-to-one.
 
 ### 3.7 Business Identity
 
-A **Business Identity** is the complete CBM identity representation of a business or identifiable business-operating context. It comprises two distinct identity dimensions: **Legal Identity** and **Professional Identity**. These dimensions serve different purposes and must not be treated as interchangeable. A Business Identity is distinct from its Owner, Users, Service Provider, Tenant context, Business Structure, and Business Relationships.
+A **Business Identity** is the complete CBMS identity representation of a business or identifiable business-operating context. It comprises two distinct identity dimensions: **Legal Identity** and **Professional Identity**. These dimensions serve different purposes and must not be treated as interchangeable. A Business Identity is distinct from its Owner, Users, Service Provider, Tenant context, Business Structure, and Business Relationships.
 
 A **Legal Identity** represents the person or legal entity to which the relevant business activity legally belongs. It is represented using applicable legal particulars and identifiers, which may include legal name, legal form, incorporation/registration identifiers, PAN or other taxpayer identifier, applicable GST Taxpayer Profile and GST Registrations, registered address, and relevant statutory particulars. Legal Identity is not synonymous with a GSTIN: GSTIN identifies a particular GST Registration, and one legal taxpayer may have multiple registrations where applicable law permits or requires.
 
@@ -237,7 +236,7 @@ A **Professional Identity** represents how a business, service, location, branch
 
 Legal Identity and Professional Identity are separate but related. One Legal Identity may be associated with multiple distinct Professional Identities. For example, five Shops may each have their own Shop name, location, contact details, and Professional Identity while operating under one legal taxpayer and one applicable GST Registration. The shared legal/tax identity does not merge the Shops' distinct Professional Identities or operational records. Conversely, a Professional Identity must not be assumed to have a particular Legal Identity or GST Registration without an explicit, verified association.
 
-This two-dimensional identity model applies to all eligible CBM identity-bearing contexts, not only customer businesses. Main Portal and each Sub-Portal may each maintain their own Legal Identity and Professional Identity for their respective platform/service-provider business. Organizations, Distributors, and Shops may each maintain the applicable Legal Identity and Professional Identity dimensions. A Shop's own Legal Identity is optional; its Professional Identity is required.
+This two-dimensional identity model applies to all eligible CBMS identity-bearing contexts, not only customer businesses. Main Portal and each Sub-Portal may each maintain their own Legal Identity and Professional Identity for their respective platform/service-provider business. Organizations, Distributors, and Shops may each maintain the applicable Legal Identity and Professional Identity dimensions. A Shop's own Legal Identity is optional; its Professional Identity is required.
 
 A Business Identity must not be replaced merely because the business changes its Service Provider or enters or leaves a Business Relationship. Changes to Legal Identity particulars or Professional Identity particulars must be handled as changes to the relevant identity dimension, with appropriate domain history and audit records; they must not silently merge distinct identities. Closed identity records must not be recycled for a different business or operating context.
 
@@ -256,13 +255,13 @@ An **Owner** or **Ownership Holder** is an independent Owner Master record repre
 
 #### 3.8.1 Owner ID
 
-**Owner ID** is the unique, immutable, system-generated CBM identifier for one Owner Master record. It identifies the Owner independently of any Business Identity, Ownership Link, or User account. One Owner ID may be linked to multiple independent Business Identities. Owner ID is not a login credential or User ID. Owner Type and official name are required; additional legal identity details are recorded only where necessary and applicable. CBM does not impose universal PAN, CIN, GSTIN, KYC, or unrelated personal-information collection.
+**Owner ID** is the unique, immutable, system-generated CBMS identifier for one Owner Master record. It identifies the Owner independently of any Business Identity, Ownership Link, or User account. One Owner ID may be linked to multiple independent Business Identities. Owner ID is not a login credential or User ID. Owner Type and official name are required; additional legal identity details are recorded only where necessary and applicable. CBMS does not impose universal PAN, CIN, GSTIN, KYC, or unrelated personal-information collection.
 
 #### 3.8.2 Ownership ID
 
 **Ownership ID** is the unique identifier of one specific Ownership Link between an Owner ID and a Business Identity. Each distinct Owner-to-Business ownership relationship has its own Ownership ID. A Business Identity may have multiple Ownership IDs, and one Owner ID may participate in multiple Ownership Links across different businesses.
 
-Ownership ID identifies the relationship only. It does not represent an equity percentage, financial share, investment amount, or economic interest. CBM's ownership model records who owns or holds ownership rights in a business for informational registry purposes; it does not determine authority or calculate financial ownership.
+Ownership ID identifies the relationship only. It does not represent an equity percentage, financial share, investment amount, or economic interest. CBMS's ownership model records who owns or holds ownership rights in a business for informational registry purposes; it does not determine authority or calculate financial ownership.
 
 #### 3.8.3 Ownership Link
 
@@ -276,7 +275,7 @@ A Distributor must have exactly one direct Parent Organization as part of its Bu
 
 ### 3.10 Shop
 
-A **Shop** is the unified CBM retail business entity. The previous two-category classification of Shops has been discontinued. CBM must not model Shops as separate entity types or separate Business Structure classifications based on ownership.
+A **Shop** is the unified CBMS retail business entity. The previous two-category classification of Shops has been discontinued. CBMS must not model Shops as separate entity types or separate Business Structure classifications based on ownership.
 
 A Shop must have exactly one direct Parent Organization as part of its Business Structure. That Parent Organization is mandatory when the Shop is created; a Shop must not be created as unassigned, standalone, or with multiple structural parents. The Shop has its own independent Owner ID Set and explicit Ownership Links; its structural Parent does not determine or automatically inherit Ownership. The Parent Organization relationship establishes structural membership only and does not determine Legal Identity, Professional Identity, Ownership, or the Shop's Business Relationships. A Shop is a terminal structural entity under the currently approved Business Structure model: it cannot have another Shop, a Distributor, or any other business entity as a structural child. An Organization may have multiple Shops and may have both Shops and Distributors at the same time.
 
@@ -286,7 +285,7 @@ The Shop entity remains the same regardless of its ownership arrangement, Legal 
 
 ### 3.11 Business Structure
 
-**Business Structure** means the permitted structural placement and direct Parent–Child relationships among CBM's structural entities. The currently approved structure is Main Portal → Sub-Portal for Platform Structure, and Organization → Distributor / Shop for Customer Business Structure. Distributor and Shop are terminal structural entities. Service Provider relationships, Ownership Links, Business Identity associations, Business Relationships/Mapping, Authority Scope, User Scope Mapping, Roles, and Permissions are separate models and must not be inferred from structural placement.
+**Business Structure** means the permitted structural placement and direct Parent–Child relationships among CBMS's structural entities. The currently approved structure is Main Portal → Sub-Portal for Platform Structure, and Organization → Distributor / Shop for Customer Business Structure. Distributor and Shop are terminal structural entities. Service Provider relationships, Ownership Links, Business Identity associations, Business Relationships/Mapping, Authority Scope, User Scope Mapping, Roles, and Permissions are separate models and must not be inferred from structural placement.
 
 ### 3.12 Customer Business Ownership Independence
 
@@ -312,28 +311,28 @@ A **Business Relationship** is an explicitly established association between dis
 
 ### 3.15 User
 
-A **User** is an individual account identity that can authenticate to CBM. A User Account is a system account record, not a global identity that automatically spans multiple Customer Business Architectures. An Owner is not automatically a User, and ownership does not itself create a User Account or grant operational access.
+A **User** is an individual account identity that can authenticate to CBMS. A User Account is a system account record, not a global identity that automatically spans multiple Customer Business Architectures. An Owner is not automatically a User, and ownership does not itself create a User Account or grant operational access.
 
 #### 3.15.1 Customer Business User Account boundary
 
 Within the Customer Business Architecture, each User Account must belong to exactly one Organization's Business Architecture. A single User Account must not be associated with two or more Organizations. The account may be authorized for relevant entities and contexts within its own Organization's Business Architecture, subject to the separately governed User Scope Mapping and Permissions rules.
 
-The same natural person may work for more than one Organization. In that case, each Organization must have a separate User Account for that person. Those accounts are separate CBM account identities, with separate account records, credentials, User Codes, and contact identifiers. An account created within one Organization's Business Architecture must not be used to access or act within another Organization's Business Architecture. The accounts must not be merged into a shared cross-Organization Customer Business User identity.
+The same natural person may work for more than one Organization. In that case, each Organization must have a separate User Account for that person. Those accounts are separate CBMS account identities, with separate account records, credentials, User Codes, and contact identifiers. An account created within one Organization's Business Architecture must not be used to access or act within another Organization's Business Architecture. The accounts must not be merged into a shared cross-Organization Customer Business User identity.
 
 For the same natural person, the mandatory Email address and any registered optional Mobile Number for one Organization-specific User Account must not be reused for that person’s other Organization-specific accounts. Mobile registration remains optional under §15.11.3. The distinct accounts must maintain their own verified contact details. This Customer Business account-boundary rule does not redefine the separate account and authority arrangements of Main Portal or Sub-Portal Service Provider personnel.
 
 #### 3.15.2 User Code
 
-A **User Code** is a system-generated, immutable, portal-wide unique identifier assigned to each CBM User Account. It is exactly six characters long and follows this fixed pattern:
+A **User Code** is a system-generated, immutable, portal-wide unique identifier assigned to each CBMS User Account. It is exactly six characters long and follows this fixed pattern:
 
 - The first two characters must be uppercase English letters A–Z.
 - The following four characters must be decimal digits 0–9.
 - No spaces, punctuation, lowercase letters, or additional characters are permitted.
 - Example format: AB1234.
 
-The User Code must be generated automatically by CBM. A User, Organization, Service Provider, or administrator must not create, choose, edit, customize, or replace it. The User Code is read-only and may only be viewed by appropriately authorized parties in the relevant account context. It never changes during that account's lifetime and must not be reassigned to another account after termination.
+The User Code must be generated automatically by CBMS. A User, Organization, Service Provider, or administrator must not create, choose, edit, customize, or replace it. The User Code is read-only and may only be viewed by appropriately authorized parties in the relevant account context. It never changes during that account's lifetime and must not be reassigned to another account after termination.
 
-Uniqueness applies across the entire CBM Portal, not merely within one Organization or Service Provider. Each separate User Account belonging to the same natural person therefore receives a different User Code. The User Code is an identifier, not a password, secret, authenticator, or authorization grant.
+Uniqueness applies across the entire CBMS Portal, not merely within one Organization or Service Provider. Each separate User Account belonging to the same natural person therefore receives a different User Code. The User Code is an identifier, not a password, secret, authenticator, or authorization grant.
 
 The fixed format provides a finite namespace of 6,760,000 possible values (26 × 26 × 10,000). The system must allocate codes with collision-safe uniqueness enforcement, monitor remaining capacity, and never reuse an assigned code. If the available namespace is exhausted, allocation must fail safely; the format must not be silently altered or bypassed.
 
@@ -341,8 +340,8 @@ The fixed format provides a finite namespace of 6,760,000 possible values (26 ×
 
 A newly provisioned Customer Business User Account must establish its permanent password through the Organization's configured account-provisioning method. The Organization may configure one of the following modes:
 
-1. **Email Temporary Password:** CBM generates a temporary bootstrap password and sends it to the account's registered email address. It may be used only to enter the restricted initial password-establishment process. It must not grant normal business access.
-2. **OTP Password Setup:** CBM sends a one-time verification code through an enabled and verified channel—Email, SMS to the registered mobile number, or WhatsApp to the registered mobile number. The User enters the OTP within the CBM application and, after successful verification, establishes a permanent password. No URL or link is used.
+1. **Email Temporary Password:** CBMS generates a temporary bootstrap password and sends it to the account's registered email address. It may be used only to enter the restricted initial password-establishment process. It must not grant normal business access.
+2. **OTP Password Setup:** CBMS sends a one-time verification code through an enabled and verified channel—Email, SMS to the registered mobile number, or WhatsApp to the registered mobile number. The User enters the OTP within the CBMS application and, after successful verification, establishes a permanent password. No URL or link is used.
 3. **Both Required:** Both the Email Temporary Password method and the OTP Password Setup method must be successfully completed for initial credential establishment. They are cumulative requirements, not alternative choices in this mode.
 
 The selected Organization configuration governs new account provisioning. A configuration change must not silently reset or invalidate the established credentials of existing accounts. Any later re-verification or credential replacement must use a separately authorized credential lifecycle action.
@@ -361,13 +360,13 @@ An OTP is a short-lived verification secret issued for a specific User Account a
 
 Successful OTP verification may establish a restricted password-setup session that permits only the required permanent-password creation and confirmation actions. If saving the permanent password fails, the User may retry within that restricted session without reusing the already-consumed OTP. If the restricted session expires or is revoked before password establishment succeeds, a new valid OTP verification is required. The restricted session must never grant ordinary business access.
 
-OTP delivery through Email, SMS, or WhatsApp is an approved CBM capability, but OTP is not assumed to be compromise-proof. The Organization chooses the initial-credential method mode; applicable security controls must mitigate interception, guessing, replay, and account-recovery abuse.
+OTP delivery through Email, SMS, or WhatsApp is an approved CBMS capability, but OTP is not assumed to be compromise-proof. The Organization chooses the initial-credential method mode; applicable security controls must mitigate interception, guessing, replay, and account-recovery abuse.
 
 #### 3.15.6 No URL or link transmission
 
-CBM must never send a URL, hyperlink, clickable link, URL-bearing button, QR code that resolves to a URL, or equivalent link-based action to any person for any reason or through any outbound communication channel. This prohibition applies to all CBM-generated email, SMS, WhatsApp, notifications, account provisioning, verification, recovery, invitation-like communication, and future communication purposes.
+CBMS must never send a URL, hyperlink, clickable link, URL-bearing button, QR code that resolves to a URL, or equivalent link-based action to any person for any reason or through any outbound communication channel. This prohibition applies to all CBMS-generated email, SMS, WhatsApp, notifications, account provisioning, verification, recovery, invitation-like communication, and future communication purposes.
 
-CBM must not implement invitation links, registration links, activation links, password-reset links, magic-login links, file-download links, or link-based verification. Where a User action or verification is required, the User must open the CBM application independently and complete the action there using the applicable credentials, OTP, or other approved in-application process. This is a platform-wide, non-overridable White-label security and product rule.
+CBMS must not implement invitation links, registration links, activation links, password-reset links, magic-login links, file-download links, or link-based verification. Where a User action or verification is required, the User must open the CBMS application independently and complete the action there using the applicable credentials, OTP, or other approved in-application process. This is a platform-wide, non-overridable White-label security and product rule.
 
 #### 3.15.7 Login identification baseline
 
@@ -375,17 +374,17 @@ The approved login-identification concept is:
 
 User Code + (Enabled Email Address OR Enabled Mobile Number OR Enabled Username) + Password
 
-The User Code identifies the specific User Account across the CBM Portal, while the accompanying account identifier must belong to that same account. This statement records the required account-identification inputs and is completed by the final Group 04 authentication, session, and client requirements in §15.11. Detailed physical implementation remains subordinate to those approved requirements and must not weaken them.
+The User Code identifies the specific User Account across the CBMS Portal, while the accompanying account identifier must belong to that same account. This statement records the required account-identification inputs and is completed by the final Group 04 authentication, session, and client requirements in §15.11. Detailed physical implementation remains subordinate to those approved requirements and must not weaken them.
 
 #### 3.15.8 Approved account-binding architecture
 
-The CBM User Master is the single authoritative identity table for all User Accounts, including portal-wide User Code allocation and applicable permanent credential identity. Account context is represented through separate, independent bindings for Main Portal Users, Sub-Portal Provider Users, and Organization Customer Users. These bindings do not create separate User Masters and must remain mutually exclusive for one User identity, including the protected installation-bound Main Portal Owner binding.
+The CBMS User Master is the single authoritative identity table for all User Accounts, including portal-wide User Code allocation and applicable permanent credential identity. Account context is represented through separate, independent bindings for Main Portal Users, Sub-Portal Provider Users, and Organization Customer Users. These bindings do not create separate User Masters and must remain mutually exclusive for one User identity, including the protected installation-bound Main Portal Owner binding.
 
 Authentication, User Code allocation, password hashing and validation, MFA, credential establishment, lifecycle processing, session management, recovery mechanisms, centralized authorization evaluation, and audit infrastructure remain shared core services. Main Portal, Sub-Portal, and Organization account bindings retain independent context-specific governance, eligibility, approval, lifecycle, recovery, and business-policy rules. Distributor and Shop access uses the Organization account architecture and explicit business associations, scope, and authorization; no separate Distributor or Shop User Master or unnecessary account-binding category is introduced.
 
 This approved Separate Account Binding Architecture was confirmed by the project owner on 2026-11-30. Group 04 Decision 04.09 now approves Unified Credential Setup Persistence as the logical architecture while preserving the separate bindings. Physical columns, constraints, migration strategy, retention schedules, and protected Main Portal Owner recovery persistence remain deferred implementation details and do not alter the protected Main Portal Owner recovery architecture in Section 15.9.
 
-Legal Ownership and designated administrative User Accounts are entirely independent. Legal Ownership is not an eligibility condition for designating an administrative account; an administrative account holder need not be a legal Owner, and a legal Owner need not have a User Account. Ownership Changes must not automatically change designated administrative accounts, and User Account creation, replacement, suspension, deactivation, restoration, or termination must not alter legal Ownership Records. Any existing Owner Account designation or recovery dependency on a legal Ownership Link is legacy implementation behavior requiring reconciliation, not an approved account-eligibility rule.
+Legal Ownership and designated administrative User Accounts are entirely independent. Legal Ownership is not an eligibility condition for designating an administrative account; an administrative account holder need not be a legal Owner, and a legal Owner need not have a User Account. Ownership Changes must not automatically change designated administrative accounts, and User Account creation, replacement, suspension, deactivation, restoration, or termination must not alter legal Ownership Records. Account designation and recovery must not depend on a legal Ownership Link.
 
 ### 3.16 Role
 
@@ -433,7 +432,7 @@ Approval is a control layered on top of permission. Approval does not create a p
 
 ### 3.25 Business Structure Hierarchy and Structural Integrity
 
-**Business Structure Hierarchy and Structural Integrity** is the strict, non-configurable rule governing the permitted structural levels, entity placement, and parent–child relationships among Main Portal, Sub-Portal, Organization, Distributor, and Shop. Only explicitly valid structures defined by the CBM business model are permitted. A structurally invalid arrangement cannot be created, configured, customized, delegated, or overridden into validity.
+**Business Structure Hierarchy and Structural Integrity** is the strict, non-configurable rule governing the permitted structural levels, entity placement, and parent–child relationships among Main Portal, Sub-Portal, Organization, Distributor, and Shop. Only explicitly valid structures defined by the CBMS business model are permitted. A structurally invalid arrangement cannot be created, configured, customized, delegated, or overridden into validity.
 
 The following arrangements are expressly invalid: a Distributor placed under a Shop; an Organization placed under a Distributor; a Distributor or Shop existing independently without belonging to an Organization's business structure; and a Distributor or Shop assigned to more than one Parent Organization. Every Distributor and Shop must have exactly one direct Parent Organization. The hierarchy must not be inverted, bypassed, or treated as an arbitrary user-configurable tree.
 
@@ -443,11 +442,11 @@ This is a business-structure rule only. It has no meaning or application in cryp
 
 **Mapping** is a typed, purpose-specific, explicitly established association between defined source and target entity types or contexts. The unqualified term does not imply a particular pair of entity types, direction, purpose, eligibility, authority, or effect. Every Mapping type must have its own definition of purpose, endpoints, direction, cardinality, eligibility, authorization, lifecycle, effective dates, applicable History, and access controls. Rules for one Mapping type must not be generalized to another.
 
-**Distributor–Shop Mapping** is one specific Business Relationship Mapping type defined in Section 12. It is not the universal Mapping model and does not limit Mapping or Assignment capabilities elsewhere in CBM. Other separately defined types may associate other eligible CBM entity types or contexts, including Main Portal, Sub-Portals, Organizations, Distributors, Shops, Users, GST Registrations, and future approved entity types. This illustrative list does not itself authorize any association. Where ambiguity is possible, use a complete qualified term such as Distributor–Shop Mapping, User Scope Mapping, or GST Registration Assignment.
+**Distributor–Shop Mapping** is one specific Business Relationship Mapping type defined in Section 12. It is not the universal Mapping model and does not limit Mapping or Assignment capabilities elsewhere in CBMS. Other separately defined types may associate other eligible CBMS entity types or contexts, including Main Portal, Sub-Portals, Organizations, Distributors, Shops, Users, GST Registrations, and future approved entity types. This illustrative list does not itself authorize any association. Where ambiguity is possible, use a complete qualified term such as Distributor–Shop Mapping, User Scope Mapping, or GST Registration Assignment.
 
 ### 3.27 User Scope Mapping
 
-**User Scope Mapping** is the explicit assignment relationship identifying the CBM entities, operational units, locations, or business areas within which a specific User may act, within a valid User–Business association and the assigning authority's permitted scope. Business Available Authority Scope defines the business-level authority boundary; it does not automatically assign every eligible entity or location to every User. User Scope Mapping determines the specific scope assigned to that User. Full-scope assignment must be deliberate and explicit. Roles and Permissions independently determine permitted actions within the assigned scope.
+**User Scope Mapping** is the explicit assignment relationship identifying the CBMS entities, operational units, locations, or business areas within which a specific User may act, within a valid User–Business association and the assigning authority's permitted scope. Business Available Authority Scope defines the business-level authority boundary; it does not automatically assign every eligible entity or location to every User. User Scope Mapping determines the specific scope assigned to that User. Full-scope assignment must be deliberate and explicit. Roles and Permissions independently determine permitted actions within the assigned scope.
 
 ### 3.28 Domain History
 
@@ -457,13 +456,13 @@ History is distinct from the Audit Trail. It is maintained throughout the existe
 
 ### 3.29 Audit Trail
 
-**Audit Trail** is the comprehensive, chronological record of system events and activities across CBM, including successful and failed actions, changes, access and authentication events, administrative operations, approvals, security events, and other system or User activities required to reconstruct what happened, when, in which context, by whom or by what process, and with what outcome. It may contain events from multiple domains in chronological order; it is not divided into business-facing domain Histories.
+**Audit Trail** is the comprehensive, chronological record of system events and activities across CBMS, including successful and failed actions, changes, access and authentication events, administrative operations, approvals, security events, and other system or User activities required to reconstruct what happened, when, in which context, by whom or by what process, and with what outcome. It may contain events from multiple domains in chronological order; it is not divided into business-facing domain Histories.
 
 Audit Trail access is separately permissioned and more restricted than ordinary business History access. Its retention is governed by a separate retention and archival policy. Audit Trail records are not required to be retained permanently in every case, subject to applicable legal, regulatory, contractual, and security requirements.
 
 ### 3.30 GST Taxpayer Profile
 
-A **GST Taxpayer Profile** represents the actual person or legal entity registered, or intended to be registered, as a taxpayer under applicable GST law. It is distinct from Owner ID, Business Identity, User ID, and every CBM portal or business entity record.
+A **GST Taxpayer Profile** represents the actual person or legal entity registered, or intended to be registered, as a taxpayer under applicable GST law. It is distinct from Owner ID, Business Identity, User ID, and every CBMS portal or business entity record.
 
 ### 3.31 GST Registration
 
@@ -471,11 +470,11 @@ A **GST Registration** is a specific registration granted to a taxpayer under ap
 
 ### 3.32 GST Registration Assignment
 
-A **GST Registration Assignment** is the explicit, typed association by which a specific GST Registration is associated with an eligible CBM entity, operational unit, location, or transaction context for a defined GST purpose, subject to verified taxpayer identity, lawful registration coverage, applicable tax rules, and Main Portal governance. Its target is not restricted to Distributor or Shop. It may be any CBM entity type or context enabled by Main Portal, including Main Portal, Sub-Portal, Organization, Distributor, Shop, or another approved current or future context. This list is illustrative, not an automatic eligibility grant.
+A **GST Registration Assignment** is the explicit, typed association by which a specific GST Registration is associated with an eligible CBMS entity, operational unit, location, or transaction context for a defined GST purpose, subject to verified taxpayer identity, lawful registration coverage, applicable tax rules, and Main Portal governance. Its target is not restricted to Distributor or Shop. It may be any CBMS entity type or context enabled by Main Portal, including Main Portal, Sub-Portal, Organization, Distributor, Shop, or another approved current or future context. This list is illustrative, not an automatic eligibility grant.
 
 ### 3.33 Place of Business
 
-A **Place of Business** for GST purposes is a location recognized and recorded in relation to a GST Registration under applicable GST law and official registration records. A CBM operational location is not automatically a GST-registered Place of Business merely because it exists in the Business Structure or participates in a Mapping.
+A **Place of Business** for GST purposes is a location recognized and recorded in relation to a GST Registration under applicable GST law and official registration records. A CBMS operational location is not automatically a GST-registered Place of Business merely because it exists in the Business Structure or participates in a Mapping.
 
 ### 3.34 Business Entity Lifecycle
 
@@ -499,11 +498,11 @@ A **Parent-Caused Cascade** is an explicitly defined lifecycle effect in which a
 
 ### 3.39 Commercial Account
 
-A **Commercial Account** is the commercial contract and billing reference through which a customer receives CBM services from one Service Provider. It identifies the applicable contracting/billing context and may have one or more Subscriptions. It is not an Owner ID, User Account, Business Identity, or Business Structure entity.
+A **Commercial Account** is the commercial contract and billing reference through which a customer receives CBMS services from one Service Provider. It identifies the applicable contracting/billing context and may have one or more Subscriptions. It is not an Owner ID, User Account, Business Identity, or Business Structure entity.
 
 ### 3.40 Plan and Plan Version
 
-A **Plan** is a configurable commercial package of CBM service entitlements and commercial terms. A **Plan Version** is an identifiable, published version of that Plan with its own defined features, Entitlements, Usage Limits, compatibility rules, and commercial terms. Published Plan Versions are preserved for historical Subscription interpretation; changing a published Plan requires a new version rather than silently changing existing contractual meaning.
+A **Plan** is a configurable commercial package of CBMS service entitlements and commercial terms. A **Plan Version** is an identifiable, published version of that Plan with its own defined features, Entitlements, Usage Limits, compatibility rules, and commercial terms. Published Plan Versions are preserved for historical Subscription interpretation; changing a published Plan requires a new version rather than silently changing existing contractual meaning.
 
 ### 3.41 Subscription
 
@@ -537,7 +536,7 @@ A **Payment** is a financial settlement transaction made against an Invoice or a
 
 ### 3.48 Platform-wide Services
 
-**Platform-wide Services** is the distinct Architecture Layer and Capability Group that provides shared, governed capabilities for use across multiple CBM business-management modules and authorized service-provider, Tenant, and business contexts. It supports common responsibilities without taking ownership of the relevant Business Module's domain rules or authoritative business records.
+**Platform-wide Services** is the distinct Architecture Layer and Capability Group that provides shared, governed capabilities for use across multiple CBMS business-management modules and authorized service-provider, Tenant, and business contexts. It supports common responsibilities without taking ownership of the relevant Business Module's domain rules or authoritative business records.
 
 ### 3.49 Platform-wide Service Scope
 
@@ -561,7 +560,7 @@ A **Service Capability** is a specific function or operation made available by a
 
 ### 3.54 Global Business Settings
 
-**Global Business Settings** is the governed set of shared India-specific business and regional defaults, preferences, and reference settings made available across eligible CBM contexts. It provides common defaults and presentation/reference conventions; it does not take ownership of domain-specific business rules, statutory determinations, or authoritative records belonging to Business Modules.
+**Global Business Settings** is the governed set of shared India-specific business and regional defaults, preferences, and reference settings made available across eligible CBMS contexts. It provides common defaults and presentation/reference conventions; it does not take ownership of domain-specific business rules, statutory determinations, or authoritative records belonging to Business Modules.
 
 
 
@@ -587,7 +586,7 @@ An **Accounting Policy** is a governed selection or application of permitted acc
 
 ### 3.60 Accounting Basis
 
-An **Accounting Basis** determines when financial effects are recognized in the Books of Accounts. The default recognition basis for CBM's general-purpose Accounting Books is accrual basis. A cash basis or other permitted treatment may be used only for an entity, report, or purpose for which the applicable law and Accounting Framework allow it and an authorized, effective-dated Accounting Policy expressly enables it. A cash-oriented report or view must not silently change the authoritative recognition basis of statutory Books.
+An **Accounting Basis** determines when financial effects are recognized in the Books of Accounts. The default recognition basis for CBMS's general-purpose Accounting Books is accrual basis. A cash basis or other permitted treatment may be used only for an entity, report, or purpose for which the applicable law and Accounting Framework allow it and an authorized, effective-dated Accounting Policy expressly enables it. A cash-oriented report or view must not silently change the authoritative recognition basis of statutory Books.
 
 ### 3.61 Chart of Accounts
 
@@ -603,7 +602,7 @@ A **Ledger Account** is an individual account within a Chart of Accounts to whic
 
 ### 3.64 Voucher Type
 
-A **Voucher Type** classifies an Accounting Voucher by its accounting purpose and governs its permitted structure, numbering, validation, approval, and posting behaviour. CBM may provide protected system-defined Voucher Types and allow authorized, governed custom Voucher Types. A custom Voucher Type must inherit or explicitly satisfy mandatory Accounting Controls and cannot bypass Double-entry, authorization, or source-domain rules.
+A **Voucher Type** classifies an Accounting Voucher by its accounting purpose and governs its permitted structure, numbering, validation, approval, and posting behaviour. CBMS may provide protected system-defined Voucher Types and allow authorized, governed custom Voucher Types. A custom Voucher Type must inherit or explicitly satisfy mandatory Accounting Controls and cannot bypass Double-entry, authorization, or source-domain rules.
 
 ### 3.65 Accounting Voucher
 
@@ -643,7 +642,7 @@ An **Accounting Period** is a defined time interval within an Accounting Book fo
 
 ### 3.74 Accounting Data Migration
 
-**Accounting Data Migration** is the governed transfer of existing accounting masters, opening balances, transactions, and supporting references from a prior Accounting System or source into CBM. It includes source identification, mapping, staging, validation, exception handling, reconciliation, authorized acceptance, provenance, and duplicate protection. Migration does not imply that every source record is accepted as valid or posted automatically.
+**Accounting Data Migration** is the governed transfer of existing accounting masters, opening balances, transactions, and supporting references from a prior Accounting System or source into CBMS. It includes source identification, mapping, staging, validation, exception handling, reconciliation, authorized acceptance, provenance, and duplicate protection. Migration does not imply that every source record is accepted as valid or posted automatically.
 
 ### 3.75 Accounting Data Export and Audit Data Package
 
@@ -651,15 +650,15 @@ An **Accounting Period** is a defined time interval within an Accounting Book fo
 
 ### 3.76 External Accounting Data Exchange Model
 
-The **External Accounting Data Exchange Model** is the separate compatibility and transformation boundary through which CBM exchanges data with external Accounting Systems. It defines external representations, format/version compatibility, mappings, transformations, source identifiers, import/export validation, and exchange provenance. It is not the authoritative Accounting Domain Model and does not own accounting rules or Books of Accounts.
+The **External Accounting Data Exchange Model** is the separate compatibility and transformation boundary through which CBMS exchanges data with external Accounting Systems. It defines external representations, format/version compatibility, mappings, transformations, source identifiers, import/export validation, and exchange provenance. It is not the authoritative Accounting Domain Model and does not own accounting rules or Books of Accounts.
 
 ### 3.77 Tally Data Exchange Model
 
-The **Tally Data Exchange Model** is an optional, vendor-specific exchange profile used only when a CBM customer requires supported data transfer to or from Tally. It describes the relevant Tally-side representations, identifiers, fields, formats, and version-specific exchange behaviour needed for that selected exchange scope. It is not a mandatory CBM platform capability, a template for CBM's canonical Accounting Model, or a requirement to reproduce Tally concepts, workflows, customizations, or internal structures. Tally-specific details remain confined to the optional exchange boundary.
+The **Tally Data Exchange Model** is an optional, vendor-specific exchange profile used only when a CBMS customer requires supported data transfer to or from Tally. It describes the relevant Tally-side representations, identifiers, fields, formats, and version-specific exchange behaviour needed for that selected exchange scope. It is not a mandatory CBMS platform capability, a template for CBMS's canonical Accounting Model, or a requirement to reproduce Tally concepts, workflows, customizations, or internal structures. Tally-specific details remain confined to the optional exchange boundary.
 
 ### 3.78 Tally Compatibility Adapter
 
-A **Tally Compatibility Adapter** is an optional, governed connector that may be provided when a customer needs a supported Tally data-import or data-export path. It translates only the selected, documented, supported exchange data to or from the relevant canonical CBM domain contracts. It is subject to Platform-wide Integration & API, Security, Authorization, and Audit safeguards and the receiving Module's ownership and validation rules. Its existence does not require every CBM deployment or customer to use Tally, and does not imply full Tally feature, customization, workflow, or native-backup compatibility.
+A **Tally Compatibility Adapter** is an optional, governed connector that may be provided when a customer needs a supported Tally data-import or data-export path. It translates only the selected, documented, supported exchange data to or from the relevant canonical CBMS domain contracts. It is subject to Platform-wide Integration & API, Security, Authorization, and Audit safeguards and the receiving Module's ownership and validation rules. Its existence does not require every CBMS deployment or customer to use Tally, and does not imply full Tally feature, customization, workflow, or native-backup compatibility.
 
 ### 3.79 Fixed Asset Accounting
 
@@ -673,7 +672,7 @@ A **Tally Compatibility Adapter** is an optional, governed connector that may be
 
 ### 3.81 Business Module Catalogue
 
-The **Business Module Catalogue** is the governed, authoritative classification of independent Business Modules in CBM. Each entry identifies its independent business responsibility, domain rules, authoritative data ownership, functional boundaries, operational responsibility, contracts, dependencies, applicability, and extensibility. A capability, feature, menu, report, screen, integration, application client, or shared data model does not qualify as a Business Module merely because it is sizeable or separately named. Module/resource/action definitions and supported Entity Types are established at development time, not editable runtime applicability. For each supported resource/action combination its corresponding permission must be available in the authoritative catalogue. Module availability and commercial entitlement are distinct controls governed by Section 14.4.
+The **Business Module Catalogue** is the governed, authoritative classification of independent Business Modules in CBMS. Each entry identifies its independent business responsibility, domain rules, authoritative data ownership, functional boundaries, operational responsibility, contracts, dependencies, applicability, and extensibility. A capability, feature, menu, report, screen, integration, application client, or shared data model does not qualify as a Business Module merely because it is sizeable or separately named. Module/resource/action definitions and supported Entity Types are established at development time, not editable runtime applicability. For each supported resource/action combination its corresponding permission must be available in the authoritative catalogue. Module availability and commercial entitlement are distinct controls governed by Section 14.4.
 
 ### 3.82 Shared Domain Model
 
@@ -685,19 +684,19 @@ A **Shared Model Contract** is the governed agreement defining the meaning, iden
 
 ### 3.84 Internal Platform Capability
 
-An **Internal Platform Capability** is a reusable capability provided within the CBM Platform-wide Services Architecture for use by multiple Business Modules, portals, or authorized contexts. Examples include User/Identity lifecycle support, Authentication, Role and Permission evaluation, Configuration, Approval execution, Notification, Audit/History infrastructure, Event & Messaging, and shared API execution. An Internal Platform Capability is not automatically a Business Module and does not take ownership of the consuming Business Module's domain rules or records.
+An **Internal Platform Capability** is a reusable capability provided within the CBMS Platform-wide Services Architecture for use by multiple Business Modules, portals, or authorized contexts. Examples include User/Identity lifecycle support, Authentication, Role and Permission evaluation, Configuration, Approval execution, Notification, Audit/History infrastructure, Event & Messaging, and shared API execution. An Internal Platform Capability is not automatically a Business Module and does not take ownership of the consuming Business Module's domain rules or records.
 
 ### 3.85 External Connectivity Capability
 
-An **External Connectivity Capability** enables authorized interaction between CBM and an application, device, independent system, external service, or separately governed portal. It includes adapters, application-client interfaces, data exchange, synchronization, federation, and integration contracts. It is provided through the existing Platform-wide Integration & API and Event & Messaging categories, while each Business Module retains its domain-specific transformation, validation, and data ownership.
+An **External Connectivity Capability** enables authorized interaction between CBMS and an application, device, independent system, external service, or separately governed portal. It includes adapters, application-client interfaces, data exchange, synchronization, federation, and integration contracts. It is provided through the existing Platform-wide Integration & API and Event & Messaging categories, while each Business Module retains its domain-specific transformation, validation, and data ownership.
 
 ### 3.86 Application Client
 
-An **Application Client** is a user-facing or system-facing application that accesses CBM capabilities through authorized interfaces. Examples include the CBM Web Portal, a first-party desktop application, a first-party mobile application, a warehouse handheld application, or an authorized third-party client. An Application Client is an access/presentation channel, not a Business Module or independent source of truth for CBM business data.
+An **Application Client** is a user-facing or system-facing application that accesses CBMS capabilities through authorized interfaces. Examples include the CBMS Web Portal, a first-party desktop application, a first-party mobile application, a warehouse handheld application, or an authorized third-party client. An Application Client is an access/presentation channel, not a Business Module or independent source of truth for CBMS business data.
 
 ### 3.87 External System
 
-An **External System** is an application, service, platform, device-management system, Accounting System, partner portal, or other system that is outside the authoritative CBM application/domain boundary for the interaction in question. A first-party CBM desktop/mobile client is an Application Client; it is not automatically an independent External System merely because it runs on a separate device.
+An **External System** is an application, service, platform, device-management system, Accounting System, partner portal, or other system that is outside the authoritative CBMS application/domain boundary for the interaction in question. A first-party CBMS desktop/mobile client is an Application Client; it is not automatically an independent External System merely because it runs on a separate device.
 
 ### 3.88 Portal Interoperability
 
@@ -743,7 +742,7 @@ A **Source Transaction Reference** is a stable, typed reference from one Busines
 
 ### 3.98 External Identifier Mapping
 
-An **External Identifier Mapping** links a CBM identifier to an identifier used by a specified External System, portal, data source, or exchange version. It must identify the source/target system and context, object type, mapping validity, and lifecycle. An external identifier must not be treated as a CBM primary identity or as an authorization grant.
+An **External Identifier Mapping** links a CBMS identifier to an identifier used by a specified External System, portal, data source, or exchange version. It must identify the source/target system and context, object type, mapping validity, and lifecycle. An external identifier must not be treated as a CBMS primary identity or as an authorization grant.
 
 ### 3.99 Synchronization Contract
 
@@ -777,7 +776,7 @@ An **Internal Warehouse Facility** is a facility or storage operation managed or
 
 ### 3.107 External / Third-party Warehouse Facility
 
-An **External / Third-party Warehouse Facility** is a facility operated, controlled, or provided by an independent party, such as a third-party logistics provider, partner, supplier, customer, or public warehouse operator. Its relationship to CBM and the business must be explicitly identified. External status does not transfer Inventory ownership, Book ownership, Tenant data rights, or authority to the operator.
+An **External / Third-party Warehouse Facility** is a facility operated, controlled, or provided by an independent party, such as a third-party logistics provider, partner, supplier, customer, or public warehouse operator. Its relationship to CBMS and the business must be explicitly identified. External status does not transfer Inventory ownership, Book ownership, Tenant data rights, or authority to the operator.
 
 
 A **Business Location Reference** is a reusable reference to a business operating location, address, site, branch, or facility. It does not automatically represent a Warehouse Storage Location, Storage Bin, POS Counter, User Scope, Legal Identity, or Business Entity. Domain-specific location models may specialize the reference while retaining their own authoritative location semantics.
@@ -797,7 +796,7 @@ A **Product Family** or **Product Group** is an optional grouping relationship u
 
 ### 3.111 Product/Item Identifier
 
-A **Product/Item Identifier** is a typed identifier value associated with a specified Product Definition, Product Variant, Trade Packaging Configuration, physical instance, component, batch/lot, or other explicitly supported subject. Each identifier type defines its issuing authority or namespace, applicable subject level, format and validation, uniqueness scope, permitted purpose, provenance, and lifecycle. Identifiers may include CBM internal record IDs, business Product Codes, Item Codes, SKUs, PLUs, manufacturer model/part numbers, supplier/customer item codes, GTINs, and other approved internal, industry, regulatory, or external-system identifiers. These types are not interchangeable and do not all have the same uniqueness or allocation rules.
+A **Product/Item Identifier** is a typed identifier value associated with a specified Product Definition, Product Variant, Trade Packaging Configuration, physical instance, component, batch/lot, or other explicitly supported subject. Each identifier type defines its issuing authority or namespace, applicable subject level, format and validation, uniqueness scope, permitted purpose, provenance, and lifecycle. Identifiers may include CBMS internal record IDs, business Product Codes, Item Codes, SKUs, PLUs, manufacturer model/part numbers, supplier/customer item codes, GTINs, and other approved internal, industry, regulatory, or external-system identifiers. These types are not interchangeable and do not all have the same uniqueness or allocation rules.
 
 ### 3.112 Data Carrier / Barcode
 
@@ -805,7 +804,7 @@ A **Data Carrier** is a machine-readable representation or physical carrier used
 
 ### 3.113 Product/Item Instance
 
-A **Product/Item Instance** is one individual physical or otherwise separately identifiable occurrence of a Product Variant or component. It may be represented as an individual CBM record when unit-level identity or traceability is required, or remain implicit within quantity-based Inventory where no individual instance record is required. A Product/Item Instance may carry multiple identifiers issued by different parties or identifying different aspects of the same unit. Identifiers that belong to a separately identifiable component or interface must be associated with that component/interface subject rather than incorrectly treated as the identity of the complete unit.
+A **Product/Item Instance** is one individual physical or otherwise separately identifiable occurrence of a Product Variant or component. It may be represented as an individual CBMS record when unit-level identity or traceability is required, or remain implicit within quantity-based Inventory where no individual instance record is required. A Product/Item Instance may carry multiple identifiers issued by different parties or identifying different aspects of the same unit. Identifiers that belong to a separately identifiable component or interface must be associated with that component/interface subject rather than incorrectly treated as the identity of the complete unit.
 
 ### 3.114 Batch / Lot
 
@@ -859,7 +858,7 @@ A **Declared Retail Price** is a price declaration associated with a Product or 
 
 ### 3.126 HSN/SAC Code
 
-An **HSN/SAC Code** is an official tax-classification code used to classify goods under the Harmonized System of Nomenclature (HSN) or services under the applicable Service Accounting Code (SAC) structure for GST/tax purposes. The Code Type (HSN or SAC), exact full code value, official description, source/authority, applicable tariff or classification version, and effective status must be explicit. The code is a tax-classification reference, not a Product Code, SKU, GTIN, barcode, Product Category, or GST Rate. CBM stores the code as a string so significant characters and leading zeroes are preserved.
+An **HSN/SAC Code** is an official tax-classification code used to classify goods under the Harmonized System of Nomenclature (HSN) or services under the applicable Service Accounting Code (SAC) structure for GST/tax purposes. The Code Type (HSN or SAC), exact full code value, official description, source/authority, applicable tariff or classification version, and effective status must be explicit. The code is a tax-classification reference, not a Product Code, SKU, GTIN, barcode, Product Category, or GST Rate. CBMS stores the code as a string so significant characters and leading zeroes are preserved.
 
 ### 3.127 HSN/SAC Classification Assignment
 
@@ -878,13 +877,13 @@ A **GST Tax Determination** is the authorized domain decision for a specific sup
 A **Tax Determination Snapshot** is the immutable classification- and tax-related evidence captured by an accepted transaction. It preserves the full HSN/SAC code and assignment version where applicable, the selected GST Rate Applicability Rule and version, relevant statutory source/notification and effective dates, the determination context, taxable value, applicable component rates and tax amounts, and provenance. Later changes to codes, assignments, rate rules, or tax policies must not rewrite the accepted snapshot.
 
 
-## 3A. How the CBM relationship model must be read
+## 3A. How the CBMS relationship model must be read
 
-CBM must not be interpreted as one universal Parent–Child tree. It contains several distinct, overlapping relationship views. Each view answers a different question and must be modelled and evaluated independently.
+CBMS must not be interpreted as one universal Parent–Child tree. It contains several distinct, overlapping relationship views. Each view answers a different question and must be modelled and evaluated independently.
 
 | Relationship view | Question it answers | Example |
 |---|---|---|
-| **Platform/service-provider structure** | Who provides the CBM service to this customer business, and under whose platform governance does that provider operate? | Main Portal → Sub-Portal → served Organization/Tenant; or Main Portal → directly served Organization/Tenant. |
+| **Platform/service-provider structure** | Who provides the CBMS service to this customer business, and under whose platform governance does that provider operate? | Main Portal → Sub-Portal → served Organization/Tenant; or Main Portal → directly served Organization/Tenant. |
 | **Business structure** | Which entities are direct structural children of an Organization? | Organization → Distributor entities and/or Shop entities. Both are terminal structural entities. |
 | **Identity relationship** | What legal person/entity is responsible, and how is each business or operating context professionally identified? | One Legal Identity may be associated with multiple distinct Professional Identities, such as five separately named Shops operating under one legal taxpayer. | 
 | **Ownership relationship** | Who owns each independently owned business? | Owner ID → Ownership ID → ownership-bearing Business Identity; one Owner may be linked to several separate businesses. |
@@ -893,7 +892,7 @@ CBM must not be interpreted as one universal Parent–Child tree. It contains se
 | **User Assigned Authority Scope** | Which of the business-available entities has been explicitly assigned to this User? | An Organization-level User may be assigned only Shop A and Shop C, not every Shop. |
 | **Permission / Role** | Which actions may this User perform within the assigned entity scope? | A Shop Manager may update records only for Shop A. |
 
-These views may refer to the same businesses or operational contexts, but they are not interchangeable. A relationship in one view does not create a relationship in another unless the applicable rule explicitly says so. Distributor–Shop Mapping is one specific Mapping type, not a universal definition or restriction on Mapping across CBM. Other Mapping and Assignment types must be separately defined with their own endpoints, purpose, eligibility, authority, and lifecycle. Ownership Links are informational and do not determine Business Available Authority Scope, User Assigned Authority Scope, or User access. User Scope Mapping determines the specific entities or areas assigned to a User; business-level authority availability alone does not assign a User's scope. GST Registration Assignment is separately governed and is never inferred from Owner ID, Business Structure, service-provider association, or another Mapping. The Business Structure Hierarchy has its own strict valid-parent and valid-child constraints; it is not a freely rearrangeable universal tree.
+These views may refer to the same businesses or operational contexts, but they are not interchangeable. A relationship in one view does not create a relationship in another unless the applicable rule explicitly says so. Distributor–Shop Mapping is one specific Mapping type, not a universal definition or restriction on Mapping across CBMS. Other Mapping and Assignment types must be separately defined with their own endpoints, purpose, eligibility, authority, and lifecycle. Ownership Links are informational and do not determine Business Available Authority Scope, User Assigned Authority Scope, or User access. User Scope Mapping determines the specific entities or areas assigned to a User; business-level authority availability alone does not assign a User's scope. GST Registration Assignment is separately governed and is never inferred from Owner ID, Business Structure, service-provider association, or another Mapping. The Business Structure Hierarchy has its own strict valid-parent and valid-child constraints; it is not a freely rearrangeable universal tree.
 
 ### 3A.1 Conceptual illustration
 
@@ -969,7 +968,7 @@ No one may infer any of the following solely from the existence of another relat
 - Service Provider status does not imply ownership.
 - Ownership does not automatically imply a User login, User Assigned Authority Scope, or unrestricted operational Permission.
 - Business-structure membership does not imply that every User can perform every action or access every subordinate entity.
-- A Distributor–Shop Mapping alone does not imply ownership or authority over the Shop. Ownership is informational and does not determine scope or authorization. This specific Mapping type does not define or restrict other Mapping or Assignment types across CBM.
+- A Distributor–Shop Mapping alone does not imply ownership or authority over the Shop. Ownership is informational and does not determine scope or authorization. This specific Mapping type does not define or restrict other Mapping or Assignment types across CBMS.
 - An Ownership Link is informational and does not determine Business Available Authority Scope, User Assigned Authority Scope, or User access.
 - A Sub-Portal's authority scope over associated businesses does not imply unrestricted record access for every Sub-Portal User.
 - A business's Business Available Authority Scope does not itself define the User Assigned Authority Scope or action types available to a User.
@@ -980,7 +979,7 @@ The following principles are fundamental and must not be exposed as ordinary sub
 
 ### 4.1 Absolute Main Portal supremacy
 
-Main Portal is permanently supreme and is the ultimate authority over the entire CBM Ecosystem. Its authority cannot be restricted, limited, overridden, revoked, or compromised by any subordinate entity for any reason.
+Main Portal is permanently supreme and is the ultimate authority over the entire CBMS Ecosystem. Its authority cannot be restricted, limited, overridden, revoked, or compromised by any subordinate entity for any reason.
 
 ### 4.2 Authority flows only downward
 
@@ -1020,7 +1019,7 @@ The permitted Business Structure Hierarchy is an immutable Stable Core business-
 
 ### 4.11 Absolute prohibition on outbound URLs and links
 
-CBM must not send any URL, hyperlink, clickable link, URL-bearing button, or QR code that resolves to a URL to any person, through any channel, for any purpose. This includes account creation, invitation-like communication, verification, authentication, password establishment, password recovery, notifications, documents, and all future CBM-generated communications. The prohibition is a non-overridable Stable Core and White-label rule. Required actions must be completed by the User inside the CBM application after independently opening it; CBM must use approved in-application verification methods rather than sending links.
+CBMS must not send any URL, hyperlink, clickable link, URL-bearing button, or QR code that resolves to a URL to any person, through any channel, for any purpose. This includes account creation, invitation-like communication, verification, authentication, password establishment, password recovery, notifications, documents, and all future CBMS-generated communications. The prohibition is a non-overridable Stable Core and White-label rule. Required actions must be completed by the User inside the CBMS application after independently opening it; CBMS must use approved in-application verification methods rather than sending links.
 
 ---
 
@@ -1028,7 +1027,7 @@ CBM must not send any URL, hyperlink, clickable link, URL-bearing button, or QR 
 
 ### 5.1 Business and operating contexts
 
-The following CBM contexts must be capable of maintaining their applicable Legal Identity and Professional Identity dimensions independently of their platform or business role:
+The following CBMS contexts must be capable of maintaining their applicable Legal Identity and Professional Identity dimensions independently of their platform or business role:
 
 - Main Portal as the central platform/SaaS service-provider business.
 - Each Sub-Portal as an independently operated service-provider business.
@@ -1070,7 +1069,7 @@ A Distributor–Shop Mapping does not require either party to select, disclose, 
 2. Each Owner is identified by an Owner ID. Each individual Owner-to-Business relationship is identified by a distinct Ownership ID.
 3. One Owner ID may be linked to multiple independent Business Identities. A Business Identity may be linked to multiple Owner IDs.
 4. Owner ID identifies the Owner; Ownership ID identifies the particular Ownership Link; Business Identity identifies the independent business. These identifiers and concepts are not interchangeable.
-5. In this CBM model, ownership records identify who owns or holds ownership rights in a business for informational registry purposes. They do not represent or calculate equity, financial shares, percentages, investment, profit entitlement, or economic interest, and they do not determine authority scope.
+5. In this CBMS model, ownership records identify who owns or holds ownership rights in a business for informational registry purposes. They do not represent or calculate equity, financial shares, percentages, investment, profit entitlement, or economic interest, and they do not determine authority scope.
 6. Owner identity and ownership are separate from User accounts, authentication credentials, Roles, Permissions, and operational assignments. An Owner does not automatically become a User, and an Owner's User account does not automatically receive access to every business linked to that Owner.
 7. Separate businesses linked to the same Owner ID remain separate Business Identities and separate data contexts.
 8. A Distributor does not own a Shop merely because the Shop is in its Distribution Network or mapped to it.
@@ -1114,11 +1113,11 @@ A Distributor remains an individual entity; Distribution Network describes the c
 
 ### 6.1 Main Portal as primary service provider and ecosystem authority
 
-Main Portal is the central platform authority and primary SaaS service provider. It may provide CBM services directly to Organizations/Tenants and governs all Sub-Portals and subordinate businesses in the ecosystem.
+Main Portal is the central platform authority and primary SaaS service provider. It may provide CBMS services directly to Organizations/Tenants and governs all Sub-Portals and subordinate businesses in the ecosystem.
 
 ### 6.2 Sub-Portal as an independent service-provider business
 
-A Sub-Portal is independently owned and operated. It may provide CBM services to its permitted customer Organizations/Tenants under its own service-provider identity and branding, within the scope delegated by Main Portal.
+A Sub-Portal is independently owned and operated. It may provide CBMS services to its permitted customer Organizations/Tenants under its own service-provider identity and branding, within the scope delegated by Main Portal.
 
 A Sub-Portal:
 
@@ -1131,11 +1130,11 @@ A Sub-Portal:
 
 ### 6.3 Customer's Primary Service Provider
 
-An Organization/Tenant receives its CBM service through Main Portal directly or through an authorized Sub-Portal. At a given time, the customer service context has one Primary Service Provider responsible for making the service available through the CBM service-provider structure.
+An Organization/Tenant receives its CBMS service through Main Portal directly or through an authorized Sub-Portal. At a given time, the customer service context has one Primary Service Provider responsible for making the service available through the CBMS service-provider structure.
 
 ### 6.4 Service provision does not confer ownership
 
-A Service Provider does not become the owner of the Organization, Distributor, Shop, or their business data merely by providing CBM software services. Service-provider status is not an ownership relationship.
+A Service Provider does not become the owner of the Organization, Distributor, Shop, or their business data merely by providing CBMS software services. Service-provider status is not an ownership relationship.
 
 ### 6.5 Service-provider migration
 
@@ -1162,7 +1161,7 @@ The detailed authoritative rules, lifecycle and operation matrices, configuratio
 
 ### 6A.1 Purpose and architectural position
 
-**Platform-wide Services** is a distinct Architecture Layer and Capability Group within the CBM architecture. It provides shared, governed capabilities that may be used by multiple business-management modules, service-provider contexts, tenants, and business contexts without transferring ownership of their domain responsibilities to the shared service layer.
+**Platform-wide Services** is a distinct Architecture Layer and Capability Group within the CBMS architecture. It provides shared, governed capabilities that may be used by multiple business-management modules, service-provider contexts, tenants, and business contexts without transferring ownership of their domain responsibilities to the shared service layer.
 
 The layer exists to prevent every Business Module or portal context from independently rebuilding common capabilities, while preserving clear domain ownership, authority, data boundaries, and service contracts. It is a logical architecture classification. It does not prescribe a deployment topology, programming language, framework, database, vendor, process boundary, microservice count, or separate application.
 
@@ -1172,7 +1171,7 @@ Platform-wide Services must follow the architecture-wide design doctrine in Sect
 
 Every Platform-wide Service must declare the scope or scopes in which it is available and applicable. The four approved Service Scopes are:
 
-1. **Ecosystem-wide:** A service capability governed centrally for use across the CBM Ecosystem. Main Portal retains supreme governance. Ecosystem-wide availability does not mean every Sub-Portal, Tenant, Business, User, or process has unrestricted access to every service operation or data set.
+1. **Ecosystem-wide:** A service capability governed centrally for use across the CBMS Ecosystem. Main Portal retains supreme governance. Ecosystem-wide availability does not mean every Sub-Portal, Tenant, Business, User, or process has unrestricted access to every service operation or data set.
 2. **Service Provider-scoped:** A service capability operating within the authorized context of Main Portal or a particular Sub-Portal as a Service Provider. One Sub-Portal's service-provider context must not expose another Sub-Portal's private operational data or authority.
 3. **Tenant-scoped:** A service capability operating within a particular Organization's Tenant context. Tenant-scoped operation must preserve strict Tenant and Business Data Isolation.
 4. **Business-context-scoped:** A service capability operating for a specifically identified Business Entity, business unit, location, relationship, or other authorized business-operating context within the applicable Tenant or Service Provider authority. Its exact eligible context must be explicit.
@@ -1191,13 +1190,13 @@ Platform-wide Services are organized into three approved groups and fifteen appr
 
 Shared capabilities for identity lifecycle coordination and authentication, including credential and password management, OTP, MFA, authenticator lifecycle, session and device management, account recovery, and authentication-provider integration.
 
-Identity represents the relevant person, account, or system principal. Authentication establishes or verifies that principal's claimed identity. This category does not determine what the authenticated principal may access or do; that is governed by Authorization & Policy Evaluation and the applicable CBM authorization model. It must preserve the distinct User Account, User–Business Association, Credential/Authenticator Lifecycle, and Service Provider/Customer identity boundaries already established in this Master.
+Identity represents the relevant person, account, or system principal. Authentication establishes or verifies that principal's claimed identity. This category does not determine what the authenticated principal may access or do; that is governed by Authorization & Policy Evaluation and the applicable CBMS authorization model. It must preserve the distinct User Account, User–Business Association, Credential/Authenticator Lifecycle, and Service Provider/Customer identity boundaries already established in this Master.
 
 **A2. Authorization & Policy Evaluation Services**
 
-Shared capabilities for evaluating whether a requested action is permitted under the applicable CBM authority, scope, permission, policy, relationship, and control conditions. Responsibilities may include permission-decision evaluation, role-based and User-specific permission evaluation, Business Available Authority Scope and User Assigned Authority Scope checks, Delegated Authority constraints, policy-decision evaluation, and recording authorization decision context for the comprehensive Audit Trail.
+Shared capabilities for evaluating whether a requested action is permitted under the applicable CBMS authority, scope, permission, policy, relationship, and control conditions. Responsibilities may include permission-decision evaluation, role-based and User-specific permission evaluation, Business Available Authority Scope and User Assigned Authority Scope checks, Delegated Authority constraints, policy-decision evaluation, and recording authorization decision context for the comprehensive Audit Trail.
 
-This category is an evaluation capability, not a new owner or source of truth for the underlying business rules and assignments. It must consume and respect the authoritative CBM concepts and records defined in Sections 4, 7, 8, 9, 10, and 11. It must not redefine, merge, replace, or silently administer Business Authority Scope, User Scope Mapping, Roles, Permissions, Delegated Authority, Approval Workflow, Ownership, or Business Relationships. It must not infer authority from ownership, hierarchy, service-provider association, Mapping, authentication success, or service availability.
+This category is an evaluation capability, not a new owner or source of truth for the underlying business rules and assignments. It must consume and respect the authoritative CBMS concepts and records defined in Sections 4, 7, 8, 9, 10, and 11. It must not redefine, merge, replace, or silently administer Business Authority Scope, User Scope Mapping, Roles, Permissions, Delegated Authority, Approval Workflow, Ownership, or Business Relationships. It must not infer authority from ownership, hierarchy, service-provider association, Mapping, authentication success, or service availability.
 
 Authorization evaluation must enforce all applicable conditions together. A successful decision for one action, entity, purpose, or context must not be reused as a broader grant for another. A denial or missing required condition must fail closed. Main Portal's supreme authority, downward-only delegation, Stable Core constraints, and strict Business/Tenant Data Isolation take precedence over subordinate policies.
 
@@ -1221,7 +1220,7 @@ This category must implement, not replace or weaken, the configuration governanc
 
 Shared capabilities for human-facing communication and notification. Communication responsibilities include message delivery through approved channels such as email, SMS, and WhatsApp; delivery-provider management and failover; delivery status; retries and failure handling. Notification responsibilities include determining what notification is required, routing it to the intended recipient/channel, applying notification preferences, and managing notification templates and language variants.
 
-Each Business Entity independently configures action/event notifications, enable/disable, recipients (authorized users or roles) and supported channels within its authorized jurisdiction. Security notifications are configurable too; disabling significant notifications requires a clear warning and explicit confirmation with audit, not an imposed mandatory notification. Notification does not confer access or review authority. Authentication proofs (OTP/MFA) and credential establishment/delivery are not optional notifications. Notification determines and coordinates the intended communication; Communication handles delivery. These are related but distinguishable responsibilities and must not be conflated. All CBM-generated outbound communication remains subject to the absolute, non-overridable prohibition on sending URLs, hyperlinks, URL-bearing buttons, or URL-resolving QR codes for any purpose or through any channel (Section 4.11 and Section 19). Provider capability or customer configuration cannot override this rule.
+Each Business Entity independently configures action/event notifications, enable/disable, recipients (authorized users or roles) and supported channels within its authorized jurisdiction. Security notifications are configurable too; disabling significant notifications requires a clear warning and explicit confirmation with audit, not an imposed mandatory notification. Notification does not confer access or review authority. Authentication proofs (OTP/MFA) and credential establishment/delivery are not optional notifications. Notification determines and coordinates the intended communication; Communication handles delivery. These are related but distinguishable responsibilities and must not be conflated. All CBMS-generated outbound communication remains subject to the absolute, non-overridable prohibition on sending URLs, hyperlinks, URL-bearing buttons, or URL-resolving QR codes for any purpose or through any channel (Section 4.11 and Section 19). Provider capability or customer configuration cannot override this rule.
 
 **B2. File, Document & Storage Services**
 
@@ -1241,7 +1240,7 @@ Shared capabilities for controlled interaction with external systems and consume
 
 This category governs the shared integration boundary and interface capabilities. Business rules, domain validation, and authoritative business records remain owned by the relevant Business Module or domain. An API or integration credential does not itself grant business authority; each operation must be authorized in its actual business, Tenant, Service Provider, and User/system-principal context.
 
-The absolute no-URL rule in Sections 4.11 and 19 applies to CBM-generated outbound communications to people. This section does not create a new decision that prohibits URLs as technical endpoint addresses or payload fields in system-to-system API/webhook contracts; such interfaces remain subject to security, authorization, privacy, and integration governance. Human-facing communication must never use this distinction as a route to send a prohibited URL or link.
+The absolute no-URL rule in Sections 4.11 and 19 applies to CBMS-generated outbound communications to people. This section does not create a new decision that prohibits URLs as technical endpoint addresses or payload fields in system-to-system API/webhook contracts; such interfaces remain subject to security, authorization, privacy, and integration governance. Human-facing communication must never use this distinction as a route to send a prohibited URL or link.
 
 **B5. Event & Messaging Services**
 
@@ -1289,7 +1288,7 @@ Examples include scheduled report generation, bulk notification delivery, export
 
 **C4. Platform Administration & Operational Management Services**
 
-Shared capabilities supporting administration and operation of the CBM platform and its service-provider ecosystem, including platform service registry, service lifecycle administration, Service Provider administration support, operational configuration, capacity/resource management, backup and disaster-recovery coordination, maintenance, and operational readiness.
+Shared capabilities supporting administration and operation of the CBMS platform and its service-provider ecosystem, including platform service registry, service lifecycle administration, Service Provider administration support, operational configuration, capacity/resource management, backup and disaster-recovery coordination, maintenance, and operational readiness.
 
 Main Portal retains supreme ecosystem governance and control. A Sub-Portal may administer only the service-provider and operational matters delegated to it by Main Portal. Tenant or Business administrators may manage only matters explicitly delegated to their scope. This category does not grant any administrative actor broader authority, cross-Sub-Portal access, or customer-business ownership. Backup and disaster-recovery coordination must preserve Data Isolation, identity and ownership integrity, and the separate retention obligations for business data, Domain History, and Audit Trail.
 
@@ -1310,7 +1309,7 @@ Each Service and Capability must remain within its Category's approved responsib
 ### 6A.5 Cross-category responsibility and boundary rules
 
 1. **Identity, authentication, authorization, and security are distinct.** Identity identifies the principal; authentication verifies the principal; authorization evaluates whether the principal may perform a specific action in a specific context; Security & Trust provides cross-cutting protective controls. One responsibility must not silently absorb or replace another.
-2. **Authorization evaluates approved CBM rules; it does not create them.** The existing Business Authority Scope, User Assigned Authority Scope, User Scope Mapping, Roles, Permissions, Delegated Authority, approval requirements, and Main Portal governance remain authoritative in their respective domains.
+2. **Authorization evaluates approved CBMS rules; it does not create them.** The existing Business Authority Scope, User Assigned Authority Scope, User Scope Mapping, Roles, Permissions, Delegated Authority, approval requirements, and Main Portal governance remain authoritative in their respective domains.
 3. **Approval is not authorization.** Workflow & Approval executes an approved approval requirement. Approval does not supply missing action Permission, User scope, business authority, or Stable Core eligibility.
 4. **Notification, delivery, events, and integrations are distinct.** Notification determines what should be communicated to a person; Communication delivers it; Event & Messaging distributes internal/platform events; Integration & API provides external/system interfaces.
 5. **Domain ownership remains with the relevant Business Module.** Shared services provide common capabilities and contracts. They do not take ownership of Accounting, Inventory, HR, POS, or other module-specific business rules or authoritative records merely because they process or transport related data.
@@ -1344,13 +1343,13 @@ Hostname routing, domain verification/TLS orchestration and White Label presenta
 
 ### 6B.1 Purpose and architectural position
 
-**Global Business Settings** provides common, governed Indian business-context defaults, preferences, and reference settings across CBM. It is a shared configuration responsibility governed by Section 6A (Platform-wide Services), Section 10 (Configuration governance), the Stable Core principles, and Business Module responsibility boundaries.
+**Global Business Settings** provides common, governed Indian business-context defaults, preferences, and reference settings across CBMS. It is a shared configuration responsibility governed by Section 6A (Platform-wide Services), Section 10 (Configuration governance), the Stable Core principles, and Business Module responsibility boundaries.
 
 It provides shared defaults and reference conventions. It does not own Accounting, Tax/GST, Inventory, Human Resource Management and Payroll Management, Finance/Payment, POS, or other domain-specific rules, calculations, statutory determinations, or authoritative business records.
 
 ### 6B.2 India-only product and regional scope
 
-CBM is designed exclusively for businesses operating in the Indian business and regional context. The approved product scope is India-only; CBM is not a multi-country or international business platform.
+CBMS is designed exclusively for businesses operating in the Indian business and regional context. The approved product scope is India-only; CBMS is not a multi-country or international business platform.
 
 The fixed platform-wide boundaries are:
 
@@ -1463,7 +1462,7 @@ Global Business Settings may provide a shared default, display convention, or re
 5. Shared regional reference data is not proof of legal identity, address, registration, or eligibility.
 6. Every read or change preserves applicable Service Scope, business context, User Assigned Authority Scope, Permission, purpose limitation, and strict Business/Tenant Data Isolation.
 7. Configuration changes, overrides, effective dates, and their authorizing authority are auditable under the applicable Audit Trail rules.
-8. Localization & Reference Data Services under Section 6A may provide infrastructure and reference datasets; Global Business Settings governs approved CBM defaults and applicability. Neither takes ownership of domain-specific business rules.
+8. Localization & Reference Data Services under Section 6A may provide infrastructure and reference datasets; Global Business Settings governs approved CBMS defaults and applicability. Neither takes ownership of domain-specific business rules.
 
 ### 6B.8 Relationship to Platform-wide Services
 
@@ -1487,7 +1486,7 @@ This Section establishes Business and Logical Architecture responsibilities. It 
 
 ### 6C.2 Foundational accounting principles
 
-1. **Double-entry by default:** CBM's default Accounting model is Double-entry Accounting. Every posted Accounting Entry set must have equal total debits and credits. A single transaction may contain multiple debit and credit lines.
+1. **Double-entry by default:** CBMS's default Accounting model is Double-entry Accounting. Every posted Accounting Entry set must have equal total debits and credits. A single transaction may contain multiple debit and credit lines.
 2. **Accrual by default:** The default recognition basis for general-purpose Accounting Books is accrual basis. A cash basis or other alternative may be used only where the applicable law and Accounting Framework permit it and an authorized, effective-dated Accounting Policy expressly enables it. This is a product default, not a claim that every Indian business is legally required to use the same basis.
 3. **Authoritative records:** Each Book of Accounts has a clearly identified accountable owner and one authoritative set of posted records. Reports, exports, exchange packages, caches, and external copies do not replace those records.
 4. **Traceability:** Every posted record must be traceable to its originating source, authorized manual action, migration batch, or other valid accounting basis.
@@ -1513,7 +1512,7 @@ This Section establishes Business and Logical Architecture responsibilities. It 
 2. Framework applicability must be determined from the actual legal/entity classification, regulatory status, sector, reporting purpose, and effective law. The platform may provide governed applicability profiles and guidance, but a User must not freely select an inapplicable framework.
 3. Applicable Accounting Frameworks, statutory presentation requirements, and accounting rules must be maintained as versioned and effective-dated rule profiles. Changes in authoritative law or standards must be reviewed and introduced through governed updates; existing posted records and historical reports must retain their applicable historical basis.
 4. Accrual basis is the default recognition basis for general-purpose Books. Cash basis or another recognition approach may be enabled only where legally and professionally permitted for the specific entity and purpose. Cash-oriented management views must not alter accrual-based statutory Books.
-5. Double-entry is the default and mandatory basis for all ordinary posted CBM Accounting Entries. Any exceptional statutory or legacy source representation must be normalized, reconciled, and accepted into the CBM Double-entry model before it becomes authoritative.
+5. Double-entry is the default and mandatory basis for all ordinary posted CBMS Accounting Entries. Any exceptional statutory or legacy source representation must be normalized, reconciled, and accepted into the CBMS Double-entry model before it becomes authoritative.
 6. Accounting owns accounting policies, recognition within the applicable framework, account classification, measurement and presentation of its financial records. GST/Tax owns tax determinations and statutory tax rules; Inventory owns product/stock quantity and inventory valuation determinations; Finance/Payment owns payment execution and settlement source records.
 7. The default Financial Year remains 1 April through 31 March. Any alternative is permitted only under the existing Section 6B rules and the applicable Accounting Framework and domain requirements.
 
@@ -1537,7 +1536,7 @@ This Section establishes Business and Logical Architecture responsibilities. It 
 6. Voucher states must support controlled preparation and posting, including Draft, Validated, Pending Approval where applicable, Posted, and reversal/correction conditions. Exact state applicability may vary by Voucher Type and approved policy.
 7. Posting must require valid Book, period, accounts, balanced entries, required source evidence, applicable approvals, and Permissions. A successful source transaction or an Event Message does not by itself prove that accounting posting has completed.
 8. A posted Voucher must not be silently edited or deleted. Corrections must use traceable reversal, adjustment, or correction records with explicit links to the original Voucher and appropriate effective dates.
-9. Voucher numbering must be unique within its defined numbering scope and governed series. Source-system Voucher Numbers must also be retained as external references where imported; they must not replace CBM's own identity and uniqueness rules.
+9. Voucher numbering must be unique within its defined numbering scope and governed series. Source-system Voucher Numbers must also be retained as external references where imported; they must not replace CBMS's own identity and uniqueness rules.
 
 ### 6C.7 General Ledger, Sub-ledgers, and Outstanding Allocation
 
@@ -1629,13 +1628,13 @@ Accounting may maintain corresponding Ledger Accounts, accounting references, po
 
 ### 6C.16 External Accounting-System Data Exchange and Optional Tally Adapter
 
-1. The External Accounting Data Exchange Model is a vendor-neutral import/export boundary. It translates selected external Accounting data into or from CBM's canonical Accounting contracts; it does not define CBM's internal Accounting concepts, policies, Books, or authoritative records.
-2. A Tally Data Exchange profile and Tally Compatibility Adapter are optional. They are relevant only when a customer needs a supported Tally data-transfer path. They are not mandatory platform features, and Tally's internal structures, labels, workflows, defaults, or version-specific behaviour must not determine CBM's Accounting model or any other Business Module's architecture.
+1. The External Accounting Data Exchange Model is a vendor-neutral import/export boundary. It translates selected external Accounting data into or from CBMS's canonical Accounting contracts; it does not define CBMS's internal Accounting concepts, policies, Books, or authoritative records.
+2. A Tally Data Exchange profile and Tally Compatibility Adapter are optional. They are relevant only when a customer needs a supported Tally data-transfer path. They are not mandatory platform features, and Tally's internal structures, labels, workflows, defaults, or version-specific behaviour must not determine CBMS's Accounting model or any other Business Module's architecture.
 3. Every external Accounting exchange must use the shared Integration & API, Security, Authorization, and Audit capabilities. Accounting validates and accepts only Accounting-owned records. Data belonging to Product/Item Management, Inventory, Warehouse, GST/Tax, HR, Payroll, Finance/Payment, Sales, Purchase, POS, or another domain must be routed to that domain and accepted under its own rules.
 4. Import scope must be selected according to the business-continuity need, source availability, data quality, legal/authorization constraints, and supported exchange capability. Importing all source records, historical customizations, or every source-system feature is not mandatory. Source masters, opening balances, transactions, and supporting references are imported only to the extent they are relevant, available, valid, sufficiently detailed, and accepted by the receiving domain.
-5. CBM's approved Accounting model and policies remain authoritative after onboarding. For example, source data maintained under a single-entry approach must not cause CBM to adopt that approach where CBM's approved Accounting model requires double-entry by default. Conversion to CBM records is permitted only where reliable source facts and approved, traceable mappings are sufficient. Missing or ambiguous accounting facts must be reported for authorized resolution; the adapter must not invent entries, balances, dates, counterparties, or accounting explanations.
-6. Export must provide the selected CBM Accounting data needed for business continuity in a format and structure that the intended receiving system is documented to accept. An export is not a promise to recreate the customer's former system configuration, customizations, workflows, or proprietary company backup. Any claimed import compatibility at the destination must be supported by documented and validated capabilities.
-7. Tally-specific format/version support, where required, is verified against the applicable official Tally exchange documentation and remains confined to that optional adapter. The same vendor-neutral exchange boundary must permit other supported Accounting System adapters without changing CBM's canonical model.
+5. CBMS's approved Accounting model and policies remain authoritative after onboarding. For example, source data maintained under a single-entry approach must not cause CBMS to adopt that approach where CBMS's approved Accounting model requires double-entry by default. Conversion to CBMS records is permitted only where reliable source facts and approved, traceable mappings are sufficient. Missing or ambiguous accounting facts must be reported for authorized resolution; the adapter must not invent entries, balances, dates, counterparties, or accounting explanations.
+6. Export must provide the selected CBMS Accounting data needed for business continuity in a format and structure that the intended receiving system is documented to accept. An export is not a promise to recreate the customer's former system configuration, customizations, workflows, or proprietary company backup. Any claimed import compatibility at the destination must be supported by documented and validated capabilities.
+7. Tally-specific format/version support, where required, is verified against the applicable official Tally exchange documentation and remains confined to that optional adapter. The same vendor-neutral exchange boundary must permit other supported Accounting System adapters without changing CBMS's canonical model.
 8. External exchange success does not itself create or post an Accounting record. Every imported record must pass the receiving domain's mapping, validation, authorization, reconciliation, and acceptance controls.
 
 ### 6C.17 Accounting Data Import, Migration, and Onboarding
@@ -1659,7 +1658,7 @@ Accounting may maintain corresponding Ledger Accounts, accounting references, po
 3. An Audit Data Package may contain the selected Accounting records and necessary supporting references from other Business Modules, but cross-domain information must be obtained through the source Module's authorized contract and Permissions.
 4. CA/Auditor access must be explicitly granted, purpose-limited, scoped to the relevant Business Identity, Legal Identity, Books, periods, records, and functions, and read-only by default. A CA/Auditor designation does not independently grant access to any business or its data.
 5. An Audit Data Package must carry enough provenance and scope information to identify the Book, accountable identity, period, extraction time, selected record categories, record counts, exceptions, and reconciliation status. Its creation must be auditable.
-6. Exporting data does not transfer ownership of the original records or authorize the recipient to alter CBM Books. An export is a copy or representation for its authorized purpose.
+6. Exporting data does not transfer ownership of the original records or authorize the recipient to alter CBMS Books. An export is a copy or representation for its authorized purpose.
 7. An Audit Data Package is not an audit opinion, certification, statutory return, or assurance that all external compliance requirements have been met.
 8. Accounting record retention, retrieval, archival, and legal hold must follow the applicable law for the relevant entity and record type, together with authorized platform policy. No single retention duration is presumed to apply to every Business Entity or record category.
 
@@ -1706,13 +1705,13 @@ Accounting History must not be treated as a substitute for the Audit Trail, oper
 
 ### 6D.1 Purpose and architectural classification
 
-CBM must distinguish explicitly between the following architectural classes:
+CBMS must distinguish explicitly between the following architectural classes:
 
 1. **Business Modules:** Independent domain owners responsible for their own business purpose, rules, operations, and authoritative records.
 2. **Shared Domain Models and Shared Model Contracts:** Reusable canonical concepts and contracts that let Modules exchange and reference data without merging ownership.
-3. **Internal Platform Capabilities:** Reusable services available within CBM under Section 6A, including Identity, User/Role/Permission support, workflow, configuration, security, messaging, audit, and reporting infrastructure.
-4. **Application Client Channels:** Web, desktop, mobile, handheld, and other authorized applications through which people or systems interact with CBM.
-5. **External Connectivity Capabilities:** Governed adapters and contracts connecting CBM to external applications, systems, devices, service providers, and independently operated portals.
+3. **Internal Platform Capabilities:** Reusable services available within CBMS under Section 6A, including Identity, User/Role/Permission support, workflow, configuration, security, messaging, audit, and reporting infrastructure.
+4. **Application Client Channels:** Web, desktop, mobile, handheld, and other authorized applications through which people or systems interact with CBMS.
+5. **External Connectivity Capabilities:** Governed adapters and contracts connecting CBMS to external applications, systems, devices, service providers, and independently operated portals.
 6. **Cross-cutting Functions:** Requirements such as security, auditability, privacy, data isolation, configurability, extensibility, and observability that affect multiple architectural classes but do not take ownership of domain data merely by being cross-cutting.
 
 These classes are not interchangeable. A Shared Model is not a Business Module; an Internal Platform Capability is not a Business Module; an Application Client is not a Business Module; and an External Connector is not a domain owner.
@@ -1729,7 +1728,7 @@ These classes are not interchangeable. A Shared Model is not a Business Module; 
 
 ### 6D.2.1 Domain decomposition and composition of related concepts
 
-A common real-world subject must not be treated as one indivisible data model merely because many kinds of information refer to it. CBM must separate records and capabilities according to their distinct business responsibility, meaning, authoritative owner, lifecycle, applicability, permission/sensitivity, validation, history, and independent configuration needs. The subject's stable identity is used to connect those independently governed aspects through explicit, typed, versioned references and contracts.
+A common real-world subject must not be treated as one indivisible data model merely because many kinds of information refer to it. CBMS must separate records and capabilities according to their distinct business responsibility, meaning, authoritative owner, lifecycle, applicability, permission/sensitivity, validation, history, and independent configuration needs. The subject's stable identity is used to connect those independently governed aspects through explicit, typed, versioned references and contracts.
 
 For example, Product/Item Management owns Product Definitions, Variants, product attributes and specifications, and catalogue lifecycle. A Product Variant may be referenced by separate Product-declared Price Records, Sales-owned Selling Price Records and Conditions, Purchase-owned supplier-price records, Inventory-owned cost/valuation records, and GST/Tax-owned HSN/SAC Classification Assignments and GST Rate Applicability Rules. The references compose a complete commercial view of the same Variant; they do not convert those responsibilities into Product fields or transfer their authoritative ownership to Product/Item Management.
 
@@ -1794,7 +1793,7 @@ A User Account is not an Employee record. An Employee is not automatically a Use
 
 ### 6D.5 Shared Domain Models and shared contracts
 
-A Shared Domain Model must define common meaning and references without becoming a universal source of truth. The following Shared Models are established as the cross-domain model families CBM must support:
+A Shared Domain Model must define common meaning and references without becoming a universal source of truth. The following Shared Models are established as the cross-domain model families CBMS must support:
 
 | Shared Model / Contract | Canonical meaning | Authoritative owner and consumer boundary |
 |---|---|---|
@@ -1810,7 +1809,7 @@ A Shared Domain Model must define common meaning and references without becoming
 | **Source Transaction and Document Reference Model** | Source Module identity, record identifier, document reference, version/status and provenance | The originating Module owns the original record; consuming Modules retain references and their own consequences. |
 | **Accounting Posting Contract** | Source accounting facts, posting references, Ledger mappings, posting status and correction linkage | Accounting owns the Voucher, Journal, Ledger Posting and resulting financial records; the source Module owns the original transaction. |
 | **Workforce / Employment Reference Model** | Employee and employment-context references required by other domains | HR owns the Employee and employment records; Payroll and authorized operational Modules consume permitted facts. |
-| **External Identifier and Provenance Model** | Source/target system identifiers, mapping, import batch, source version and lineage | The relevant integration/receiving Module governs mappings within its contract; external identifiers do not become CBM identity or authority. |
+| **External Identifier and Provenance Model** | Source/target system identifiers, mapping, import batch, source version and lineage | The relevant integration/receiving Module governs mappings within its contract; external identifiers do not become CBMS identity or authority. |
 | **Event and Change Reference Model** | Event identity, producer, type, context, version, timestamp and correlation/provenance references | B5 provides shared event infrastructure; the producer Module owns the event's business meaning and authoritative state. |
 | **File and Supporting Document Reference Model** | File identity, metadata, version, business-document relationship and controlled access | B2 provides file infrastructure; the originating Business Module owns the document's business meaning and access purpose. |
 
@@ -1828,14 +1827,14 @@ A shared reference must not merge separate Legal Identities, Owners, User Accoun
 | Warehouse Bin | Inventory Storage Summary | Exact physical slot versus the stock ledger/position represented at a given level. |
 | Warehouse Counter | POS Counter | Warehouse work point versus retail checkout/POS operating point. |
 | Employee | User Account | Employment identity/relationship versus system login/account identity. |
-| HR Role/Job Title | CBM Role | Employment position versus permission-bearing system role. |
+| HR Role/Job Title | CBMS Role | Employment position versus permission-bearing system role. |
 | Role | Permission | Grouping/assignment of capabilities versus authorization to perform a specific action. |
 | Business Module | Shared Capability | Domain owner versus reusable platform function. |
 | Shared Model | Shared Data Ownership | Common contract/reference versus common authoritative ownership. |
 | Application Client | Business Module | Access channel/presentation app versus business responsibility owner. |
 | External Connector | External Business Module | Integration adapter versus the domain system or Module that owns business meaning. |
 | Accounting Voucher | Source Sales/Purchase/Payment Document | Accounting record versus originating commercial/payment document. |
-| External Storage-Location Record | CBM Warehouse Facility | Source location description versus a governed CBM facility and physical-execution model; mapping requires sufficient source meaning and must not be presumed. |
+| External Storage-Location Record | CBMS Warehouse Facility | Source location description versus a governed CBMS facility and physical-execution model; mapping requires sufficient source meaning and must not be presumed. |
 | Portal Federation | Business Hierarchy | Cross-system data interaction versus Organization/Distributor/Shop structural placement. |
 | Product Definition | Product Variant | Common product identity and shared characteristics versus a specific configured/operational form. |
 | Product Variant | Product/Item Instance | A repeatable type/configuration that may have many occurrences versus one individual occurrence. |
@@ -1843,9 +1842,9 @@ A shared reference must not merge separate Legal Identities, Owners, User Accoun
 | Product Tax Classification | Product Taxonomy | A regulated HSN/SAC assignment used for tax purposes versus a business/product grouping or reporting taxonomy. |
 | HSN/SAC Code | GST Rate Applicability Rule | The classification key/reference versus a time- and condition-dependent statutory rate rule; neither is a permanent substitute for the other. |
 | Product Variant | GST Tax Determination | The goods subject reference versus the tax-domain decision for a particular supply/transaction context. |
-| Product Code / SKU | CBM Internal Record ID | A business/catalogue identifier with an explicit scope and lifecycle versus an immutable CBM record identity. |
+| Product Code / SKU | CBMS Internal Record ID | A business/catalogue identifier with an explicit scope and lifecycle versus an immutable CBMS record identity. |
 | Identifier | Barcode / Data Carrier | The typed value that identifies a subject versus the machine-readable representation that carries one or more values. |
-| GTIN | CBM Product Code / SKU | A GS1 trade-item identification key allocated under GS1 rules versus a CBM/business-defined identifier with its own namespace and scope. |
+| GTIN | CBMS Product Code / SKU | A GS1 trade-item identification key allocated under GS1 rules versus a CBMS/business-defined identifier with its own namespace and scope. |
 | Batch / Lot | Serial Number | A group of units sharing a traceability reference versus an identifier for an individual unit or component. |
 | Product Packaging Configuration | Warehouse Handling Unit | A defined trade/packaging unit versus a movable logistics carrier/grouping used in physical operations. |
 | Product Variant | Product Price | The identity of the priced item versus a price determined and owned by an applicable commercial/pricing domain and context. |
@@ -1865,19 +1864,19 @@ Each integration must have a registered system identity, purpose, eligible busin
 
 **B. Application Client Connectivity**
 
-CBM must be capable of serving authorized clients through the Web Portal and, where developed, first-party Desktop, Mobile, Warehouse Handheld, and other client applications. Authorized third-party clients may also connect through governed interfaces.
+CBMS must be capable of serving authorized clients through the Web Portal and, where developed, first-party Desktop, Mobile, Warehouse Handheld, and other client applications. Authorized third-party clients may also connect through governed interfaces.
 
-An Application Client is not permitted to connect directly to authoritative storage or bypass CBM domain contracts. It must use approved interfaces and receive only the data/actions permitted to its authenticated User or System Principal and assigned business context.
+An Application Client is not permitted to connect directly to authoritative storage or bypass CBMS domain contracts. It must use approved interfaces and receive only the data/actions permitted to its authenticated User or System Principal and assigned business context.
 
-First-party Desktop and Mobile applications remain CBM clients even though they execute outside the central web application. Third-party applications are separately registered External Clients and must receive only explicit, revocable, least-privilege access. Native application authentication must follow current applicable security best practices; external system connectivity or a successful login does not itself grant business access.
+First-party Desktop and Mobile applications remain CBMS clients even though they execute outside the central web application. Third-party applications are separately registered External Clients and must receive only explicit, revocable, least-privilege access. Native application authentication must follow current applicable security best practices; external system connectivity or a successful login does not itself grant business access.
 
 **C. Device and Peripheral Connectivity**
 
-Where required, CBM may support controlled connectivity to scanners, barcode/RFID readers, printers, weighing devices, label systems, payment terminals, and other operational devices. Device identity, registration, trust, authorization, data origin, and action scope must be explicit. A device connection does not become a Business Module or authority grant.
+Where required, CBMS may support controlled connectivity to scanners, barcode/RFID readers, printers, weighing devices, label systems, payment terminals, and other operational devices. Device identity, registration, trust, authorization, data origin, and action scope must be explicit. A device connection does not become a Business Module or authority grant.
 
 **D. Portal-to-Portal Interoperability**
 
-CBM must preserve an extensible model for data exchange and synchronization with separately operated portals, including a future portal developed by the project owner. Such interoperability must not be confused with Main Portal/Sub-Portal governance or Customer Business Structure.
+CBMS must preserve an extensible model for data exchange and synchronization with separately operated portals, including a future portal developed by the project owner. Such interoperability must not be confused with Main Portal/Sub-Portal governance or Customer Business Structure.
 
 The Portal Interoperability Model must support, where authorized:
 
@@ -1898,7 +1897,7 @@ Two-way synchronization must not be assumed. Where it is authorized, each field/
 2. API contracts must define operations, data schemas, versions, authentication, authorization, error behaviour, pagination/limits where relevant, and compatibility expectations.
 3. Event contracts must define event identity, producer, business meaning, permitted consumers, context, version, delivery semantics, duplicate/retry handling, and recovery behaviour.
 4. A common event envelope may be used to improve portability, but it must not replace the source Module's domain-specific event schema or validation.
-5. External adapters must translate external representations into canonical CBM domain contracts. They must not make an external vendor's object model the internal authoritative model.
+5. External adapters must translate external representations into canonical CBMS domain contracts. They must not make an external vendor's object model the internal authoritative model.
 6. Source identifiers, correlation identifiers, external identifiers, mapping versions, and migration/synchronization batch references must be preserved where applicable.
 7. Integration credentials, tokens, subscriptions, webhooks, device identifiers, and API keys do not grant unrestricted data or action rights.
 8. Each operation must enforce the relevant Business Context, Tenant boundary, User/System Principal, Purpose, Permission, Delegated Authority, approval, data classification, and Main Portal governance rules.
@@ -1907,8 +1906,8 @@ Two-way synchronization must not be assumed. Where it is authorized, each field/
 
 ### 6D.9 Internal versus external capability boundary
 
-1. **Internal capabilities** are those provided within the CBM Platform-wide Services Architecture and reused by its Business Modules and portals. Examples include User/Identity lifecycle support, Authentication, Role/Permission evaluation, Configuration, Approval, Notification, Audit/History, Event & Messaging, Search/Reporting infrastructure, and Background Processing.
-2. **External capabilities** are those enabling CBM to interact with systems, devices, client applications, services, or separately operated portals outside the relevant internal service boundary.
+1. **Internal capabilities** are those provided within the CBMS Platform-wide Services Architecture and reused by its Business Modules and portals. Examples include User/Identity lifecycle support, Authentication, Role/Permission evaluation, Configuration, Approval, Notification, Audit/History, Event & Messaging, Search/Reporting infrastructure, and Background Processing.
+2. **External capabilities** are those enabling CBMS to interact with systems, devices, client applications, services, or separately operated portals outside the relevant internal service boundary.
 3. A capability can have both internal and external aspects. For example, Integration & API is an internal shared capability that enables external connectivity; a system-specific adapter, when required and supported, is a connector that uses that shared infrastructure.
 4. An Application Client is a consumer of internal capabilities and domain contracts; it is not itself an external business integration merely because it runs on a desktop or mobile device.
 5. Each internal or external capability must identify its provider, consumers, source-of-truth owner, authorized context, data scope, contract, lifecycle, security requirements, and failure/recovery rules.
@@ -1935,19 +1934,19 @@ A capability must remain fixed where integrity, legal compliance, or Stable Core
 
 ### 6D.11 External-System Onboarding, Data Portability, and Customer Offboarding
 
-1. **Independent CBM architecture:** CBM's Business Modules, Shared Domain Models, Internal Platform Capabilities, business rules, and authoritative records must be designed from CBM's approved business requirements. An external system is a data source or destination, not an architectural template. CBM must not copy another product's overall structure, optional modules, terminology, workflows, customizations, accounting conventions, inventory granularity, or warehouse model merely to simplify an adapter.
-2. **Purpose of data exchange:** External-system onboarding/import exists to obtain the selected, relevant data needed to establish or continue the customer's business operations in CBM. Customer offboarding/export exists to provide the selected CBM data needed to continue those operations in another system or environment. Data transfer is not a requirement to reproduce the source or destination product.
-3. **Domain ownership:** Every imported or exported record must be classified by its business meaning and routed through the relevant CBM Business Module and its canonical contract. The receiving Module owns validation, acceptance, lifecycle, and authoritative CBM records. An adapter must not create a competing source of truth or bypass domain rules.
+1. **Independent CBMS architecture:** CBMS's Business Modules, Shared Domain Models, Internal Platform Capabilities, business rules, and authoritative records must be designed from CBMS's approved business requirements. An external system is a data source or destination, not an architectural template. CBMS must not copy another product's overall structure, optional modules, terminology, workflows, customizations, accounting conventions, inventory granularity, or warehouse model merely to simplify an adapter.
+2. **Purpose of data exchange:** External-system onboarding/import exists to obtain the selected, relevant data needed to establish or continue the customer's business operations in CBMS. Customer offboarding/export exists to provide the selected CBMS data needed to continue those operations in another system or environment. Data transfer is not a requirement to reproduce the source or destination product.
+3. **Domain ownership:** Every imported or exported record must be classified by its business meaning and routed through the relevant CBMS Business Module and its canonical contract. The receiving Module owns validation, acceptance, lifecycle, and authoritative CBMS records. An adapter must not create a competing source of truth or bypass domain rules.
 4. **Selective and evidence-based scope:** The exchange scope must be agreed according to business-continuity needs, the customer's authorized purpose, the source/destination's documented capabilities, data availability, quality, granularity, and applicable retention/legal constraints. Neither complete source-system replication nor transfer of every historical or technical record is presumed necessary.
-5. **No assumed source capability:** CBM must not assume that a source customer enabled or used Accounting, Inventory, Warehouse Management, serial/batch tracking, or any other module. Absence of a source record or feature must not be interpreted as proof that the corresponding business activity never occurred, that stock is zero, or that a CBM capability is unnecessary.
-6. **Missing or insufficient data:** Import assessment must distinguish available and mappable data from missing, unsupported, ambiguous, inconsistent, invalid, or insufficiently detailed data. These gaps must be reported clearly. Where required, an authorized customer User must be able to establish the missing master data, opening information, operational details, or supporting references directly in CBM using the receiving Module's normal validation and authorization controls. CBM must not fabricate source facts or silently invent defaults that change business meaning.
-7. **Granularity and traceability:** The imported level of detail must not exceed what the source actually contains. For example, an aggregate quantity of ten mobile phones does not provide ten individual device identities or IMEI values. CBM may retain the accepted aggregate quantity where its Inventory rules permit it; where serialized tracking or IMEI capture is required for a subsequent process, the missing unit-level records must be entered and validated before that process can rely on them. No serial number, IMEI, batch, expiry, location, or other source fact may be fabricated.
-8. **Different domain rules and accounting methods:** CBM's approved domain rules remain authoritative after import. Source records maintained under a different accounting method, classification, workflow, or level of detail must be mapped only where reliable facts and an approved, traceable transformation are sufficient. For example, source single-entry records do not require CBM to abandon its approved double-entry-by-default Accounting model. If the source facts are insufficient for a reliable conversion, the gap must be staged and resolved through an authorized process rather than disguised as a completed conversion.
-9. **No migration of source customizations by default:** Customer-specific source-system fields, scripts, screens, workflows, reports, numbering schemes, configuration, and custom business rules are not automatically imported or recreated. Their business-relevant data may be mapped to CBM concepts or captured through CBM's governed configuration/customization mechanisms only where independently justified, supported, and authorized. The existence of a source customization does not create a CBM requirement.
-10. **Inventory and Warehouse applicability:** If the source system did not maintain Inventory, the customer may establish Products/Items and opening stock in CBM through the applicable Product/Item and Inventory processes. If the source contains only aggregate stock or basic storage locations, CBM must not invent serial-level data or advanced warehouse topology. Advanced Warehouse Management remains a separate CBM applicability and adoption decision based on actual business needs, not on the structure of an external system.
-11. **Outbound business continuity:** Offboarding export must provide the selected data held in CBM that the customer/business is authorized to receive and needs to continue business, subject to authorization, legal retention, and data-protection rules. Depending on the agreed scope, this may include relevant master data, accepted opening/current balances, transactions, stock and tracking details, counterparty references, document references, and permitted supporting files. The exported content, mappings, record counts, exceptions, and provenance must be identified. No export format or destination compatibility may be promised unless the destination's documented and validated capabilities support it.
-12. **Exchange safeguards:** Import and export must preserve source/CBM identifiers, record ownership, effective dates, versions, provenance, and relationships where available. The process must include scope review, mapping, validation, duplicate handling, preview, exception reporting, authorization, acceptance or export confirmation, and reconciliation appropriate to the data. Retries must be duplicate-safe. Ongoing synchronization, bidirectional writes, and conflict resolution require separate explicit contracts; they are never implied by a one-time migration.
-13. **Security and lifecycle:** Data exchange must follow Business/Tenant Data Isolation, Purpose limitation, explicit authority, Permission, approval where required, auditability, retention, and revocation rules. Export does not itself authorize deletion of CBM records; archival and deletion remain separately governed.
+5. **No assumed source capability:** CBMS must not assume that a source customer enabled or used Accounting, Inventory, Warehouse Management, serial/batch tracking, or any other module. Absence of a source record or feature must not be interpreted as proof that the corresponding business activity never occurred, that stock is zero, or that a CBMS capability is unnecessary.
+6. **Missing or insufficient data:** Import assessment must distinguish available and mappable data from missing, unsupported, ambiguous, inconsistent, invalid, or insufficiently detailed data. These gaps must be reported clearly. Where required, an authorized customer User must be able to establish the missing master data, opening information, operational details, or supporting references directly in CBMS using the receiving Module's normal validation and authorization controls. CBMS must not fabricate source facts or silently invent defaults that change business meaning.
+7. **Granularity and traceability:** The imported level of detail must not exceed what the source actually contains. For example, an aggregate quantity of ten mobile phones does not provide ten individual device identities or IMEI values. CBMS may retain the accepted aggregate quantity where its Inventory rules permit it; where serialized tracking or IMEI capture is required for a subsequent process, the missing unit-level records must be entered and validated before that process can rely on them. No serial number, IMEI, batch, expiry, location, or other source fact may be fabricated.
+8. **Different domain rules and accounting methods:** CBMS's approved domain rules remain authoritative after import. Source records maintained under a different accounting method, classification, workflow, or level of detail must be mapped only where reliable facts and an approved, traceable transformation are sufficient. For example, source single-entry records do not require CBMS to abandon its approved double-entry-by-default Accounting model. If the source facts are insufficient for a reliable conversion, the gap must be staged and resolved through an authorized process rather than disguised as a completed conversion.
+9. **No migration of source customizations by default:** Customer-specific source-system fields, scripts, screens, workflows, reports, numbering schemes, configuration, and custom business rules are not automatically imported or recreated. Their business-relevant data may be mapped to CBMS concepts or captured through CBMS's governed configuration/customization mechanisms only where independently justified, supported, and authorized. The existence of a source customization does not create a CBMS requirement.
+10. **Inventory and Warehouse applicability:** If the source system did not maintain Inventory, the customer may establish Products/Items and opening stock in CBMS through the applicable Product/Item and Inventory processes. If the source contains only aggregate stock or basic storage locations, CBMS must not invent serial-level data or advanced warehouse topology. Advanced Warehouse Management remains a separate CBMS applicability and adoption decision based on actual business needs, not on the structure of an external system.
+11. **Outbound business continuity:** Offboarding export must provide the selected data held in CBMS that the customer/business is authorized to receive and needs to continue business, subject to authorization, legal retention, and data-protection rules. Depending on the agreed scope, this may include relevant master data, accepted opening/current balances, transactions, stock and tracking details, counterparty references, document references, and permitted supporting files. The exported content, mappings, record counts, exceptions, and provenance must be identified. No export format or destination compatibility may be promised unless the destination's documented and validated capabilities support it.
+12. **Exchange safeguards:** Import and export must preserve source/CBMS identifiers, record ownership, effective dates, versions, provenance, and relationships where available. The process must include scope review, mapping, validation, duplicate handling, preview, exception reporting, authorization, acceptance or export confirmation, and reconciliation appropriate to the data. Retries must be duplicate-safe. Ongoing synchronization, bidirectional writes, and conflict resolution require separate explicit contracts; they are never implied by a one-time migration.
+13. **Security and lifecycle:** Data exchange must follow Business/Tenant Data Isolation, Purpose limitation, explicit authority, Permission, approval where required, auditability, retention, and revocation rules. Export does not itself authorize deletion of CBMS records; archival and deletion remain separately governed.
 14. **Separation from Service Provider migration:** Customer Business onboarding/offboarding to or from an external business system is distinct from Sub-Portal/Service Provider migration under Section 16. It must not change Business Identity, ownership, Tenant boundaries, Business Structure, or authority unless a separate approved process expressly governs that change.
 
 ## 6E. Inventory Management and Warehouse Management Boundaries
@@ -2035,7 +2034,7 @@ Facility ownership, property/occupancy, operational control, Inventory ownership
 
 ### 6E.7 Warehouse physical and logical location hierarchy
 
-Warehouse layout must be configurable to the actual structure, scale, and operating complexity of each facility. CBM must not force every facility to use every hierarchy level.
+Warehouse layout must be configurable to the actual structure, scale, and operating complexity of each facility. CBMS must not force every facility to use every hierarchy level.
 
 A supported conceptual hierarchy may include:
 
@@ -2132,10 +2131,10 @@ Contracts must define producer/consumer, ownership, data fields, permitted opera
 ### 6E.13 External Storage-Location Data Mapping
 
 1. Storage-location information imported from an external system must be interpreted according to its verified source meaning, available detail, and the customer's business-continuity requirements.
-2. A basic source location may be mapped to a CBM Inventory Storage Location where that is the correct semantic equivalent. It must not automatically be represented as an advanced Warehouse Management facility.
-3. A source hierarchy may be mapped to CBM Warehouse Facility/location concepts only where the source details genuinely identify those physical or operational levels, the mapping is valid, and the customer has an applicable need for the corresponding CBM Warehouse capability.
-4. CBM must not invent facilities, zones, racks, shelves, bins, capacities, Handling Units, warehouse tasks, physical movements, operator identities, or custody facts that are absent from the source or have not been independently verified.
-5. The source system's storage model must not determine CBM's Inventory or Warehouse architecture. Imported records must be routed to their authoritative CBM domain and pass its validation, authorization, and reconciliation rules.
+2. A basic source location may be mapped to a CBMS Inventory Storage Location where that is the correct semantic equivalent. It must not automatically be represented as an advanced Warehouse Management facility.
+3. A source hierarchy may be mapped to CBMS Warehouse Facility/location concepts only where the source details genuinely identify those physical or operational levels, the mapping is valid, and the customer has an applicable need for the corresponding CBMS Warehouse capability.
+4. CBMS must not invent facilities, zones, racks, shelves, bins, capacities, Handling Units, warehouse tasks, physical movements, operator identities, or custody facts that are absent from the source or have not been independently verified.
+5. The source system's storage model must not determine CBMS's Inventory or Warehouse architecture. Imported records must be routed to their authoritative CBMS domain and pass its validation, authorization, and reconciliation rules.
 
 ### 6E.14 Applicability, configuration, and governance across the Customer Business Architecture
 
@@ -2165,7 +2164,7 @@ The model must accommodate physical goods, services, non-stock items, consumable
 
 ### 6F.2 Canonical identity structure
 
-CBM must distinguish the following concepts:
+CBMS must distinguish the following concepts:
 
 1. **Product Definition (Product):** the common catalogue identity and shared characteristics.
 2. **Product Variant:** a specific configured form of the Product that must be distinguished for an applicable commercial or operational purpose.
@@ -2177,7 +2176,7 @@ CBM must distinguish the following concepts:
 The conceptual relationship is:
 
 - Optional Product Family, Group, Category, Collection, Brand Line, or other taxonomies may classify or group one or more Products through typed relationships. They do not create a compulsory Product parent-child tree.
-- A Product Definition has one or more Product Variants. Where the Product has no meaningful variation, CBM must support one standard/default Variant. The user experience may hide variant administration for such a simple Product, but any transaction or stock record that requires a concrete operational item must resolve to an explicit Variant-level reference.
+- A Product Definition has one or more Product Variants. Where the Product has no meaningful variation, CBMS must support one standard/default Variant. The user experience may hide variant administration for such a simple Product, but any transaction or stock record that requires a concrete operational item must resolve to an explicit Variant-level reference.
 - A Product Variant may have zero or more Trade Packaging Configurations and may be referenced by zero or more Product/Item Instances.
 - Batch/Lot and serial/instance tracking are Inventory-owned operational traceability structures linked to the Product Variant. They are not extra Product hierarchy levels.
 - A Product Bundle/Kit may compose several Product Variants or trade units according to a versioned composition rule.
@@ -2186,7 +2185,7 @@ A Product Definition, Product Variant, Product/Item Instance, package, lot, seri
 
 ### 6F.3 Product Family, groups, taxonomies, and classifications
 
-Product Family is optional. CBM must not require every Product to belong to exactly one Family, nor require a Family to be the sole parent of a Product. A business may use one or more independent classification schemes for different purposes, such as product category, merchandise hierarchy, technical family, brand line, collection, season, department, regulatory class, or reporting group.
+Product Family is optional. CBMS must not require every Product to belong to exactly one Family, nor require a Family to be the sole parent of a Product. A business may use one or more independent classification schemes for different purposes, such as product category, merchandise hierarchy, technical family, brand line, collection, season, department, regulatory class, or reporting group.
 
 Each taxonomy must define its own scope, hierarchy rules, allowed membership cardinality, effective lifecycle, governance, and applicability. A Product may belong to multiple taxonomies where the relevant scheme permits it; a particular taxonomy may impose one primary classification where that business purpose requires it. Classification membership does not change Product identity, Product Variant identity, data ownership, pricing, stock, or Business Structure.
 
@@ -2200,7 +2199,7 @@ Each Product type/category or Product Definition may use an appropriate governed
 
 Only attributes that change the identity or separate handling of an operational offering should normally define a Variant. Descriptive facts that do not distinguish the item for the relevant business purpose should remain attributes rather than generating unnecessary Variants. Physical dimensions common to all Variants may remain Product-level attributes; they must not automatically create Variants.
 
-CBM must support at least these patterns where applicable:
+CBMS must support at least these patterns where applicable:
 
 - A simple Product with one standard/default Variant.
 - A Product with pre-defined, separately selectable Variants.
@@ -2230,11 +2229,11 @@ Authorized businesses may define permitted custom attributes, product templates,
 
 ### 6F.6 Product codes, identifiers, namespaces, and uniqueness
 
-A Product or Variant may have multiple identifiers for different purposes and issued by different parties. CBM must therefore use a typed identifier model rather than assuming one universal Product Code, one SKU, or one barcode.
+A Product or Variant may have multiple identifiers for different purposes and issued by different parties. CBMS must therefore use a typed identifier model rather than assuming one universal Product Code, one SKU, or one barcode.
 
 Supported identifier types may include, where applicable:
 
-- Immutable CBM internal record identifiers.
+- Immutable CBMS internal record identifiers.
 - Business-defined Product Codes and Item Codes.
 - Business/catalogue-scoped SKUs (Stock Keeping Units).
 - POS/retail PLUs and other operational lookup codes.
@@ -2248,18 +2247,18 @@ This list is extensible and is not an instruction to implement every identifier 
 
 The following rules apply:
 
-1. The CBM internal record identifier is distinct from every business or external identifier. It is not a substitute for a Product Code, SKU, GTIN, serial number, or barcode.
+1. The CBMS internal record identifier is distinct from every business or external identifier. It is not a substitute for a Product Code, SKU, GTIN, serial number, or barcode.
 2. A Product Code may identify a Product Definition, while an Item Code or SKU may identify a Product Variant or another configured trade unit. The actual subject level must be declared by its identifier type and catalogue policy.
 3. SKU is not a universal global Product identity. It is normally meaningful within the issuing business/catalogue or other declared namespace. Two businesses may legitimately use the same SKU for different items; the same item may have different SKUs in different authorized catalogues.
-4. Product Code and SKU are distinct identifier types even where a business chooses to use the same character value for both. CBM must not infer equivalence from matching text.
-5. Manufacturer, supplier, customer, and external-system codes must retain the identity of the issuer and source context. A supplier's item code must not be treated as a manufacturer code or CBM SKU without an explicit, verified mapping.
-6. A GTIN identifies a GS1 trade item under GS1 rules; it is not an arbitrary CBM-generated Product Code. CBM must preserve its complete value and leading zeroes, validate it under the applicable standard, and record its allocator/provenance where available. CBM must not invent, fabricate, or allocate a GS1 identifier without the required GS1 licensing and allocation authority.
+4. Product Code and SKU are distinct identifier types even where a business chooses to use the same character value for both. CBMS must not infer equivalence from matching text.
+5. Manufacturer, supplier, customer, and external-system codes must retain the identity of the issuer and source context. A supplier's item code must not be treated as a manufacturer code or CBMS SKU without an explicit, verified mapping.
+6. A GTIN identifies a GS1 trade item under GS1 rules; it is not an arbitrary CBMS-generated Product Code. CBMS must preserve its complete value and leading zeroes, validate it under the applicable standard, and record its allocator/provenance where available. CBMS must not invent, fabricate, or allocate a GS1 identifier without the required GS1 licensing and allocation authority.
 7. A GTIN is not automatically required for every Product, Variant, service, inventory item, or business. Its applicability depends on the trade item and the relevant supply-chain/sector requirements.
 8. The same Product Variant may have multiple valid identifiers, such as an internal SKU, a manufacturer code, a supplier code, and a GTIN. A Product may also have a distinct Product Code in addition to Variant-level identifiers.
 9. The same identifier value may appear under different identifier types or namespaces where their rules permit it. Uniqueness must be enforced within the identifier type's declared scope: for example, global, issuer-wide, manufacturer-wide, business/catalogue, external-system/account, or a defined combination of subject and namespace.
 10. Each identifier type must define whether its value is case-sensitive, whether whitespace/separators are significant, allowed character set and length, checksum or validation algorithm, normalization and comparison rules, reuse prohibition or permitted reuse interval, and whether an identifier may be historical, temporary, or reassigned.
 11. Identifier values must be stored and handled as strings where their semantics are code-like. Leading zeroes, significant letters, punctuation, and case must not be lost by numeric conversion or unsafe normalization.
-12. Where a type permits multiple identifiers for one subject, CBM may distinguish a primary identifier for a particular business purpose from secondary identifiers and aliases. “Primary” is purpose/context-specific and does not make other identifiers invalid.
+12. Where a type permits multiple identifiers for one subject, CBMS may distinguish a primary identifier for a particular business purpose from secondary identifiers and aliases. “Primary” is purpose/context-specific and does not make other identifiers invalid.
 13. A retired or replaced identifier must retain its historical association and status. It must not be silently reassigned to an unrelated Product or Variant contrary to the identifier type's reuse rules.
 14. Identifier validation, collision handling, duplicate resolution, and manual override must be governed and auditable. A matching code alone is not sufficient proof that two records represent the same Product.
 15. HSN/SAC, product category, tax rate, descriptive model name, and free-text search label must not be treated as a Product identifier unless a separately defined, authoritative scheme explicitly gives that value an identification role.
@@ -2268,26 +2267,26 @@ An identifier record should be able to preserve, as applicable, identifier type,
 
 ### 6F.7 Barcode, QR, RFID, NFC, and scan resolution
 
-A Barcode/Data Carrier is not synonymous with the identifier that it carries. CBM must distinguish:
+A Barcode/Data Carrier is not synonymous with the identifier that it carries. CBMS must distinguish:
 
 - The identifier scheme/type and identifier value.
 - The Data Carrier or symbology used to represent the value.
 - The encoded payload, which may contain one identifier or several structured identifiers/attributes.
 - The label/marking profile and the physical object or package on which the carrier is placed.
 
-CBM must not assume that every barcode contains a SKU, that every Product has a barcode, that every barcode value is globally unique, or that the symbology determines the business meaning of the scanned data. Examples of carriers/symbologies include EAN-13, EAN-8, UPC-A, UPC-E, Code 128, GS1-128, ITF-14, GS1 DataBar, GS1 DataMatrix, GS1 QR Code, QR Code, RFID, and NFC. This is an extensible set; the applicability and supported scanners/devices are governed separately.
+CBMS must not assume that every barcode contains a SKU, that every Product has a barcode, that every barcode value is globally unique, or that the symbology determines the business meaning of the scanned data. Examples of carriers/symbologies include EAN-13, EAN-8, UPC-A, UPC-E, Code 128, GS1-128, ITF-14, GS1 DataBar, GS1 DataMatrix, GS1 QR Code, QR Code, RFID, and NFC. This is an extensible set; the applicability and supported scanners/devices are governed separately.
 
 A single Product/Variant/package/instance may have multiple carriers or labels for different uses. A carrier may encode more than one value, such as a trade-item identifier together with batch/lot, serial, manufacture date, expiry date, quantity, or other allowed attributes. Scan processing must identify the symbology and applicable encoding/profile, parse the payload, resolve each typed value to the correct subject and context, validate the values, and reject or route ambiguous/unknown payloads for authorized resolution. It must not treat an arbitrary scanned string as a valid Product automatically.
 
-Where GS1 Application Identifiers are used, their defined data semantics and format rules must be preserved; the same AI value must not be repurposed for a CBM-specific meaning. GS1 Data Carriers, GS1 Application Identifiers, and non-GS1 carrier formats may coexist through registered profiles. Non-GS1 product codes and barcodes must remain supported where permitted by the business use case and device capability.
+Where GS1 Application Identifiers are used, their defined data semantics and format rules must be preserved; the same AI value must not be repurposed for a CBMS-specific meaning. GS1 Data Carriers, GS1 Application Identifiers, and non-GS1 carrier formats may coexist through registered profiles. Non-GS1 product codes and barcodes must remain supported where permitted by the business use case and device capability.
 
-Each standards-based profile must identify the standards body, standard and release/version, applicable ratified change notifications or amendments, relevant market/sector/application scope, effective date, supported identifier keys/AIs, data carriers, and parsing/validation rules. A newly ratified change notification does not silently rewrite the interpretation of historical labels, identifiers, or accepted transactions. Standards changes must be adopted through a versioned profile and governed compatibility/migration process. CBM must distinguish the latest published standard release from ratified changes announced for a future release; it must not treat an unpublished future consolidated edition as already published.
+Each standards-based profile must identify the standards body, standard and release/version, applicable ratified change notifications or amendments, relevant market/sector/application scope, effective date, supported identifier keys/AIs, data carriers, and parsing/validation rules. A newly ratified change notification does not silently rewrite the interpretation of historical labels, identifiers, or accepted transactions. Standards changes must be adopted through a versioned profile and governed compatibility/migration process. CBMS must distinguish the latest published standard release from ratified changes announced for a future release; it must not treat an unpublished future consolidated edition as already published.
 
 Printing, scanning, barcode generation, RFID/NFC encoding, and device interaction are shared technical capabilities or client/device integrations. They do not take ownership of Product/Item identity or stock/warehouse transactions. A scanned identifier does not itself authorize a stock movement, sale, purchase, adjustment, or other transaction. Product labels, printed materials, and outbound communications must also comply with the existing absolute no-URL rule in Section 15 and invariant 64: a QR/Data Carrier must not be used to send or expose a URL-resolving action where that rule applies.
 
 ### 6F.8 Physical instances, component identifiers, batch/lot, and serial tracking
 
-A Product Variant may represent many physically identical units. The Variant is the repeatable configuration; the individual unit is an Instance. CBM must not force an individual instance record for every quantity-based item. A business may track stock by aggregate quantity where the use case and applicable requirements permit it.
+A Product Variant may represent many physically identical units. The Variant is the repeatable configuration; the individual unit is an Instance. CBMS must not force an individual instance record for every quantity-based item. A business may track stock by aggregate quantity where the use case and applicable requirements permit it.
 
 Where individual traceability is required, an individual Product/Item Instance must be represented and associated with the relevant Product Variant, and its inventory/asset lifecycle must be owned by the appropriate Business Module. Examples include serial-tracked electronics, individually controlled equipment, regulated medical devices, or other items where a unique-unit history is necessary.
 
@@ -2314,9 +2313,9 @@ Product identity, Unit of Measure, Trade Packaging Configuration, and Warehouse 
 
 The shared Unit of Measure and Packaging Reference Model provides governed units and conversions. Inventory, Sales, Purchase, and Warehouse apply them under their own domain rules and precision. The Product/Item catalogue may provide default/recommended units and packaging references, but it does not override a consuming Module's authoritative quantity, valuation, or transaction rules.
 
-A Product Variant may be represented in more than one permitted unit of measure for purchasing, stocking, selling, or handling. Conversions must be explicit, dimensionally valid, and sufficiently precise. A conversion may be Variant-specific or context-specific where the physical/commercial facts require it. Variable-measure items such as goods traded by actual weight, length, area, volume, or another measured quantity must preserve the relevant actual measure; CBM must not assume that every package contains an invariant integer number of pieces.
+A Product Variant may be represented in more than one permitted unit of measure for purchasing, stocking, selling, or handling. Conversions must be explicit, dimensionally valid, and sufficiently precise. A conversion may be Variant-specific or context-specific where the physical/commercial facts require it. Variable-measure items such as goods traded by actual weight, length, area, volume, or another measured quantity must preserve the relevant actual measure; CBMS must not assume that every package contains an invariant integer number of pieces.
 
-A pack of 10 pieces, box of 50, or carton of 500 may be represented as a Trade Packaging Configuration associated with the underlying Product Variant, with its own pack code/identifier and GTIN where applicable. A package level may be separately saleable, purchasable, orderable, or stockable where the business requires it. Each independently traded packaging level must be identified and validated according to the relevant identification standard and allocator's rules; CBM must not assume that the individual unit's identifier can be reused for every outer pack. Stock quantities and conversions must avoid double-counting the same physical contents across pieces, boxes, cartons, and other levels.
+A pack of 10 pieces, box of 50, or carton of 500 may be represented as a Trade Packaging Configuration associated with the underlying Product Variant, with its own pack code/identifier and GTIN where applicable. A package level may be separately saleable, purchasable, orderable, or stockable where the business requires it. Each independently traded packaging level must be identified and validated according to the relevant identification standard and allocator's rules; CBMS must not assume that the individual unit's identifier can be reused for every outer pack. Stock quantities and conversions must avoid double-counting the same physical contents across pieces, boxes, cartons, and other levels.
 
 Packaging is not automatically a Variant. If a packaging change materially changes the Product's defining configuration or trade identity, it may require a new Variant or another distinct Product/trade-unit identity under the applicable policy. If it only changes the permitted pack quantity or trade packaging level, a Trade Packaging Configuration is normally the more accurate representation. The decision must be explicit and preserve separate identifiers where required.
 
@@ -2324,7 +2323,7 @@ A Warehouse Handling Unit (such as a movable pallet, tote, container, or transpo
 
 ### 6F.10 Bundles, kits, components, and product relationships
 
-CBM must distinguish at least the following use patterns where applicable:
+CBMS must distinguish at least the following use patterns where applicable:
 
 - A **physical fixed bundle/kit** has a defined, fixed composition and is physically combined or assembled. Where it is independently traded or stocked as one unit, it must have an appropriate Product/Variant or separately identified Trade Unit representation and an explicit component composition.
 - A **virtual bundle/offer** groups separately identified Products/Variants for a commercial offer but is not itself a physical stocked item. Its fulfilment and stock effects are recorded against the component items by the owning transaction and Inventory contracts.
@@ -2357,7 +2356,7 @@ Where an Organization makes catalogue defaults available to its Distributor/Shop
 
 A local business code, identifier alias, descriptive override, or permitted attribute customization must remain scoped to its owning context. It must not rewrite the source Product or another business's catalogue. Cross-Tenant catalogue data sharing must not bypass strict Business/Tenant Data Isolation. A separately authorized published reference may be consumed through a governed read/replication contract; it does not create shared write access or merge ownership.
 
-If an external Product record is imported as a new locally owned catalogue record, CBM must preserve its source system, source identifier, mapping, import provenance, and any source version available. It must not silently assume that similarly named Products from different systems or businesses are identical. A deliberate merge or mapping must be validated and auditable.
+If an external Product record is imported as a new locally owned catalogue record, CBMS must preserve its source system, source identifier, mapping, import provenance, and any source version available. It must not silently assume that similarly named Products from different systems or businesses are identical. A deliberate merge or mapping must be validated and auditable.
 
 ### 6F.13 Lifecycle, versioning, change, and history
 
@@ -2371,11 +2370,11 @@ Identifier changes, retirements, external remappings, merges, and reassignments 
 
 ### 6F.14 External data exchange and interoperability
 
-The Product/Item Reference Model must be vendor-neutral and independent of any one accounting, ERP, POS, marketplace, warehouse, or inventory product. External system structures and customizations do not define CBM's canonical Product, Variant, package, identifier, tracking, or bundle model.
+The Product/Item Reference Model must be vendor-neutral and independent of any one accounting, ERP, POS, marketplace, warehouse, or inventory product. External system structures and customizations do not define CBMS's canonical Product, Variant, package, identifier, tracking, or bundle model.
 
-External imports may include Product/Variant records, identifiers, barcodes, attributes, dimensions, units, packaging, manufacturer/supplier references, classification, and available provenance. Each receiving domain must validate and accept only the data within its ownership boundary. Missing or ambiguous variant distinctions, barcodes, serials, packaging conversions, or ownership must be identified and resolved by authorized data entry or a documented mapping; CBM must never invent identifiers, serials, unit-level identities, conversion factors, or product facts.
+External imports may include Product/Variant records, identifiers, barcodes, attributes, dimensions, units, packaging, manufacturer/supplier references, classification, and available provenance. Each receiving domain must validate and accept only the data within its ownership boundary. Missing or ambiguous variant distinctions, barcodes, serials, packaging conversions, or ownership must be identified and resolved by authorized data entry or a documented mapping; CBMS must never invent identifiers, serials, unit-level identities, conversion factors, or product facts.
 
-Exports/offboarding must preserve identifiers with their types/namespaces, Product/Variant relationships, packaging and unit conversions, relevant classifications, effective versions, source mappings, and traceability data within the authorized data scope. Export does not promise that an external application will support or reproduce CBM's complete data model or configuration. Interoperability contracts must follow Section 6D.8 and the approved External-System Onboarding and Customer Offboarding rules.
+Exports/offboarding must preserve identifiers with their types/namespaces, Product/Variant relationships, packaging and unit conversions, relevant classifications, effective versions, source mappings, and traceability data within the authorized data scope. Export does not promise that an external application will support or reproduce CBMS's complete data model or configuration. Interoperability contracts must follow Section 6D.8 and the approved External-System Onboarding and Customer Offboarding rules.
 
 ### 6F.15 Configurability, extensibility, and mandatory integrity controls
 
@@ -2395,7 +2394,7 @@ Configuration must be versioned, scoped, auditable, and applied only to eligible
 The following are mandatory Stable Core/integrity boundaries and are not ordinary business-level override options:
 
 1. Strict Business/Tenant Data Isolation and authorized access.
-2. Immutable CBM record identity and preservation of historical references.
+2. Immutable CBMS record identity and preservation of historical references.
 3. Explicit identifier type, issuer/namespace, subject level, and uniqueness scope; no assumption that one code or barcode identifies every level.
 4. Preservation of significant identifier characters and leading zeroes.
 5. No fabricated or unauthorized GS1 or other externally governed identifiers.
@@ -2414,7 +2413,7 @@ Flexibility must come from a clear stable identity model plus governed extension
 
 ### 6G.1 Purpose and architectural classification
 
-CBM must support multiple kinds of prices and commercial amounts without reducing them to one generic Product price field or merging the authoritative responsibilities of Product/Item Management, Sales, Purchase, Inventory, GST/Tax, and Accounting.
+CBMS must support multiple kinds of prices and commercial amounts without reducing them to one generic Product price field or merging the authoritative responsibilities of Product/Item Management, Sales, Purchase, Inventory, GST/Tax, and Accounting.
 
 The **Price Reference and Price Determination Contract** is a Shared Domain Model/contract. Reusable price lookup, condition evaluation, calculation, and resolution capabilities may be provided as shared capabilities where appropriate. Their existence does not establish a separate Pricing Business Module or create one universal authoritative Price Master. Each Price Record remains owned by the Business Module responsible for the business meaning and lifecycle of that price.
 
@@ -2452,7 +2451,7 @@ Product Variant is the normal subject for a price that applies to the configured
 
 A Price Record must identify the quantity basis and unit/packaging basis to which its amount refers. For example, price per piece, kilogram, litre, metre, pack, box, or carton must not be ambiguous. Variable-measure goods must preserve the applicable measured quantity and unit. A package price must not be interpreted as a per-piece price without an explicit conversion rule.
 
-Where one declared price applies to a specific package revision, label/declaration version, batch/lot, or effective period, that association must be recorded where necessary to establish which declaration applies to the physical goods. CBM must not force per-unit price records when a package-level or batch-level reference provides sufficient traceability. MRP applicability and subject selection must follow the applicable Legal Metrology requirements; CBM must not assume that every Product or Variant requires an MRP.
+Where one declared price applies to a specific package revision, label/declaration version, batch/lot, or effective period, that association must be recorded where necessary to establish which declaration applies to the physical goods. CBMS must not force per-unit price records when a package-level or batch-level reference provides sufficient traceability. MRP applicability and subject selection must follow the applicable Legal Metrology requirements; CBMS must not assume that every Product or Variant requires an MRP.
 
 ### 6G.4 Price Lists, Price Conditions, applicability, and selection
 
@@ -2480,10 +2479,10 @@ Price Records and Price Conditions must support effective-dated changes. A new p
 
 The price model must distinguish:
 1. **Effective Time:** when the price or condition is valid in the business world.
-2. **Recorded Time:** when CBM recorded the price or change.
+2. **Recorded Time:** when CBMS recorded the price or change.
 3. **Approval/Publication Time:** when the relevant authorization or publication made it eligible for use, where that lifecycle applies.
 
-A Price Record change must create a new version or a traceable superseding record. The previous approved value and its scope must remain retrievable. A correction must preserve the original record and identify the correction reason, actor, approver where applicable, and relationship to the corrected/superseding record. Backdated changes must not silently alter completed transactions or conceal when CBM learned/recorded the change.
+A Price Record change must create a new version or a traceable superseding record. The previous approved value and its scope must remain retrievable. A correction must preserve the original record and identify the correction reason, actor, approver where applicable, and relationship to the corrected/superseding record. Backdated changes must not silently alter completed transactions or conceal when CBMS learned/recorded the change.
 
 Price Records must have an explicit lifecycle appropriate to their owner domain, such as draft, submitted, approved, scheduled, active, suspended, expired, withdrawn, or superseded. These are conceptual states; an owner domain may use a governed subset or additional states. An unapproved/draft/suspended Price Record must not be used as an active price merely because its date range includes the current date.
 
@@ -2518,7 +2517,7 @@ Product/Item Management must preserve, where applicable:
 
 A manufacturer's suggested retail price or RRP/MSRP is a different commercial declaration. It must not be labelled MRP or enforced as the statutory MRP ceiling merely because it is a suggested/list price. Similarly, an MRP update must not overwrite the old package declaration; the original and revised declarations and their validity/traceability must remain available. Any permitted sticker, revised declaration, or correction must be handled only as allowed by applicable law.
 
-CBM must use a versioned, maintainable Legal Metrology compliance profile for relevant declaration requirements. A legal applicability status must not be fabricated from a product name or category alone. The relevant business data, package facts, and legal rule version must be sufficiently established before CBM treats a declaration as verified.
+CBMS must use a versioned, maintainable Legal Metrology compliance profile for relevant declaration requirements. A legal applicability status must not be fabricated from a product name or category alone. The relevant business data, package facts, and legal rule version must be sufficiently established before CBMS treats a declaration as verified.
 
 ### 6G.8 Price Determination, override, approval, and security
 
@@ -2583,7 +2582,7 @@ The following rules are mandatory:
 
 ### 6H.1 Purpose and responsibility boundaries
 
-CBM must manage tax classification, GST rate rules, and transaction tax determination as related but distinct responsibilities and records. The following must not be reduced to one HSN/SAC text field or one GST percentage stored on a Product/Variant:
+CBMS must manage tax classification, GST rate rules, and transaction tax determination as related but distinct responsibilities and records. The following must not be reduced to one HSN/SAC text field or one GST percentage stored on a Product/Variant:
 
 1. The official HSN/SAC Code Registry.
 2. The effective-dated HSN/SAC Classification Assignment connecting an eligible goods/service subject to a code.
@@ -2609,11 +2608,11 @@ The GST/Tax domain must maintain a governed HSN/SAC Code Registry. Each code rec
 
 HSN and SAC are distinct code systems for their respective supply subjects. A service classification must not be treated as a goods HSN merely because the service is sold through a Product catalogue. The code value must be stored as a string, not as a numeric amount, so significant characters and leading zeroes are preserved.
 
-**CBM's mandatory minimum code length is six digits.** Every HSN/SAC code assigned to a CBM goods Variant or service supply subject, selected for CBM GST Tax Determination, or maintained as an assignable CBM code must contain at least six digits. A four-digit, two-digit, or other shorter code must not be accepted as an assignable HSN/SAC code in CBM. This six-digit minimum is a non-configurable, non-customizable, non-overridable Stable Core integrity rule. No business, User, Service Provider, configuration, import, integration, or lower-level policy may reduce it.
+**CBMS's mandatory minimum code length is six digits.** Every HSN/SAC code assigned to a CBMS goods Variant or service supply subject, selected for CBMS GST Tax Determination, or maintained as an assignable CBMS code must contain at least six digits. A four-digit, two-digit, or other shorter code must not be accepted as an assignable HSN/SAC code in CBMS. This six-digit minimum is a non-configurable, non-customizable, non-overridable Stable Core integrity rule. No business, User, Service Provider, configuration, import, integration, or lower-level policy may reduce it.
 
-The minimum-length rule does not authorize CBM to fabricate a longer code. A valid eight-digit or other longer official code must be preserved in its exact full form. CBM must not truncate the last digits of a valid longer code to create a shorter code, append zeroes, pad a code, or invent a code/description that is not an officially valid classification. Where no valid official code of at least six digits can be established for the relevant subject, the assignment must remain unresolved and be routed for authorized tax-classification review; the system must not guess or silently substitute a shorter code.
+The minimum-length rule does not authorize CBMS to fabricate a longer code. A valid eight-digit or other longer official code must be preserved in its exact full form. CBMS must not truncate the last digits of a valid longer code to create a shorter code, append zeroes, pad a code, or invent a code/description that is not an officially valid classification. Where no valid official code of at least six digits can be established for the relevant subject, the assignment must remain unresolved and be routed for authorized tax-classification review; the system must not guess or silently substitute a shorter code.
 
-The six-digit minimum is an internal CBM Stable Core requirement and must not be represented as a universal statement of the minimum digit count required by every GST reporting circumstance. The applicable statutory reporting, invoice, e-invoice, e-way bill, and filing requirements must be independently checked against the current law and portal rules. Such legal verification must not weaken the CBM internal assignment invariant or justify truncating an official code.
+The six-digit minimum is an internal CBMS Stable Core requirement and must not be represented as a universal statement of the minimum digit count required by every GST reporting circumstance. The applicable statutory reporting, invoice, e-invoice, e-way bill, and filing requirements must be independently checked against the current law and portal rules. Such legal verification must not weaken the CBMS internal assignment invariant or justify truncating an official code.
 
 ### 6H.3 Variant and service classification assignments
 
@@ -2623,21 +2622,21 @@ A Product Definition-level default may be used only where the GST/Tax domain's g
 
 Where classification can legitimately vary by a legally relevant supply context or condition, the model may preserve multiple scoped/effective assignments or a governed conditional classification rule. There must be one unambiguous applicable result for a given determination context. Conflicting or incomplete assignments must produce an explicit exception, not an arbitrary selection.
 
-For services, SAC must be assigned to the eligible Service Offering or other authoritative service/supply subject defined by the responsible service domain. CBM must not force a SAC code onto an unrelated physical-goods Variant, nor force every service into a goods Product hierarchy. The relevant source domain supplies the service reference; GST/Tax owns the code assignment and tax interpretation.
+For services, SAC must be assigned to the eligible Service Offering or other authoritative service/supply subject defined by the responsible service domain. CBMS must not force a SAC code onto an unrelated physical-goods Variant, nor force every service into a goods Product hierarchy. The relevant source domain supplies the service reference; GST/Tax owns the code assignment and tax interpretation.
 
 HSN/SAC Classification Assignment is not a Product Attribute, Product Family, Product Category, SKU, GTIN, PLU, Product Code, or barcode. A Product taxonomy may coexist with a tax classification, but the two answer different questions and have separate owners, rules, and histories.
 
 ### 6H.4 GST Rate Applicability Rules and effective-dated rate management
 
-GST Rate management must be separate from HSN/SAC Code Registry management. An HSN/SAC code is a classification reference; it is not itself a permanent GST rate. CBM must not assume a one-to-one, one-rate-for-ever relationship between one code and one GST rate.
+GST Rate management must be separate from HSN/SAC Code Registry management. An HSN/SAC code is a classification reference; it is not itself a permanent GST rate. CBMS must not assume a one-to-one, one-rate-for-ever relationship between one code and one GST rate.
 
 A GST Rate Applicability Rule must be able to represent the legally relevant tariff/code scope, goods/service description, required product or supply characteristics, conditions, exclusions, exemptions or other statutory treatments, rate components, effective dates, statutory source, publication/notification references, and the rule version. As applicable, rate components may include CGST, SGST/UTGST, IGST, Compensation Cess, or another legally applicable component. The model must preserve the statutory distinction between nil-rated, exempt, zero-rated, non-taxable, and other treatments; it must not collapse legally different treatments into an unexplained numeric zero.
 
 A rate rule may apply to a specific full tariff item, sub-heading, heading, chapter, service heading, or other legally defined scope. Where an official schedule associates a code/heading with a description, condition, package status, or exception, those qualifications are part of the rule and must be retained. The same code or tariff scope may therefore participate in more than one rate rule where the official schedule distinguishes goods descriptions or conditions. Code-only matching is insufficient where the law requires additional facts.
 
-Rate Rules must be effective-dated and versioned. CBM must preserve the date from which a rule legally applies, its publication/notification date and source, the date CBM recorded/imported it, and its approval/validation status for use. A future notified rate change may be loaded and scheduled without prematurely changing the active determination. A superseded, withdrawn, or corrected rule remains historically retrievable. A late-recorded or backdated notification must not silently rewrite accepted transactions.
+Rate Rules must be effective-dated and versioned. CBMS must preserve the date from which a rule legally applies, its publication/notification date and source, the date CBMS recorded/imported it, and its approval/validation status for use. A future notified rate change may be loaded and scheduled without prematurely changing the active determination. A superseded, withdrawn, or corrected rule remains historically retrievable. A late-recorded or backdated notification must not silently rewrite accepted transactions.
 
-The applicability and priority of rate rules must be deterministic. Where multiple rules appear to match, the Tax domain must resolve them through their legally defined scope and specificity. If the available facts do not establish one valid rule, CBM must report an exception and must not choose a convenient or lowest/highest rate automatically.
+The applicability and priority of rate rules must be deterministic. Where multiple rules appear to match, the Tax domain must resolve them through their legally defined scope and specificity. If the available facts do not establish one valid rule, CBMS must report an exception and must not choose a convenient or lowest/highest rate automatically.
 
 ### 6H.5 GST Tax Determination and price interaction
 
@@ -2645,7 +2644,7 @@ GST Tax Determination must consume the relevant HSN/SAC Classification Assignmen
 
 The same Product Variant and its classification reference may be used in different transactions, but the resulting tax determination may differ where the lawful transaction context or effective rule differs. The HSN/SAC code alone must never be treated as the complete transaction tax calculation.
 
-Tax Determination must return or preserve the resolved classification and assignment reference, selected rate rule/version, applicable component rates, taxable value, tax components and amounts, statutory treatment, relevant legal source, effective time, and an explanation/provenance sufficient to reproduce and audit the result. Missing classification, incomplete conditions, conflicting rules, invalid code length, or insufficient transaction facts must be surfaced as an exception; CBM must not fabricate or infer a tax rate from a Product name, prior transaction, supplier record, or display value.
+Tax Determination must return or preserve the resolved classification and assignment reference, selected rate rule/version, applicable component rates, taxable value, tax components and amounts, statutory treatment, relevant legal source, effective time, and an explanation/provenance sufficient to reproduce and audit the result. Missing classification, incomplete conditions, conflicting rules, invalid code length, or insufficient transaction facts must be surfaced as an exception; CBMS must not fabricate or infer a tax rate from a Product name, prior transaction, supplier record, or display value.
 
 The GST/Tax domain applies the Price Tax Basis established by the relevant Price Record or transaction source. Purchase price references should normally be tax-exclusive, but the actual source quotation, purchase order, invoice, or accepted transaction must state and preserve its real basis. Sales Price Records may be tax-inclusive or tax-exclusive. Inclusive-price extraction and exclusive-price tax addition must follow the applicable statutory valuation provisions and the Price Architecture in Section 6G; no generic arithmetic formula replaces statutory valuation rules. Purchase input-tax credit eligibility and Inventory cost treatment remain separate legal/domain determinations and must not be inferred solely from the Purchase Price Tax Basis.
 
@@ -2697,7 +2696,7 @@ These are separate controls and must be evaluated independently.
 
 ### 7.2 Main Portal scope
 
-Main Portal's authority scope extends across the entire CBM Ecosystem without subordinate-imposed restriction. It covers all Sub-Portals, Organizations, Distributors, Shops, and applicable business/service contexts within CBM.
+Main Portal's authority scope extends across the entire CBMS Ecosystem without subordinate-imposed restriction. It covers all Sub-Portals, Organizations, Distributors, Shops, and applicable business/service contexts within CBMS.
 
 No Sub-Portal, Organization, Distributor, Shop, User, or Role may narrow or constrain Main Portal's supreme authority scope.
 
@@ -2894,8 +2893,6 @@ This standard applies immediately to Group 07 Delegation lifecycle documentation
 
 ---
 
-## 9. Users, Roles, Permissions, and action authorization
-
 ### 8.10 Restriction Governance Boundaries (08.01-A)
 
 Main Portal Platform Governing Authority and SaaS Service Provider Authority are distinct. Main Portal, Sub-Portal, and Organization have independent ordinary internal Direct Deny governance. An Organization is an independent Customer Business, not an ordinary structural child of its SaaS Service Provider. A Provider–Customer relationship does not authorize management of Customer internal Direct Denies or Deny Exceptions. Main Portal and Organization are not ordinary levels of one internal customer Permission hierarchy. Main Portal retains supreme Platform Authority and expressly approved central operations; any special central restriction affecting Customer internal authority requires an expressly approved central governing operation with defined purpose, jurisdiction, and limits. No such authority follows merely from Account Context, Provider status, Provider scope, platform placement, ownership, Mapping, Role name, or Administrative Designation. Organization governs direct structural Distributor and Shop children only through the approved Parent–Child path. Direct Deny remains independent of Platform Security, Account Lifecycle, Permission Emergency Freeze, Module Availability, Subscription Entitlement, User Scope, Sensitive Clearance, and Stable Core.
@@ -3024,9 +3021,13 @@ Mapping preserves Group 01: initiation has no record ID; Acceptance is Recipient
 
 All applicable list, search, individual, mutation, bulk, export, count, and aggregate operations use operation-specific authorization; visibility does not imply mutation. Missing, invalid, foreign, ambiguous, unrelated, or unauthorized targets fail closed. Operation-specific filtering must not expose unauthorized record data, history, counts, or aggregation information indirectly. Creation does not require an identifier before a record exists. Pending operations revalidate identity, context, version, authority, and lifecycle. Central enforcement applies across APIs, services, jobs, clients, bulk operations, and alternate paths.
 
+---
+
+## 9. Users, Roles, Permissions, and action authorization
+
 ### 9.1 Separate authorization dimensions
 
-The CBM authorization model must answer three distinct questions:
+The CBMS authorization model must answer three distinct questions:
 
 - **Where may the business-level authority be made available?** — Business Available Authority Scope.
 - **Where may this individual User act?** — User Assigned Authority Scope.
@@ -3070,7 +3071,7 @@ Permissions represent actions, not business areas. Common action types include:
 - Reject.
 - Export.
 - Configure/override, where explicitly permitted.
-- Other distinct operations needed by CBM modules.
+- Other distinct operations needed by CBMS modules.
 
 A permission to perform one action does not imply permission to perform another action.
 
@@ -3619,32 +3620,32 @@ This requirement concerns business and system records. It does not authorize rec
 
 ### 12A.1 Purpose and separation
 
-CBM must support configurable management of GST Taxpayer Profiles, GST Registrations, GSTINs, registered Places of Business, and explicit associations of registrations with eligible CBM entities and transaction contexts.
+CBMS must support configurable management of GST Taxpayer Profiles, GST Registrations, GSTINs, registered Places of Business, and explicit associations of registrations with eligible CBMS entities and transaction contexts.
 
-Subject to applicable law and verified taxpayer facts, the architecture must support one taxpayer profile with one or multiple registrations; one registration associated with multiple eligible CBM entities or contexts of the same registered taxpayer; and one CBM entity/context associated with multiple registrations where legally required or permitted. These are legally constrained capabilities, not unrestricted many-to-many links.
+Subject to applicable law and verified taxpayer facts, the architecture must support one taxpayer profile with one or multiple registrations; one registration associated with multiple eligible CBMS entities or contexts of the same registered taxpayer; and one CBMS entity/context associated with multiple registrations where legally required or permitted. These are legally constrained capabilities, not unrestricted many-to-many links.
 
 GST Taxpayer Profile, GST Registration, GST Registration Assignment, Business Identity, Owner ID, Business Structure, Business Relationship Mapping, Business Available Authority Scope, User Scope Mapping, and User Permissions are separate concepts. A relationship in one model does not automatically establish a relationship or permission in another.
 
 ### 12A.2 GST Taxpayer Profile and GST Registration
 
-A GST Taxpayer Profile represents the actual person or legal entity registered, or intended to be registered, under GST. It is a tax-domain representation of the taxpayer's Legal Identity, not the Professional Identity of a Shop, branch, brand, or portal presentation. It is not an Owner ID, User account, Business Identity, or CBM entity merely because that entity has a name or owner. The legal person operating Main Portal or a Sub-Portal may have its own profile for its own taxable activities. A customer Organization or other business may have a separate profile. Multiple distinct Professional Identities, such as several Shops, may be associated with the same taxpayer profile and applicable GST Registration(s) where verified legal and GST facts permit. A service-provider relationship does not merge taxpayer identities.
+A GST Taxpayer Profile represents the actual person or legal entity registered, or intended to be registered, under GST. It is a tax-domain representation of the taxpayer's Legal Identity, not the Professional Identity of a Shop, branch, brand, or portal presentation. It is not an Owner ID, User account, Business Identity, or CBMS entity merely because that entity has a name or owner. The legal person operating Main Portal or a Sub-Portal may have its own profile for its own taxable activities. A customer Organization or other business may have a separate profile. Multiple distinct Professional Identities, such as several Shops, may be associated with the same taxpayer profile and applicable GST Registration(s) where verified legal and GST facts permit. A service-provider relationship does not merge taxpayer identities.
 
-Each GST Registration is an independently identifiable record supporting, as applicable, GSTIN, linked taxpayer profile, State/Union Territory and jurisdiction, legal/trade name, taxpayer type, official status, effective dates, cancellation/suspension dates, Principal and Additional Places of Business, registration certificate, verification source/result/date, and other statutory particulars. GSTIN must be unique within CBM's GST Registration records. Official status is stored separately from CBM's internal verification or assignment workflow status.
+Each GST Registration is an independently identifiable record supporting, as applicable, GSTIN, linked taxpayer profile, State/Union Territory and jurisdiction, legal/trade name, taxpayer type, official status, effective dates, cancellation/suspension dates, Principal and Additional Places of Business, registration certificate, verification source/result/date, and other statutory particulars. GSTIN must be unique within CBMS's GST Registration records. Official status is stored separately from CBMS's internal verification or assignment workflow status.
 
-A taxpayer profile may group multiple registrations for administration, but that grouping must not merge registrations or suppress statutory consequences. Sections 25(4) and 25(5) of the CGST Act treat registrations/establishments covered by those provisions as distinct persons/establishments for GST purposes. CBM must preserve registration-level separation.
+A taxpayer profile may group multiple registrations for administration, but that grouping must not merge registrations or suppress statutory consequences. Sections 25(4) and 25(5) of the CGST Act treat registrations/establishments covered by those provisions as distinct persons/establishments for GST purposes. CBMS must preserve registration-level separation.
 
-### 12A.3 GST Registration Assignment across CBM levels
+### 12A.3 GST Registration Assignment across CBMS levels
 
-A **GST Registration Assignment** is the explicit, typed association of a GST Registration with an eligible CBM entity, operational unit, location, or transaction context for a stated GST purpose.
+A **GST Registration Assignment** is the explicit, typed association of a GST Registration with an eligible CBMS entity, operational unit, location, or transaction context for a stated GST purpose.
 
-The target is not restricted to Distributor or Shop. Subject to Main Portal applicability rules and legal validation, this capability may be enabled for any supported CBM level/context, including:
+The target is not restricted to Distributor or Shop. Subject to Main Portal applicability rules and legal validation, this capability may be enabled for any supported CBMS level/context, including:
 - Main Portal / the legal person operating the Main Portal service-provider business.
 - Sub-Portal / the legal person operating that Sub-Portal service-provider business.
 - Organization.
 - Distributor.
 - Shop.
 - Shop or another operational location.
-- Any future CBM entity/context expressly enabled by Main Portal.
+- Any future CBMS entity/context expressly enabled by Main Portal.
 
 This list is illustrative, not restrictive, and does not mean every registration may be assigned to every target. Each assignment must be supported by the registered taxpayer's legal identity, lawful business/place-of-business coverage, intended purpose, applicable GST law, and verified registration particulars.
 
@@ -3656,19 +3657,19 @@ A GST Registration Assignment does not transfer the GST registration, change the
 
 ### 12A.4 Places of Business, cardinality, and effective dates
 
-For each GST Registration, CBM must represent the Principal Place of Business and Additional Places of Business as recorded by the GST authority. CBM operational locations may be associated with a GST-registered Place of Business only through an explicit, verified location association. A CBM location or Mapping does not itself make a location a GST-registered Place of Business.
+For each GST Registration, CBMS must represent the Principal Place of Business and Additional Places of Business as recorded by the GST authority. CBMS operational locations may be associated with a GST-registered Place of Business only through an explicit, verified location association. A CBMS location or Mapping does not itself make a location a GST-registered Place of Business.
 
-Subject to legal eligibility, one taxpayer profile may have multiple registrations; one registration may be assigned to multiple eligible entities/locations/contexts of the same registered taxpayer; and one CBM entity/context may be associated with multiple registrations where State, location, or separate-registration requirements make this valid. A parent-level assignment does not automatically flow to subordinate entities or locations. Any permitted inheritance must be explicit, legally valid, and separately governed.
+Subject to legal eligibility, one taxpayer profile may have multiple registrations; one registration may be assigned to multiple eligible entities/locations/contexts of the same registered taxpayer; and one CBMS entity/context may be associated with multiple registrations where State, location, or separate-registration requirements make this valid. A parent-level assignment does not automatically flow to subordinate entities or locations. Any permitted inheritance must be explicit, legally valid, and separately governed.
 
-The official registration effective dates/status period and the CBM assignment effective period are separate. Each assignment must support effective from/to, status, target context and purpose, linked registration, verification result/source, reason, supporting reference, recorded date/actor, and approval. Conflicts must be detected; a new assignment must not overwrite or erase a previous assignment.
+The official registration effective dates/status period and the CBMS assignment effective period are separate. Each assignment must support effective from/to, status, target context and purpose, linked registration, verification result/source, reason, supporting reference, recorded date/actor, and approval. Conflicts must be detected; a new assignment must not overwrite or erase a previous assignment.
 
 ### 12A.5 GSTIN eligibility, verification, and selection
 
-GSTIN eligibility must be determined independently for each proposed GST Registration Assignment. Evaluation must consider the actual registered taxpayer, authoritative registration particulars, relevant State/Union Territory, registered Places of Business, target CBM entity/context, intended GST purpose, effective period, and applicable law.
+GSTIN eligibility must be determined independently for each proposed GST Registration Assignment. Evaluation must consider the actual registered taxpayer, authoritative registration particulars, relevant State/Union Territory, registered Places of Business, target CBMS entity/context, intended GST purpose, effective period, and applicable law.
 
 Owner ID, shared ownership, Distributor–Shop Mapping, any other Mapping, hierarchy, or service-provider association must not independently establish eligibility. Verification must use authoritative GST sources, including GST Portal taxpayer search and official registration evidence, and record source, result, time, and responsible process/User. A user-entered GSTIN is not automatically verified.
 
-GSTIN selection must consider the CBM entity and transaction context, validated assignment, registered Places of Business, State/Union Territory, effective period, official status, and applicable GST rules. A configured default must not override statutory requirements. A GSTIN assigned at one CBM level must not automatically be used by another. If the correct registration cannot be determined, CBM must require authorized resolution or block the GST-sensitive transaction. The GST Registration used on an issued GST document must be preserved; later assignment changes must not rewrite historical transactions.
+GSTIN selection must consider the CBMS entity and transaction context, validated assignment, registered Places of Business, State/Union Territory, effective period, official status, and applicable GST rules. A configured default must not override statutory requirements. A GSTIN assigned at one CBMS level must not automatically be used by another. If the correct registration cannot be determined, CBMS must require authorized resolution or block the GST-sensitive transaction. The GST Registration used on an issued GST document must be preserved; later assignment changes must not rewrite historical transactions.
 
 ### 12A.6 User access and configurability
 
@@ -3684,7 +3685,7 @@ It must not contain unrelated events such as User ID or User profile changes. Su
 
 ### 12A.8 GST legal and policy boundary
 
-CBM's GST capability supports information, configuration, validation, and transactions. It does not itself grant GST registration, conclusively decide legal eligibility, or replace the GST Portal, statutory filings, or professional tax advice. The design baseline must account for CGST Act Sections 25(1), 25(2), 25(4), and 25(5), and applicable CGST Rules governing separate registration for multiple places of business within a State/Union Territory. Current law and official GST Portal procedures must be rechecked before implementation.
+CBMS's GST capability supports information, configuration, validation, and transactions. It does not itself grant GST registration, conclusively decide legal eligibility, or replace the GST Portal, statutory filings, or professional tax advice. The design baseline must account for CGST Act Sections 25(1), 25(2), 25(4), and 25(5), and applicable CGST Rules governing separate registration for multiple places of business within a State/Union Territory. Current law and official GST Portal procedures must be rechecked before implementation.
 
 Official references:
 - [CGST Act, Section 25 — CBIC Tax Information Portal](https://taxinformation.cbic.gov.in/content-page/explore-act/1000294/1000001).
@@ -3779,7 +3780,7 @@ Examples:
 
 ### 13.6 Lifecycle Operation Snapshots
 
-Before a Parent-Caused Cascade or another multi-entity Lifecycle Operation changes any state, CBM must capture an immutable Lifecycle Operation Snapshot.
+Before a Parent-Caused Cascade or another multi-entity Lifecycle Operation changes any state, CBMS must capture an immutable Lifecycle Operation Snapshot.
 
 The snapshot must record, as applicable:
 
@@ -3796,7 +3797,7 @@ The snapshot is a state record for a particular operation. It is not a substitut
 
 ### 13.7 Reactivation and exact restoration
 
-When an Organization is reactivated after a Parent-Caused Suspension or Deactivation, CBM must use the snapshot associated with that exact Parent operation.
+When an Organization is reactivated after a Parent-Caused Suspension or Deactivation, CBMS must use the snapshot associated with that exact Parent operation.
 
 - Restore only the child entities and relationships that were actually changed by that operation.
 - Restore each changed entity to its recorded pre-operation state, not indiscriminately to Active.
@@ -3810,7 +3811,7 @@ The restoration must reference the original Lifecycle Operation and Snapshot. A 
 
 ### 13.8 Lifecycle operation consistency and failure handling
 
-A Parent-Caused Cascade is one controlled logical operation. CBM must not report the operation as successfully completed while only a subset of its required child and relationship changes have been completed.
+A Parent-Caused Cascade is one controlled logical operation. CBMS must not report the operation as successfully completed while only a subset of its required child and relationship changes have been completed.
 
 The implementation must provide transactionally consistent or equivalently reliable operation orchestration, concurrency protection, idempotent retries, and failure recovery. Conflicting lifecycle changes must be controlled while a cascade or restoration is in progress. A retry must not duplicate History/Audit events or incorrectly apply the cascade twice. The exact technical mechanism is an implementation matter, but the resulting business state must not be partially or ambiguously completed.
 
@@ -4232,7 +4233,7 @@ The Customer Business User Account states are:
 | Deactivated | Account is disabled for normal use but remains identifiable and historically preserved. |
 | Terminated | The account relationship has been formally ended; normal authentication is permanently prohibited. |
 
-Invited is not a User Account state and is not part of the CBM account model. CBM does not use invitation URLs or invitation links.
+Invited is not a User Account state and is not part of the CBMS account model. CBMS does not use invitation URLs or invitation links.
 
 Password Change Required is a restricted credential-establishment condition, not a separate User Account state. An account in this condition must not receive normal business access.
 
@@ -4248,9 +4249,9 @@ A transition in one lifecycle affects another only through an explicitly defined
 
 ### 15.4 Authorized User provisioning; no invitation model
 
-A User Account is provisioned by an Authorized User completing the required account details and business-account setup within CBM. The system creates the account record, allocates its immutable User Code, records its Organization boundary, and applies the Organization's configured initial credential-establishment method.
+A User Account is provisioned by an Authorized User completing the required account details and business-account setup within CBMS. The system creates the account record, allocates its immutable User Code, records its Organization boundary, and applies the Organization's configured initial credential-establishment method.
 
-CBM does not send an invitation URL, activation URL, registration link, or any other link to complete account provisioning. The process is completed through the CBM application using the approved credential or OTP method.
+CBMS does not send an invitation URL, activation URL, registration link, or any other link to complete account provisioning. The process is completed through the CBMS application using the approved credential or OTP method.
 
 ### 15.5 Organization-configurable initial credential method
 
@@ -4258,8 +4259,8 @@ Each Organization must be able to configure one of these initial credential-esta
 
 | Configuration mode | Required process |
 |---|---|
-| Email Temporary Password | CBM sends the generated Temporary Password to the User's registered email. The User establishes a permanent password through the restricted bootstrap process. |
-| OTP Password Setup | CBM sends an OTP using a supported verified channel. The User enters the OTP inside CBM and establishes a permanent password. |
+| Email Temporary Password | CBMS sends the generated Temporary Password to the User's registered email. The User establishes a permanent password through the restricted bootstrap process. |
+| OTP Password Setup | CBMS sends an OTP using a supported verified channel. The User enters the OTP inside CBMS and establishes a permanent password. |
 | Both Required | The User must successfully complete both the Email Temporary Password proof and the OTP Password Setup proof before normal account use is enabled. |
 
 The three modes are selectable Organization configuration values. Both Required means both proof methods are mandatory; it does not mean the Organization may select either one at runtime.
@@ -4282,7 +4283,7 @@ After successful permanent-password storage, the Temporary Password is immediate
 
 OTP is a one-time, short-lived verification secret bound to a specific account and password-establishment purpose. It must be cryptographically generated, rate-limited, protected from replay, invalidated after successful verification, and excluded from application logs and long-term plaintext storage.
 
-Successful OTP verification establishes only a restricted password-setup session. That session permits password creation and confirmation only. It does not grant normal CBM account access.
+Successful OTP verification establishes only a restricted password-setup session. That session permits password creation and confirmation only. It does not grant normal CBMS account access.
 
 If password storage fails after successful OTP verification, the User may retry within the still-valid restricted setup session without reusing the consumed OTP. If the restricted session expires or is revoked before the permanent password is stored, a new OTP verification is required. The same restrictions apply when the Organization selects Both Required; normal account use remains blocked until both required proofs and permanent-password establishment succeed.
 
@@ -4290,7 +4291,7 @@ OTP is an approved supported method, but it is not treated as compromise-proof. 
 
 ### 15.8 Password storage and credential security
 
-Permanent and Temporary Password values must never be stored as plaintext in the CBM database or written to logs. Password storage must use an appropriate adaptive password-hashing algorithm and properly managed salts. Temporary Passwords must be transmitted only through the configured email channel and protected as bootstrap secrets.
+Permanent and Temporary Password values must never be stored as plaintext in the CBMS database or written to logs. Password storage must use an appropriate adaptive password-hashing algorithm and properly managed salts. Temporary Passwords must be transmitted only through the configured email channel and protected as bootstrap secrets.
 
 Credential changes, resets, authenticator replacement, recovery, compromise handling, and revocation must be authenticated or verified through their applicable approved processes. Any successful password change or security-sensitive credential change must apply the relevant session renewal/revocation controls defined by the Login and Authentication Architecture.
 
@@ -4325,11 +4326,11 @@ The following Group 04 requirements are final and govern all applicable supporte
 
 #### 15.11.1 Central OTP Security Policy
 
-CBM has one Central OTP Security Mechanism for every applicable delivered OTP purpose, including Initial Password Setup and applicable verification or recovery purposes. Every OTP is bound to the exact User Account and purpose, is exactly six numeric digits, is cryptographically generated, single-use, securely verified, replay-protected, and excluded from logs. Main Portal controls the policy. Default validity is five minutes; the minimum resend interval is 60 seconds; no more than three resends are permitted after initial issuance; and no more than five incorrect verification attempts are permitted per issued OTP. Resend and verification-attempt counters are independent. Five incorrect attempts invalidate that OTP. A replacement OTP is allowed only within the remaining resend allowance and applicable security rules; issuing one invalidates the previous OTP. The final permitted resend remains usable within its validity and attempt limits. When the resend allowance is exhausted and another OTP is required, the applicable process is blocked for one hour. New requests, setup replacement, and channel switching must not bypass counters or blocking. TOTP-based MFA is separate and is not subject to delivered-OTP resend rules.
+CBMS has one Central OTP Security Mechanism for every applicable delivered OTP purpose, including Initial Password Setup and applicable verification or recovery purposes. Every OTP is bound to the exact User Account and purpose, is exactly six numeric digits, is cryptographically generated, single-use, securely verified, replay-protected, and excluded from logs. Main Portal controls the policy. Default validity is five minutes; the minimum resend interval is 60 seconds; no more than three resends are permitted after initial issuance; and no more than five incorrect verification attempts are permitted per issued OTP. Resend and verification-attempt counters are independent. Five incorrect attempts invalidate that OTP. A replacement OTP is allowed only within the remaining resend allowance and applicable security rules; issuing one invalidates the previous OTP. The final permitted resend remains usable within its validity and attempt limits. When the resend allowance is exhausted and another OTP is required, the applicable process is blocked for one hour. New requests, setup replacement, and channel switching must not bypass counters or blocking. TOTP-based MFA is separate and is not subject to delivered-OTP resend rules.
 
 #### 15.11.2 Configurable Password Security Policy
 
-CBM uses a hierarchical configurable Password Security Policy with entity-specific and setting-specific override governance. The absolute minimum password length is eight characters; effective minimum length may be configured upward. Maximum length is configurable with an approved default of 128 characters, and all supported clients must process at least 64 characters end-to-end without silent truncation. Spaces and Unicode are not permitted. Uppercase, lowercase, numeric, and special-character requirements are independently configurable; defaults do not mandate composition, and a disabled category is not prohibited. Password-manager autofill and paste remain supported. MFA is recommended for passwords shorter than 15 characters, but password length alone does not create a mandatory MFA rule.
+CBMS uses a hierarchical configurable Password Security Policy with entity-specific and setting-specific override governance. The absolute minimum password length is eight characters; effective minimum length may be configured upward. Maximum length is configurable with an approved default of 128 characters, and all supported clients must process at least 64 characters end-to-end without silent truncation. Spaces and Unicode are not permitted. Uppercase, lowercase, numeric, and special-character requirements are independently configurable; defaults do not mandate composition, and a disabled category is not prohibited. Password-manager autofill and paste remain supported. MFA is recommended for passwords shorter than 15 characters, but password length alone does not create a mandatory MFA rule.
 
 Breached-password and common-password checking is mandatory. HIBP Pwned Passwords is the approved primary breached-password mechanism, with a trusted, verified, sufficiently fresh local dataset fallback. If neither trusted mechanism is available, password creation, change, and reset fail closed; normal authentication using an existing valid credential is not blocked by provider unavailability. Password history is configurable from five through ten, default five. Secure adaptive hashing, no plaintext storage, and no password logging are mandatory. Routine periodic password expiration is disabled; compromise-driven replacement remains mandatory. No security control may be disabled through configuration, override, or Subscription.
 
@@ -4343,7 +4344,7 @@ Authentication validates the exact Account Context, account state, credentials, 
 
 #### 15.11.4 Initial credential establishment
 
-The three approved modes remain Email Temporary Password, OTP Password Setup, and Both Required. A Temporary Password is generated only by CBM, delivered only by Email for initial setup, valid by default for 15 minutes with validity configurable within approved governance, restricted to setup, never stored or logged in plaintext, and never grants normal access. OTP setup uses the Central OTP Security Mechanism and approved Email, SMS, or WhatsApp channels. Both Required requires both proofs; using the same delivery channel for both is discouraged but not prohibited and does not create two independent MFA factors.
+The three approved modes remain Email Temporary Password, OTP Password Setup, and Both Required. A Temporary Password is generated only by CBMS, delivered only by Email for initial setup, valid by default for 15 minutes with validity configurable within approved governance, restricted to setup, never stored or logged in plaintext, and never grants normal access. OTP setup uses the Central OTP Security Mechanism and approved Email, SMS, or WhatsApp channels. Both Required requires both proofs; using the same delivery channel for both is discouraged but not prohibited and does not create two independent MFA factors.
 
 Setup uses one restricted, time-limited session with configurable validity. Successful OTP verification consumes the OTP; password-policy failures may be retried within the valid session without OTP reuse. Successful password establishment atomically invalidates related temporary credentials and setup sessions. Setup replacement and configuration changes must not bypass Central OTP counters, blocking, mandatory security controls, or account-context boundaries. Account-provisioning, activation, verification, and password-setup URLs/links remain prohibited. Ordinary setup configuration changes are prospective, except required security revocation; prospective behavior must not bypass currently mandatory Password Policy or Stable Core security requirements.
 
@@ -4357,13 +4358,13 @@ Mandatory enrollment creates only a restricted enrollment session; normal access
 
 Web Portal, Desktop App, and Mobile App use the Central Backend API and shared authentication and authorization. A client is not a Business Entity, Account Context, or business-data source. Device Activation and User Authentication are separate, and activation grants no Permission or Scope.
 
-The Web Portal has no mandatory separate device activation. Desktop Activation is Tenant-bound, uses a CBM-generated securely stored expiring, single-use activation code with configurable validity, validates tenant binding and applicable entitlement, counts capacity only after successful atomic activation, and permits multiple authorized Users to authenticate independently on one activated Desktop. Missing capacity entitlement never grants unlimited capacity. Desktop capacity is determined by Subscription/Entitlement rather than a hardcoded numeric limit; capacity reduction and downgrade treatment follow §§14.5-A and 14.9; existing successful-activation semantics remain independent. User logout or termination does not automatically revoke an independent Tenant Desktop Activation.
+The Web Portal has no mandatory separate device activation. Desktop Activation is Tenant-bound, uses a CBMS-generated securely stored expiring, single-use activation code with configurable validity, validates tenant binding and applicable entitlement, counts capacity only after successful atomic activation, and permits multiple authorized Users to authenticate independently on one activated Desktop. Missing capacity entitlement never grants unlimited capacity. Desktop capacity is determined by Subscription/Entitlement rather than a hardcoded numeric limit; capacity reduction and downgrade treatment follow §§14.5-A and 14.9; existing successful-activation semantics remain independent. User logout or termination does not automatically revoke an independent Tenant Desktop Activation.
 
 Mobile Activation belongs to the User Account and permits at most one active Mobile instance per User. Replacement atomically revokes the previous instance; failed replacement preserves it. Device listing, activation, replacement, and revocation require applicable authentication, Permission, and Scope. User-bound lifecycle changes affect corresponding user-bound devices without unnecessarily affecting other Users or independent Tenant Desktop Activations. Activation credentials, history, and audit are protected.
 
 #### 15.11.7 Sessions and tokens
 
-CBM uses one Central Session and Token Management Architecture. Device Activation, Authenticated User Session, and Authentication Token are distinct. Sessions bind to the exact User Account, Account Context, and applicable client/device. Approved defaults are 30-minute Idle Timeout, 12-hour Absolute Timeout, and 15-minute access-token validity where applicable; refresh-token validity, concurrent-session limits, warnings, and client-specific policies are configurable under Main Portal governance. Idle Timeout and Absolute Timeout are independently enforced by the Backend. Automatic background polling, automatic API requests, and token refresh do not reset or artificially extend Idle Timeout. Refresh-token renewal cannot bypass either applicable timeout; Absolute Timeout cannot be extended through ordinary refresh. Refresh-token validity remains within the corresponding session validity, and an expired or revoked session cannot be restored merely by presenting a refresh token. Web uses secure session cookies; native clients use secure token transport, short-lived access tokens, and refresh-token rotation where applicable. Refresh-token reuse invalidates the affected session and token family. Session fixation, replay, disclosure, raw-token logging, and insecure transport are prohibited.
+CBMS uses one Central Session and Token Management Architecture. Device Activation, Authenticated User Session, and Authentication Token are distinct. Sessions bind to the exact User Account, Account Context, and applicable client/device. Approved defaults are 30-minute Idle Timeout, 12-hour Absolute Timeout, and 15-minute access-token validity where applicable; refresh-token validity, concurrent-session limits, warnings, and client-specific policies are configurable under Main Portal governance. Idle Timeout and Absolute Timeout are independently enforced by the Backend. Automatic background polling, automatic API requests, and token refresh do not reset or artificially extend Idle Timeout. Refresh-token renewal cannot bypass either applicable timeout; Absolute Timeout cannot be extended through ordinary refresh. Refresh-token validity remains within the corresponding session validity, and an expired or revoked session cannot be restored merely by presenting a refresh token. Web uses secure session cookies; native clients use secure token transport, short-lived access tokens, and refresh-token rotation where applicable. Refresh-token reuse invalidates the affected session and token family. Session fixation, replay, disclosure, raw-token logging, and insecure transport are prohibited.
 
 Users may view and revoke eligible sessions; authorized administrators may manage sessions within Permission and Scope. Ordinary logout invalidates the corresponding session; Logout All invalidates all sessions of the corresponding User Account. Password change, reset, or recovery invalidates corresponding old sessions and authentication tokens. Device revocation invalidates corresponding device-bound sessions. User-bound activation and independent Tenant Desktop Activation remain distinct. Server-side revocation and secure transport are mandatory. Concurrent-session limits must not arbitrarily evict existing sessions; explicit termination may be required. Logout, logout-all, password change/reset/recovery, authenticator change, account suspension/deactivation/termination, Mobile replacement, and Desktop activation revocation invalidate their applicable sessions or tokens. Permission and Role changes apply at subsequent authorization decisions without unnecessary universal logout. Ownership Changes do not automatically affect sessions or tokens. Security history and audit remain required.
 
@@ -4385,7 +4386,7 @@ A designation refers to an existing eligible User Account and is not a new User 
 
 Initial designation and regular replacement are distinct operations. Initial designation where no current designation exists follows the authorized Main Portal provisioning path; regular replacement is one-for-one, atomic, concurrency-safe, and must not leave a required designation empty. Regular replacement requires an eligible Active successor with applicable authentication requirements completed, secure actor reauthentication, applicable MFA verification, applicable Permission and Authority Scope, exact current-designation and successor Account Context validation, and configured approval where applicable. A failed replacement leaves the existing valid designation intact. Replacement does not automatically change the previous account's independent Roles, Permissions, Credentials, or Account State, and one entity's designation change does not alter another entity's designation or authority. Service Provider migration does not automatically change a Customer designation or designation authority. Designation and replacement history and audit are mandatory. A compromised designated account may be suspended while preserving an authorized recovery path.
 
-#### 15.12.2 Designation jurisdiction — resolved DEC-1
+#### 15.12.2 Designation jurisdiction
 
 Main Portal retains central designation and replacement authority for every Sub-Portal and Organization. Execution requires an authorized Main Portal User with applicable Permission and Authority Scope; Main Portal authority is not unrestricted access for every Main Portal User. Initial designation where no designation exists follows the applicable authorized Main Portal provisioning path. The protected Main Portal Owner rules remain separate.
 
@@ -4537,7 +4538,7 @@ History may be available to multiple appropriately authorized Users. Its visibil
 
 ### 17A.4 Comprehensive system-wide Audit Trail
 
-Audit Trail must capture all relevant system events and activities across CBM in chronological order. Its coverage is not limited to the History domains above or to security events alone.
+Audit Trail must capture all relevant system events and activities across CBMS in chronological order. Its coverage is not limited to the History domains above or to security events alone.
 
 As applicable, Audit Trail includes successful and failed actions, creation and modification attempts, access and authentication events, User and Role changes, User Scope Mapping changes, Ownership Link changes, Business Relationship/Mapping changes, GST verification and assignment events, Price Record/Price List/Price Condition creation and changes, price overrides, price approvals and rejections, price-history access/export, HSN/SAC Registry changes, Product/Service Tax Classification Assignment changes, GST Rate Applicability Rule changes and approvals, tax-determination overrides, tax-history access/export, configuration changes, administrative actions, data exports, archival and deletion operations, and security events.
 
@@ -4624,7 +4625,7 @@ The architecture must allow new capabilities to be added without fundamental red
 - New storage providers behind the Object Storage Abstraction.
 - New Business Relationship types.
 - New workflow and automation capabilities.
-- New operational capabilities that remain consistent with the CBM governance model.
+- New operational capabilities that remain consistent with the CBMS governance model.
 
 Extensibility must not become an excuse for unnecessary abstraction or overengineering.
 
@@ -4642,7 +4643,7 @@ Extensibility must not become an excuse for unnecessary abstraction or overengin
 
 The following statements summarize rules that must remain true across all future domain and technical designs.
 
-1. Main Portal's authority scope covers the entire CBM Ecosystem and cannot be restricted by a subordinate.
+1. Main Portal's authority scope covers the entire CBMS Ecosystem and cannot be restricted by a subordinate.
 2. Authority flows downward only; no subordinate authority flows upward.
 3. A Sub-Portal is an independently owned Service Provider, not a customer Tenant/Organization.
 4. A Service Provider does not become the owner of the customer business by providing software services.
@@ -4662,7 +4663,7 @@ The following statements summarize rules that must remain true across all future
 18. Approval requirements can vary by business, action, Role, and individual User.
 19. Approval workflows support single, multiple, sequential, and parallel approval patterns.
 20. Approval does not create an underlying action Permission.
-21. Distributor–Shop Mapping is one specific Business Relationship Mapping type, not a universal definition or boundary for Mapping across CBM; it is not ownership and does not grant unrestricted access.
+21. Distributor–Shop Mapping is one specific Business Relationship Mapping type, not a universal definition or boundary for Mapping across CBMS; it is not ownership and does not grant unrestricted access.
 22. Every Distributor and Shop must have exactly one direct Parent Organization when created; neither may be created unassigned, standalone, or with multiple structural parents.
 23. A Distributor–Shop Mapping does not require either party to select, know, or disclose the other party's Parent Organization.
 24. Distributor–Shop Mapping activation occurs directly after successful authorized Recipient Acceptance; no additional Initiator confirmation or Mapping-specific code verification is required.
@@ -4681,14 +4682,14 @@ The following statements summarize rules that must remain true across all future
 37. Scalability, configurability, extensibility, customization, override capability, and applicability must be considered throughout architecture design; none grants permission to violate Stable Core constraints.
 38. A business-specific variation must remain within its authorized business context and must not silently affect another business.
 39. Mapping is typed and purpose-specific. Distributor–Shop Mapping does not restrict or define other Mapping or Assignment types.
-40. GST Registration Assignment may target any CBM entity type/context enabled by Main Portal, subject to verified taxpayer identity, lawful registration coverage, and applicable GST rules; it is not limited to Distributor or Shop.
+40. GST Registration Assignment may target any CBMS entity type/context enabled by Main Portal, subject to verified taxpayer identity, lawful registration coverage, and applicable GST rules; it is not limited to Distributor or Shop.
 41. GSTIN eligibility is determined from the actual registered taxpayer, verified registration particulars, lawful Place of Business coverage, intended GST purpose, and applicable law. Owner ID, any Mapping, hierarchy, or service-provider association alone never establishes eligibility.
 42. GST Registration Assignment does not transfer a GST registration or permit an unrelated legal person/distinct person to use that GSTIN.
 43. User Scope Mapping, not merely a User's business level or Business Available Authority Scope, determines the specific entities/locations assigned to that User.
 44. Domain History is maintained separately for each approved domain and contains only that domain's events. It is preserved for the lifetime of the relevant business context and is eligible for removal only through authorized permanent business disposal, subject to Group 13 §13.10 targeted legally required personal-data treatment, preservation of non-affected history, and essential lawful evidence.
 45. Audit Trail is the comprehensive chronological record of relevant system events across all domains. It is separate from Domain History and follows its own retention policy; permanent retention is not universally required.
 46. History and Audit Trail have separate record sets and access permissions. A business History may be visible to multiple authorized Users without granting those Users Audit Trail access.
-47. Project Discussion History, Domain History, and Audit Trail are three distinct concepts.
+47. Business Domain History and Audit Trail have separate governed purposes and are not project-decision chronology. Maintain current final project documentation under §21.3.
 48. Every ownership-eligible Business Entity has an independent Owner ID Set and explicit Ownership Links. Organization, Distributor, and Shop Owner Sets may be identical, partially overlapping, or entirely different; structural membership does not determine or inherit Ownership. Main Portal and Sub-Portal use the same informational Ownership concept.
 49. An Organization's suspension and deactivation apply the expressly defined Parent-Caused Cascade to its direct Distributor and Shop children. Child suspension or deactivation never changes the Parent Organization or sibling entity states.
 50. Suspending or deactivating a Distributor or Shop affects only that entity and the applicable Mappings involving that endpoint. A remote mapping counterparty and its other relationships are not automatically suspended or deactivated.
@@ -4700,17 +4701,17 @@ The following statements summarize rules that must remain true across all future
 56. Entitlements and Usage Limits govern commercial feature availability and capacity. They do not grant User Scope, Role, Permission, or action authorization.
 57. Invoice, Payment, and Subscription statuses are independent. Past Due is a billing/Invoice condition, not a Subscription operational state. Subscription suspension, cancellation, or expiry does not itself deactivate a Business Entity or terminate a User Account.
 58. Each Customer Business User Account belongs to exactly one Organization's Business Architecture. The same natural person may have separate accounts in multiple Organizations, each with a separate mandatory Email address, credentials and User Code, and a separate registered Mobile Number if one is supplied. Contact verification and optional identifier use follow §15.11.3; one account cannot cross Organization boundaries.
-59. Every CBM User Account has one portal-wide unique, system-generated, immutable six-character User Code formed by two uppercase English letters followed by four digits. It is read-only, never reused, and is not a secret or authorization grant.
+59. Every CBMS User Account has one portal-wide unique, system-generated, immutable six-character User Code formed by two uppercase English letters followed by four digits. It is read-only, never reused, and is not a secret or authorization grant.
 60. The Organization chooses one of three initial credential-establishment modes for new Customer Business User Accounts: Email Temporary Password, OTP Password Setup, or Both Required. In Both Required mode, both methods must succeed.
 61. A Temporary Password is a restricted, single-purpose bootstrap credential. Failed password storage does not by itself revoke it; it remains usable only for the restricted password-establishment process until success, expiry, or revocation.
 62. OTP is a one-time, short-lived verification secret. Email, SMS, and WhatsApp are supported delivery channels under the approved account-establishment process; OTP is not treated as compromise-proof.
-63. CBM must never send any URL, hyperlink, URL-bearing button, or URL-resolving QR code to any person for any purpose or through any outbound communication channel. Account establishment and recovery must be completed without URL-based actions.
-64. Invited is not a User Account state and the CBM account model does not use invitation links. Authorized User provisioning and the approved initial credential-establishment process are used instead.
+63. CBMS must never send any URL, hyperlink, URL-bearing button, or URL-resolving QR code to any person for any purpose or through any outbound communication channel. Account establishment and recovery must be completed without URL-based actions.
+64. Invited is not a User Account state and the CBMS account model does not use invitation links. Authorized User provisioning and the approved initial credential-establishment process are used instead.
 65. Platform-wide Services is a distinct Architecture Layer and Capability Group that provides shared governed capabilities without taking ownership of Business Module domain rules or authoritative business records.
 66. The four approved Platform-wide Service Scopes are Ecosystem-wide, Service Provider-scoped, Tenant-scoped, and Business-context-scoped. Service Scope classifies service applicability and availability; it is not Business Authority Scope, User Assigned Authority Scope, ownership, or a Permission.
 67. Platform-wide Services is organized into three approved groups—Platform Foundation Services, Shared Functional Services, and Platform Operations & Governance Services—and fifteen approved Categories as defined in Section 6A. A new Category or material change to the approved taxonomy requires explicit project-owner approval.
 68. Category, Service, and Capability are distinct conceptual architecture levels. Their distinction does not prescribe separate applications, processes, databases, vendors, microservices, or deployment units.
-69. Identity, Authentication, Authorization, and Security & Trust are separate responsibilities. Authorization evaluates the existing approved CBM authority, scope, permission, delegation, and approval rules; it does not replace or redefine their authoritative sources.
+69. Identity, Authentication, Authorization, and Security & Trust are separate responsibilities. Authorization evaluates the existing approved CBMS authority, scope, permission, delegation, and approval rules; it does not replace or redefine their authoritative sources.
 70. Approval execution does not grant missing action Permission, User Assigned Authority Scope, Business Available Authority Scope, or other authority.
 71. Communication & Notification, Event & Messaging, and Integration & API are separate responsibilities for human-facing communication, internal/platform event distribution, and external/system interfaces respectively. Technical connectivity, authentication, event subscription, or API credentials do not grant business authority.
 72. Event publication, delivery, or consumption does not itself prove that a business transaction has completed or grant permission to access or change business data. Event processing must preserve context, authorization, idempotency, and Data Isolation.
@@ -4720,7 +4721,7 @@ The following statements summarize rules that must remain true across all future
 76. A service's shared or ecosystem-wide availability does not grant unrestricted access to its operations or data. Service Scope never substitutes for explicit authorization.
 77. Platform-wide Services do not alter Main Portal's permanent supreme authority, downward-only delegation, ownership boundaries, business structure, or any other Stable Core constraint.
 
-78. CBM's approved product and business market scope is India-only. Multi-country operation and international localization are not part of the approved scope.
+78. CBMS's approved product and business market scope is India-only. Multi-country operation and international localization are not part of the approved scope.
 79. The application UI is English-only. English permanently remains the Default and Preferred Communication Language; no User or entity may configure an alternative default, preferred, or recipient language. Explicitly configured and approved non-English communication-template variants remain supported only for eligible specific purposes under Group 12 and do not change English priority. Automatic translation and unapproved language fallback are prohibited.
 80. INR is the only supported currency; IST / Asia/Kolkata is the only supported time zone. No lower-level configuration or User preference may introduce foreign currency or another time zone.
 81. Indian number grouping, Indian regional/address references, and the approved Metric baseline with relevant India-use units govern shared presentation and reference conventions.
@@ -4733,7 +4734,7 @@ The following statements summarize rules that must remain true across all future
 88. Date/time, language, number/currency, and unit display preferences must not alter authoritative timestamps, legal identity particulars, stored amounts, calculations, source quantities, or source units.
 89. GST/Tax, Accounting, Human Resource Management, Payroll Management, Product/Item Management, Inventory Management, Finance/Payment, Business Identity, and other domain-specific responsibilities remain owned by their respective Business Modules. Global Business Settings may provide defaults/reference data without assuming domain ownership.
 90. Accounting Management is an independent Business Module with authoritative ownership of its Accounting Policies, Chart of Accounts, Account Groups, Ledger Accounts, Voucher Types, Accounting Vouchers, Journal Entries, Ledger Postings, and Book-specific accounting records. It does not own the originating transactions or domain rules of other Business Modules.
-91. CBM's default Accounting model is Double-entry. Every posted Accounting Entry set must have equal total debit and credit. Accrual basis is the default for general-purpose Books; alternative recognition bases may be used only where applicable law and the relevant Accounting Framework permit them and an authorized policy enables them.
+91. CBMS's default Accounting model is Double-entry. Every posted Accounting Entry set must have equal total debit and credit. Accrual basis is the default for general-purpose Books; alternative recognition bases may be used only where applicable law and the relevant Accounting Framework permit them and an authorized policy enables them.
 92. Every statutory Book of Accounts has exactly one accountable Legal Identity. Separate Legal Identities maintain separate authoritative statutory Books. Common Owner IDs, structural hierarchy, Service Provider association, shared Professional Identity branding, or Business Mapping never merges Books.
 93. Multiple Professional Identities, branches, Shops, or operating locations under the same Legal Identity may be attributed within shared statutory Books through authorized Accounting Dimensions; a separate Professional Identity alone does not require a separate statutory Book.
 94. Multiple Books under one Legal Identity require explicit accounting purposes, policies, ownership, scope, and reconciliation relationships. They must not create competing or ambiguous authoritative statutory records.
@@ -4753,15 +4754,15 @@ The following statements summarize rules that must remain true across all future
 108. Sales Management, Purchase/Procurement Management, Point of Sale, Product/Item Management, Inventory Management, Warehouse Management, GST/Tax, Finance/Payment, Human Resource Management, Payroll Management, Subscription/Billing, and other domains retain ownership of their originating transactions, documents, operational states, statutory determinations, and source records. Accounting owns only the resulting accounting interpretation and accounting records.
 109. A source transaction, Event Message, API response, invoice issuance, payment success, stock movement, warehouse task completion, payroll calculation, or POS checkout does not by itself prove that the corresponding Accounting Voucher has been validated and posted.
 110. Source-to-accounting mappings and posting rules must be authorized, versioned, effective-dated, idempotent, and traceable. Corrections to source transactions must not silently rewrite previously posted accounting records.
-111. External-system exchange profiles and adapters are optional, governed translation boundaries. No external vendor's data model, terminology, workflow, customization, or product behaviour defines CBM's canonical Business Module or Shared Model architecture.
-112. Customer onboarding data import must be limited to selected business-continuity data that is authorized, available, sufficiently reliable, and accepted by the relevant CBM domain. Missing, unsupported, ambiguous, or insufficiently detailed data must be exposed for authorized completion; CBM must not fabricate source facts.
-113. Customer offboarding export must make the selected business-continuity data held in CBM and authorized for export by the customer/business available in documented, validated formats supported by the intended destination where such support exists. Export does not promise recreation of a destination vendor's configuration/customizations or proprietary backup unless that exact capability is officially supported and validated.
+111. External-system exchange profiles and adapters are optional, governed translation boundaries. No external vendor's data model, terminology, workflow, customization, or product behaviour defines CBMS's canonical Business Module or Shared Model architecture.
+112. Customer onboarding data import must be limited to selected business-continuity data that is authorized, available, sufficiently reliable, and accepted by the relevant CBMS domain. Missing, unsupported, ambiguous, or insufficiently detailed data must be exposed for authorized completion; CBMS must not fabricate source facts.
+113. Customer offboarding export must make the selected business-continuity data held in CBMS and authorized for export by the customer/business available in documented, validated formats supported by the intended destination where such support exists. Export does not promise recreation of a destination vendor's configuration/customizations or proprietary backup unless that exact capability is officially supported and validated.
 114. Accounting Data Migration must identify its source, accountable identity, Book, period, mapping, and batch; stage, validate, detect duplicates, handle exceptions, reconcile, obtain authorization, preserve provenance, and verify accepted records.
 115. Imported historical data is not authoritative posted accounting merely because it was uploaded. It becomes accepted/posted only after required validation, reconciliation, and approval. Unsupported or ambiguous records remain explicit exceptions.
 116. Migration retries must be duplicate-safe and idempotent within their defined source and batch identity. Source identifiers, voucher references, dates, narrations, and available provenance must be preserved.
 117. CA/Auditor access and Audit Data Package creation require explicit, purpose-limited, Business/Legal Identity, Book, period, and record scope, with read-only access by default. A CA/Auditor title alone grants no access.
 118. An Audit Data Package is a scoped data/report export, not an audit opinion, certification, statutory return, or assurance of compliance. Cross-domain supporting records are included only through their owning Module's authorized contract and Permissions.
-119. Accounting record retention follows the applicable law for the accountable entity and record category plus authorized platform policy. No single retention period is presumed to apply to every CBM business or record.
+119. Accounting record retention follows the applicable law for the accountable entity and record category plus authorized platform policy. No single retention period is presumed to apply to every CBMS business or record.
 120. Accounting operates within the fixed India-only and INR-only product boundaries. Foreign-currency accounting and multi-currency operation are outside the approved scope; source data containing foreign-currency transactions must not be silently converted to INR.
 121. Business/Tenant Data Isolation, Legal Identity ownership, Book ownership, Double-entry integrity, posting traceability, and protected Accounting controls are non-overridable.
 122. Business Modules, Shared Domain Models, Internal Platform Capabilities, Application Client Channels, External Connectivity Capabilities, and Cross-cutting Functions are distinct architectural classes. A Shared Model, Platform Service, client application, connector, or report is not automatically a Business Module.
@@ -4775,12 +4776,12 @@ The following statements summarize rules that must remain true across all future
 130. External/third-party warehouse custody does not transfer stock ownership or confer access to the business's full Inventory or other Tenant data. Stock owner, custodian, facility operator, and authorized Users are separately identified.
 131. Inventory quantity and valuation remain authoritative in Inventory Management. Warehouse physical placement and task execution remain authoritative in Warehouse Management. Shared Inventory Position and Warehouse Location contracts reconcile the respective views without creating duplicate stock ledgers.
 132. Warehouse physical count or task completion is not itself an Inventory adjustment or proof of stock-ledger posting. Inventory changes require Inventory validation and authorization; warehouse execution evidence must be traceable.
-133. User Account is distinct from Employee; HR job title is distinct from CBM Role; Role is distinct from Permission; Authentication is distinct from Authorization; Approval is distinct from Permission; Subscription Entitlement is distinct from User Permission.
+133. User Account is distinct from Employee; HR job title is distinct from CBMS Role; Role is distinct from Permission; Authentication is distinct from Authorization; Approval is distinct from Permission; Subscription Entitlement is distinct from User Permission.
 134. User/Identity, Role, Permission, Approval, Configuration, Notification, Event, API, Audit, Search/Reporting, File/Document, and Background Processing functions are Internal Platform Capabilities under Section 6A and relevant governance sections. They must not be duplicated as independent Business Modules without a separate domain-owner justification.
 135. Reports and Analytics infrastructure is shared Platform-wide capability. The domain meaning, rules, authoritative calculations, and source data for each report remain with its Business Module.
-136. Web, desktop, mobile, handheld, and other Application Clients are access/presentation channels. They must use authorized CBM interfaces and may not bypass Business Module contracts or access authoritative storage directly.
+136. Web, desktop, mobile, handheld, and other Application Clients are access/presentation channels. They must use authorized CBMS interfaces and may not bypass Business Module contracts or access authoritative storage directly.
 137. External-system connectors, device integrations, and Portal-to-Portal interoperability use shared Integration & API/Event & Messaging capabilities while retaining domain-specific adapters, mappings, validation, authorization, and revocation. A vendor-specific adapter is implemented only where a supported business need justifies it.
-138. External data must be translated into the appropriate CBM domain contracts. Source-specific Inventory, storage, Accounting, Payroll, and other structures must not redefine CBM's canonical models or be mapped beyond the semantics and detail actually supported by the source.
+138. External data must be translated into the appropriate CBMS domain contracts. Source-specific Inventory, storage, Accounting, Payroll, and other structures must not redefine CBMS's canonical models or be mapped beyond the semantics and detail actually supported by the source.
 139. Portal-to-Portal exchange or central aggregation must preserve the source portal's authoritative ownership. Every dataset/field requires a source of truth, purpose, recipient, scope, mapping, provenance, synchronization policy, conflict rule, retention treatment, and revocation control. Portal federation does not merge Tenant, Business Identity, User, ownership, or authority boundaries.
 140. Shared Domain Models are contracts and common concepts, not universal data stores or permission grants. Every shared model identifies field/entity ownership, authorized consumers, permitted operations, versioning, provenance, and applicable context.
 141. A Source Transaction Reference, External Identifier, API credential, event subscription, Application Client registration, device identity, or synchronization relationship does not itself grant Business Authority, User Scope, Role, Permission, ownership, or unrestricted data access.
@@ -4788,19 +4789,19 @@ The following statements summarize rules that must remain true across all future
 143. A cross-Module process must preserve each Module's separate state, source record, validation, authorization, and correction lifecycle. Event/API delivery does not prove a domain transaction or downstream posting has completed.
 144. Shared Product/Item, Unit/Packaging, Location/Facility, Inventory Position, Source Transaction, Accounting Posting, Workforce, External Identifier, Event, and Document references must have explicit authoritative owners and contracts; shared use never implies shared write authority.
 145. Business Data Isolation, Tenant Data Isolation, Main Portal governance, explicit authority, domain ownership, and Stable Core rules apply to all internal and external integrations, client applications, warehouse operators, third-party providers, and portal synchronization.
-146. CBM must provide a coherent unified portal experience by composing independently governed Business Modules, Shared Domain Models, Internal Platform Capabilities, and External Connectivity. Unified access or workflow orchestration does not merge Module ownership, source records, business authority, Tenant boundaries, or Permissions; each capability remains subject to explicit applicability and authorization.
+146. CBMS must provide a coherent unified portal experience by composing independently governed Business Modules, Shared Domain Models, Internal Platform Capabilities, and External Connectivity. Unified access or workflow orchestration does not merge Module ownership, source records, business authority, Tenant boundaries, or Permissions; each capability remains subject to explicit applicability and authorization.
 
 147. Product/Item Management is an independent Business Module and owns Product Definitions, Product Variants, catalogue attributes/classifications, product/variant identifiers, Trade Packaging Configurations, and catalogue lifecycle. The Product/Item Reference Model is a Shared Domain Model, not a second shared-write Business Module.
 148. Product Definition, Product Variant, Product/Item Instance, Product Family/Group/Classification, Trade Packaging Configuration, Product Bundle/Kit, Batch/Lot, Serial Identifier, and Warehouse Handling Unit are distinct concepts and must not be treated as interchangeable hierarchy levels.
 149. A Product Definition must support a standard/default Variant where no meaningful variation exists. A transaction or stock record requiring a concrete operational item must resolve to an appropriate Variant or separately governed trade-unit reference; a Variant is not an individual physical occurrence.
-150. Product Family/Group and taxonomy membership are optional, purpose-specific classifications. They do not establish a mandatory single-parent Product hierarchy and do not alter CBM's Business Structure Hierarchy.
+150. Product Family/Group and taxonomy membership are optional, purpose-specific classifications. They do not establish a mandatory single-parent Product hierarchy and do not alter CBMS's Business Structure Hierarchy.
 151. Product/Item Identifiers are typed and scoped. Product Code, Item Code, SKU, PLU, MPN, supplier/customer codes, GTIN, and other external or industry identifiers are not interchangeable merely because their values look alike. Their issuer, subject level, namespace, purpose, validation, uniqueness scope, provenance, and lifecycle must be explicit.
 152. Barcode, QR, RFID, NFC, and other Data Carriers are distinct from the identifier values and data attributes they carry. A scanned value or carrier does not automatically identify a Product or authorize a business transaction.
-153. GTIN is a GS1 trade-item identification key and must follow applicable GS1 allocation and validation rules. CBM must not fabricate or allocate a GS1 identifier without the applicable licence and authority; a GTIN is not mandatory for every CBM Product or Variant.
+153. GTIN is a GS1 trade-item identification key and must follow applicable GS1 allocation and validation rules. CBMS must not fabricate or allocate a GS1 identifier without the applicable licence and authority; a GTIN is not mandatory for every CBMS Product or Variant.
 154. An identifier subject may have multiple valid identifiers and multiple Data Carriers. Uniqueness is enforced within each identifier type's declared namespace/scope; significant characters and leading zeroes are preserved.
 155. Product/Item Management owns catalogue-level Product/Variant identity and product-side tracking characteristics. Inventory Management owns operational stock quantities, stock states, valuation, batch/lot records, and accepted serial/instance traceability; Warehouse Management owns physical placement, Handling Units, and warehouse execution.
 156. Batch/Lot identifies a group of units; a serial identifier identifies an individual unit or component within its declared issuer/type/scope. Batch and serial tracking may be used together. One unit may have multiple identifiers, and component/interface identifiers must remain associated with the correct component/interface subject.
-157. Quantity-based items do not require a separately persisted Product/Item Instance for every physical unit unless traceability, operational, contractual, or legal requirements require unit-level records. CBM must not fabricate missing unit identifiers or serial values during import.
+157. Quantity-based items do not require a separately persisted Product/Item Instance for every physical unit unless traceability, operational, contractual, or legal requirements require unit-level records. CBMS must not fabricate missing unit identifiers or serial values during import.
 158. Trade Packaging Configurations, Units of Measure, Product Variants, and Warehouse Handling Units are distinct. Separately traded packaging levels may require their own identifiers; conversions and stock effects must prevent double-counting physical contents.
 159. Product Bundles/Kits must distinguish physical fixed compositions, virtual offers, and configurable/dynamic compositions. Their stock and fulfilment effects remain with the relevant transaction and Inventory contracts; a composition record is not automatically a manufacturing Bill of Materials.
 160. Product/Variant identity is not a transaction price, purchase cost, inventory valuation, discount, or tax determination. Each remains owned by the applicable Sales, Purchase, Inventory, Accounting, or GST/Tax domain.
@@ -4827,14 +4828,14 @@ The following statements summarize rules that must remain true across all future
 180. Price changes, approvals, overrides, failures, and access to sensitive price history are captured in the comprehensive Audit Trail independently of each domain's Price History.
 181. Cost, margin, supplier terms, and other commercially sensitive price information require explicit purpose-limited permissions and must not be visible to every User who can view or sell a Product.
 182. Price List publication, inheritance, sharing, and local override require explicit authority and applicability. Organization/Distributor/Shop structure, Service Provider association, or Distributor–Shop Mapping alone does not grant price access or editing authority; strict Business/Tenant Data Isolation remains mandatory.
-183. All authoritative CBM prices operate in INR only. No Price List, Price Record, override, User preference, or lower-level configuration may introduce a foreign currency or multi-currency business operation.
+183. All authoritative CBMS prices operate in INR only. No Price List, Price Record, override, User preference, or lower-level configuration may introduce a foreign currency or multi-currency business operation.
 
-184. A real-world subject may have multiple distinct aspects, records, and lifecycles. CBM must separate them into the appropriate authoritative domain models when their business meaning, responsibility, owner, applicability, permissions, validation, history, or configuration needs differ; they must be connected through explicit, typed, versioned references and contracts rather than collapsed into one oversized master or Module.
+184. A real-world subject may have multiple distinct aspects, records, and lifecycles. CBMS must separate them into the appropriate authoritative domain models when their business meaning, responsibility, owner, applicability, permissions, validation, history, or configuration needs differ; they must be connected through explicit, typed, versioned references and contracts rather than collapsed into one oversized master or Module.
 185. Domain decomposition must be purposeful, not indiscriminate. Cohesive facts with the same business responsibility, owner, lifecycle, and validation may remain together; a separate Module or model must be justified by a real responsibility boundary, not merely by another field or screen.
 186. A composed workflow, screen, report, or calculation may combine independently owned domain facts through authorized contracts. It must not transfer ownership, create competing sources of truth, grant shared-write authority, bypass permissions, or weaken Business/Tenant Data Isolation.
 187. Product Variant is the normal reference subject for goods-specific price records and HSN/SAC classification assignment. Price records and tax-classification assignments remain separate domain-owned records linked to the Variant; they are not untyped Product fields or evidence that Product/Item Management owns pricing or tax determination.
 188. HSN and SAC are distinct classification types for goods and services. An HSN/SAC code is a regulated tax-classification reference, not a Product taxonomy, SKU, GTIN, Product Code, barcode, or GST rate.
-189. Every HSN/SAC code assignable to a CBM goods Variant or service/supply subject, or selectable for CBM GST Tax Determination, must contain at least six digits. This minimum is non-configurable and non-overridable Stable Core. Codes shorter than six digits are not valid CBM assignments.
+189. Every HSN/SAC code assignable to a CBMS goods Variant or service/supply subject, or selectable for CBMS GST Tax Determination, must contain at least six digits. This minimum is non-configurable and non-overridable Stable Core. Codes shorter than six digits are not valid CBMS assignments.
 190. The six-digit minimum does not authorize synthetic code creation. Exact full official codes must be preserved; valid longer codes must not be truncated, shortened, padded, or fabricated. A classification that cannot be verified as an official code of at least six digits remains unresolved and must not be guessed or silently substituted.
 191. HSN/SAC Registry entries, Product/Service Tax Classification Assignments, GST Rate Applicability Rules, and transaction GST Tax Determinations are distinct records with distinct purposes and owner boundaries. Product/Item Management references the applicable assignment for goods Variants; GST/Tax owns the registry, assignment rules, rate rules, and tax determinations.
 192. A GST Rate Applicability Rule is not a permanent property of an HSN/SAC Code or Product Variant. A code or tariff scope may relate to multiple rate rules across effective periods or statutory descriptions/conditions; code-only matching must not replace required description, supply, package, or legal-condition checks.
@@ -4873,7 +4874,7 @@ Organization A's Business Available Authority Scope includes Distributor D1 and 
 
 ### 20.5 Owner identity is not a User account
 
-Person A is linked as an Owner to Organization A and Shop A through separate Ownership Links; their Owner ID Sets are independent and may differ. This does not automatically create a login account or grant operational access. If Person A uses CBM, a valid Organization-scoped User Account, User–Business association, User Assigned Authority Scope, and Permissions are still required.
+Person A is linked as an Owner to Organization A and Shop A through separate Ownership Links; their Owner ID Sets are independent and may differ. This does not automatically create a login account or grant operational access. If Person A uses CBMS, a valid Organization-scoped User Account, User–Business association, User Assigned Authority Scope, and Permissions are still required.
 
 ### 20.6 Sub-Portal serving an Organization and related business network
 
@@ -4891,9 +4892,9 @@ Main Portal establishes a default setting. Organization A has explicit permissio
 
 Organization A moves from Sub-Portal A to Sub-Portal B under Main Portal governance. Its Business Identity, ownership, internal structure, data rights and valid historical relationships remain intact. The Service Provider relationship changes, current Provider access is revalidated and applicable commercial continuity, capacity cutover and financial provenance follow §14.10-A.
 
-### 20.10 GST Registration Assignment at different CBM levels
+### 20.10 GST Registration Assignment at different CBMS levels
 
-The GST Registration Assignment capability is not limited to Distributor–Shop relationships. Subject to legal eligibility and Main Portal policy, a GST Registration may be associated with the legal person/context operating Main Portal, a Sub-Portal service provider, an Organization, a Distributor, a Shop, or another enabled CBM entity/context. The GST Registration always belongs to the actual registered taxpayer. The CBM association identifies an eligible operational or transaction context; it does not change the taxpayer or permit an unrelated entity to use that GSTIN. No Owner ID, Business Structure, service-provider relationship, or other Mapping automatically establishes GSTIN eligibility.
+The GST Registration Assignment capability is not limited to Distributor–Shop relationships. Subject to legal eligibility and Main Portal policy, a GST Registration may be associated with the legal person/context operating Main Portal, a Sub-Portal service provider, an Organization, a Distributor, a Shop, or another enabled CBMS entity/context. The GST Registration always belongs to the actual registered taxpayer. The CBMS association identifies an eligible operational or transaction context; it does not change the taxpayer or permit an unrelated entity to use that GSTIN. No Owner ID, Business Structure, service-provider relationship, or other Mapping automatically establishes GSTIN eligibility.
 
 ### 20.11 Domain History and Audit Trail are separate
 
@@ -4909,7 +4910,7 @@ Neither party needs to select, know, or disclose the other party's Parent Organi
 
 Organization A has Shop S1, Shop S2, and Distributor D1. Before Organization A is deactivated, S1 is already Deactivated, while S2 and D1 are Active. Organization A's deactivation operation captures a Lifecycle Operation Snapshot. S1 remains Deactivated and is recorded as unchanged by that operation. S2 and D1 are changed to Deactivated by the Parent-Caused Cascade. Any existing Active Distributor–Shop Mappings involving S2 or D1 are also changed to Deactivated, with their prior states captured. Pending Requests retain Pending status and original expiry; final Rejected, Withdrawn, Expired, and Terminated records remain unchanged.
 
-When Organization A is later reactivated, CBM restores only the child entities changed by that exact deactivation operation, subject to current causation and version checks. S2 and D1 return to their recorded pre-operation states. S1 remains Deactivated because it was already Deactivated before the Parent operation. Mapping history and independent decisions are preserved. Each affected Deactivated Mapping is evaluated under §12.6; both endpoints must currently be Active and eligible before automatic reactivation. A Mapping already Deactivated is not blindly restored from the snapshot. A cross-Organization counterparty remains operational; only the affected Mapping relationship changes.
+When Organization A is later reactivated, CBMS restores only the child entities changed by that exact deactivation operation, subject to current causation and version checks. S2 and D1 return to their recorded pre-operation states. S1 remains Deactivated because it was already Deactivated before the Parent operation. Mapping history and independent decisions are preserved. Each affected Deactivated Mapping is evaluated under §12.6; both endpoints must currently be Active and eligible before automatic reactivation. A Mapping already Deactivated is not blindly restored from the snapshot. A cross-Organization counterparty remains operational; only the affected Mapping relationship changes.
 
 ### 20.14 Child Deactivation does not affect its Parent or siblings
 
@@ -4925,11 +4926,11 @@ A natural person works for Organization A and Organization B. Organization A pro
 
 ### 20.17 Organization-configured initial credential methods
 
-Organization A configures OTP Password Setup. A new User Account under Organization A completes OTP verification using an enabled verified channel and sets a permanent password inside the CBM application. Organization B configures Both Required. Its new User must successfully complete both the Email Temporary Password bootstrap process and the OTP verification process before normal account use is enabled. Neither process sends a URL or link. If a Temporary Password password-change save attempt fails, the Temporary Password remains valid only for the restricted password-establishment process until success, expiry, or revocation.
+Organization A configures OTP Password Setup. A new User Account under Organization A completes OTP verification using an enabled verified channel and sets a permanent password inside the CBMS application. Organization B configures Both Required. Its new User must successfully complete both the Email Temporary Password bootstrap process and the OTP verification process before normal account use is enabled. Neither process sends a URL or link. If a Temporary Password password-change save attempt fails, the Temporary Password remains valid only for the restricted password-establishment process until success, expiry, or revocation.
 
 ### 20.18 Immutable portal-wide User Code
 
-Two separate User Accounts are provisioned for the same natural person in two different Organizations. The system allocates two different six-character User Codes, each having two uppercase English letters followed by four digits. Both codes are globally unique across CBM, are generated by the system, are read-only and immutable, and are never reused. The User Code identifies an account; it is not a secret or a Permission.
+Two separate User Accounts are provisioned for the same natural person in two different Organizations. The system allocates two different six-character User Codes, each having two uppercase English letters followed by four digits. Both codes are globally unique across CBMS, are generated by the system, are read-only and immutable, and are never reused. The User Code identifies an account; it is not a secret or a Permission.
 
 ### 20.19 India-only Global Business Settings and separate governance paths
 
@@ -4948,9 +4949,9 @@ Project documentation must be sufficiently precise that a reader can understand 
 
 The master decision record contains finalized decisions only. An unresolved matter must be discussed and explicitly finalized before it is added. It must not be represented as a decision, and it must not be silently filled by an AI recommendation or an assumed technical convention.
 
-### 21.3 Separate Project Discussion History from domain records and decisions
+### 21.3 Final current documentation and mandatory records
 
-Chronological project discussions, reasoning, rejected approaches, and superseded wording belong in a separate **Project Discussion History** record if one is maintained. Project Discussion History is not Domain History and is not the Audit Trail. Neither Domain History nor Audit Trail belongs in the authoritative decision text as a substitute for project discussion history.
+Keep current approved rules and current implementation/verification status only. Do not maintain project discussion chronology, superseded proposals, obsolete workstream evidence or separate decision-history files in the active project tree. This does not alter mandatory business Domain History, Audit Trail, retention, preservation, or current independent verification requirements. Do not rewrite published Git history without separate explicit authorization.
 
 ### 21.4 Downstream documentation consistency
 
@@ -4970,33 +4971,9 @@ A proposed change is not final merely because it has been suggested or documente
 
 ---
 
-## 22. Source basis and decision provenance
+## 22. Technical and statutory references
 
-This baseline consolidates:
-
-1. The user-provided project context document **CBM_Project_Context_and_Decisions_2026-11-17** (provided in the conversation as the CBM project context text), including its confirmed business, service-provider, ownership, mapping, continuity, migration, archival, and Stable Core principles.
-2. The subsequent project-owner confirmations and clarifications in the conversation through **18 November 2026**, including the unified Shop entity and simplified Business Structure (Organization → Distributor / Shop); exactly one mandatory Parent Organization for every Distributor and Shop; independent Ownership for every ownership-eligible Business Entity, while Service Provider ownership remains independent; the Legal Identity and Professional Identity applicability matrix; Organization Network Configurations; GSTIN eligibility independence; generic GST Registration Assignment; Business Entity Lifecycle parent-child cascades and immutable restoration snapshots; separate Subscription, Plan, Add-on, Entitlement, Coverage, Usage Limit, Invoice, and Payment concepts; separate User Account, User–Business Association, and Credential/Authenticator lifecycles; Organization-configurable initial credential establishment; one Organization-scoped Customer Business User Account per account; immutable portal-wide User Code; the absolute no-URL/no-link outbound communication rule; explicit User Scope Mapping; and the strict separation, contents, access, and retention distinctions between Domain History and Audit Trail.
-3. Official GST reference material used for the logical architecture boundary: Section 25 of the CGST Act, applicable CGST Rules for separate registration at multiple places of business, and GST Portal taxpayer-search and registration guidance.
-4. The project owner's explicit approval on 18 November 2026 of the Platform-wide Services Architecture Layer, its four Service Scopes, three Category Groups, fifteen Categories, and the Category → Service → Capability conceptual hierarchy, including the responsibility boundaries and cross-category safeguards recorded in Section 6A.
-5. The project owner's explicit approval on 18 November 2026 of the India-only Global Business Settings scope, its six approved setting domains, three distinct governance paths, non-overridable India-specific platform boundaries, and the separation between shared defaults/reference settings and Business Module-owned rules recorded in Section 6B.
-6. The project owner's explicit approval on 19 November 2026 of Accounting Management as an independent Business Module and its complete business/logical architecture scope recorded in Section 6C, together with the owner's delegation to make and document the necessary subordinate accounting-architecture decisions. Under that delegation, accrual was selected as the default recognition basis for general-purpose Books, subject to legal and Accounting Framework applicability. The approved scope includes Double-entry by default, CBM-defined Accounting Contexts and Books of Accounts, Accounting Controls, Reconciliation, Financial Reporting, Management Accounting, Fixed Asset Accounting, source-domain ownership boundaries, and governed migration/export and auditor support. These canonical concepts are defined by CBM business requirements, not by reproducing another Accounting System.
-7. The project owner's explicit approval on 19 November 2026 that a Tally-specific data-exchange profile and adapter, if required, remain optional and separate from the canonical CBM Accounting Domain Model. Any such exchange is limited to supported, documented data transfer and does not imply native backup compatibility or reproduction of Tally functionality or customization.
-8. The project owner's explicit direction on 19 November 2026 to separate Business Modules such as Accounting, Inventory, Human Resource, and Warehouse Management; distinguish Shared Domain Models from Internal Platform Capabilities and External Connectivity; preserve independently governed external-system and Application Client interoperability; and define warehouse facilities, storage hierarchy, counters, and internal/external custody boundaries. The project owner delegated the necessary subordinate architecture analysis and decisions, subject to previously approved Stable Core, governance, and documentation rules.
-9. The project owner's explicit clarification on 19 November 2026 that CBM must not be designed as a copy of Tally or any other external system. External-system relationships are for importing the relevant available data needed to establish business continuity and exporting the relevant CBM data needed to continue business elsewhere. The source system's optional modules, data structures, customizations, accounting method, inventory granularity, warehouse concepts, and workflows do not define CBM's architecture. Missing or insufficient source data must be identified and completed through authorized CBM setup or data entry; data must never be invented. Vendor-specific compatibility is limited to the documented and validated data-transfer capability actually required.
-
-10. The project owner's explicit direction and approval on 19 November 2026 to finalize the Product/Item concept and directly update the authoritative documentation. The approved baseline establishes Product/Item Management as an independent Business Module; distinguishes Product Definition, Product Variant, Product/Item Instance, optional Family/Group classification, typed identifiers, Data Carriers, Trade Packaging Configurations, and Bundles/Kits; and requires flexible, governed product, variant, identifier, packaging, and tracking policies within the existing Stable Core, tenant-isolation, authority, module-ownership, and documentation rules.
-11. The project owner's explicit approval on 19 November 2026 of the HSN/SAC Classification, GST Rate Applicability, and Tax Determination architecture in Section 6H, including a separate HSN/SAC Code Registry, effective-dated Product Variant/service classification assignments, independently versioned statutory GST Rate Applicability Rules, a non-configurable minimum six-digit CBM HSN/SAC code requirement, preservation of exact full official codes without truncation or fabrication, separate classification/rate histories, and immutable transaction Tax Determination Snapshots.
-12. The project owner's explicit approval on 19 November 2026 of the general domain-decomposition and composition rule in Sections 2.6.4 and 6D.2.1: one real-world subject may be referenced by many separately owned aspects and records; those aspects must be managed in the appropriate models/domains when their responsibilities, meanings, lifecycles, permissions, applicability, or histories differ, and then composed through explicit governed contracts. This is not an instruction to create a separate model for every field or to fragment cohesive domain responsibilities.
-
-Where a later explicit project-owner clarification refined an earlier general description, the later clarification governs. This includes the precise distinction between:
-
-- Main Portal's ecosystem-wide authority scope;
-- Sub-Portal authority scope over associated businesses in its authorized domain;
-- Organization authority scope over its direct structural children, governed independently from Ownership and User Scope; a Distributor–Shop Mapping does not alter structural placement or itself confer authority; and
-- Distributor Business Available Authority Scope includes the Distributor itself; any additional scope requires an explicit Main Portal-governed rule independent of Ownership, and Distributor–Shop Mapping alone does not confer that scope.
-- GST Registration Assignment is a separate typed association that may target any CBM entity/context enabled by Main Portal; it is not limited to Distributor–Shop Mapping and is never inferred from Owner ID or another Mapping.
-- User Scope Mapping determines the specific entities/locations assigned to an individual User; business-level authority availability alone does not assign that User's scope.
-- Domain History and Audit Trail are separate records with separate contents, purposes, permissions, and retention rules.
+These references support the current domain boundaries. They do not override approved CBMS rules or establish current provider, implementation or statutory qualification. Validate applicable official requirements and exact versions before authorized implementation.
 
 Official GST references consulted for the legal architecture boundary:
 
@@ -5019,7 +4996,7 @@ Official accounting and interoperability references consulted for Section 6C:
 - [TallyHelp — Export Data in TallyPrime](https://help.tallysolutions.com/export-data-in-tally/): structured and human-readable export capabilities.
 - [TallyHelp — Import Data FAQ](https://help.tallysolutions.com/import-data-faq/): full-data exchange workflows and Masters-before-Transactions guidance.
 
-The Tally references above are retained only as optional connector references for verifying documented import/export capabilities and format/version behaviour when a Tally exchange is actually required. They are not sources for CBM's canonical Accounting concepts, business rules, inventory model, warehouse model, or product architecture. Accounting standards, legal applicability, statutory retention, and external exchange-format compatibility must be revalidated against current authoritative sources before implementation or compliance use.
+The Tally references above are retained only as optional connector references for verifying documented import/export capabilities and format/version behaviour when a Tally exchange is actually required. They are not sources for CBMS's canonical Accounting concepts, business rules, inventory model, warehouse model, or product architecture. Accounting standards, legal applicability, statutory retention, and external exchange-format compatibility must be revalidated against current authoritative sources before implementation or compliance use.
 
 Official references consulted for Business Module separation, warehouse structure, and interoperability in Sections 6D–6E:
 
@@ -5044,14 +5021,14 @@ Official references consulted for Product/Item Management, product identity, var
 - [GS1 General Specifications, Release 26.0 (ratified January 2026)](https://ref.gs1.org/standards/genspecs/): current GS1 reference for trade-item identification, GTIN allocation, identification levels, packaging/trade-item groupings, serialisation, identifier attributes, Application Identifiers, and supported GS1 data carriers.
 - [GS1 General Specifications archive](https://ref.gs1.org/standards/genspecs/archive): official release history; the January 2026 Release 26.0.0 is the latest published consolidated edition consulted for this baseline.
 - [GS1 General Specifications Change Notifications](https://ref.gs1.org/standards/genspecs/gscn/): official registry of ratified changes; as of the 19 November 2026 baseline, it lists ratified changes for the planned Version 27.0, which must be distinguished from the currently published Version 26.0.0.
-- [GS1 Global Product Classification (GPC)](https://ref.gs1.org/standards/gpc/): an optional external product-classification vocabulary that may be mapped through a governed taxonomy profile; it does not mandate one CBM product hierarchy or replace business-specific classifications.
+- [GS1 Global Product Classification (GPC)](https://ref.gs1.org/standards/gpc/): an optional external product-classification vocabulary that may be mapped through a governed taxonomy profile; it does not mandate one CBMS product hierarchy or replace business-specific classifications.
 - [GS1 — Who is responsible for numbering trade items?](https://support.gs1.org/support/solutions/articles/43000734414-who-is-responsible-for-numbering-trade-items-): GS1 guidance on the usual GTIN allocator (the brand owner) and the role of an assigned GS1 Company Prefix and applicable exceptions.
 - [GS1 Application Identifiers](https://ref.gs1.org/ai/): official searchable reference for identifiers that define the meaning and format of data attributes encoded in GS1 barcodes and EPC/RFID tags.
 - [GS1 — Why should I use GS1 Application Identifiers in a barcode?](https://support.gs1.org/support/solutions/articles/43000734173-why-should-i-use-the-gs1-application-identifiers-in-a-barcode/): explains how GS1 AIs distinguish identification keys from attributes such as serial, batch/lot, and expiry data, and how these data may be represented through supported GS1 symbols.
 - [GS1 — Are all barcodes the same?](https://support.gs1.org/support/solutions/articles/43000734155-are-all-barcodes-the-same-): explains differences between barcode symbologies, data capacities, and GS1-specific data conventions.
-- [Microsoft Learn — Product dimensions](https://learn.microsoft.com/en-us/dynamics365/supply-chain/pim/product-dimensions): a product-management implementation example of configurable variant dimensions, dimension groups, valid combinations, and product variants. It is a comparative reference, not a CBM implementation mandate.
+- [Microsoft Learn — Product dimensions](https://learn.microsoft.com/en-us/dynamics365/supply-chain/pim/product-dimensions): a product-management implementation example of configurable variant dimensions, dimension groups, valid combinations, and product variants. It is a comparative reference, not a CBMS implementation mandate.
 
-These sources support the distinction between an identified trade item, its variants and attributes, identifier values, and the data carrier that transports those values. They do not require CBM to adopt GS1 identifiers for every item, reproduce Microsoft Dynamics concepts, or use a vendor-specific Product Master. CBM's canonical model and applicability rules remain governed by this document; standards are applied where the relevant business, trade, regulatory, or interoperability use case justifies them.
+These sources support the distinction between an identified trade item, its variants and attributes, identifier values, and the data carrier that transports those values. They do not require CBMS to adopt GS1 identifiers for every item, reproduce Microsoft Dynamics concepts, or use a vendor-specific Product Master. CBMS's canonical model and applicability rules remain governed by this document; standards are applied where the relevant business, trade, regulatory, or interoperability use case justifies them.
 
 
 Official references consulted for Pricing, MRP, and tax-basis boundaries in Section 6G:
@@ -5063,7 +5040,7 @@ Official references consulted for Pricing, MRP, and tax-basis boundaries in Sect
 - [CBIC — Central Goods and Services Tax Act, 2017, Section 15](https://cbic-gst.gov.in/hindi/CGST-bill-e.html): official statutory basis for transaction value and treatment of specified inclusions and discounts. Current amendments and applicable rules must be checked when used.
 - [CBIC — Central Goods and Services Tax Rules, 2017, Rule 35](https://cbic-gst.gov.in/pdf/01012022-CGST-Rules-2017-amended_Part-A.pdf): official method for determining the tax component where a supply value is inclusive of the applicable integrated, central, State, or Union Territory tax.
 
-These sources support the separation of declared MRP, transaction selling price, unit-sale-price declaration, GST-inclusive/exclusive price basis, and statutory tax valuation. They do not establish CBM's future HSN/SAC or GST-rate model. GST/Tax remains the authoritative owner of tax determination; legal rates, classifications, package applicability, and statutory amendments must be revalidated against official current sources before implementation or compliance use.
+These sources support the separation of declared MRP, transaction selling price, unit-sale-price declaration, GST-inclusive/exclusive price basis, and statutory tax valuation. They do not establish CBMS's future HSN/SAC or GST-rate model. GST/Tax remains the authoritative owner of tax determination; legal rates, classifications, package applicability, and statutory amendments must be revalidated against official current sources before implementation or compliance use.
 
 
 
@@ -5074,7 +5051,7 @@ Official references consulted for HSN/SAC classification, GST rate schedules, an
 - [GSTN — Advisory on HSN and GSTR-1 Filing, 24 August 2021](https://tutorial.gst.gov.in/downloads/news/advisoryonhsnandgstr1.pdf): the advisory described then-applicable reporting digit requirements by aggregate turnover and explicitly warned against truncating a valid eight-digit HSN to six digits when the truncated value is not an independently valid tariff code. Its reporting thresholds are historical guidance and must not be represented as a current universal legal rule; current filing/e-invoice/e-way bill requirements must be verified before implementation.
 - [GST Portal — Search HSN/SAC](https://services.gst.gov.in/services/searchhsnsac): official GSTN lookup facility for validating available HSN/SAC code descriptions and references.
 
-These sources support the architecture's separation of code classification, product/service assignment, rate applicability, transaction-specific tax determination, effective-date versioning, and source provenance. They do not establish that every HSN/SAC code has one permanent rate, do not replace the effective statutory notification or applicable GST law, and do not make the CBM six-digit minimum a universal statutory minimum. Current law, notifications, code directories, portal validation, and reporting obligations must be rechecked from official sources before implementation or compliance use.
+These sources support the architecture's separation of code classification, product/service assignment, rate applicability, transaction-specific tax determination, effective-date versioning, and source provenance. They do not establish that every HSN/SAC code has one permanent rate, do not replace the effective statutory notification or applicable GST law, and do not make the CBMS six-digit minimum a universal statutory minimum. Current law, notifications, code directories, portal validation, and reporting obligations must be rechecked from official sources before implementation or compliance use.
 
 Official technical references consulted for security and SaaS architecture boundaries:
 
@@ -5085,9 +5062,9 @@ Official technical references consulted for security and SaaS architecture bound
 - [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html): adaptive password hashing and secure password storage.
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html): session renewal and invalidation after security-sensitive changes.
 - [AWS SaaS Lens — Tenant Onboarding](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/tenant-onboarding.html), [Tenant Isolation](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/tenant-isolation.html), and [Identity and Access Management](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/identity-and-access-management.html): tenant lifecycle orchestration, isolation, and tenant-bound identity.
-- [Stripe Billing — Subscription API and lifecycle](https://docs.stripe.com/api/subscriptions): a vendor example of subscription states, billing behaviour, and effective subscription changes. Stripe is a research reference, not a required CBM provider.
+- [Stripe Billing — Subscription API and lifecycle](https://docs.stripe.com/api/subscriptions): a vendor example of subscription states, billing behaviour, and effective subscription changes. Stripe is a research reference, not a required CBMS provider.
 
-These references inform security and implementation considerations but do not override CBM's explicitly approved business rules. In particular, CBM's no-URL rule and its Organization-configurable initial credential methods are project-specific decisions. Technical implementations must follow the approved CBM rules while applying appropriate compensating security controls.
+These references inform security and implementation considerations but do not override CBMS's explicitly approved business rules. In particular, CBMS's no-URL rule and its Organization-configurable initial credential methods are project-specific decisions. Technical implementations must follow the approved CBMS rules while applying appropriate compensating security controls.
 ---
 
 **End of authoritative finalized baseline.**

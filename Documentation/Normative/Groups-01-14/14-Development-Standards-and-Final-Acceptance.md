@@ -6,27 +6,19 @@
 
 ## Authority, scope and use
 
-This document consolidates the final approved Group 14 concepts in the order of the twelve main decisions and three supplementary decisions. Normative requirements are expressed in English; rejected alternatives and development history are not part of the normative baseline. The owner has approved all twelve main decisions and all three supplementary decisions, including 14.12. The original Group 14 concept review is complete; separately proposed technical refinements require their own approval. This approval does not authorize implementation, repository edits, agent execution, Git actions, deployment or new business-module development.
-
-The available approval discussion provides the complete numbered rule and scenario sequences for 14.05–14.12, 14.06-A and 14.06-B. The English clauses below preserve their order and substantive meaning, rather than claiming verbatim translation certification. The suffixes R and S are documentary locators for the original rule and scenario numbers, not new catalogue identifiers. Original full texts for 14.01–14.04 and 14.03-A were not recoverable in the available conversation retrieval or file search. Their supported approved substance is included without invented rule numbers. The source coverage statement at the end identifies the outstanding recovery requirement. No reconstructed or earlier repository document is used to create new approvals. This document is not evidence that any implementation or verification is complete.
-
+This is the current Group 14 development, architecture, security, verification and acceptance contract. Apply all twelve main decisions and three supplementary decisions, the Master, both approved supplementary normative specifications and the sole current Greenfield Roadmap. This specification does not authorize implementation, repository edits, Git actions, deployment or new business-module development. Required current verification evidence remains distinct from conceptual approval.
 
 ## Documentary handoff boundary
 
-**Review package status — 5 December 2026 (IST).** This package contains exactly fourteen group specifications plus one approved supplementary Coding Standards and Inline Documentation specification. The documents are English review/reconciliation references. Their inclusion is not evidence of exhaustive original-approval traceability, repository conformity or implementation acceptance.
-
-| Material | Authority and current status |
+| Current normative material | Authority |
 |---|---|
-| Groups 01–14 | Conceptual baselines as described in each file; source-coverage limitations remain. Group 13 preserves the distinction between explicit owner approvals and delegated finalization. |
-| Approved Backend Architecture Contract | Approved by the Project Owner; 13 logical responsibilities, 50 BA rules and 40 BA scenarios. Physical implementation choices remain conditional where expressly stated. |
-| Secure Error Disclosure Contract | Owner-directed supplement; 23 ED rules and 24 ED scenarios, not a replacement for existing controls. |
-| [Coding Standards and Inline Documentation Governance](../Development-Standards/CBMS-Coding-Standards-and-Inline-Documentation.md) | Approved and mandatory supplementary Coding Standards contract. CS.R01–CS.R48 and CS.S01–CS.S30, Option C and the package governance requirements are approved. Not a fifteenth concept group, not a second normative SSOT and not authorization to enforce a new toolchain or to begin implementation. |
+| Groups 01–14 | Apply current Master and each applicable Group together. |
+| [Approved Backend Architecture Contract](#approved-backend-architecture-contract) | 13 logical responsibilities; BA.R01–R50 and BA.S01–S40. |
+| [Secure Error Disclosure Contract](#secure-error-disclosure-contract) | ED.R01–R23 and ED.S01–S24. |
+| [Coding Standards and Inline Documentation Governance](../Development-Standards/CBMS-Coding-Standards-and-Inline-Documentation.md) | CS.R01–R48 and CS.S01–S30; one supplementary contract. |
+| [Domain and White Label Governance](../Master/CBMS-Domain-and-White-Label-Governance.md) | DWL.R01–R64, DWL.S01–S66, DWL.C01–C23 and the associated matrices. |
 
-All approved Group 14.10 coverage thresholds remain independent: at least 90% application-wide backend line coverage and at least 90% separately for frontend line, statement, function and branch coverage. All other applicable original, BA and ED requirements and acceptance gates remain binding. The approved Coding Standards specification must not be used to relax them.
-
-For documentary reconciliation, match existing authoritative repository clauses against verified approved requirements and the source-coverage notes in each reference. The supplied files are not exhaustive replacement files for the repository's SSOT. Do not infer rejection of an existing approved rule merely because it is absent from a reconstructed reference. Resolve missing or conflicting original approval evidence before deleting, changing or certifying such a rule. Do not backfill a missing rule from an agent report, historical rejected alternative or an assumption. Maintain the approved federated SSOT, stable references, separate evidence and documented unresolved items. The current package does not authorize application source changes, package installation, migration, runtime execution, deployment or Git actions. Any authorized documentary reconciliation remains subject to existing project governance.
-
-The specific outstanding coverage gaps are recorded in each group. In particular, Group 14's original 188 reported rules and 110 scenarios for 14.01–14.04 and 14.03-A are not individually recovered. The existing 532 numbered rules and 365 scenarios, BA and ED supplements are not substitutes for those missing sequences. The current repository and actual installed package inventory are not verified in this package. No blanket documentary, runtime or production acceptance is established.
+Maintain only current final project rules; no obsolete proposals or implementation evidence from another baseline. Preserve mandatory business history, audit and current verification evidence. All twenty-two Foundation gates and independent coverage thresholds remain binding: backend application-wide lines ≥90%; frontend lines, statements, functions and branches each ≥90%. Complete applicable missing requirements and acceptance mappings under G0 before affected work starts. See the [current completeness requirements](#documentary-completeness-and-source-coverage-statement).
 
 ## Contents
 
@@ -2419,8 +2411,7 @@ Domain and White Label capability must satisfy the current Backend Architecture,
 
 ## Documentary completeness and source-coverage statement
 
-The owner's final Group 14 concept approval covers all 12 main and 3 supplementary decisions. Reported cumulative totals in the approval discussion are **720 rules and 475 acceptance scenarios**. The counts below are actual enumerated entries in this English consolidation, not implementation test results. The earlier 188 rules and 110 scenarios are a reported aggregate from the first four main decisions and 14.03-A; the exact original texts and per-decision partition are not fully available. No unsupported enumeration is supplied. The recovered later decisions retain their original numbered order and supporting matrices have been consolidated semantically. The full earlier classification, SSOT, dependency/template and database matrices must be recovered from actual approved proposals for exhaustive documentary acceptance.
-
+Current enumerated Group 14 requirements comprise 532 numbered rules and 365 scenarios, plus independent BA and ED requirements. For 14.01–14.04 and 14.03-A, the current semantic requirements apply, but full individually enumerated requirements and exact classification, SSOT, dependency/template and database matrices remain to be verified or explicitly completed before affected packages start. The reported overall inventory is 720 rules and 475 scenarios; the unenumerated 188 rules and 110 scenarios cannot be treated as implemented, waived or invented. All twenty-two mandatory final acceptance gates are specified above.
 
 | Decision | Numbered rules in this document | Individually enumerated scenarios | Source coverage |
 |---|---:|---:|---|
@@ -2442,4 +2433,4 @@ The owner's final Group 14 concept approval covers all 12 main and 3 supplementa
 | **Total individually enumerated** | **532** | **365** | Not a certified exhaustive baseline |
 
 
-**Closure limitation:** Concept review is complete; documentary completeness remains unverified. Missing original sequences must be recovered and mapped before this document is treated as an exhaustive authoritative Group 14 baseline. No original rule numbers or test cases were invented for missing source material. The separately identified owner-directed Secure Error Disclosure Contract adds 23 supplemental requirements and 24 supplemental scenarios; these are not counted as recovered historical rules or scenarios. The approved Backend Architecture Contract adds 50 requirements (BA.R01–BA.R50) and 40 scenarios (BA.S01–BA.S40), with 13 logical responsibilities, a reference directory convention and architecture acceptance requirements. These and the ED supplements are independent of the original reported counts and do not recover the missing original sequences. The original reported counts and source-coverage gaps above remain unchanged. No code, repository, database, template or CI/CD changes were performed. No tests or coverage runs were executed, and no OpenHands instructions were created. No new development or deployment authority is granted.
+**Implementation entry requirement:** Complete applicable missing rule and scenario mappings against current authoritative documents; obtain explicit decisions for genuine remaining mandatory gaps. BA and ED contracts independently supplement the original gates and do not substitute for missing requirements. Documentary completeness, current implementation, verification and final owner acceptance are independent.

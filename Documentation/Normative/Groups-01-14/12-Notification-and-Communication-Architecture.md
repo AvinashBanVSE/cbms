@@ -1,34 +1,29 @@
 # CBMS — Group 12: Notification and Communication Architecture
 
-**Status:** Owner-approved conceptual baseline; reconstructed English semantic reference. Documentary closure, complete original numbered-rule traceability, implementation, runtime and production acceptance are NOT certified.  
-**Scope:** Formal Group-wise Concept Review commencing 2 December 2026; decisions 12.01–12.14, including the final owner-approved English language correction.  
-**Authority:** Formal conversation approvals and recovered ChatGPT conversation memory. The earlier Groups 01–11 reconstructed baseline archive was inspected for format only; repository documents, implementation and provider marketing are not sources of owner approval.  
-**Purpose:** Independent twelfth Markdown document accompanying the eleven existing group baselines. This is not an instruction to modify the repository or begin application development.
+**Status:** Current approved communication architecture; documentary completeness remains OPEN for required missing definitions and matrices. Resolve affected gaps before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authority:** [Master §§4.11,6A,15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md) and the current Group 12 contract. English is the permanent default and preferred language.
 
 ## 1. Approved decision inventory and verification status
 
-All fourteen decision areas have been explicitly accepted by the Project Owner. The latest acceptance includes 12.14 Option C, 48 rules, 50 supplementary lifecycle scenarios and 30 integrated scenarios. The reported group totals are 883 numbered rules, 18 lifecycle definitions, 76 states, 98 non-self transitions, 288 lifecycle checks and 490 acceptance scenarios, with 11 mandatory development inventories. These are carried-forward reported totals, **not independently certified counts of a recovered original corpus**. In particular, the full 12.04–12.07 original proposals and all corresponding matrices/scenarios were not available. The 12.07 rule count below is an arithmetic remainder of reported totals, not original-source proof. Do not manufacture rule IDs or missing matrix rows to match these totals.
+Apply all fourteen approved decision areas (12.01–12.14). Complete the exact conditional-policy, recipient-selector, channel and provider contracts and their required acceptance matrices before affected implementation. The current specification contains 330 individually enumerated scenarios in 12.08–12.14; the outstanding requirements are listed in §16. Do not invent missing identifiers or matrices. All eleven mandatory module inventories remain binding.
 
-| Decision | Approved subject | Option | Reported rules | Source coverage |
-|---|---|---|---:|---|
-| 12.01 | Independent Notification and Communication Architecture | B | 30 | Detailed recovered semantic record |
-| 12.02 | Common Event Catalogue and Module Integration Contract | B | 50 | Detailed recovered semantic record |
-| 12.03 | Notification Policy, Configuration Authority and Inheritance | C | 60 | Detailed recovered semantic record |
-| 12.04 | Conditional and Unconditional Notification Architecture | B | 60 | Final mode/default and inventory recovered; earlier detailed proposal available only as summary |
-| 12.05 | Recipient Types, Selectors and Dynamic Resolution | C | 65 | Partial recovered summary and later approved cross-references |
-| 12.06 | Channel Catalogue and Extensibility | B | 60 | Partial recovered summary and later approved cross-references |
-| 12.07 | Provider Management, Routing and Failover | Not recovered | 72 (inferred) | Later approved cross-references; original detailed proposal not recovered |
-| 12.08 | Universal Message Template, Language and Content Architecture | C | 84 | Detailed final conversation, with owner language correction |
-| 12.09 | Preferences, Consent and Security Notifications | C | 66 | Detailed final conversation, with owner language correction |
-| 12.10 | Immediate, Scheduled, Reminder and Digest Notifications | B | 80 | Detailed final revised conversation |
-| 12.11 | Notification, Message and Delivery Lifecycles | C | 80 | Detailed final conversation; supplementary scenarios in 12.14 |
-| 12.12 | Delivery Reliability, Retry, Recovery and Failure Handling | C | 64 | Detailed final conversation |
-| 12.13 | Notification Security, Authorization, Data Protection and Audit Integration | C | 64 | Detailed final conversation |
-| 12.14 | Integrated Architecture, Cross-impact and Final Acceptance | C | 48 | Detailed final conversation and explicit approval |
-
-The following sections consolidate approved semantics rather than reproduce the Marathi conversation verbatim. Normative text states the final applicable rules, not the evolution of earlier rejected options. Examples are illustrative and do not approve a new Business Module or provider. The evidence limitations and closure checklist at the end are separate from the normative baseline.
+| Decision | Subject |
+|---|---|
+| 12.01 | Independent Notification and Communication Architecture |
+| 12.02 | Common Event Catalogue and Module Integration Contract |
+| 12.03 | Notification Policy, Configuration Authority and Inheritance |
+| 12.04 | Conditional and Unconditional Notification Architecture |
+| 12.05 | Recipient Types, Selectors and Dynamic Resolution |
+| 12.06 | Channel Catalogue and Extensibility |
+| 12.07 | Provider Management, Routing and Failover |
+| 12.08 | Universal Message Template, Language and Content Architecture |
+| 12.09 | Preferences, Consent and Security Notifications |
+| 12.10 | Immediate, Scheduled, Reminder and Digest Notifications |
+| 12.11 | Notification, Message and Delivery Lifecycles |
+| 12.12 | Delivery Reliability, Retry, Recovery and Failure Handling |
+| 12.13 | Notification Security, Authorization, Data Protection and Audit Integration |
+| 12.14 | Integrated Architecture, Cross-impact and Final Acceptance |
 
 ## 2. Decision 12.01 — Independent architecture (Option B)
 
@@ -1094,40 +1089,24 @@ Notification and Communication retain their separate responsibilities, events, m
 
 ## 16. Documentary reconciliation requirements and open evidence gaps
 
-### 16.1 Scope of future documentation-only work
+### 16.1 Current documentary entry conditions
 
-After group approval, reconcile authoritative Master Decisions and applicable Architecture Map, module standards, Resource/Action/Permission, Event Catalogue, Notification Policy, Recipient, Channel, Provider, Template, Authentication, Scheduling, Lifecycle matrices, Data Protection, Commercial, Audit, Agent Contracts, Agent Instructions, implementation backlog and acceptance matrices. Use existing SSOT structure where appropriate; do not create a separate document merely because a topic is listed. Remove contradictory/superseded normative rules, including configurable non-English default/preference. No concept evolution narrative in authoritative normative documents; preserve domain history, audit, actual implementation evidence and outstanding implementation gaps separately. Do not reopen approved decisions or invent missing ones. Ensure traceability to original approvals, preserve independent acceptance gates, and verify cross-document consistency before declaring closure. This document itself is a review baseline, not a verified repository SSOT update or coding instruction.
+Use the current Master and this Group together. Complete missing mandatory normative definitions and requirement/operation/scenario mappings under G0 and before affected packages start. Do not rely on historical proposals, code, assumed defaults or analogous lifecycles. The current corpus specifies English permanently as default/preferred, explicit eligible other-language template variants, the independent protected-purpose contract and the eleven module inventories.
 
-### 16.2 Evidence limitations and reconciliation checklist
-
-| Item | Actual status |
+| Required completeness area | Current requirement |
 |---|---|
-| Owner approval of 12.01–12.14 | Established by formal conversation and recovered approval records |
-| Final English default/preferred correction | Established and applied throughout this baseline |
-| Exact original wording/numbered mapping of 12.01–12.03 | Detailed recovered semantics, not certified verbatim corpus |
-| Revised 12.04 complete rule/35-scenario matrix | Partial; exact revised text not recovered |
-| 12.05 selector catalogue, 65 rules and 40 scenarios, operation matrix | Partial; exact original enumerations not recovered |
-| 12.06 two lifecycle matrices and 60 rules/40 scenarios | Partial; exact original matrices/scenarios not recovered |
-| 12.07 exact option/rules/lifecycles/matrices/scenarios | Not recovered; later approved invariants retained, counts not authenticated |
-| 12.08–12.14 | Detailed visible approved proposals consolidated in English; scenario lists and available matrices retained; not a verbatim 883-rule transcription |
-| Overall rule, lifecycle and scenario count | Reported historical progress counts only, independently unverified |
-| Complete lifecycle inventories | 10 exact named definitions represented here (3 in 12.02–12.03, 2 in 12.08, 5 in 12.11); 2 additional definitions reported in 12.06 but original exact matrices missing; remaining definitions require source recovery |
-| Repository document reconciliation | Not performed |
-| Implementation conformity, runtime, coverage, production readiness | Not verified |
-| Provider selection, commercial quotes and qualification | Not final or verified for actual CBMS deployment |
+| 12.01–12.03 | Complete exact requirement/scenario mapping against current semantics. |
+| 12.04 | Complete conditional/unconditional contract and 35-scenario matrix; exact numbered requirements not fully enumerated. |
+| 12.05 | Complete recipient selector catalogue, operation/authority matrix and required 40 scenarios. |
+| 12.06 | Complete exact Channel Catalogue and Channel Contract Version lifecycles (two definitions, seven states, eight transitions), operation matrix and required 40 scenarios. |
+| 12.07 | Complete provider connection/routing/failover requirements, lifecycle/operation matrices and acceptance scenarios; current semantics are partial. |
+| 12.08–12.14 | Apply the enumerated 330 acceptance scenarios and available detailed contracts; complete actual requirement-level traceability. |
+| Lifecycle completeness | Current ten exact definitions contain 48 states and 66 non-self transitions. Complete remaining required definitions and all sixteen lifecycle verification points; do not assume analogous transitions. |
+| Operational qualification | Select and qualify actual providers, supported channels and required test evidence before serving; do not infer live eligibility or fees. |
 
-This file explicitly enumerates 330 approved acceptance scenarios from the detailed visible 12.08–12.14 material (50 + 40 + 60 + 50 + 50 + 50 + 30). Earlier scenario coverage is semantic/partial and not counted as fully recovered. Reported total 490 is not evidence that all 490 original rows are included. The exact 10 lifecycle definitions represented here have 48 states and 66 non-self transitions (Event 4/6, Policy 4/6, Policy Version 3/2, Template 4/6, Variant Version 3/2, five operational definitions 30/44). The reported group totals of 18/76/98 require recovery of the remaining exact definitions and reconciliation against original approvals; do not assume analogous lifecycle matrices. All 16 verification points must apply per original approved lifecycle.
+### 16.2 Closure gate
 
-### 16.3 Final closure conditions
-
-1. All 14 conceptual decisions approved — complete.
-2. Recover missing original approval texts, full numbered requirements, lifecycle/operation matrices and scenario lists; reconcile reported totals — pending.
-3. Update authoritative project documents using approved final rules only — pending.
-4. Independently verify cross-document consistency, terminology, references, all applicable scenario/verification mapping and absence of superseded rules — pending.
-5. Record actual implementation gaps accurately without claiming runtime acceptance — pending.
-6. Obtain documentary closure acceptance — pending.
-
-Groups 13 and 14 have since reached conceptual finalization. The outstanding Group 12 documentary closure requirements remain binding and must not be treated as completed merely because the later concept reviews are complete. This specification does not authorize application development, repository modification, migration, provider purchase or deployment.
+Documentary completeness is not yet certified. Resolve all applicable mandatory gaps using current authoritative requirements or explicit Owner decisions; independently verify consistency, operation/requirement/scenario traceability and acceptance. Keep affected operations non-serving until required contracts and actual runtime verification pass. No implementation, provider purchase or deployment is authorized by this specification.
 
 ### Domain and White Label integration
 

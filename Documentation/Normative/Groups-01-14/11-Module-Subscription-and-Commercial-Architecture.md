@@ -1,16 +1,14 @@
 # CBMS — Group 11: Module Availability, Subscription and Commercial Architecture
 
-**Status:** Reconstructed approved semantic baseline; complete original numbered-rule traceability not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026; approved Group 11 decisions through 11.14 and supplemental 11.14-A.  
-**Authority:** Recovered conversation decision memory, including explicit final acceptance and Financial Period supplementary approval. Repository documents and exports are not approval authority.
+**Status:** Current approved commercial requirements; complete requirement-level traceability before implementation. Concept approval is not implementation acceptance.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authority:** [Master §14](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#14-subscription-plans-entitlements-and-billing) and the current Group 11 contract.
 
 ## 1. Approved decision inventory
 
-The Project Owner approved 14 original decision areas, comprising 710 numbered rules, and subsequently approved 12 Financial Period supplementary rules under 11.14-A: **722 total**. The original 14 decisions include a consolidated family/capacity decision integrated with the final architecture; do not double count it. The recovered approval baseline includes 11 lifecycle definitions, 52 States, 88 non-self transitions, 176 lifecycle checks and 40 integrated acceptance scenarios. Conceptual approval is separate from documentary, implementation, runtime, coverage and production acceptance.
+Apply Decisions 11.01–11.14 and 11.14-A, including the complete commercial lifecycle, financial-period and integrated acceptance requirements. The contract defines eleven lifecycle inventories; all applicable lifecycle and operation checks are mandatory.
 
-| Decision | Recovered approved subject |
+| Decision | Approved subject |
 |---|---|
 | 11.01 | Two Subscription Families and commercial subjects |
 | 11.02 | Organization-wide Coverage |
@@ -105,7 +103,7 @@ Catalogue Version states: Draft, Published, Discarded. Initial Draft; Publish or
 
 ### 7.2 Capacity count and enforcement
 
-| Item | Recovered approved count boundary |
+| Item | Required count boundary |
 |---|---|
 | Business Unit | Eligible Active, Suspended and Deactivated units retain capacity consumption; Closed releases the relevant unit allocation |
 | User Account | Pending Verification, Active, Locked, Suspended and Deactivated accounts count under the applicable capacity rule; Terminated releases account capacity |
@@ -132,14 +130,14 @@ Catalogue Version states: Draft, Published, Discarded. Initial Draft; Publish or
 
 ### 9.1 Subscription
 
-States: Pending Activation (initial), Trial, Active, Grace Period, Suspended, Cancelled, Expired. Cancelled and Expired are final for that instance. See §16 for complete recovered transition sets.
+States: Pending Activation (initial), Trial, Active, Grace Period, Suspended, Cancelled, Expired. Cancelled and Expired are final for that instance. See §16 for complete transition sets.
 
 - View all states subject to authority. Initial activation from Pending Activation requires applicable accepted terms and verified payment or approved activation conditions. Trial extension and conversion operate on eligible Trial instances.
 - Usage is determined by actual state, applicable term validity, Trial/Grace policy and independent restrictions. Suspended is restricted according to approved rules; do not assume unrestricted use.
 - Renew eligible Active/Grace terms, with supported Suspended policy; a renewal creates a new logical term/instance with accepted immutable terms, not revival of a terminal one. A new term from Grace is not a Grace → Active transition on the old term.
 - Suspend eligible Trial/Active/Grace; restore a Suspended term only to its still eligible Trial, Active or Grace state without resetting the original validity or inventing a new grace window. Restore only after all independent restrictions are satisfied; payment alone does not clear unrelated restrictions.
 - Cancel eligible nonterminal terms immediately or on the approved effective schedule; retain current eligibility until scheduled cancellation actually takes effect. Turning off automatic renewal is not itself cancellation. Do not revive a Cancelled/Expired instance. No overlapping effective base terms or automatic deletion.
-- Grace is configurable; recovered DEV default **7 calendar days**, with explicit start/cutoff and approved full/restricted/read-only access policy. Trial grace only when expressly supported. Enforce time cutoff regardless of worker delay. Past Due is an Invoice condition, not an automatic Subscription state transition.
+- Grace is configurable; DEV default **7 calendar days**, with explicit start/cutoff and approved full/restricted/read-only access policy. Trial grace only when expressly supported. Enforce time cutoff regardless of worker delay. Past Due is an Invoice condition, not an automatic Subscription state transition.
 - Suspension does not pause or automatically extend validity. Any independent approved extension/compensation is separately governed.
 
 ### 9.2 Add-on
@@ -154,7 +152,7 @@ States: Pending Activation (initial), Active, Suspended, Cancelled, Expired. Can
 
 - Govern manual and eligible automatic renewal under the common commercial contract, stable identities, versioned accepted terms, explicit consent/mandate and effective time. Advance renewal must not truncate the current term.
 - Renewal establishes new immutable contractual terms with lineage. Apply approved renewal pricing/policy protection, promotional conditions and billing anchor separately from activation. Do not retrospectively authorize old transactions under new terms.
-- Recovered defaults: base upgrade immediate; base downgrade next billing cycle; Add-on increase immediate; Add-on decrease next renewal; cancellation end of term. Explicit supported alternative timing requires authorized applicable terms.
+- Defaults: base upgrade immediate; base downgrade next billing cycle; Add-on increase immediate; Add-on decrease next renewal; cancellation end of term. Explicit supported alternative timing requires authorized applicable terms.
 - Compare all relevant entitlements, actual usage/capacity, Add-on compatibility and restrictions. Revalidate scheduled changes at effective execution. Use the approved overallocation rules rather than deleting data or silently removing authority.
 - Preserve compatible Add-ons under accepted terms; explicitly resolve incompatible ones and avoid duplicate feature entitlement or duplicate charge when an Add-on becomes included in the base.
 - Eligible proration is supported where approved, not universally mandatory. Preview charge, credit, adjustment and rounding; never impose an unaccepted charge.
@@ -167,7 +165,7 @@ States: Pending Activation (initial), Active, Suspended, Cancelled, Expired. Can
 - Order, Invoice, Payment Attempt, Payment Allocation, Reconciliation and Ledger are independent records with stable identities and explicit context.
 - Group invoice items only under compatible seller/issuer, currency, billing and tax context. Preserve quantities, prices and applicable product/price/policy/contract snapshots. Purchaser, payer, billing party and beneficiary remain distinguishable.
 - India-only INR commercial context and common approved precision/rounding rules. Do not treat a collection route as proof of legal issuer or revenue owner.
-- Invoice lifecycle: Draft, Open, Partially Paid, Paid, Past Due, Void, Uncollectible; exact recovered transition sets in §16. Void terminal. Uncollectible can only proceed through eligible authorized reopen semantics, not directly to Paid. Past Due takes precedence over Partially Paid when applicable. Zero-payable invoice may issue and become Paid atomically with both historical events preserved. No direct Paid → Void; apply applicable legal eligibility.
+- Invoice lifecycle: Draft, Open, Partially Paid, Paid, Past Due, Void, Uncollectible; exact transition sets in §16. Void terminal. Uncollectible can only proceed through eligible authorized reopen semantics, not directly to Paid. Past Due takes precedence over Partially Paid when applicable. Zero-payable invoice may issue and become Paid atomically with both historical events preserved. No direct Paid → Void; apply applicable legal eligibility.
 - Issued invoice substantive records are immutable; corrections use separately authorized linked adjustments/credit/debit notes. Preserve historical issue, allocation and adjustment evidence.
 
 ### 11.2 Payment attempts and authoritative outcome
@@ -190,7 +188,7 @@ States: Pending Activation (initial), Active, Suspended, Cancelled, Expired. Can
 
 Use one common development-controlled Commercial Policy Engine with DB-configured supported policies and versioned Provider Agreements. No independent executable policy scripts or separate engines by model. Provider's own Subscription fee is independent of Customer commercial revenue/settlement.
 
-| Model | Approved recovered semantics |
+| Model | Approved semantics |
 |---|---|
 | Commission | Compute eligible commission on net eligible sales after discount, excluding tax, with applicable agreed rate/bounds. Calculation, payable and confirmed settlement are separate; refunds, reversals and chargebacks create linked adjustments. |
 | Wholesale 2A | Keep reference retail price and wholesale rule separate; agreement governs the actual applicable prices, discount/refund responsibility and resulting margin. |
@@ -514,7 +512,7 @@ Commercial owns subscription, plans, entitlement, capacity and ledger responsibi
 
 
 ---
-**Source coverage note (not a normative rule):** The original conversation retrieval explicitly confirmed the final 11.14 approval (40 integrated rules and 40 scenarios) and the 11.14-A approval (12 rules), the 710 + 12 total and all lifecycle aggregate counts. The body reconstructs the extensive recovered decision memory across 11.01–11.14 and supplemental 11.14-A. The original literal 722 numbered rules, all exact actor/operation matrices, and original scenario wording were not returned as a complete authenticated transcript. The lifecycle tables and scenario register are semantic reconstructions; the 176 checks are acceptance obligations, not completed evidence. No absent rule is inferred from the repository or ZIP, and no statement of complete literal coverage or code/runtime acceptance is made.
+**Implementation entry requirement:** Apply all current Master §14 and Group 11 requirements, complete actor/operation and scenario traceability, and resolve any missing mandatory rule or acceptance case before the affected package starts. The full original numbered corpus is not independently enumerated; do not claim literal completeness or runtime acceptance.
 
 ### Domain and White Label integration
 

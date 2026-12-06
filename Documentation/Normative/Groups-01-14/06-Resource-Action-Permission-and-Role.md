@@ -1,10 +1,8 @@
 # CBMS — Group 06: Resource, Action, Permission and Role Architecture
 
-**Status:** Partial reconstructed approved semantic baseline; original numbered approval corpus not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026.  
-**Authority:** Recovered conversation memory, not current implementation.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §9.5.2](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#952-final-group-06-resource-action-permission-category-role-and-template-baseline) — Catalogue, category, template and role rules, refresh, assignment and freeze.
 
 ## 1. Resource, Action and Permission catalogue
 
@@ -31,7 +29,7 @@ The approved Permission Categories are Normal and Sensitive. Category is a prope
 
 ## 4. Role lifecycle and emergency freeze
 
-Recovered Role state inventory: Active, Inactive, Archived. Inactive is the emergency freeze state for the applicable Role; the global freeze semantics must not be weakened.
+Role state inventory: Active, Inactive, Archived. Inactive is the emergency freeze state for the applicable Role; the global freeze semantics must not be weakened.
 
 - Freeze prohibits both new assignments and removal of applicable existing direct/role assignments, including membership revocation through the frozen assignment path. It is not only a restriction on additions.
 - Independent security actions such as suspending a User Account or revoking its sessions remain independently available under their own authorization, rather than being blocked by the Role's assignment freeze.
@@ -57,4 +55,4 @@ Domain and White Label management uses development-registered supported Resource
 
 
 ---
-**Source coverage note:** The memory confirms the catalogue architecture, Normal/Sensitive distinction, independent role/template governance and exact two-direction assignment freeze. The complete original four-decision texts were not retrieved. Template type definitions, exact refresh/merge rules, template governance matrices, Role initial/terminal semantics and exhaustive transition/operation matrices require recovery from approved discussions before claiming complete Group 06 coverage. Agent reports are not used to promote those missing details to approved rules.
+**Implementation entry requirement:** Use the Master template/role rules and applicable D1–D4; complete remaining operation matrix and scenario traceability. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

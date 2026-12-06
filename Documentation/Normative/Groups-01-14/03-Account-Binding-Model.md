@@ -1,10 +1,8 @@
 # CBMS — Group 03: Account Binding Model
 
-**Status:** Reconstructed approved semantic baseline; original transcript completeness not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026.  
-**Authority:** Recovered Group 03 approval memory, interpreted together with approved Group 02 and Group 05 boundaries.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#15-user-account-lifecycle-and-initial-credential-establishment) — Canonical account and binding semantics; see also Master §3.15.
 
 ## 1. Final architecture
 
@@ -54,4 +52,4 @@ An exact active Custom Hostname supplies a restricted entry context only. The ow
 
 
 ---
-**Source coverage note:** The formal Group 03 acceptance retained Option A, shared identity/authentication and exclusive contexts, including separate accounts/contact identifiers across Organizations. Complete original decision numbering, all detailed storage constraints and exact original approval messages were not recovered. No physical table or implementation claims are derived from repository documentation.
+**Implementation entry requirement:** Complete requirement/scenario traceability and physical binding constraints require G0 review; use the current Master and this Group. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

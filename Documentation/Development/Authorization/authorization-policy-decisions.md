@@ -43,4 +43,4 @@ Master Decisions §9.5.2 governs the final Group 06 Template architecture throug
 
 ## Acceptance ownership
 
-The stable workstream backlog tracks implementation and verification. Master Decisions Sections 9, 11, 14.4 and 15.9 govern catalogue status/freeze, configurable approval, module entitlements and recovery respectively. Test every applicable writer, query, client and queued operation; verify authorization, configured approval, audit and concurrency independently.
+The [single Greenfield Development Status Register](../Backlog/authorization-development-backlog.md) tracks implementation, verification and independent acceptance. Master Decisions Sections 9, 11, 14.4 and 15.9 govern catalogue status/freeze, configurable approval, module entitlements and recovery respectively. Test every applicable writer, query, client and queued operation; verify authorization, configured approval, audit and concurrency independently.

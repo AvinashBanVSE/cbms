@@ -1,17 +1,15 @@
 # CBMS — Group 07: Scope and Delegation
 
-**Status:** Partial reconstructed approved semantic baseline; original decision texts and complete matrices not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026.  
-**Authority:** Recovered formal-review decision memory.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §8](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#8-delegated-authority) — Delegation eligibility, authority, duration, exact state/transition and operation conditions (§8.8); see §9.3 for assigned scope.
 
 ## 1. Independent Scope model
 
 - Scope determines the applicable authorized boundary, not which executable operations are granted. Separate structural/entity hierarchy from the User's assigned authority scope and independently applicable business available authority scope.
 - A Permission alone does not provide authority over every record, entity or business context. Scope alone does not grant a Permission.
 - Scope is not inherited from Legal Ownership, Distributor–Shop Mapping, the Provider relationship or a commercial subscription. Those concepts cannot be used to expand scope by implication.
-- Recovered selector modes include Self, Selected, Snapshot and Dynamic. Self is restricted to its defined self boundary; Selected covers explicitly selected eligible targets; Snapshot represents the captured eligible set; Dynamic follows its expressly governed current eligibility. A fixed/snapshot set must not automatically expand through later eligible objects. Dynamic must be explicitly authorized and bounded.
+- Supported selector modes include Self, Selected, Snapshot and Dynamic. Self is restricted to its defined self boundary; Selected covers explicitly selected eligible targets; Snapshot represents the captured eligible set; Dynamic follows its expressly governed current eligibility. A fixed/snapshot set must not automatically expand through later eligible objects. Dynamic must be explicitly authorized and bounded.
 - All effective authorization must be re-evaluated against applicable current authority, context, target integrity and independent restrictions.
 
 ## 2. Delegation
@@ -25,7 +23,7 @@
 
 ## 3. Delegation lifecycle
 
-The recovered approved inventory contains six states:
+The approved inventory contains six states:
 
 | State | Semantic boundary |
 |---|---|
@@ -36,7 +34,7 @@ The recovered approved inventory contains six states:
 | Revoked | Revocation outcome |
 | Terminated | Termination outcome |
 
-Recovered approval memory records **14 non-self transitions**. Do not derive a transition solely from a state label or assume that a terminal grant may revive. The exact transition/operation matrix is not reproduced because the original approved transition set has not been independently recovered.
+The six states have exactly 14 permitted non-self transitions. Apply the exact transition, operation and restoration conditions in [Master §8.8](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#88-delegation-lifecycle-states-and-transitions); do not derive transitions from state names.
 
 ## 4. Effective authority and restoration
 
@@ -64,4 +62,4 @@ Hostname entry boundaries may narrow but cannot enlarge current Authority Scope.
 
 
 ---
-**Source coverage note:** Six Delegation states, 14 transitions as an aggregate, the selector families, explicit delegation eligibility, authority ceiling and no re-delegation are recovered. The exact original decision inventory, selector eligibility/authority matrices, time defaults, all lifecycle transitions, operation and restoration preconditions and acceptance cases are not established from the original approval sources. This document intentionally does not invent the missing transition matrix or claim complete Group 07 coverage.
+**Implementation entry requirement:** Use the exact Master §8.8 lifecycle; complete selector/authority and scenario traceability, including any missing configured duration defaults. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

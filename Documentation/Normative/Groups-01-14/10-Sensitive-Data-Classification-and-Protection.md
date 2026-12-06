@@ -1,10 +1,8 @@
 # CBMS — Group 10: Sensitive Data Classification and Protection
 
-**Status:** Partial reconstructed approved semantic baseline; complete 456-rule corpus not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026.  
-**Authority:** Recovered formal-review approval memory. Group 10 was conceptually accepted; that is distinct from verification of every recovered rule and implementation acceptance.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §11.16–11.23](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1116-data-and-field-classification-architecture-1001) — Classification, clearance selectors, write/disclosure rules, exact lifecycle and restoration matrix.
 
 ## 1. Classification and Permission Category
 
@@ -22,7 +20,7 @@
 
 ## 3. Fixed and dynamic scope
 
-The recovered conversation memory identifies Fixed and Dynamic selectors as part of the Clearance architecture. A fixed selection does not silently expand because new eligible objects appear. Dynamic coverage must be explicitly authorized and bounded; it cannot exceed the approved grant ceiling or independent current authorization. Exact selector names and eligibility matrices require original-source recovery before treating a complete selector catalogue as certified.
+Fixed and Dynamic selectors are independently governed. A fixed selection does not silently expand; Dynamic is explicitly authorized and bounded. Apply [Master §11.18](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1118-user-and-role-clearance-scope-and-composition-1003) for exact scope and composition.
 
 ## 4. Read and write protection
 
@@ -48,7 +46,7 @@ The single detailed engineering and verification contract is [Group 14 — Secur
 
 ## 6. Clearance lifecycle and restoration
 
-The formal-review approval record gives an aggregate of **five Clearance states and eight non-self transitions**. The precise approved state definitions and complete transition list were not retrieved directly from the approval conversations. No transition is invented here.
+Clearance has five states: Active, Suspended, Expired, Revoked, Terminated; exactly eight non-self transitions. Apply [Master §11.20](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1120-clearance-lifecycle-and-restoration-1005) and its restoration matrix.
 
 Restoration must require the approved Restoration Review, independent of whether a human approval workflow is configured. A review is not automatically a universal mandatory human approval. Evaluate only affected boundaries, current eligible authority and applicable safeguards; do not restore unrelated or terminal grants by implication.
 
@@ -66,4 +64,4 @@ Public brand rendering exposes only registered safe presentation fields. Domain 
 
 
 ---
-**Source coverage note:** Conversation retrieval confirmed the conceptual acceptance and aggregate 456 rules, five states/eight transitions, and 50 scenarios; the full original numbered rule and scenario texts, exact state matrix, classification/clearance selectors and write-mode matrices were not returned. This is not a complete Group 10 rulebook. Reconciliation reports are not independent proof of approval and have not been used to fill the missing approval texts.
+**Implementation entry requirement:** Use Master §11.16–11.23 for exact clearance lifecycle and protection; complete detailed selector/write and scenario traceability. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

@@ -1,10 +1,8 @@
 # CBMS — Group 09: Approval Architecture
 
-**Status:** Partial reconstructed approved semantic baseline; full original numbered corpus and lifecycle matrix not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026.  
-**Authority:** Recovered decision memory, including supplemental Decision 09.08-A.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §11.6–11.15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#116-final-approval-architecture-and-customer-autonomy-0901) — Policy precedence, reviewer authority, request/policy lifecycle, operation binding and uncertainty reconciliation.
 
 ## 1. Independent configurable Approval
 
@@ -23,7 +21,7 @@
 
 ## 3. Decision 09.08-A — Uncertain execution outcome
 
-The recovered supplementary approval concerns execution uncertainty and reconciliation, not a new lifecycle State.
+The supplementary approval concerns execution uncertainty and reconciliation, not a new lifecycle State.
 
 - An uncertain external outcome must remain distinguished from a definitive success or definitive failure. Do not invent a new state or record false success/failure merely because confirmation is delayed.
 - Do not retry blindly, submit a duplicate execution, or create a new equivalent request while the original execution remains uncertain.
@@ -57,4 +55,4 @@ Eligible Domain and White Label operations use the existing Common Operation Int
 
 
 ---
-**Source coverage note:** The recovered decision memory establishes independent configurable approval, frozen reviewer candidates/current authority, no self/beneficiary escalation, execution revalidation and the detailed semantics of 09.08-A. The full original decision list, exact lifecycle states and transitions, reviewer configuration/combination rules, timeout and replacement policies, and all acceptance cases are not independently retrieved. No earlier discussion or repository rule is used to fill those gaps.
+**Implementation entry requirement:** Use the Master §11.6–11.15 and D3; complete operation/timeout and scenario traceability. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

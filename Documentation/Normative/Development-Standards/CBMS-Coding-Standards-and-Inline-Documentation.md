@@ -13,17 +13,9 @@ Adopt one version-controlled, language- and framework-aware coding governance sy
 
 This is a technical refinement, not a redesign of business behavior. No new business module, lifecycle, authority, operational default, data classification or dependency is introduced by this specification. Formatting cannot override approved semantics. Comments explain the implementation and point to the authoritative requirement; they do not create authority. Security, correctness and integrity take precedence over superficial style or comment metrics. Use English for identifiers, code comments, technical contracts and user-facing UI under the existing English-only UI rule. Preserve necessary approved non-English communication template variants as content, not as a change to code documentation language.
 
-### Options evaluated
+## 2. Technical standards and precedence
 
-| Option | Assessment |
-|---|---|
-| A — Developer preference and informal review | Inconsistent, difficult to audit, encourages AI-generated variations; reject. |
-| B — Every external rule, formatter, package and maximum comment count enforced indiscriminately | Conflicting conventions, unnecessary rewriting, stale documentation and false assurances; reject. |
-| C — One CBMS profile per applicable technology, semantic documentation and enforceable evidence | Recommend. Version and verify the profiles, preserve template features, enforce quality gates and allow only explicit, narrow, justified deviations. |
-
-## 2. Research conclusions and precedence
-
-External standards have different purposes. PHP-FIG PER Coding Style updates/replaces PSR-12; PSR-4 specifies autoloading, not business architecture. Laravel Pint provides multiple presets; their output is not equivalent. Choose **one** PHP style authority. Recommendation: PER Coding Style 3.1 as the target PHP style, PSR-1 and PSR-4 where applicable, implemented with a compatible pinned Pint PER preset and only documented corrections needed to implement that profile. Verify exact rule support on the approved PHP/Laravel versions before configuring it; do not claim Pint's preset fully certifies PER 3.1. If a genuine framework compatibility conflict exists, document the narrow deviation and obtain approval rather than combining incompatible presets. The Laravel default preset is an alternative only if separately approved as the single project profile. Do not enforce PSR-12 and PER as conflicting simultaneous authorities. Other PSRs apply only to a genuinely applicable contract (for example PSR-3 logging or PSR-11 container interoperability); never introduce an interface solely to claim PSR compliance.
+External standards have different purposes. PHP-FIG PER Coding Style updates/replaces PSR-12; PSR-4 specifies autoloading, not business architecture. Laravel Pint provides multiple presets; their output is not equivalent. Choose **one** PHP style authority. Use PER Coding Style 3.1 as the target PHP style, PSR-1 and PSR-4 where applicable, implemented with a compatible pinned Pint PER preset and only documented corrections needed to implement that profile. Verify exact rule support on the approved PHP/Laravel versions before configuring it; do not claim Pint's preset fully certifies PER 3.1. If a genuine framework compatibility conflict exists, document the narrow deviation and obtain approval rather than combining incompatible presets. The Laravel default preset is an alternative only if separately approved as the single project profile. Do not enforce PSR-12 and PER as conflicting simultaneous authorities. Other PSRs apply only to a genuinely applicable contract (for example PSR-3 logging or PSR-11 container interoperability); never introduce an interface solely to claim PSR compliance.
 
 Use the existing template's Prettier conventions as the initial frontend formatting profile, preserve its functionality and keep formatting separate from semantic ESLint rules. Next.js 16 removed `next lint`; `next build` does not automatically lint. TypeScript strict mode is necessary but cannot replace runtime validation or typed linting. React purity and hook rules are behavioral safeguards. PHP strict scalar typing is governed by the calling file and is not equivalent to HTTP input validation. These facts determine the approved controls, not a claim that current source is compliant.
 
@@ -287,11 +279,11 @@ These are supplemental requirements, not replacements for BA/ED or original acce
 | CS.S29 | Coverage below any approved threshold | Final acceptance blocked regardless of style result. |
 | CS.S30 | Required documentation/CI check skipped or tool unavailable | Not verified; acceptance remains incomplete. |
 
-## 9. Review of existing fourteen specifications and integration plan
+## 9. Group integration requirements
 
-The inspected input is the current 14-file `CBMS-Groups-01-14-Approved-Backend-Architecture.zip`, matched byte-for-byte to its extracted copies. All thirteen earlier group files are additive-only relative to the prior Secure Error Disclosure snapshot for the backend architecture change. Group 14 retains the exact available original 532 numbered rule lines, 365 scenario rows, ED 23 rule lines and 24 scenario rows, and contains 50 BA rules and 40 BA scenarios. Each of Groups 01–13 links to the Group 14 architecture contract. This is a reproducible structural/limited semantic cross-impact review, not certification of all original approvals or implementation. The earlier semantic reconstruction gaps remain (especially the 188 original Group 14 rules and 110 scenarios not recovered, and earlier Groups 01–13 source coverage limitations). A December 2 handover records strict language/framework/package standards and PHP strict types, but explicitly is not primary approval evidence. Do not backfill missing historical numbered rules based on this handover. The current corpus has broad architecture, security and quality standards, but lacks the comprehensive standalone coding profiles, inline-doc obligations and check policy proposed here.
+Apply this single Coding Standards contract to every applicable Group and the current roadmap. Preserve all approved rule identifiers and independent acceptance requirements; complete actual requirement-level traceability before implementation.
 
-| Group | Current boundary reviewed / integration target after approval |
+| Group | Current integration requirement |
 |---|---|
 | 01 Mapping | Preserve independent lifecycle and endpoint eligibility; document transition guard, pair uniqueness, expiry, concurrency and operation contract. Link CS, BA and existing decision IDs. |
 | 02 Ownership | Document informational nature, identity reuse/independent ownership, Main Portal writes and no derived user authority. No ownership lifecycle added. |
@@ -308,93 +300,15 @@ The inspected input is the current 14-file `CBMS-Groups-01-14-Approved-Backend-A
 | 13 Governance | Document record category, retention policy references, holds, preservation, archival/restore/disposal and actual evidence boundaries; avoid hardcoded retention assumptions. |
 | 14 Standards | Place one approved CS contract in 14.03; 14.02 SSOT references; 14.03-A template preservation; 14.04 SQL/migrations; 14.05 API/operation code; 14.06/14.06-A/B frontend and validation; 14.07 secure coding/ED; 14.08 performance/reliability; 14.09 agent maintenance; 14.10 gates; 14.11 CI/release; 14.12 final acceptance. Reconcile stale wording and references without changing existing numbered requirements. |
 
-This approved specification is incorporated once into Group 14 as the authoritative supplementary Coding Standards contract (one SSOT), is cross-referenced from the relevant Group 01–14 specifications, and preserves original and BA/ED identifiers and source-coverage statements. Do not duplicate all CS rules into each group; preserve a single authoritative rule set here. Do not remove audit or history evidence as documentary cleanup; update archive and verification separately. The CS rule text itself is unchanged by incorporation.
+Maintain one authoritative CS rule set here. Apply Group 14 and the current roadmap; do not duplicate the rules in each Group. Maintain mandatory current verification evidence independently.
 
-### Review input fingerprints
+## 10. Template and dependency qualification
 
-- `01-Distributor-Shop-Mapping-and-Lifecycle.md` — 11,603 bytes; SHA-256 `e4686c9b1efb18b58319de8f1f996caa2705670cd4ef58ebb0a29ada5203e986`
-- `02-Ownership-Model.md` — 8,361 bytes; SHA-256 `64e6cbcf685ecaf60d19ab5692cc61eab0929f7a489e3b3eadbe07673e5fc987`
-- `03-Account-Binding-Model.md` — 5,346 bytes; SHA-256 `a2f976089f76a03ced9c5a18c88f5a54b4bd2a68c32f188c9cecfd15ebc53c8a`
-- `04-Authentication-and-Security.md` — 10,355 bytes; SHA-256 `45abc1fdc4dfdd12b783e7abeaf9f7aa815b6e63217adddefdfede98d0a5d6b5`
-- `05-Account-Governance-and-Lifecycle.md` — 7,015 bytes; SHA-256 `617eb4df267237c60c9b9f42b083f0f9e5f296632d079a2989a2d4ba72f23825`
-- `06-Resource-Action-Permission-and-Role.md` — 6,406 bytes; SHA-256 `02509b5ce4894910f6b389c252ab78ffc76ba50b58e2b12819c412c3cb5db00d`
-- `07-Scope-and-Delegation.md` — 6,286 bytes; SHA-256 `050003b08b4088bb2223a16523c7887e5ea86da693a3b2fe78f458b9d3dccded`
-- `08-Direct-Deny-and-Record-Level-Authorization.md` — 5,981 bytes; SHA-256 `e93ede166bcc3e80dce1e1f1e38c9a6ff35fc1f1dff8825478afe37a38a8f89f`
-- `09-Approval-Architecture.md` — 6,709 bytes; SHA-256 `19a57fbe877dc69d71af97a978c8818adcd666d77863567a462d92e3d5b4e660`
-- `10-Sensitive-Data-Classification-and-Protection.md` — 8,045 bytes; SHA-256 `591585b6b6fd907f4ad48f23c1ef3f532c2dab01a96a500562ce9ed8aa35aab6`
-- `11-Module-Subscription-and-Commercial-Architecture.md` — 51,474 bytes; SHA-256 `4d40f8f17eba42e6a31d11a242e28f7e7db68c3ed0bd0bd4c0acebcbf0bdd7b5`
-- `12-Notification-and-Communication-Architecture.md` — 124,688 bytes; SHA-256 `104f1ce79c8497443607689f685c66e9a133051c1240add20b146223ce531c84`
-- `13-Data-Retention-Archival-Historical-Records-and-Data-Disposal-Governance.md` — 165,197 bytes; SHA-256 `6a4c0b5f1b69277351b2602e0ea5090cb40386e855956577a6b2c6a1e5aeefc6`
-- `14-Development-Standards-and-Final-Acceptance.md` — 201,221 bytes; SHA-256 `eb92053df72bda9f274ea32f8c37e3dbf89bdca42152d9b9b9b4ca8d23a76011`
-
-## 10. Evidence: original AdminCN template dependency snapshot
-
-The original provided template archive was inspected, not the final CBMS source tree. `package.json` declares 40 direct runtime dependencies and 14 development dependencies; a `pnpm-lock.yaml` exists. Manifest versions below are declared values/ranges, **not** resolved installed versions, advisories, or approval of each package. `tsconfig.json` has `strict: true`; ESLint 9.39.4 uses Next core-web-vitals and TypeScript configs, import ordering and type imports; explicitly disables `no-explicit-any`, `ban-ts-comment`, `no-non-null-assertion`, and `explicit-module-boundary-types` for TS/TSX. The Prettier config uses 2 spaces, single quotes, JSX single quotes, no semicolons, print width 120, no trailing commas, and Tailwind plugin. Existing `lint`, `lint:fix`, `format`, `check-types` scripts are present; `format` mutates files and targets src JS/TS only. Introduce a check-only counterpart and explicit lint as applicable after actual review. `resolutions` includes `styled-components: 4.0.0`; verify whether the actual package manager honors or uses it and why it exists; do not treat it as a direct dependency or assume it is needed. No package upgrades, audit, license validation, install, build, or tests executed here.
-
-GitHub read-only requests for `backend/composer.json`, `frontend/package.json`, `backend/pint.json`, `frontend/eslint.config.mjs`, and `frontend/tsconfig.json` on the known workstream branch returned 404 (ref not found); requests on `main` returned 404 for these paths. No current authoritative manifest or installed dependency graph was established; no assumptions about current branch or local worktree are made. Before final tool/package profile acceptance, recover the actual authoritative revision and enumerate every direct/transitive dependency, runtime, PHP extension, tool, config and relevant source file type. The package family profiles in §5 are proposed CBMS safeguards, not a claim of a version-specific audit of all 54 declared packages.
-
-| Declared package | Manifest version | Scope | Proposed usage profile |
-|---|---|---|---|
-| `@base-ui/react` | `1.6.0` | Runtime | UI primitives / layout / animation / utilities |
-| `@dnd-kit/core` | `6.3.1` | Runtime | UI primitives / layout / animation / utilities |
-| `@dnd-kit/modifiers` | `9.0.0` | Runtime | UI primitives / layout / animation / utilities |
-| `@dnd-kit/sortable` | `10.0.0` | Runtime | UI primitives / layout / animation / utilities |
-| `@dnd-kit/utilities` | `3.2.2` | Runtime | UI primitives / layout / animation / utilities |
-| `@hookform/resolvers` | `5.4.0` | Runtime | Forms and schemas |
-| `@stepperize/react` | `6.1.0` | Runtime | UI primitives / layout / animation / utilities |
-| `@tanstack/react-table` | `8.21.3` | Runtime | Table / chart / import-export |
-| `class-variance-authority` | `0.7.1` | Runtime | UI primitives / layout / animation / utilities |
-| `clsx` | `2.1.1` | Runtime | UI primitives / layout / animation / utilities |
-| `cmdk` | `1.1.1` | Runtime | UI primitives / layout / animation / utilities |
-| `date-fns` | `4.4.0` | Runtime | Dates and formatting |
-| `embla-carousel-react` | `8.6.0` | Runtime | UI primitives / layout / animation / utilities |
-| `geist` | `1.7.2` | Runtime | UI primitives / layout / animation / utilities |
-| `input-otp` | `1.4.2` | Runtime | Forms and schemas |
-| `lucide-react` | `1.21.0` | Runtime | UI primitives / layout / animation / utilities |
-| `motion` | `12.40.0` | Runtime | UI primitives / layout / animation / utilities |
-| `next` | `16.2.6` | Runtime | React / Next runtime |
-| `next-themes` | `0.4.6` | Runtime | State / URL / theme |
-| `nuqs` | `2.8.9` | Runtime | State / URL / theme |
-| `papaparse` | `5.5.3` | Runtime | Table / chart / import-export |
-| `react` | `19.2.4` | Runtime | React / Next runtime |
-| `react-19-credit-card` | `1.0.5` | Runtime | Forms and schemas |
-| `react-aria-components` | `1.19.0` | Runtime | UI primitives / layout / animation / utilities |
-| `react-day-picker` | `10.0.1` | Runtime | Dates and formatting |
-| `react-dom` | `19.2.4` | Runtime | React / Next runtime |
-| `react-hook-form` | `7.79.0` | Runtime | Forms and schemas |
-| `react-payment-inputs` | `1.2.0` | Runtime | Forms and schemas |
-| `react-resizable-panels` | `4.11.2` | Runtime | UI primitives / layout / animation / utilities |
-| `react-use` | `17.6.1` | Runtime | State / URL / theme |
-| `recharts` | `3.8.0` | Runtime | Table / chart / import-export |
-| `shadcn` | `4.11.0` | Runtime | Tooling/types and generation |
-| `sonner` | `2.0.7` | Runtime | UI primitives / layout / animation / utilities |
-| `tailwind-merge` | `3.6.0` | Runtime | UI primitives / layout / animation / utilities |
-| `three` | `0.167.1` | Runtime | UI primitives / layout / animation / utilities |
-| `tw-animate-css` | `1.4.0` | Runtime | UI primitives / layout / animation / utilities |
-| `vaul` | `1.1.2` | Runtime | UI primitives / layout / animation / utilities |
-| `xlsx` | `0.18.5` | Runtime | Table / chart / import-export |
-| `zod` | `3.25.76` | Runtime | Forms and schemas |
-| `zustand` | `5.0.14` | Runtime | State / URL / theme |
-| `@stylistic/eslint-plugin` | `5.10.0` | Development | Tooling/types and generation |
-| `@tailwindcss/postcss` | `4` | Development | Tooling/types and generation |
-| `@types/node` | `20` | Development | Tooling/types and generation |
-| `@types/papaparse` | `5.5.2` | Development | Tooling/types and generation |
-| `@types/react` | `19` | Development | Tooling/types and generation |
-| `@types/react-dom` | `19` | Development | Tooling/types and generation |
-| `@types/react-payment-inputs` | `1.1.4` | Development | Tooling/types and generation |
-| `eslint` | `9.39.4` | Development | Tooling/types and generation |
-| `eslint-config-next` | `16.2.6` | Development | Tooling/types and generation |
-| `eslint-config-prettier` | `10.1.8` | Development | Tooling/types and generation |
-| `prettier` | `3.8.3` | Development | Tooling/types and generation |
-| `prettier-plugin-tailwindcss` | `0.8.0` | Development | Tooling/types and generation |
-| `tailwindcss` | `4` | Development | Tooling/types and generation |
-| `typescript` | `5.9.3` | Development | Tooling/types and generation |
-
-Payment-related template UI packages are not authorization to collect real card data or implement payment processing. Preserve useful components only under the approved commercial/security model. File parsers/exporters and drag/drop components are subject to the same authority/validation rules. For package-specific docs and compatibility, the actual version and usage must be inspected; this snapshot does not grant approval to retain, remove or upgrade a package.
+At G0 qualify the exact actual AdminCN template, license, required features, package manifests, lockfile and resolved runtime/development dependency inventory. Verify compatible PHP/Laravel, Next.js/TypeScript, PostgreSQL and any authorized native-client profiles; use check-only lint/format/type/build commands and the approved package-specific safeguards in §5. Preserve template behavior, review actual dependency usage, advisories and licenses, and obtain required authorization before adding/removing/upgrading a package. A declared package or included payment UI component does not establish approval for its use or real payment processing. Do not assume versions, installed dependencies, settings or audit outcomes without actual source/runtime evidence.
 
 ## 11. Primary technical references and scope of evidence
 
-Research checked official resources on 5 December 2026. These establish capabilities and guidance, not independent project approval or certification. Pin the exact adopted standard/tool version when profiles are approved; do not adopt a moving latest target silently.
+These official resources establish technical guidance, not independent project approval or certification. Verify applicable versions and current requirements before implementation. Pin the exact adopted standard/tool version when profiles are approved; do not adopt a moving latest target silently.
 
 - [PHP-FIG PER Coding Style 3.1](https://www.php-fig.org/per/coding-style/) — replaces/updates PSR-12; target style profile.
 - [PHP-FIG PSR-4](https://www.php-fig.org/psr/psr-4/) — autoloading and case-correct class paths.

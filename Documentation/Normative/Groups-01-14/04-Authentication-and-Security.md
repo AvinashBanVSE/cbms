@@ -1,10 +1,8 @@
 # CBMS — Group 04: Authentication and Security
 
-**Status:** Reconstructed approved semantic baseline; exact numbered corpus not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026.  
-**Authority:** Recovered formal approval memory for Decisions 04.01–04.09.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §15.11](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1511-final-group-04-authentication-credential-otp-mfa-client-and-session-baseline) — Central OTP, password, login, MFA, client, session and credential-setup requirements.
 
 ## 1. Decision 04.01 — Delivered OTP
 
@@ -25,7 +23,7 @@ Use central delivered-OTP governance. OTP is six digits; validity is five minute
 - Uppercase, lowercase, numeric and special-character composition requirements are independently configurable; default is no mandatory composition requirement.
 - Allowed password characters are ASCII non-space characters.
 - Mandatory common/breached-password validation during new credential establishment/change; do not perform an unrelated new-password validation as a prerequisite for ordinary login. Fail closed for mandatory validation.
-- Password history configurable from 5 to 10 (recovered default 5). Password expiry disabled.
+- Password history configurable from 5 to 10 (default 5). Password expiry disabled.
 - Enforce applicable policy server-side. Credential policy does not alter account identity, state or permissions.
 
 ## 3. Decision 04.03 — Login Credentials
@@ -41,7 +39,7 @@ Approved Option C: User Code + an enabled login identifier (Email, Username or M
 - Email is mandatory and verified. Mobile and Username are optional. Default enablement: Email on, Mobile and Username off.
 - Apply approved entity/setting-specific configuration and overrides. Email/Mobile verification uses delivered OTP; email links are not the approved credential verification mechanism.
 - Username length 3–60 characters; ASCII letters, digits, period, underscore and hyphen. Reserved usernames are governed; enforce applicable uniqueness/context constraints.
-- Mobile is optional; the recovered India-only identifier convention is 10 digits. Do not turn the optional identifier into a compulsory account requirement.
+- Mobile is optional; the India-only identifier convention is 10 digits. Do not turn the optional identifier into a compulsory account requirement.
 - Account contexts and separate contact identifiers remain governed by Group 03.
 
 ## 5. Decision 04.05 — Initial credential establishment
@@ -113,4 +111,4 @@ Canonical and eligible custom-host web login use the same central Authentication
 
 
 ---
-**Source coverage note:** The nine decision groups were recorded as 9, 18, 12, 15, 18, 18, 20, 20 and 16 approved rules respectively. The complete original numbered transcript was not recovered. The document consolidates recovered semantic rules and defaults; details such as exact hierarchy precedence, reset/revocation event matrix and all validation exceptions cannot be certified as exhaustive. No missing physical storage details are inferred from existing code.
+**Implementation entry requirement:** Complete requirement/scenario traceability, including detailed authentication precedence and revocation cases, remains to be established against Master §15.11. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

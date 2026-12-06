@@ -1,10 +1,8 @@
 # CBMS — Group 05: Account Governance and Lifecycle
 
-**Status:** Partial reconstructed approved semantic baseline; original decision-level completeness not established.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026.  
-**Authority:** Recovered decision memory, with the independent account and ownership boundaries of Groups 02–04.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §15.12](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1512-final-group-05-administrative-account-lifecycle-and-recovery-baseline) — Exact designation jurisdiction, account-state transitions, self-service and administrative recovery, lockout protection and recovery persistence.
 
 ## 1. Designated administrative accounts
 
@@ -31,9 +29,9 @@
 
 ## 4. User Account lifecycle
 
-The recovered initial state is **Pending Verification**, not the commercial Subscription state Pending Activation.
+The initial state is **Pending Verification**, not the commercial Subscription state Pending Activation.
 
-| State | Recovered meaning |
+| State | Meaning |
 |---|---|
 | Pending Verification | Initial account verification/setup is outstanding |
 | Active | Account operational subject to applicable independent controls |
@@ -63,4 +61,4 @@ Hostname failure, suspension or release is independent of account lifecycle and 
 
 
 ---
-**Source coverage note:** The recovered decision memory confirms designation cardinalities, ownership independence, atomic replacement, recovery separation and the six-state User Account inventory. Eight original decision areas were reported, but the complete independently approved decision texts and exact transition/operation matrix could not be recovered. In particular, exact replacement/recovery authority by actor and target, all account-state-specific self-service and administrative recovery rules, lockout protection exceptions, and exact transition preconditions require the original approved conversation. They are not silently inferred from repository or agent reports. This document is not a complete final Group 05 rulebook.
+**Implementation entry requirement:** Use the exact lifecycle and authority in Master §15.12; complete operation/scenario traceability before delivery. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

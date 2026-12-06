@@ -9,6 +9,18 @@ This is the sole current implementation, verification and acceptance status regi
 - G0: OPEN. Roadmap sequencing authorized; actual baseline reconciliation, current normative traceability, runtime/tooling/template, approved bootstrap and Stage 01 execution authority remain pending. Verify accepted local scaffold/configuration where relevant.
 - No application development is authorized. No package implementation or acceptance is established by documentation publication.
 
+## Open mandatory readiness items
+
+| Item | Required resolution | Entry boundary |
+|---|---|---|
+| Repository and runtime baseline | Reconcile actual local and remote revisions without losing authorized local scaffold/configuration; verify current toolchain, template, database and CI. | G0 |
+| Normative traceability | Enumerate applicable current Master, Group and supplement rules, operation/lifecycle matrices, scenarios and all 22 Foundation gates. Resolve any genuine mandatory gap with explicit Owner decisions. | G0 and before affected package |
+| Group 12 completeness | Complete 12.04 conditional-policy, 12.05 recipient-selector, 12.06 channel and 12.07 provider contracts and required operation/lifecycle/scenario matrices as specified in Group 12 §16; complete remaining required lifecycle inventory. | Before 05A or 06C/06D, wherever applicable |
+| Group 14 completeness | Complete applicable requirements and acceptance mappings for 14.01–14.04 and 14.03-A; qualify the actual template, architecture and database controls. | G0 / before affected package |
+| Protected installation | Establish exact approved deployment-secret state machine, initial configuration authority, required owner/binding/designation and protected proof prerequisites; no invented bootstrap exception. | G0 / before 02A and 05B |
+| External and native qualification | Actual authorized test domains, channels/providers, payment/storage integrations and native platforms as applicable; no simulated production acceptance. | Before affected package |
+| Execution authorization | Explicit approval for Stage 01 after G0 readiness. | Before GF-01 |
+
 | Work package | Implementation status | Verification | Independent acceptance |
 |---|---|---|---|
 | GF-01A | Pending baseline reconciliation / not authorized | Not established | Pending |

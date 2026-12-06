@@ -1,10 +1,8 @@
 # CBMS — Group 08: Direct Deny and Record-level Authorization
 
-**Status:** Partial reconstructed approved semantic baseline; complete original approved rule inventory not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026.  
-**Authority:** Recovered decision memory.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §8.10–8.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#810-restriction-governance-boundaries-0801-a) — Exact Direct Deny and Deny Exception selectors, lifecycle states/transitions, operation and restoration matrices, and Mapping-only record binding.
 
 ## 1. Direct Deny
 
@@ -23,14 +21,14 @@
 
 ## 3. Lifecycle inventories
 
-Recovered Direct Deny states: Scheduled, Active, Expired, Revoked, Terminated. The approved aggregate is five states and seven non-self transitions.
+Direct Deny states: Scheduled, Active, Expired, Revoked, Terminated. The approved aggregate is five states and seven non-self transitions.
 
-Recovered Deny Exception aggregate: six states and fourteen non-self transitions. The complete exact state names and transition sets could not be independently recovered from the original discussions. Do not infer them from the Direct Deny or Delegation model; those lifecycles are independently defined.
+Deny Exception states: Scheduled, Active, Suspended, Expired, Revoked, Terminated; exactly 14 non-self transitions. Apply the complete [Master §8.14](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#814-direct-deny-lifecycle-0803) and [§8.15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#815-deny-exception-lifecycle-0804) state/operation and restoration matrices.
 
 ## 4. Record-level authorization — AUTH-11
 
 - Record-level binding is a server-owned exact-target authorization boundary, independent of generic entity/resource authorization.
-- The recovered formal decision approved **Distributor–Shop Mapping** as the applicable record-binding family among the 22 reviewed resource families. Do not expand the approved record-binding list by inference from similar operations or present arbitrary resource families as approved.
+- The approved record-binding model supports **Distributor–Shop Mapping** as the applicable record-binding family among the 22 reviewed resource families. Do not expand the approved record-binding list by inference from similar operations or present arbitrary resource families as approved.
 - Resolve the exact participating entities, target record and applicable operation using trusted server-side context. The applicable independent role/permission, scope, delegation, deny and approval checks remain mandatory.
 - Record binding must not be replaced by caller-supplied arbitrary record claims, broad tenant scope alone, or a commercial entitlement check.
 
@@ -53,4 +51,4 @@ Hostname and brand operations retain central Direct Deny and exact record-level 
 
 
 ---
-**Source coverage note:** The recovered memory supplies the Direct Deny state inventory, aggregate transition counts, exception narrowness and parent terminal behavior, and the AUTH-11 Mapping-only decision. The complete Direct Deny and Exception operation/transition matrices, selectors, authority hierarchy, exact exception restoration rules and original numbered approvals were not recovered. This is a partial baseline, not a certified complete decision register.
+**Implementation entry requirement:** Use the Master §8.10–8.16 matrices and D1–D2; complete operation and scenario traceability. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

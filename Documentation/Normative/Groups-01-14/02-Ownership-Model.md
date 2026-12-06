@@ -1,10 +1,8 @@
 # CBMS — Group 02: Ownership Model
 
-**Status:** Reconstructed approved semantic baseline; original transcript completeness not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026.  
-**Authority:** Recovered approved-decision conversation memory; independent review reference.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §5](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#5-business-entity-and-ownership-model) — Canonical ownership and independent authority boundaries; Owner Master and links under Group 02.
 
 ## 1. Decision 02.01 — Independent Business Ownership
 
@@ -89,4 +87,4 @@ Business Ownership retains the independent Owner Master, Ownership Links and his
 
 
 ---
-**Source coverage note:** Decision memory records seven approved decision areas (02.01–02.07), including rule groups of 12, 13, 15, 7, 6, 12 and 10 rules. The complete verbatim original numbered corpus was not retrieved; this document consolidates the recovered semantics without inventing missing subrules or certifying 75/75 literal traceability.
+**Implementation entry requirement:** Complete requirement/scenario traceability remains to be established; use current ownership requirements in Master and this Group. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

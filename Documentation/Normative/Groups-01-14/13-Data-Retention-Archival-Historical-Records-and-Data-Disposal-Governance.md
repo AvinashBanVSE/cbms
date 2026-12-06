@@ -3,10 +3,8 @@
 **Status:** Final conceptual baseline. Decisions 13.01–13.03 explicitly approved by the Project Owner; 13.04–13.12 finalized under the Owner's express delegated decision-making instruction. The delegated decisions are not represented as separately reviewed and individually approved by the Owner.  
 **Scope:** CBMS Foundation only; India-only multi-tenant B2B SaaS.  
 **Effective conceptual baseline:** 4 December 2026.  
-**Purpose:** Independent thirteenth Markdown baseline accompanying Groups 01–12. This is a normative architecture reference, not a coding-agent assignment or authorization to modify the repository, develop business modules, deploy, procure services, or execute deletion.  
-**Acceptance:** Concept decisions are complete. Repository reconciliation, implementation, verification and production readiness remain separate gates. Group 12 documentary closure remains outstanding; its approved concepts remain binding.
-
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Purpose:** Current normative data-governance architecture for Foundation. No application development, deployment, procurement or deletion execution is authorized by this specification.
+**Acceptance:** Current conceptual requirements are complete within the explicit approval and delegated authority stated above. Independent requirement traceability, implementation and production acceptance remain mandatory.
 
 ## 1. Governing boundaries
 
@@ -1314,7 +1312,7 @@ Domain history remains the authoritative responsibility of its originating domai
 
 Additional independent acceptance obligations: six logical lifecycle definitions, 23 states, 30 non-self transitions and 96 mandatory lifecycle-standard checks. These are specifications to verify, not proof of execution. Counts of scenarios do not double-count the 96 lifecycle standard requirements as scenarios. The twenty logical record categories, twelve previously approved History domains and one common Module Data Governance Inventory remain as specified; future domain rules are deferred. The eleven Group 12 module inventories remain independent.
 
-**Final status:** Group 13 concept finalization is complete (12 of 12). The owner expressly delegated the remaining nine decisions; the engineering defaults in 13.04, 13.05, 13.06 and 13.09 and the common lifecycle architecture in 13.11 are selected under that instruction, subject to the stated lawful and operational activation conditions. No claim is made that the owner separately reviewed each delegated rule or that the repository is reconciled. Group 14 has since reached conceptual approval; its applicable development and acceptance standards remain binding. Documentary and implementation closure are separate.
+**Acceptance boundary:** All twelve current conceptual decisions apply, including the delegated finalization authority identified in §2. Engineering defaults and operational activation conditions are binding as specified. Verify all applicable rules, lifecycle matrices, scenarios, retention and legal requirements independently; no implementation or deployment acceptance is implied.
 
 ### Domain and White Label integration
 

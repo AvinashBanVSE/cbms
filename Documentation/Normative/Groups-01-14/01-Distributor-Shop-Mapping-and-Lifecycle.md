@@ -1,10 +1,8 @@
 # CBMS — Group 01: Distributor–Shop Mapping and Lifecycle
 
-**Document status:** Reconstructed approved semantic baseline; completeness against the original approval transcript is not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026, 16:33:35 IST, including the subsequently approved Decision 01.02-A.  
-**Authority:** Project Owner approvals and recovered conversation memory. This is an independent review reference, not a replacement repository SSOT.
+**Status:** Current approved semantic requirements; apply together with the authoritative Master. Original numbered approval texts are not fully enumerated here. Verify applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §12](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#12-distributorshop-business-relationships-and-mapping) — Exact mapping states, transitions, expiry, uniqueness, recipient-only acceptance and exchange restrictions.
 
 ## 1. Relationship model
 
@@ -103,7 +101,7 @@ Organization closure does not itself operate on a Distributor–Shop Mapping as 
 | Deactivated | Temporarily inactive relationship | Not allowed |
 | Terminated | Final ended relationship | Eligible new request allowed |
 
-Initial request state: Pending. Recovered transition semantics: Pending → Active (authorized recipient acceptance), Rejected (recipient rejection), Withdrawn (initiator withdrawal), Expired (deadline); Active → Deactivated (endpoint lifecycle), Terminated (independent authorized termination); Deactivated → Active (automatic current eligibility), Terminated (independent authorized termination). Final states are not revived. Pair integrity is enforced on the server, transactionally and concurrency-safely. Domain history, entity history and system audit remain distinct.
+Initial request state: Pending. Authorized transition semantics: Pending → Active (authorized recipient acceptance), Rejected (recipient rejection), Withdrawn (initiator withdrawal), Expired (deadline); Active → Deactivated (endpoint lifecycle), Terminated (independent authorized termination); Deactivated → Active (automatic current eligibility), Terminated (independent authorized termination). Final states are not revived. Pair integrity is enforced on the server, transactionally and concurrency-safely. Domain history, entity history and system audit remain distinct.
 
 ## 10. Verification and cross-group boundaries
 
@@ -120,4 +118,4 @@ Business Relationships owns mapping operations and their data mutations; other d
 
 
 ---
-**Source coverage note (not a business rule):** Decisions 01.01–01.06 are reconstructed from the formal-review decision memory; 01.02-A is supported by the recovered explicit approval record. The complete original numbered wording of 01.06, and complete transcript for every original rule, could not be retrieved. The eight-transition representation is the recovered integrated lifecycle, not a claim of literal original-rule traceability. No repository/ZIP text was used to supply missing approvals.
+**Implementation entry requirement:** Complete requirement/scenario traceability remains to be established; the Master defines the lifecycle and operating rules. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.

@@ -2,14 +2,14 @@
 
 Centralized Business Management System (CBMS) — India-only multi-tenant B2B SaaS Foundation.
 
-This directory is the single organized root-level documentation system for the project. It holds the approved normative requirements, the supporting technical and development references, the verification evidence, and the historical decision records. This index routes readers and AI agents to the authoritative source for each kind of information; it does not restate business rules.
+This directory is the single organized root-level documentation system for the project. It holds current approved normative requirements, current technical/development references and applicable independent verification evidence. This index routes readers and AI agents to the authoritative source for each kind of information; it does not restate business rules.
 
 ## Authority and precedence
 
-1. **Approved normative requirements govern.** The fourteen concept-group documents and both approved supplementary specifications are final and approved, subject to their recorded documentary source-coverage limits. Where an older document contradicts a newer approved final document, the newer final document takes precedence.
+1. **Current approved normative requirements govern.** Apply the fourteen concept groups, both supplements and Master together. Resolve any actual conflict or mandatory missing definition explicitly before affected implementation; do not choose between contradictory rules by date or assumption.
 2. **Master Decisions** are the authoritative business and architecture reference and the primary Single Source of Truth (SSOT).
-3. **Valid older requirements are preserved** unless superseded. A requirement is not cancelled merely because it is not repeated in a newer document.
-4. **Implementation descriptions, verification results and historical evidence do not override approved requirements.** The application source code does not override an approved concept.
+3. **Federated SSOT:** apply each current authoritative contract in its defined responsibility. Cross-references do not cancel applicable rules.
+4. **Implementation descriptions and verification results do not override approved requirements.** The application source code does not override an approved concept.
 5. **No approved concept, lifecycle, security rule, architecture decision, development standard or acceptance requirement may be changed** without explicit Project Owner approval. Approved status is separate from implementation acceptance.
 
 The approved final documents include **fourteen concept-group documents plus two approved supplementary specifications**: Coding Standards and Inline Documentation, and Domain Name and White Label Governance. Neither supplement is a fifteenth concept group.
@@ -66,7 +66,6 @@ The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CB
 | Implementation, verification or blocker status | `Development/Backlog/authorization-development-backlog.md` (sole current register) |
 | Current API behavior | `Development/API/entity-role-api.md` — establish and verify current greenfield contracts as operations are delivered |
 | Acceptance matrices and verification evidence | `Verification/…`; use only evidence tied to the actual authorized scope, revision and environment |
-| A resolved decision record or historical audit | `Historical/…` |
 
 Do not scan the whole repository for a requirement: use the routing table above and the SSOT it points to. Do not duplicate a rule across documents.
 
@@ -76,22 +75,18 @@ Do not scan the whole repository for a requirement: use the routing table above 
 |---|---|---|
 | Normative | `Normative/` | Approved requirements. Authoritative. |
 | Technical reference | `Development/` | Architecture maps, API behavior, agent contracts, development plans, backlog. Describes current or intended implementation; not concept authority. |
-| Verification | `Verification/` | Acceptance matrices, classification inventories and evidence records. Evidence of what was tested at a checkpoint; not new requirements. |
-| Historical | `Historical/` | Resolved decision records and review evidence. Preserved for provenance; historical alternatives are superseded, not active choices. |
-| Generated | `Generated/` | Source-derived integrity manifests; establish and verify the current manifest from actual source when applicable. |
-| Proposals | `Proposals/` | Only genuinely unresolved owner decisions. Currently empty; resolved proposals are retained under `Historical/Decision-Records/`. |
+| Verification | `Verification/` (when current evidence is produced) | Current authorized scope/revision-bound acceptance evidence; not new requirements. |
+| Generated | `Generated/` (when required) | Current source-derived integrity manifests only. |
 
-## Documentary source-coverage limitations
+## Current completeness and readiness
 
-Preserved accurately; these are limitations on original-approval traceability, not statements that the approved documents are pending:
+The [single status register](Development/Backlog/authorization-development-backlog.md) records open mandatory requirements, actual traceability, implementation and acceptance. In particular, Group 12 contains missing detailed definitions/matrices and Group 14 does not individually enumerate all required rules/scenarios for 14.01–14.04 and 14.03-A. Use the complete current Master sections for account, authorization, lifecycle and related requirements. Resolve genuine remaining mandatory gaps with explicit owner authority before affected work; do not infer absent rules or certify completeness from counts.
 
-- **Group 14:** the owner's approval reported **720 rules and 475 scenarios**. This English consolidation enumerates **532 rules and 365 scenarios**, plus the BA (50/40) and ED (23/24) supplements. The earlier 188 rules / 110 scenarios for decisions 14.01–14.04 and 14.03-A are reported aggregates whose original per-decision partition is not individually recovered. Missing original rules are **not** reconstructed.
-- **Groups 01–13:** each carries a source-coverage note. Reported historical totals (for example Group 11's 722 rules, Group 12's 883 rules and Group 10's 456 rules) are carried-forward reports, not independently certified counts of a recovered original corpus. Group 12 documentary closure and Group 13's delegated decisions (13.04–13.12) retain their stated status.
-- Do not equate a reported total, an enumerated rule, a supplementary standard, and actual implementation acceptance. Each is a distinct concept.
+Keep only current final project rules and useful current evidence. No standalone project-decision history, superseded proposals, obsolete implementation evidence or stale generated manifests belong in the active tree. Mandatory business Domain History, Audit Trail, retention, preservation and current independent verification remain binding.
 
 ## Documentation-only publication versus implementation verification
 
-The documentation can be published on its own branch without application source. That publication:
+The remote documentation baseline does not by itself contain or qualify the Development Server's application source. Documentation publication:
 
 - does **not** verify that the application conforms to these requirements;
 - does **not** establish implementation, runtime, coverage or production acceptance;
