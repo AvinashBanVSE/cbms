@@ -1,10 +1,9 @@
 # CBMS — Group 13: Data Retention, Archival, Historical Records and Data Disposal Governance
 
-**Status:** Final conceptual baseline. Decisions 13.01–13.03 explicitly approved by the Project Owner; 13.04–13.12 finalized under the Owner's express delegated decision-making instruction. The delegated decisions are not represented as separately reviewed and individually approved by the Owner.  
+**Status:** Current normative data-governance specification.
 **Scope:** CBMS Foundation only; India-only multi-tenant B2B SaaS.  
-**Effective conceptual baseline:** 4 December 2026.  
 **Purpose:** Current normative data-governance architecture for Foundation. No application development, deployment, procurement or deletion execution is authorized by this specification.
-**Acceptance:** Current conceptual requirements are complete within the explicit approval and delegated authority stated above. Independent requirement traceability, implementation and production acceptance remain mandatory.
+**Acceptance:** Independent requirement traceability, implementation and production acceptance remain mandatory.
 
 ## 1. Governing boundaries
 
@@ -23,22 +22,22 @@ Reuse the existing centralized RBAC + ABAC evaluator, independent hierarchy/scop
 
 ## 2. Decision inventory
 
-| Decision | Final architecture | Authority |
-|---|---|---|
-| 13.01 | Common Data Governance Architecture and Record Categories — Option C | Explicit approval |
-| 13.02 | Domain History and Historical Record Management — Option C | Explicit approval |
-| 13.03 | Comprehensive Audit Trail Management — Option C | Explicit approval |
-| 13.04 | Data Retention Policy, Duration and Configuration Authority | Delegated finalization |
-| 13.05 | Legal Hold, Preservation and Investigation Requirements | Delegated finalization |
-| 13.06 | Business Closure, Offboarding and Data Export | Delegated finalization |
-| 13.07 | Data Archival and Provider-independent Object Storage | Delegated finalization |
-| 13.08 | Archived Data Access, Retrieval and Restoration | Delegated finalization |
-| 13.09 | Backup, Disaster Recovery and Historical Data Independence | Delegated finalization |
-| 13.10 | Permanent Deletion, Purging and Secure Data Disposal | Delegated finalization |
-| 13.11 | Data Governance Lifecycles, Security and Commercial Integration | Delegated finalization |
-| 13.12 | Integrated Architecture, Cross-impact Review and Final Acceptance | Delegated finalization |
+| Decision | Architecture |
+|---|---|
+| 13.01 | Common Data Governance Architecture and Record Categories — Option C |
+| 13.02 | Domain History and Historical Record Management — Option C |
+| 13.03 | Comprehensive Audit Trail Management — Option C |
+| 13.04 | Data Retention Policy, Duration and Configuration Authority |
+| 13.05 | Legal Hold, Preservation and Investigation Requirements |
+| 13.06 | Business Closure, Offboarding and Data Export |
+| 13.07 | Data Archival and Provider-independent Object Storage |
+| 13.08 | Archived Data Access, Retrieval and Restoration |
+| 13.09 | Backup, Disaster Recovery and Historical Data Independence |
+| 13.10 | Permanent Deletion, Purging and Secure Data Disposal |
+| 13.11 | Data Governance Lifecycles, Security and Commercial Integration |
+| 13.12 | Integrated Architecture, Cross-impact Review and Final Acceptance |
 
-Rule IDs below use the decision number and rule number. For 13.01–13.03 the English rendering preserves the numbered approved semantics (not a verbatim Marathi transcript); supporting matrices and scenarios form part of the baseline. For 13.04–13.12 the rules are finalized within the delegated scope. Operational parameters explicitly required to be configured before activation are not incomplete conceptual decisions; they are controlled deployment prerequisites. No unavailable approval is invented.
+Rule references use the decision number and rule number. Supporting matrices and scenarios are binding. Operational parameters explicitly required before activation are controlled deployment prerequisites; no missing normative requirement may be inferred.
 
 ## 13.01 — Common Data Governance Architecture and Record Categories
 
@@ -112,7 +111,7 @@ Rule IDs below use the decision number and rule number. For 13.01–13.03 the En
 
 A type's category, classification, retention, access, preservation, placement and disposal eligibility are distinct. A Sensitive record does not automatically require indefinite retention; a Normal record is not freely disposable. Catalogue metadata includes record type ID/code, name/description, module/resource/context, authoritative source, classification, policy and anchor, archive/restore/disposal capabilities, dependencies and audit references. Catalogue contains metadata, not copies of every underlying record. Development defines executable capabilities; Main Portal sets permitted policies; subordinate contexts have only explicit local authority.
 
-Retention anchors may include creation, authorized activity, effective end, financial period end where eventually applicable, completion, termination, closure or business lifetime. Release of preservation triggers re-evaluation, not automatic restart of retention. Eligibility, execution and verified disposal remain separate. No lifecycle was introduced by 13.01; the catalogue and operational lifecycle definitions are finalized in 13.11.
+Retention anchors may include creation, authorized activity, effective end, financial period end where eventually applicable, completion, termination, closure or business lifetime. Release of preservation triggers re-evaluation, not automatic restart of retention. Eligibility, execution and verified disposal remain separate. Apply the catalogue and operational lifecycle definitions in 13.11.
 
 ### Acceptance scenarios (30)
 
@@ -1161,7 +1160,7 @@ Each lifecycle must independently satisfy the project-wide 16-point standard: st
 21. All 13.01–13.11 Acceptance Scenarios, six lifecycle matrices and the 96 mandatory lifecycle-standard checks remain binding. The additional integrated scenarios below are mandatory minimum verification; each actual Foundation operation needs all applicable additional tests.
 22. Require contract, unit, integration, database integrity, authorization, tenant isolation, data protection, failure, concurrency, recovery, migration, archival, disposal, end-to-end, performance and regression evidence. Backend and frontend each retain 90% minimum coverage. Passing one gate cannot substitute for another.
 23. Update authoritative documents after separate authorized reconciliation: retain only final normative rules, remove contradictory obsolete requirements, reference SSOT rather than duplicate, preserve genuine historical/audit facts and implementation-gap evidence. Do not modify application code or repository by this document alone; no OpenHands instruction is issued.
-24. Concept approval/finalization, documentary reconciliation, implementation, verification, legal/provider qualification and production readiness remain independent. Group 13 concept finalization is complete under the owner's delegated authority. Do not declare documentary or implementation closure without evidence, and do not initiate another group or development automatically from this document.
+24. Concept approval/finalization, documentary reconciliation, implementation, verification, legal/provider qualification and production readiness remain independent. Do not declare documentary or implementation closure without evidence, and do not initiate another group or development automatically from this document.
 
 ### Integrated responsibility model
 
@@ -1266,22 +1265,9 @@ All applicable fields must be determined, implemented and verified. Not Applicab
 | Existing Master §13 / §16 / §17 / §17A | Closure versus archive, migration continuity, manifest/restore/download window, separate History/Audit |
 | [Group 14](14-Development-Standards-and-Final-Acceptance.md) | Approved development standards, traceability, verification, independent coverage thresholds and SSOT reconciliation |
 
-### Closure and verification gates
+### Acceptance and qualification gates
 
-| Gate | Current status / requirement |
-|---|---|
-| Concept finalization 13.01–13.12 | Complete: 3 explicit approvals plus 9 delegated finalizations |
-| Independent Group 13 baseline | This document; final English semantic reference |
-| Authoritative repository-document reconciliation | Not performed; requires separately authorized scope |
-| Normative and cross-document traceability | Apply the 13.01–13.03 requirements and scenarios; verify complete applicable semantics, repository consistency and exact operation/test mapping before delivery |
-| Implementation | Not performed by this task; actual code/data/constraints/adapter state not independently reviewed |
-| Verification | Required acceptance scenarios and matrices are specifications, not executed tests |
-| Legal qualification | Current reference-level review only; actual processing roles, contracts, applicable legal requirements, effective dates/corrigenda and production compliance require verification |
-| Provider qualification | No provider, hardware, vendor, physical database schema or deployment selected |
-| Production readiness | Not certified; all applicable gates must pass |
-
-The authoritative documentation must ultimately contain the final normative rules only, without obsolete contradictions or an unnecessary concept-evolution narrative. Preserve essential history, audit, actual implementation evidence and known gaps separately. The earlier Groups 01–11 final-document export and Group 12 reconstructed baseline were used for architecture cross-references; earlier corpus-wide traceability gaps are not treated as resolved. No OpenHands instructions, source changes, migrations, Git operations, provider purchases or deployments are authorized or performed by this baseline.
-
+Apply every current Group 13 rule, record-category and History-domain contract, lifecycle matrix and scenario. Complete exact requirement, operation, record-purpose and test mapping against current canonical sources. Legal/contractual retention values and actual processing roles require independent qualification; provider, storage, database and recovery evidence must reflect actual authorized implementation. The single Development Status Register records open requirements and actual acceptance. Documentary requirements are not executed evidence and do not authorize procurement, implementation or disposal.
 
 ### Secure error disclosure — applicable common contract
 
@@ -1325,3 +1311,24 @@ Group 15 ticket/conversation, assignment/responsibility and SLA history, IAR, co
 ## Session management integration
 
 Session lifecycle history, login/security activity and comprehensive Audit Trail remain distinct logical record purposes. Apply exact retention, legal hold, protection and disposal policy; terminal session secrets cannot be reused and must be handled under protected credential cleanup rules. Retained history never restores authentication. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
+
+## Foundation record-purpose applicability map
+
+Use the twenty approved record categories in §13.01. The table below routes record families to applicable candidate categories and authoritative boundaries; it does not create extra categories or assign a universal duration. Register each exact record type under one defined purpose and category (split independent purposes into separate records); resolve conditional classifications using actual semantics. The module inventory must record owner, context, classification, retention anchor/duration source, preservation/hold, access, storage/archival, restore/disposal eligibility, dependencies and verification. Use current applicable legal and contractual requirements, not guessed periods.
+
+| Record family | Applicable category numbers to assess | Governing boundary |
+|---|---|---|
+| Business identity, owner links, user and exact account binding | 1,8 | Originating business/ownership/identity domain; independent history under category 4; no disposal merely on state change |
+| Mapping, delegation, role/permission versions, restriction and approval | 1,6,7,17 | Owner-specific authoritative record and effective version; separate protected history/audit; no authority restoration from old version |
+| Permanent credentials, security events and device/session evidence | 8,9 | Authentication owner; retained security evidence separate from temporary credential material; no restored bearer validity |
+| OTP, setup/recovery/admission proofs, revoked token verifiers | 10 | Protected credential cleanup; expiry immediately prevents use; preserve only required non-secret evidence under independent purpose |
+| Subscription, accepted agreement, capacity and ledger/payment evidence | 1,3,6,12 | Commercial owner; preserve independent liability, immutable ledger and contract evidence; no automatic transfer or deletion |
+| Notification policy/versions, message/intent/delivery/attempt and external receipt | 6,11,12 | Communication owners; distinguish business event, actual delivery evidence and provider charge; no secret retention by default |
+| Ticket, IAR, conversation, incident/problem, knowledge and feedback | 1,2,6,13 | Support owner; register exact operational purpose, classification, complaint/diagnostic projection and history separately; no independent future business module |
+| Ticket assignment, responsibility and SLA evidence | 4 where approved,7,12,17 as applicable | Actual purpose registration determines category; separate historical evidence from audit; no reset at migration |
+| Domain/host binding, brand version, qualification and certificate references | 1,6,9,12 | Host/brand owners; preserve released host fencing and evidence; certificate secret material separately protected |
+| Uploaded files, attachments and diagnostics | 13,14 | Exact parent and purpose; quarantine/access control, classification, retention and legal hold; removed is not physical disposal |
+| Audit, domain History, processing and reconciliation records | 4,5,14,15,17 | Separate registered purposes; actual outcome, no fictional success; no universal perpetual audit retention |
+| Report/export, archive/restore, backup, preservation and disposal evidence | 16,18,19,20 | Independent derived artifacts and governing operation evidence; hold, dependencies, integrity and actual verification before disposal |
+
+For each exact type verify wrong-context access, expiry/retention boundary, hold precedence, dependency protection, archive integrity, restore fencing, no credential resurrection and actual authorized disposal wherever applicable. Justify genuine non-applicability; do not invent evidence or legal values.

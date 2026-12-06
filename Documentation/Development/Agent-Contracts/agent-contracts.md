@@ -11,3 +11,9 @@ For Support, derive and verify actual [Group 15](../../Normative/Group-15/15-Sup
 ## Session management integration
 
 Derive actual session, restricted admission, token rotation, host/device/account generation, authorization, activity, policy and revocation contracts from qualified greenfield source and verify Group 04 SES rules. No source-derived claim before implementation. See [Group 04 — Central Session and Token Management](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
+
+## Required logical contract inventory
+
+Maintain one entry per authoritative non-obvious contract, including stable reference, normative source, owner, allowed callers/dependencies, trusted context and target binding, preconditions and independent guards, typed inputs/outputs, failure semantics, state/transaction boundaries, idempotency/concurrency, event/audit/retention effects, affected tests and package. At actual delivery add verified symbols, paths, schema, exact source revision and integrity checks. Do not describe hypothetical source as verified.
+
+Required contract families: canonical ingress/context; account binding and designated identity; credential/setup/recovery/session/device; central evaluator/record binding; configuration/approval; classification/clearance; commercial entitlement/capacity/ledger; event/outbox/notification/communication; audit/history; retention/hold/archive/restore; domain/brand; support/IAR/SLA. Reconcile affected contracts and tests in the same authorized change. Unavailable prerequisite is non-serving; unknown outcome is not success. No new physical file or endpoint is mandated by this logical inventory.

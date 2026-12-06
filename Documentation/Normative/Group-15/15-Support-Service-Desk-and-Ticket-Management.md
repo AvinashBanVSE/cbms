@@ -134,7 +134,7 @@
 
 **SUP.R039.** Basic Support is Foundation-level Core capability; no new base plan family, unit subscription, implicit paid grant or separate ticket fee. Premium benefits (priority, faster contractual SLA, extended hours, dedicated eligible queue, additional reports) only through registered Group 11 feature/service entitlements and accepted terms. No automatic compensation. No commercial restriction bypass for other business operations.
 
-**SUP.R040.** Active: applicable full support; Trial: accepted trial terms; Grace: applicable support/renewal; Suspended subscription: restricted billing, renewal, security, restoration; Expired: restricted renewal, billing, data/closure; Cancelled: remaining lawful obligations/complaints. Suspended entity: authorized restoration/complaint/security; Closed entity: authorized historical/financial/data-governance requests only. Locked user restricted recovery; terminated account no login or ticket access, eligible representative through independent authorized path. Apply intersection of current entity, account, subscription, purpose and authority; most restrictive valid boundary. Restricted intake or authorized purpose-limited session is not normal login or permission grant. Actual supported restricted route must be qualified before serving.
+**SUP.R040.** Active: applicable full support; Trial: accepted trial terms; Grace Period: applicable support/renewal; Pending Activation: no ordinary business access or full support inferred; only an independently authorized existing restricted intake/activation or contract-support purpose may be used, subject to exact current eligibility. Suspended subscription: restricted billing, renewal, security, restoration; Expired: restricted renewal, billing, data/closure; Cancelled: remaining lawful obligations/complaints. Suspended entity: authorized restoration/complaint/security; Closed entity: authorized historical/financial/data-governance requests only. Locked user restricted recovery; Pending Verification may use only independently authorized setup/verification and eligible restricted intake, not normal ticket access; Suspended or Deactivated account has no normal session or ticket access, and only an independently authorized restricted purpose or eligible representative may be used where the applicable account rules permit; Terminated account has no login or ticket access, eligible representative through independent authorized path. No new restricted account authority or service obligation is implied. Apply intersection of current entity, account, subscription, purpose and authority; most restrictive valid boundary. Restricted intake or authorized purpose-limited session is not normal login or permission grant. Actual supported restricted route must be qualified before serving. For every combination of seven Subscription states, six User Account states and applicable Business Entity states, derive the intersection of registered purpose and current authority; absent an explicitly eligible purpose, deny. Do not create an additional subscription/account lifecycle state. Group 04/05 and Group 11 independently govern eligibility.
 
 ## Decision 15.14 — Provider migration and responsibility continuity
 
@@ -352,60 +352,60 @@ For each operation register the exact Resource/Action/Permission, Normal/Sensiti
 
 | ID | Scenario | Expected outcome | Requirements |
 |---|---|---|---|
-| SUP.S001 | Exact routing: Customer on Provider A host submits for eligible Shop | A desk only; no provider selector or B metadata  SUP.R004, SUP.R005, SUP.R006, SUP.R007, SUP.R008 |
-| SUP.S002 | Direct routing: Direct Organization submits and Sub-Portal submits own issue | Distinct direct customer and provider desks  SUP.R002, SUP.R004 |
-| SUP.S003 | Forged route: Substitute provider/tenant/brand/queue ID or Host | Reject; no disclosure or side effect  SUP.R004, SUP.R007, SUP.R029, SUP.R030, SUP.R055 |
-| SUP.S004 | Creation race: Retry and simultaneous submission with same operation key | One ticket, one logical event  SUP.R009, SUP.R011, SUP.R015 |
-| SUP.S005 | Record binding: Substitute ticket, child attachment/conversation or participant ID | Denied even with generic permission  SUP.R029, SUP.R030, SUP.R031 |
-| SUP.S006 | Customer scope: Shop user tries peer Shop or another Organization | Denied; no count/search leakage  SUP.R004, SUP.R028, SUP.R029, SUP.R031 |
-| SUP.S007 | Provider isolation: Provider A tries B ticket or internal note | Denied on API, search, export and job  SUP.R006, SUP.R029, SUP.R030, SUP.R031, SUP.R055 |
-| SUP.S008 | Main Portal authority: Ordinary Main Portal user searches indirect customer tickets | Denied absent explicit exact authority  SUP.R008, SUP.R030, SUP.R031 |
-| SUP.S009 | Revocation: Remove agent permission/scope/account while job pending | Access fenced, eligible requeue; SLA preserved  SUP.R016, SUP.R017, SUP.R028, SUP.R030 |
-| SUP.S010 | Direct Deny: Agent with positive support role has current Deny | Deny wins, no approval bypass  SUP.R030 |
-| SUP.S011 | State matrix: Exercise all edges and each other state pair for every lifecycle | Only listed edges with authority; terminal finality  SUP.R012, SUP.R013, SUP.R014, SUP.R015, SUP.R024, SUP.R025, SUP.R033, SUP.R036, SUP.R046, SUP.R050, SUP.R058 |
-| SUP.S012 | Triage: Unclassified ticket attempts resolution | Reject until In Progress and actual outcome  SUP.R010, SUP.R013 |
-| SUP.S013 | Customer wait: Awaiting Customer without necessary action or with valid reply | Invalid wait rejected; eligible reply resumes  SUP.R013, SUP.R022 |
-| SUP.S014 | External wait: Internal dependency and later completion | Customer sees In Progress; resume before resolve  SUP.R012, SUP.R013, SUP.R025, SUP.R026 |
-| SUP.S015 | Resolve/close race: Objection arrives before closure deadline; scheduler replay | No stale close; history preserved  SUP.R014, SUP.R015 |
-| SUP.S016 | Cancel/reject abuse: Agent tries evading complaint or hiding breach | Reject; authorized reason and outcome preserved  SUP.R013, SUP.R014, SUP.R015, SUP.R043 |
-| SUP.S017 | Follow-up: Attempt terminal reopen then authorized follow-up | Reopen denied; separate ticket  SUP.R014, SUP.R053 |
-| SUP.S018 | Assignment race: Two agents claim same ticket simultaneously | One primary agent, authorized history  SUP.R016, SUP.R017 |
-| SUP.S019 | Priority change: Change P1 after breach | Original breach remains; current security routing retained  SUP.R018, SUP.R019, SUP.R023 |
-| SUP.S020 | SLA response: Auto acknowledgement then real reply | Only meaningful qualifying reply counts  SUP.R020, SUP.R022 |
-| SUP.S021 | SLA calendar: Holiday, business-hours boundary, customer wait | Actual policy version and intervals; total elapsed not paused  SUP.R021, SUP.R022, SUP.R023 |
-| SUP.S022 | SLA reassignment: Escalation, change agent/provider, reopen | No reset; separate cycles and responsibility intervals  SUP.R017, SUP.R023, SUP.R026, SUP.R041 |
-| SUP.S023 | SLA no target: No contractual SLA and cancellation | Explicit no contract; no false resolution success  SUP.R020, SUP.R021, SUP.R023 |
-| SUP.S024 | IAR: Provider sends minimum approved upstream request | Independent IAR and source remains responsible  SUP.R002, SUP.R008, SUP.R025, SUP.R026, SUP.R032 |
-| SUP.S025 | IAR completion: Main Portal resolves request | No automatic customer resolve/close; no upstream disclosure  SUP.R025, SUP.R026 |
-| SUP.S026 | Internal note: Try changing internal note to customer reply | Deny direct conversion; reviewed separate reply  SUP.R027, SUP.R028 |
-| SUP.S027 | Confidential complaint: Accused provider admin tries lookup, export, close | No access or self-review; independent queue  SUP.R043, SUP.R044, SUP.R045 |
-| SUP.S028 | Mandate: Expired/missing provider communication mandate | Fail closed; no fabricated sender  SUP.R044, SUP.R049, SUP.R056 |
-| SUP.S029 | Diagnostic access: Ticket permission without underlying data grant | No business data; purpose-bound reviewed projection only  SUP.R030, SUP.R031, SUP.R032 |
-| SUP.S030 | Diagnostic expiry: Download after revoke or expiry | Denied including stale queue/cache  SUP.R032, SUP.R055 |
-| SUP.S031 | Attachment: Malicious file, wrong type, excessive size, metadata, unauthorized download | Quarantine/reject; no disclosure  SUP.R033, SUP.R034, SUP.R055 |
-| SUP.S032 | Attachment disposal: Removed file under legal hold | Normal access blocked; lawful preservation  SUP.R033, SUP.R054 |
-| SUP.S033 | Pre-login: Unknown host and guessed user/tenant | Generic response, rate limit, no enumeration  SUP.R035, SUP.R036, SUP.R037 |
-| SUP.S034 | Intake conversion: Unverified or duplicate conversion; expired proof | No ticket until verified; at most one conversion  SUP.R036 |
-| SUP.S035 | Recovery bypass: Support requests OTP/password/MFA change | No credential proof bypass; console owner unchanged  SUP.R002, SUP.R034, SUP.R035, SUP.R036 |
-| SUP.S036 | Restricted support: Suspended/expired subscription with billing request then business action | Only eligible restricted purpose; normal operation denied  SUP.R039, SUP.R040 |
-| SUP.S037 | Migration: Open ticket and terminal history with former provider pending job | Stable IDs/history; current routing and revoked former access  SUP.R007, SUP.R023, SUP.R026, SUP.R041, SUP.R042 |
-| SUP.S038 | Migration confidentiality: Former provider private notes/diagnostics | No automatic handover; current authorized projection only  SUP.R027, SUP.R032, SUP.R042 |
-| SUP.S039 | Brand projection: Organization host uses provider support identity | Organization application brand and truthful provider desk identity  SUP.R005, SUP.R006, SUP.R007 |
-| SUP.S040 | Leakage: Inspect SSR/API/errors/network/cache/report/PDF/filename | No unauthorized upstream or peer-provider identity  SUP.R006, SUP.R007, SUP.R027, SUP.R049, SUP.R052, SUP.R055 |
-| SUP.S041 | Sender: Invalid provider sender or delivery failure | No cross-brand fallback; durable failure  SUP.R037, SUP.R038, SUP.R048, SUP.R049 |
-| SUP.S042 | No URL: Support message includes hostname/link/QR | Reject or approved safe rendering under Group 12  SUP.R049 |
-| SUP.S043 | Canonical: Provider support tries platform redirect | Blocked; independently known canonical infrastructure unchanged  SUP.R006, SUP.R035, SUP.R037 |
-| SUP.S044 | Continuity: Provider unavailable, no eligible branded route | Authorized continuity alert, no impersonation  SUP.R008, SUP.R037, SUP.R038, SUP.R044 |
-| SUP.S045 | Major incident: Shared incident across multiple providers | Sanitized per-provider updates; independent tickets  SUP.R046, SUP.R047 |
-| SUP.S046 | Problem: Known error resolved, associated ticket still failing | No automatic ticket closure or change execution  SUP.R002, SUP.R046, SUP.R047 |
-| SUP.S047 | Knowledge: Publish internal article or unauthorized provider draft | No disclosure; immutable authorized version  SUP.R050, SUP.R051 |
-| SUP.S048 | Feedback: Agent impersonates customer or duplicate rating | Denied; one eligible record  SUP.R053 |
-| SUP.S049 | Reports: Hide breached/cancelled cohort or cross-tenant count | Accurate denominators, isolated projection  SUP.R023, SUP.R052, SUP.R053 |
-| SUP.S050 | Notification: Replay/out-of-order and revoked recipient | Idempotent actual delivery; revalidation  SUP.R028, SUP.R048, SUP.R049 |
-| SUP.S051 | Legal attribution: Mandatory disclosure conflicts with branding | Truthful controlled disclosure, no fake actor  SUP.R044, SUP.R054, SUP.R056 |
-| SUP.S052 | Audit: Transition, failed access, actor and redaction | Secret-free authorized evidence and separate history  SUP.R015, SUP.R034, SUP.R054 |
-| SUP.S053 | Cross-client: Direct API bypass, Web/Desktop/Mobile, queue/cache | Same authoritative backend and current scope  SUP.R029, SUP.R030, SUP.R052, SUP.R055, SUP.R058 |
-| SUP.S054 | Acceptance: Actual PostgreSQL concurrency, browser, coverage, lifecycle gate | All applicable gates and independent evidence; no mock-only PASS  SUP.R057, SUP.R058 |
+| SUP.S001 | Exact routing: Customer on Provider A host submits for eligible Shop | A desk only; no provider selector or B metadata | SUP.R004, SUP.R005, SUP.R006, SUP.R007, SUP.R008 |
+| SUP.S002 | Direct routing: Direct Organization submits and Sub-Portal submits own issue | Distinct direct customer and provider desks | SUP.R002, SUP.R004 |
+| SUP.S003 | Forged route: Substitute provider/tenant/brand/queue ID or Host | Reject; no disclosure or side effect | SUP.R004, SUP.R007, SUP.R029, SUP.R030, SUP.R055 |
+| SUP.S004 | Creation race: Retry and simultaneous submission with same operation key | One ticket, one logical event | SUP.R009, SUP.R011, SUP.R015 |
+| SUP.S005 | Record binding: Substitute ticket, child attachment/conversation or participant ID | Denied even with generic permission | SUP.R029, SUP.R030, SUP.R031 |
+| SUP.S006 | Customer scope: Shop user tries peer Shop or another Organization | Denied; no count/search leakage | SUP.R004, SUP.R028, SUP.R029, SUP.R031 |
+| SUP.S007 | Provider isolation: Provider A tries B ticket or internal note | Denied on API, search, export and job | SUP.R006, SUP.R029, SUP.R030, SUP.R031, SUP.R055 |
+| SUP.S008 | Main Portal authority: Ordinary Main Portal user searches indirect customer tickets | Denied absent explicit exact authority | SUP.R008, SUP.R030, SUP.R031 |
+| SUP.S009 | Revocation: Remove agent permission/scope/account while job pending | Access fenced, eligible requeue; SLA preserved | SUP.R016, SUP.R017, SUP.R028, SUP.R030 |
+| SUP.S010 | Direct Deny: Agent with positive support role has current Deny | Deny wins, no approval bypass | SUP.R030 |
+| SUP.S011 | State matrix: Exercise all edges and each other state pair for every lifecycle | Only listed edges with authority; terminal finality | SUP.R012, SUP.R013, SUP.R014, SUP.R015, SUP.R024, SUP.R025, SUP.R033, SUP.R036, SUP.R046, SUP.R050, SUP.R058 |
+| SUP.S012 | Triage: Unclassified ticket attempts resolution | Reject until In Progress and actual outcome | SUP.R010, SUP.R013 |
+| SUP.S013 | Customer wait: Awaiting Customer without necessary action or with valid reply | Invalid wait rejected; eligible reply resumes | SUP.R013, SUP.R022 |
+| SUP.S014 | External wait: Internal dependency and later completion | Customer sees In Progress; resume before resolve | SUP.R012, SUP.R013, SUP.R025, SUP.R026 |
+| SUP.S015 | Resolve/close race: Objection arrives before closure deadline; scheduler replay | No stale close; history preserved | SUP.R014, SUP.R015 |
+| SUP.S016 | Cancel/reject abuse: Agent tries evading complaint or hiding breach | Reject; authorized reason and outcome preserved | SUP.R013, SUP.R014, SUP.R015, SUP.R043 |
+| SUP.S017 | Follow-up: Attempt terminal reopen then authorized follow-up | Reopen denied; separate ticket | SUP.R014, SUP.R053 |
+| SUP.S018 | Assignment race: Two agents claim same ticket simultaneously | One primary agent, authorized history | SUP.R016, SUP.R017 |
+| SUP.S019 | Priority change: Change P1 after breach | Original breach remains; current security routing retained | SUP.R018, SUP.R019, SUP.R023 |
+| SUP.S020 | SLA response: Auto acknowledgement then real reply | Only meaningful qualifying reply counts | SUP.R020, SUP.R022 |
+| SUP.S021 | SLA calendar: Holiday, business-hours boundary, customer wait | Actual policy version and intervals; total elapsed not paused | SUP.R021, SUP.R022, SUP.R023 |
+| SUP.S022 | SLA reassignment: Escalation, change agent/provider, reopen | No reset; separate cycles and responsibility intervals | SUP.R017, SUP.R023, SUP.R026, SUP.R041 |
+| SUP.S023 | SLA no target: No contractual SLA and cancellation | Explicit no contract; no false resolution success | SUP.R020, SUP.R021, SUP.R023 |
+| SUP.S024 | IAR: Provider sends minimum approved upstream request | Independent IAR and source remains responsible | SUP.R002, SUP.R008, SUP.R025, SUP.R026, SUP.R032 |
+| SUP.S025 | IAR completion: Main Portal resolves request | No automatic customer resolve/close; no upstream disclosure | SUP.R025, SUP.R026 |
+| SUP.S026 | Internal note: Try changing internal note to customer reply | Deny direct conversion; reviewed separate reply | SUP.R027, SUP.R028 |
+| SUP.S027 | Confidential complaint: Accused provider admin tries lookup, export, close | No access or self-review; independent queue | SUP.R043, SUP.R044, SUP.R045 |
+| SUP.S028 | Mandate: Expired/missing provider communication mandate | Fail closed; no fabricated sender | SUP.R044, SUP.R049, SUP.R056 |
+| SUP.S029 | Diagnostic access: Ticket permission without underlying data grant | No business data; purpose-bound reviewed projection only | SUP.R030, SUP.R031, SUP.R032 |
+| SUP.S030 | Diagnostic expiry: Download after revoke or expiry | Denied including stale queue/cache | SUP.R032, SUP.R055 |
+| SUP.S031 | Attachment: Malicious file, wrong type, excessive size, metadata, unauthorized download | Quarantine/reject; no disclosure | SUP.R033, SUP.R034, SUP.R055 |
+| SUP.S032 | Attachment disposal: Removed file under legal hold | Normal access blocked; lawful preservation | SUP.R033, SUP.R054 |
+| SUP.S033 | Pre-login: Unknown host and guessed user/tenant | Generic response, rate limit, no enumeration | SUP.R035, SUP.R036, SUP.R037 |
+| SUP.S034 | Intake conversion: Unverified or duplicate conversion; expired proof | No ticket until verified; at most one conversion | SUP.R036 |
+| SUP.S035 | Recovery bypass: Support requests OTP/password/MFA change | No credential proof bypass; console owner unchanged | SUP.R002, SUP.R034, SUP.R035, SUP.R036 |
+| SUP.S036 | Restricted support: Suspended/expired subscription with billing request then business action | Only eligible restricted purpose; normal operation denied | SUP.R039, SUP.R040 |
+| SUP.S037 | Migration: Open ticket and terminal history with former provider pending job | Stable IDs/history; current routing and revoked former access | SUP.R007, SUP.R023, SUP.R026, SUP.R041, SUP.R042 |
+| SUP.S038 | Migration confidentiality: Former provider private notes/diagnostics | No automatic handover; current authorized projection only | SUP.R027, SUP.R032, SUP.R042 |
+| SUP.S039 | Brand projection: Organization host uses provider support identity | Organization application brand and truthful provider desk identity | SUP.R005, SUP.R006, SUP.R007 |
+| SUP.S040 | Leakage: Inspect SSR/API/errors/network/cache/report/PDF/filename | No unauthorized upstream or peer-provider identity | SUP.R006, SUP.R007, SUP.R027, SUP.R049, SUP.R052, SUP.R055 |
+| SUP.S041 | Sender: Invalid provider sender or delivery failure | No cross-brand fallback; durable failure | SUP.R037, SUP.R038, SUP.R048, SUP.R049 |
+| SUP.S042 | No URL: Support message includes hostname/link/QR | Reject or approved safe rendering under Group 12 | SUP.R049 |
+| SUP.S043 | Canonical: Provider support tries platform redirect | Blocked; independently known canonical infrastructure unchanged | SUP.R006, SUP.R035, SUP.R037 |
+| SUP.S044 | Continuity: Provider unavailable, no eligible branded route | Authorized continuity alert, no impersonation | SUP.R008, SUP.R037, SUP.R038, SUP.R044 |
+| SUP.S045 | Major incident: Shared incident across multiple providers | Sanitized per-provider updates; independent tickets | SUP.R046, SUP.R047 |
+| SUP.S046 | Problem: Known error resolved, associated ticket still failing | No automatic ticket closure or change execution | SUP.R002, SUP.R046, SUP.R047 |
+| SUP.S047 | Knowledge: Publish internal article or unauthorized provider draft | No disclosure; immutable authorized version | SUP.R050, SUP.R051 |
+| SUP.S048 | Feedback: Agent impersonates customer or duplicate rating | Denied; one eligible record | SUP.R053 |
+| SUP.S049 | Reports: Hide breached/cancelled cohort or cross-tenant count | Accurate denominators, isolated projection | SUP.R023, SUP.R052, SUP.R053 |
+| SUP.S050 | Notification: Replay/out-of-order and revoked recipient | Idempotent actual delivery; revalidation | SUP.R028, SUP.R048, SUP.R049 |
+| SUP.S051 | Legal attribution: Mandatory disclosure conflicts with branding | Truthful controlled disclosure, no fake actor | SUP.R044, SUP.R054, SUP.R056 |
+| SUP.S052 | Audit: Transition, failed access, actor and redaction | Secret-free authorized evidence and separate history | SUP.R015, SUP.R034, SUP.R054 |
+| SUP.S053 | Cross-client: Direct API bypass, Web/Desktop/Mobile, queue/cache | Same authoritative backend and current scope | SUP.R029, SUP.R030, SUP.R052, SUP.R055, SUP.R058 |
+| SUP.S054 | Acceptance: Actual PostgreSQL concurrency, browser, coverage, lifecycle gate | All applicable gates and independent evidence; no mock-only PASS | SUP.R057, SUP.R058 |
 
 | SUP.S055 | Shared architecture: Register two providers plus direct/internal desks and all contexts without new account type or business module | One common engine; independent registered purposes, no operation execution by ticket | SUP.R001, SUP.R002, SUP.R003, SUP.R016, SUP.R057 |
 | SUP.S056 | Configuration bounds: Try runtime executable selector, unregistered type, cross-provider queue or removal of core complaint protection | Reject; authorized versioned supported config remains | SUP.R003, SUP.R010, SUP.R051 |

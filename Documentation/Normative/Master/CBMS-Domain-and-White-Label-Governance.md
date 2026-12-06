@@ -369,3 +369,16 @@ Apply [Group 15](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md) f
 ## Session management integration
 
 Session UI, history, revocation, security messages and reports follow Group 04 exact account, host and mapping-generation binding, eligible brand/sender and current provider relationship fencing. No upstream or other-provider identity leakage, cross-host replay, automatic session transfer or unauthorized brand fallback. Independently available canonical entry and truthful legal attribution remain governed by this specification. See [Group 04 — Central Session and Token Management](../Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
+
+## Cross-domain identity and continuity verification
+
+| Operation boundary | Required proof and projection |
+|---|---|
+| Host entry and login | Exact trusted host/mapping generation, account context and current eligibility; no host-derived grant or cross-host session replay. |
+| Session security activity | Group 04 exact own/administrative scope; safe client metadata and eligible brand/sender; no peer-provider or internal identity leakage. |
+| Customer support and independent review | Group 15 current primary provider interface, separate IAR/mandate and truthful attribution; no provider selection or ordinary indirect-customer canonical support redirect. |
+| Outbound communication | Group 12 exact purpose, recipient, current sender, route, consent and qualified external registration; no cross-brand fallback or URL. |
+| Provider/host cutover | Fence former live authority, stale host/session/token/worker/sender; preserve independent eligible account, ticket, SLA and mandatory history; no automatic new grant. |
+| Continuity or failure | Independently qualified eligible branded contact, truthful required legal disclosure and safe non-serving result if none; no false identity or automatic alternate host. |
+
+Apply all DWL, SES and SUP requirements together, including API, SSR, cache, search/count, errors, report/export, native and worker paths. Verify actual provider/host/brand authority and independent legal obligations; a logical matrix is not DNS/TLS or runtime qualification.

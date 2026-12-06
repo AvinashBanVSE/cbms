@@ -61,6 +61,9 @@ The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CB
 | A business concept, lifecycle or architecture rule | `Normative/Master/…` then the relevant Group 01–15 document |
 | Domain, Custom Hostname, DNS/TLS lifecycle, White Label or brand presentation | Master §6.6 → `Normative/Master/CBMS-Domain-and-White-Label-Governance.md` |
 | Support ticket routing, SLA, complaints, IAR, knowledge or support data | Master §6.7 → [Group 15](Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) |
+| Session management, limits, administrative scope and security activity | Master §15.11.7 → [Group 04](Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a) |
+| Logical operation-family and acceptance allocation | [Foundation Requirement Map](Development/Architecture/CBMS-Foundation-Requirement-Map.md); exact source requirements remain authoritative |
+| Logical domain ownership and relationships | [Architecture Map](Development/Architecture/architecture-map.html) |
 | A development standard, coverage gate or acceptance requirement | Group 14, then the Backend Architecture / Error Disclosure / Coding Standards contracts |
 | An authorization policy invariant | `Development/Authorization/authorization-policy-decisions.md` |
 | Current implemented behavior of a cross-cutting contract | `Development/Agent-Contracts/agent-contracts.md` — establish and verify from actual greenfield source at G0 and during delivery |
@@ -82,7 +85,7 @@ Do not scan the whole repository for a requirement: use the routing table above 
 
 ## Current completeness and readiness
 
-The [single status register](Development/Backlog/authorization-development-backlog.md) records open mandatory requirements, actual traceability, implementation and acceptance. In particular, Group 12 contains missing detailed definitions/matrices and Group 14 does not individually enumerate all required rules/scenarios for 14.01–14.04 and 14.03-A. Use the complete current Master sections for account, authorization, lifecycle and related requirements. Resolve genuine remaining mandatory gaps with explicit owner authority before affected work; do not infer absent rules or certify completeness from counts.
+The [single status register](Development/Backlog/authorization-development-backlog.md) records open mandatory requirements, actual traceability, implementation and acceptance. Group 12, Group 14 and protected installation retain the unresolved mandatory conditions identified in the Status Register. Apply the current engineering matrices and logical map without treating operation-family references as complete individual requirement coverage. Use the complete current Master sections for account, authorization, lifecycle and related requirements. Resolve genuine remaining mandatory gaps with explicit owner authority before affected work; do not infer absent rules or certify completeness from counts.
 
 Keep only current final project rules and useful current evidence. No standalone project-decision history, superseded proposals, obsolete implementation evidence or stale generated manifests belong in the active tree. Mandatory business Domain History, Audit Trail, retention, preservation and current independent verification remain binding.
 

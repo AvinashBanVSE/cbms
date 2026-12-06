@@ -4,7 +4,7 @@
 
 **Authority:** [Master §§4.11,6A,15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md) and the current Group 12 contract. English is the permanent default and preferred language.
 
-## 1. Approved decision inventory and verification status
+## 1. Decision inventory and verification requirements
 
 Apply all fourteen approved decision areas (12.01–12.14). Complete the exact conditional-policy, recipient-selector, channel and provider contracts and their required acceptance matrices before affected implementation. The current specification contains 330 individually enumerated scenarios in 12.08–12.14; the outstanding requirements are listed in §16. Do not invent missing identifiers or matrices. All eleven mandatory module inventories remain binding.
 
@@ -1157,10 +1157,10 @@ Use the current Master and this Group together. Complete missing mandatory norma
 | Required completeness area | Current requirement |
 |---|---|
 | 12.01–12.03 | Complete exact requirement/scenario mapping against current semantics. |
-| 12.04 | Complete conditional/unconditional contract and 35-scenario matrix; exact numbered requirements not fully enumerated. |
-| 12.05 | Complete per-family selector contracts, precedence, operation/authority matrix and required 40 scenarios; approved selector families are specified in §6. |
-| 12.06 | Apply §§7.1–7.2 (two definitions, seven states, eight transitions); complete exact operation/authority matrices and required 40 scenarios. |
-| 12.07 | Complete provider connection/routing/failover requirements, lifecycle/operation matrices and acceptance scenarios; current semantics are partial. |
+| 12.04 | Apply §16.4; verify complete mandatory coverage against the 60-rule/35-scenario obligation. Any remaining substantive gap blocks affected delivery. |
+| 12.05 | Apply §§6 and 16.5 for family/operation boundaries; exact registered capabilities and 65-rule/40-scenario coverage must be established. Unresolved selector behavior blocks affected delivery. |
+| 12.06 | Apply §§7.1–7.2 and 16.6 (two definitions, seven states, eight transitions); verify required 60-rule/40-scenario coverage, exact registered operation bindings and all lifecycle checks. |
+| 12.07 | Apply §16.7 selection and recovery invariants; exact provider, connection, sender, registration and route lifecycle/activation authority and full acceptance remain mandatory unresolved definitions. |
 | 12.08–12.14 | Apply the enumerated 330 acceptance scenarios and available detailed contracts; complete actual requirement-level traceability. |
 | Lifecycle completeness | Current twelve defined lifecycle transition matrices contain 55 states and 74 non-self transitions. Complete remaining required definitions, their operation matrices and all sixteen lifecycle verification points; do not assume analogous transitions. |
 | Operational qualification | Select and qualify actual providers, supported channels and required test evidence before serving; do not infer live eligibility or fees. |
@@ -1168,6 +1168,105 @@ Use the current Master and this Group together. Complete missing mandatory norma
 ### 16.3 Closure gate
 
 Documentary completeness is not yet certified. Resolve all applicable mandatory gaps using current authoritative requirements or explicit Owner decisions; independently verify consistency, operation/requirement/scenario traceability and acceptance. Keep affected operations non-serving until required contracts and actual runtime verification pass. No implementation, provider purchase or deployment is authorized by this specification.
+
+### 16.4 Implementation-independent condition operation contract (12.04)
+
+The following rows specialize the existing typed condition semantics. Each row is a mandatory verification target; individual cases separated by semicolons are distinct checks. They do not create a new policy lifecycle or permission.
+
+| Contract | Required behavior | Acceptance checks |
+|---|---|---|
+| Mode selection | Exactly one explicit mode per policy version; Unconditional default; Conditional requires a valid nonempty expression. | New unconditional valid event; conditional empty; mode changed in draft; invalid mode rejected. |
+| Configuration jurisdiction | Only authorized policy editors may select registered fields, operators and sources under exact event/purpose/context; approval where applicable. | Unauthorized writer; foreign event; denied field; eligible editor. |
+| Expression representation | Use typed declarative expression tree, bounded depth, nodes, list cardinality and value sizes; bound actual limits at package entry before serving. Reject unknown nodes and arbitrary executable text. | Unknown operator; over-depth tree; excessive list; injected script. |
+| Boolean groups | AND/OR require nonempty supported children; NOT exactly one child. Validate entire expression before evaluation. | Empty AND; empty OR; NOT zero or two children; valid nested group. |
+| Operator registration | Each field type registers its allowed operators and operands. Equality, ordering, membership or null test may be used only where registered; no universal operators. | Text ordering unregistered; incompatible operand; valid registered comparison. |
+| Boolean and numeric values | Strict Boolean and integer/decimal representations; no implicit casts or floating-point money comparison. | false vs zero; string vs number; decimal precision boundary. |
+| Money | Use exact amount and currency contract; reject mismatched currencies unless separately registered approved conversion semantics already exist. | Same currency exact compare; mixed currency rejected; no rounding drift. |
+| Text and enum | Use field contract's explicitly registered equality, case and normalization rules; enum values must be registered. No arbitrary regex/query execution. | Unknown enum; case handling per contract; unsupported regex. |
+| Temporal values | Use typed DATE vs UTC instant and duration semantics; approved IST display is not an implicit comparison conversion. | Date vs instant mismatch; exact instant cutoff; duration type mismatch. |
+| References and collections | UUID/reference type must bind registered target and context; collections use bounded supported membership semantics and do not become query capabilities. | Foreign target; invalid reference; oversized collection. |
+| Null and missing | Explicit null differs from absent value, zero, false and empty. Null tests require registered nullable capability; absent required value is Indeterminate. | Null test; missing field; zero; false; empty string. |
+| Logical outcomes | For valid expressions use three-valued logic: NOT unknown=unknown; AND false dominates otherwise unknown; OR true dominates otherwise unknown. Independently reject any security/contract validation failure before matching; unknown never grants authority. | NOT unknown; false AND unknown; true OR unknown; unauthorized field even in true OR branch. |
+| Data source | Event-time default; current-data source only if registered, exact authorized context and required read eligibility. No automatic source substitution. | Event snapshot; current revalidation; missing source; unauthorized current query. |
+| Evaluation | Match only fully eligible policy and event; no side effects or business mutation. Preserve actual version, input reference and outcome; do not expose protected evaluation detail. | Inactive policy; Matched but consent denied; no event; no mutation. |
+| Draft, validate, publish | Conditions follow Policy Version lifecycle; edit draft only, validate all references, type and compatibility before publish/activation; immutable published versions. | Edit published; invalid draft activation; valid version; stale capability. |
+| Preview | Use authorized sample or minimized eligible data; preview never sends, charges, schedules, changes policy or discloses hidden counts. | Unauthorized sample; safe result; no event or charge generated. |
+| Retry and re-evaluation | Technical retry retains original evaluation/version and revalidates independent current restrictions; new occurrence is a separate evaluation; no repeated send solely because predicate stays true. | Retry after source changed; current access revoked; independent new event. |
+| Capability changes | Impact review affected published policies and pending work before incompatible field/operator/source removal; fail closed without conversion to Unconditional. | Removed field; compatibility failure; unchanged unrelated policy. |
+| Evidence | Record actual outcome, rule/version, reason, actor/context and non-secret evidence; classify Indeterminate separately; no inferred success. | Timeout or missing dependency; protected error; exact version retained. |
+
+### 16.5 Recipient capability and authority contract (12.05)
+
+Each selector family is usable only through an explicitly registered event capability. No listed family automatically supplies a specific executable relationship, positive grant or unrestricted disclosure. The capability inventory records stable reference, producer, source basis, input/target types, allowed context and purpose, eligibility, classification, cardinality, deduplication and evidence. Unregistered selector combinations are non-serving.
+
+| Family | Boundary | Acceptance checks |
+|---|---|---|
+| Specific/Selected User | Explicit exact account identities; no arbitrary person or endpoint reference. | Select eligible accounts in authorized event/context; reject foreign account, disabled eligibility, duplicate. |
+| Role | Registered eligible role and authorized scope evaluated through declared source contract; role membership alone not disclosure authority. | Current eligible assignee; revoked role; same-name foreign role; empty result. |
+| Designated Administrator | Exact registered designated account of eligible entity/context, not any legal Owner or arbitrary administrator. | Replacement revalidated; missing designation; wrong entity; no substitute. |
+| Actor/Subject | Registered occurrence actor or subject reference; system actor is not a human recipient by inference. | Actual actor; eligible subject; system actor; absent subject. |
+| Record | Registered record-linked recipient relationship with exact record binding, not arbitrary joins or unrestricted record data. | Exact record; foreign record; inaccessible relation; changed eligibility. |
+| Assignment | Registered assignment relationship, exact version and current eligible assignee; no inference from team membership. | Assigned actor; reassignment; revoked grant; missing assignment. |
+| Context | Registered eligible context relationship only; hierarchy, ownership and service-provider relationship confer no disclosure authority. | Own context; eligible declared child; sibling denied; migrated provider denied. |
+| Workflow | Registered workflow participant/eligible stage relationship; approval candidate and actual decision actor are distinct. | Actual eligible reviewer; unrelated candidate; stale stage; requester denied where ineligible. |
+| External | Explicit registered purpose, independent identity/destination verification and consent; no login or business authority created. | Verified eligible endpoint; unverified; consent withdrawn; unrelated contact. |
+
+| Operation | Authority and result |
+|---|---|
+| Register capability | Development-controlled event contract; exact family, source, allowed operands, purpose, context, classification, disclosure and supported cardinality. No runtime code. |
+| Configure selector | Authorized policy draft writer selects only registered compatible capability; validate explicit references and source; no implicit hierarchy expansion. |
+| Publish/activate | Validate exact policy version and current capability compatibility, independent approval and impact review; no automatic activation. |
+| Resolve candidates | For each explicit selector use declared event-time/current basis. Evaluate independently; absent/ambiguous references fail safe for affected selector; no invented fallback. |
+| Eligibility filter | Apply current exact recipient authorization, scope, deny, clearance, account/context, purpose, entitlement and lawful disclosure before finalizing. Denial overrides candidate selection. |
+| Deduplicate | Union eligible candidates for same intended policy/purpose/channel under approved deduplication contract. Preserve distinct legitimate purposes and separate accounts; no precedence inferred from family order. |
+| Finalize delivery plan | Bind recipient identity, verified endpoint eligibility, channel and immutable intent. Distinct authorized channels stay separate. No ambiguous destination substitution. |
+| Retry/revalidate | No recipient expansion on retry/fallback; revalidate current eligibility, consent, endpoint and context; omit or block ineligible delivery rather than redirect. |
+| Preview/report | Filter before count/list; no unauthorized inference, dispatch, cost or state change; safe diagnostic outcomes. |
+| Capability withdrawal | Review dependents, fence unsupported pending work; new occurrence may resolve current eligible candidates anew; preserve actual history. |
+
+### 16.6 Channel operation applicability (12.06)
+
+The state matrices in §§7.1–7.2 are exhaustive; an operation not explicitly authorized cannot introduce a transition. The following matrix supplies the operational contract. All mutations require exact governing authority, applicable approval, expected version, audit and actual qualification. Test every permitted and forbidden source state, including terminal finality and retries.
+
+| Operation | Source | Result | Mandatory guard |
+|---|---|---|---|
+| Register channel | None | Draft | Development-controlled registered adapter/capability and immutable identity; no live dispatch |
+| Edit catalogue metadata | Draft | Draft | Authorized metadata only; no executable capability by runtime config |
+| Create/edit version | Draft/Active/Inactive | Draft version | Registered capabilities, destination/content and evidence contract; no active version mutation |
+| Validate version | Draft/Published | Unchanged | Actual compatible registered capability; published verification read-only |
+| Publish version | Draft version | Published | Valid contract, approval/impact review; no activation |
+| Discard version | Draft version | Discarded | Authorized discard; no use |
+| Select effective version | Published version; eligible channel | Unchanged | Compatible qualified version, exact authorized configuration; retain prior historical references |
+| Activate/reactivate channel | Draft/Inactive | Active | Qualified current version and applicability; no implicit provider activation or resend |
+| Deactivate channel | Active | Inactive | Impact review, fence pending new dispatch; reconcile in-flight outcomes |
+| Archive channel | Draft/Active/Inactive | Archived | Review dependencies; terminal, preserve references; no automatic replacement |
+| View/history | Any eligible state | Unchanged | Exact scope/clearance and safe projections |
+| Plan and dispatch | Active + eligible published contract | Unchanged | Purpose/recipient/channel/template/sender/route/consent/entitlement/validity independent; no URLs |
+| Receive callback/reconcile | Actual related delivery/attempt | Unchanged | Authenticate and bind exact context; support in-flight reconciliation even after deactivation; never authorize new send |
+| Hard delete/reactivate terminal | Any | Forbidden | Only Group 13 governed disposal; no terminal revival |
+
+### 16.7 Provider route and attempt engineering contract (12.07)
+
+These constraints specialize existing approved selection and recovery semantics; they do not establish new independent Provider/Connection/Sender/Registration/Route state machines or a new activation authority. Until those exact normative definitions are approved, affected live operations remain blocked.
+
+| Operation | Required invariant |
+|---|---|
+| Candidate contract | Only registered explicit eligible routes in exact purpose/channel/context; current generation, version, connection, sender, provider, external registration, template, endpoint, authorization, consent, entitlement and budgets required. |
+| Eligibility before ordering | Remove ineligible candidates before comparing configured priority. Unknown authority, contradictory configuration, incompatible contract or uncertain prior attempt cannot be made eligible by sorting. |
+| Ordering | Use configured priority and only a registered stable tie-break for otherwise equivalent eligible candidates. Missing or ambiguous ordering contract blocks dispatch; never rely on DB order. |
+| Qualification | Check actual credential references, adapter/version capability and current provider registration, sender rights, tenant isolation and supported delivery evidence. Shared connection does not share arbitrary credentials or usage rights. |
+| Attempt creation | Bind exact logical Delivery, immutable Message, authorized Route, provider connection/version and unique attempt identity; reserve applicable usage under Group 11. Persist before external dispatch under reliability contract. |
+| Known failure | Retry or alternate route only on trustworthy evidence the prior attempt cannot subsequently deliver and all independent configured recovery gates pass; automatic external retry/failover/fallback defaults remain Disabled. |
+| Unknown outcome | No blind resend, retry or failover; reconcile authenticated provider evidence. Unknown is not failure, delivered or zero-cost; preserve attempt evidence. |
+| Failover | Same channel, new Attempt under same Delivery, same eligible recipient; revalidate sender rights and budget. No cross-brand fallback or unauthorized provider activation. |
+| Fallback | Separate related Delivery and channel-compatible Message, same finalized eligible recipient, independently allowed channel/consent/sender; prevent cycles and duplicate destinations under 12.12. |
+| Health | Health is current operational evidence, not catalogue state or independent authority. Outage does not auto-activate replacement or restore credentials. |
+| Callback | Verify authenticity, exact connection and correlation; deduplicate and reject foreign/stale callback effects, reconcile late evidence without duplicate business mutation. |
+| Billing | Separate provider actual usage/charge, reservation and customer billable usage. No inferred charge or no-cost from failed/unknown outcome. |
+| Change/revocation | Revalidate affected pending work against current authority, qualification and generation. Preserve actual in-flight evidence; no resurrection of revoked credential or silent re-route. |
+| No eligible route | Durable non-serving outcome and authorized operational alert, no foreign sender or automatic canonical platform disclosure. |
+
+Verify each row with eligible success, missing/foreign/ineligible target, policy/version or generation change, applicable concurrency/replay, durable actual outcome and protected audit. Provider-specific retryability and evidence must be qualified against the actual provider contract. Engineering guidance: [Microsoft Retry pattern](https://learn.microsoft.com/azure/architecture/patterns/retry), [transient fault handling](https://learn.microsoft.com/azure/architecture/best-practices/transient-faults), [OWASP ASVS](https://asvs.owasp.org/).
 
 ### Domain and White Label integration
 

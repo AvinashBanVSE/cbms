@@ -57,7 +57,7 @@ There shall be one authoritative source per kind of information, not necessarily
 
 ## Decision 14.03 — Application Architecture and Dependencies
 
-**Approved architecture:** Option C; governed modular application architecture with controlled technology and dependency management. Exact original individual rule/scenario counts and text are not available.
+**Approved architecture:** Option C; governed modular application architecture with controlled technology and dependency management. Complete the applicable architecture and dependency requirement coverage; unresolved normative coverage blocks affected delivery.
 
 The approved stack remains Laravel 13 API-only backend, PostgreSQL, Next.js/TypeScript frontend and the selected shadcn-nextjs-admincn Admin Template. The backend shall use the Laravel-native domain-oriented modular monolith defined by the Approved Backend Architecture Contract below; separate physical databases, services, Kubernetes or cloud platforms are not universally required. Use supported framework-native capabilities and existing appropriate components before adding abstractions or dependencies. Technology and major architectural changes require independent owner approval. Dependency decisions shall consider actual need, security, maintenance, compatibility, licensing and controlled verification; avoid unnecessary packages and duplicate systems. Approved lockfiles and build inputs shall be preserved. A package or template feature is not authorization to activate an unapproved business capability. The backend remains the authoritative business and security boundary; client and worker integrations must reuse its approved contracts.
 
@@ -373,9 +373,9 @@ Before physical implementation decisions, review composer.json/lock, actual tree
 
 The [Approved Backend Architecture Contract](#approved-backend-architecture-contract), particularly BA.R28–BA.R34 and BA.S19–BA.S28, governs logical data ownership, shared-database/shared-schema preference, table-wise RLS applicability and verified context, role, migration and concurrency boundaries. Physical policies remain conditional on evidence and separate implementation authority.
 
-**Approved scope:** database integrity, schema and migration governance. Exact original rule/scenario enumerations and technical defaults are not available.
+**Approved scope:** database integrity, schema and migration governance. Resolve mandatory missing definitions and technical defaults before affected delivery.
 
-PostgreSQL-specific integrity must be verified using real PostgreSQL. Preserve identity, context exclusivity, relationships, valid data, history, mandatory audit and approved lifecycle constraints. Use appropriate unique and referential constraints, atomic writes and concurrency protections. UUIDv7 identifiers and approved temporal conventions remain applicable: UTC instants, ISO 8601 UTC API values, Asia/Kolkata display, TIMESTAMPTZ for instants and DATE for date-only values. Pre-production corrections shall implement the approved architecture directly rather than perpetuate obsolete compatibility shims solely for a development snapshot; this does not authorize destructive resets or loss of valid existing data. For deployed/compatibility-sensitive changes apply controlled Expand–Migrate–Contract where applicable: add compatible structures, backfill and verify, deploy compatible versions, retire incompatible consumers, remove obsolete structures only after demonstrated safety and authorization. Check fresh, populated and existing-data upgrade scenarios; validate migration execution, actual resulting schema and constraints, recoverability and data preservation. No destructive migration or reset without required authority and preservation. No invented specific migration rule IDs or original defaults are asserted here.
+PostgreSQL-specific integrity must be verified using real PostgreSQL. Preserve identity, context exclusivity, relationships, valid data, history, mandatory audit and approved lifecycle constraints. Use appropriate unique and referential constraints, atomic writes and concurrency protections. UUIDv7 identifiers and approved temporal conventions remain applicable: UTC instants, ISO 8601 UTC API values, Asia/Kolkata display, TIMESTAMPTZ for instants and DATE for date-only values. Pre-production corrections shall implement the approved architecture directly rather than perpetuate obsolete compatibility shims solely for a development snapshot; this does not authorize destructive resets or loss of valid existing data. For deployed/compatibility-sensitive changes apply controlled Expand–Migrate–Contract where applicable: add compatible structures, backfill and verify, deploy compatible versions, retire incompatible consumers, remove obsolete structures only after demonstrated safety and authorization. Check fresh, populated and existing-data upgrade scenarios; validate migration execution, actual resulting schema and constraints, recoverability and data preservation. No destructive migration or reset without required authority and preservation. Do not infer a missing mandatory database or migration rule from an unrelated contract.
 
 
 ### Engineering acceptance map for 14.01–14.04 and 14.03-A
@@ -403,11 +403,93 @@ Apply the following implementation-independent checks together with all applicab
 
 Technical implementation guidance for these checks: [Laravel 13 database transactions](https://laravel.com/docs/13.x/database), [Laravel 13 migrations](https://laravel.com/docs/13.x/migrations), [PostgreSQL 18 constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), [PostgreSQL 18 row security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html), [PostgreSQL 18 transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html) and [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html). Qualify the actual installed versions; these references support engineering decisions and do not replace approved requirements.
 
+### Current engineering classification and authority matrices
+
+The following is an implementation-independent elaboration of the binding requirements, not a physical topology or a grant of new business behavior. Classify every actual capability against these boundaries before package entry.
+
+| Responsibility | Stable Core | Configurable within authority | Controlled extension | Canonical source / delivery |
+|---|---|---|---|---|
+| Account/context identity and ownership | Exact exclusive bindings, hierarchy, independent ownership | Registered identifiers, eligible presentation | No runtime new account context or authority | 03,02,04,05; GF-02 |
+| Authentication/security | Proof purpose, terminal finality, isolation, current revoke | Bounded approved policy defaults and stricter overrides | Qualified client/adapters | 04,05,SES; GF-03 |
+| Authorization | Default deny, central RBAC+ABAC, independent scope/deny/approval | Eligible versions, registered role and template choices | Registered Resource/Action/Permission only | 06–10; GF-03/04 |
+| Commercial | Two base families, entitlement distinct, balanced ledger, immutable history | Registered catalogue/prices/eligible plan terms | Registered add-on capability, qualified payment adapters | 11; GF-07 |
+| Communication | No URL, exact purpose/context, outcome truth, isolation | Eligible policies, selectors/channels, approved defaults | Registered event, channel and provider adapters | 12; GF-05/06 |
+| Data governance | Retention/hold/disposal separation, audit integrity | Eligible policy values, actual legal/contract bounds | Qualified archive/storage adapters | 13; GF-01/10 |
+| Support | Provider-isolated responsibility, IAR separate, no authority bypass | Eligible queues, SLA targets, categories and policies | Registered support operations/types and forms | 15; GF-06/07/08 |
+| White Label | Host binding, identity separation, lawful truth, no cross-brand fallback | Authorized brand/domain settings within entitlements | Qualified DNS/TLS and sender adapters | DWL; GF-09 |
+| Engineering | Approved stack, explicit stages, acceptance and coverage gates | Tool/config values within approved bounds | Evidence-qualified compatible dependencies | 14/BA/ED/CS; all packages |
+
+### SSOT artifact and verification contract
+
+| Information | Sole governing artifact or owner | Verification |
+|---|---|---|
+| Normative business decisions | Master + designated Group or supplementary contract | Exact section/ID, no date-based precedence; resolve conflicts before implementation |
+| Lifecycle | Owning normative contract | State set, initial/final states, edges and operation applicability; no duplicate authority |
+| Scope and operation | Registered owner contract, central authorization rules | Exact logical operation, actor, targets, effects, guards, independent approval |
+| Development order | Greenfield Roadmap | Package, prerequisites, non-serving boundaries; no parallel sequencing document |
+| Current readiness | Single Status Register | Actual scope, current revision, blocker and evidence; do not put status in normative prose |
+| Logical design | Architecture reference and governing normative contracts | Data owner, context, cardinality, dependency, invariants; not physical schema |
+| API/Agent contract | Existing Development contract files | Logical specification distinct from verified physical source facts |
+| Verification | Current acceptance mapping and actual evidence | Requirement/operation/test/evidence identity, revision/configuration, actual results, independent reviewer |
+| Source-derived integrity | Actual approved source and generated manifest | Current exact paths/checksums; no speculative physical facts |
+
+Every applicable requirement has an exact source locator; every logical operation has one owning service, explicit caller and target authority, input/output and error semantics, transaction and event effects, lifecycle applicability and test obligations. Record requirement → operation → package → scenario now; bind to physical source/test IDs and actual evidence only when delivered. A missing normative definition remains a blocker, not a developer default. Same-topic references route to the canonical owner, and never override a stricter applicable independent control. No acceptance based on counting references alone.
+
+### Admin template engineering requirements (14.03-A)
+
+**TPL.R01.** Inspect the actual licensed selected template before using it; record source/revision and license, supported versions and dependencies.
+
+**TPL.R02.** Identify existing useful layouts, navigation, components and behaviors; inventory only verified actual features.
+
+**TPL.R03.** Retain supported sidebar/header/footer and layout/appearance controls; do not redesign merely for convenience.
+
+**TPL.R04.** Preserve applicable light/dark/system appearance, theme customization and responsive behavior.
+
+**TPL.R05.** Retain eligible data-table features, column controls, selection and filtering where present and relevant.
+
+**TPL.R06.** Preserve reusable forms, validation presentation, dialogs, command/menu and keyboard interaction where applicable.
+
+**TPL.R07.** Retain loading, empty, error and accessibility behavior; correct verified deficiencies.
+
+**TPL.R08.** Remove demo routes, fake data and sample logic only after dependency and reusable-feature impact review.
+
+**TPL.R09.** Integrate real backend contracts and English UI without trusting client-side security or fake success.
+
+**TPL.R10.** Apply approved branding and White Label boundaries; preserve truth and security while adapting appearance.
+
+**TPL.R11.** Qualify accessibility, security, licensing, dependency compatibility, lint/build/tests and actual representative browser behavior.
+
+**TPL.R12.** Compare baseline and delivered feature evidence; separately authorize any remediation requiring an unapproved redesign or change to source template.
+
+Verify each TPL requirement against actual source, including allowed and prohibited changes, resulting layout/component behavior and evidence. No specific feature is certified merely because listed as a candidate. Current template source and remediation choice remain unqualified until G0/01A.
+
+### Database integrity and migration acceptance matrix (14.04)
+
+| Boundary | Required contract | Mandatory acceptance checks |
+|---|---|---|
+| Identity | UUID v7 logical ID; unique immutable identity; separate opaque credentials | Duplicate, invalid target, reused ID and secret disclosure rejected |
+| Exact account binding | Exclusive context and designated cardinality; FK and context consistency | Cross-context, orphan, duplicate owner/binding, concurrent last slot |
+| Business relationships | Exact approved parent, ownership and mapping independence; endpoint/cardinality checks | Wrong hierarchy, cross-tenant endpoint, ownership mismatch not invented authority |
+| State integrity | Registered legal values and transition guard at owner service; valid time intervals; no terminal revival | All forbidden transitions, exact cutoff and stale version |
+| Referential integrity | Appropriate FK/delete behavior; no destructive cascade across independent governed history | Parent close/delete, preservation, invalid references |
+| Cross-row invariants | Use unique/exclusion constraints where appropriate, or qualified locking/serializable coordination; not cross-row CHECK | Independent concurrent transactions in both orders; inspect durable outcome |
+| Temporal and monetary | TIMESTAMPTZ/DATE and UTC/IST contract; exact numeric money/approved precision | Timezone cutoff, date-only, amount and currency precision |
+| Atomic operation | Business mutation, required evidence and durable events per approved transaction boundary | Rollback, partial failure, lost response, no fictitious success |
+| Idempotency | Exact operation/context/key/payload, durable result and safe replay | Duplicate same/different payload and race |
+| RLS decision | Classify each table; decide actual applicability, SELECT/INSERT/UPDATE/DELETE policies and runtime role; no universal bypass or substitute for evaluator | Missing context, tenant substitution, owner/BYPASSRLS and pool reuse |
+| Connection context | Trusted scoped transaction context, fail closed and reset on reused connection | Alternating tenants and missing context in same worker/connection |
+| Privilege separation | Separate actual runtime, migration and test privileges; least privilege; protect credentials | Runtime DDL denied where required, real isolated tests, no secret in logs |
+| Migration | Fresh install, populated upgrade, constraint/backfill verification; compatible expand/migrate/contract where necessary | Bad data, interruption, recovery and retained legitimate records |
+| Destructive change | Explicit authorization, preservation and dependency checks; no reset as shortcut | Unauthorized drop/erase blocked, recovery evidence |
+| Operational resilience | Backup/restore and reconciliation follow Group 13, validate actual recovery and provenance | Restored data not active until authorized; no lost/duplicate ledger or audit |
+
+Use version-qualified PostgreSQL guidance: [constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), [row security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html), [transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html). Actual installed-version qualification, RLS decisions and concurrency proof remain mandatory. No database standard authorizes new business cardinality or physical migrations.
+
 ## Decision 14.05 — Backend and API Reliability Standards
 
 Apply the [Approved Backend Architecture Contract](#approved-backend-architecture-contract), particularly BA.R11–BA.R27 and BA.R33–BA.R37, to authoritative operations, controlled cross-domain contracts, trusted facts and operation-specific transaction/consistency requirements. Existing detailed reliability defaults and constraints remain binding.
 
-Approved Option C — Governed Modular Backend with Comprehensive Idempotency, Concurrency, Transactional Integrity and Distributed Operation Reliability. The 80 rules supersede the earlier 48-rule proposal. See the integrated technical matrices below.
+Approved Option C — Governed Modular Backend with Comprehensive Idempotency, Concurrency, Transactional Integrity and Distributed Operation Reliability. Apply the 80 rules below. See the integrated technical matrices below.
 
 ### Binding rules
 

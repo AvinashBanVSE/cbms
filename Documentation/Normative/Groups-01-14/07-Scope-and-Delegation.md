@@ -19,7 +19,7 @@
 - Delegated authority must stay within the source authority ceiling, applicable scope, supported permissions, validity and duration. It cannot exceed current eligible authority or create an authority that the delegator does not possess.
 - No re-delegation. A recipient cannot use delegated authority as a new source for onward delegation.
 - Apply the approved freeze/assignment governance of Group 06 independently. Direct Deny, record-level restrictions, Approval and data protection continue to apply.
-- Scope/delegation operations are server-authoritative, auditable, time-bound where applicable and subject to current eligibility and concurrency/integrity controls.
+- Every Delegation requires an explicit Start and End Time; no unlimited grant or pause/extension. Main Portal may establish central defaults and maxima, with explicitly eligible stricter local limits. No numeric default is assumed; an absent optional default does not waive explicit dates, and an absent mandatory bound blocks the affected operation. Scope/delegation operations are server-authoritative, auditable, time-bound where applicable and subject to current eligibility and concurrency/integrity controls.
 
 ## 3. Delegation lifecycle
 
@@ -62,7 +62,7 @@ Hostname entry boundaries may narrow but cannot enlarge current Authority Scope.
 
 
 ---
-**Implementation entry requirement:** Use the exact Master §8.8 lifecycle; complete selector/authority and scenario traceability, including any missing configured duration defaults. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+**Implementation entry requirement:** Use the exact Master §8.8 lifecycle; complete selector/authority and scenario traceability, including explicit eligible finite duration bounds before delegation is enabled; Master §8.7 does not mandate a numeric default. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
 
 ## Support integration
 
