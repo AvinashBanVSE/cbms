@@ -2579,3 +2579,7 @@ Current enumerated Group 14 requirements comprise 532 numbered rules and 365 sce
 ## Session management integration
 
 Apply OWASP ASVS 5.0 Level 2 application security baseline and applicable additional Level 3 controls selected by risk and feasibility. Map each applicable control and Group 04 SES rule/scenario to current implementation and independent evidence. Preserve all stronger CBMS security, real PostgreSQL, lifecycle, concurrency, browser/native and independent coverage requirements. No certification by documentary approval. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
+
+## Provider and protected installation acceptance
+
+Apply [Group 12 §8](12-Notification-and-Communication-Architecture.md#8-decision-1207--provider-management-routing-and-failover) CPR.R001–R035 / CPR.S001–S035 (five configuration lifecycles, 80 mandatory lifecycle checks) and [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation) INS.R001–R027 / INS.S001–S027 (two lifecycles, 32 mandatory lifecycle checks). Verify actual qualified configuration and proof routes, console-only authority, protected secrets, atomic singleton installation, independent database races, uncertain external/commit outcomes, permanent closure and recovery/restore fencing. No documentary count substitutes for individual traceability, actual independent acceptance or existing coverage gates.

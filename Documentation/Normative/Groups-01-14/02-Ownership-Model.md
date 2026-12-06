@@ -92,3 +92,7 @@ Business Ownership retains the independent Owner Master, Ownership Links and his
 ## Support integration
 
 Legal Ownership, common ownership or Owner Master linkage does not grant Support Agent, requester, complaint reviewer, ticket or diagnostic-disclosure authority. Support uses existing independently authorized Account Context and exact record scope. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## First installation ownership boundary
+
+Apply [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation) for atomic creation of the required Main Portal ownership links and protected administrative identity. Legal Ownership remains independent of the authorized console operator, account designation and initial governing authority. Ordinary authorized ownership changes remain governed by this Group.

@@ -6,7 +6,7 @@
 
 ## 1. Designated administrative accounts
 
-- Exactly one protected installation-bound Main Portal Administrative Account; exactly one Designated Provider Administrative Account for each Sub-Portal; exactly one Designated Customer Administrative Account for each Organization.
+- Exactly one protected installation-bound Main Portal Administrative Account, established only by [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation); exactly one Designated Provider Administrative Account for each Sub-Portal; exactly one Designated Customer Administrative Account for each Organization.
 - No independent designated administrative account category for a Distributor or Shop. Its users belong to the Organization Customer context.
 - A designation is associated with an eligible existing User Account, distinct from account context, authentication credential and Legal Ownership.
 - Designation and Legal Ownership are independent. Ownership Registry must not determine designation, recovery authority or account eligibility. Designation must not be interpreted as a general grant of permissions or cross-entity authority.
@@ -24,7 +24,7 @@
 - Distinguish self-service recovery from authorized administrative recovery and from initial credential establishment (Group 04).
 - Existing-account recovery is limited to the exact eligible account and context, with applicable authorization, proof and security requirements. It must not provide access to a different account or business context.
 - Administrative recovery may use the approved temporary-password delivery mechanism (one-time display to the authorized Administrator for secure delivery), rather than treating Group 04's initial setup email-only delivery requirement as a universal prohibition. Permanent passwords are not disclosed.
-- Recovery is not itself MFA bypass, role assignment, designation replacement, device activation or an account-state restoration operation.
+- Protected Owner recovery applies only to the existing installed account, cannot create a replacement or reopen bootstrap, and remains independent of emergency session revocation. Recovery is not itself MFA bypass, role assignment, designation replacement, device activation or an account-state restoration operation.
 - Do not use a recovery operation to grant unrelated account privileges, expand scope, or create authority by virtue of ownership.
 
 ## 4. User Account lifecycle

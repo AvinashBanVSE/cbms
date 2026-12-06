@@ -28,3 +28,7 @@ Before exposing an operation, define stable logical name, owning domain, purpose
 | Domain and native client | Current host/brand, entitlement, verified activation/generation and no cross-context access |
 
 Source-derived names, methods, paths, schema and observed behavior remain unestablished until authorized actual implementation; link actual tests and current evidence at delivery.
+
+## Protected installation and communication configuration
+
+Group 04 §11 INS is console-only, not a public API or user session; no HTTP/native bootstrap route is permitted. Group 12 §8 CPR uses registered configuration, qualification, rotation, activation and evidence operations with exact context, current generations, secret-free projections, and no dispatch by mere configuration. Derive actual operation interfaces and tests only from authorized source.

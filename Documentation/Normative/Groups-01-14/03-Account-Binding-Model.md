@@ -61,3 +61,7 @@ Support requester, agent and participant use existing exclusive Main Portal, Pro
 ## Session management integration
 
 Session records bind the exact exclusive account, not a natural person, selected unit or provider relationship. Every eligible account has own-session security management. Distributor/Shop association creates neither an independent account nor an account-wide administrator grant. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
+
+## Protected first installation
+
+Apply [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation) for prospective reserved identity, non-serving preparation and atomic singleton/Owner exclusive binding and designation. No staging account, console operator or deployment secret grants an ordinary Account Context or role. Installed terminal; no owner replacement through bootstrap.

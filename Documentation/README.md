@@ -85,7 +85,7 @@ Do not scan the whole repository for a requirement: use the routing table above 
 
 ## Current completeness and readiness
 
-The [single status register](Development/Backlog/authorization-development-backlog.md) records open mandatory requirements, actual traceability, implementation and acceptance. Group 12, Group 14 and protected installation retain the unresolved mandatory conditions identified in the Status Register. Apply the current engineering matrices and logical map without treating operation-family references as complete individual requirement coverage. Use the complete current Master sections for account, authorization, lifecycle and related requirements. Resolve genuine remaining mandatory gaps with explicit owner authority before affected work; do not infer absent rules or certify completeness from counts.
+The [single status register](Development/Backlog/authorization-development-backlog.md) records open mandatory requirements, actual traceability, implementation and acceptance. Group 12 and Group 14 retain unresolved exact coverage conditions; protected installation and provider configuration have defined normative contracts and require actual qualification and acceptance under the Status Register. Apply the current engineering matrices and logical map without treating operation-family references as complete individual requirement coverage. Use the complete current Master sections for account, authorization, lifecycle and related requirements. Resolve genuine remaining mandatory gaps with explicit owner authority before affected work; do not infer absent rules or certify completeness from counts.
 
 Keep only current final project rules and useful current evidence. No standalone project-decision history, superseded proposals, obsolete implementation evidence or stale generated manifests belong in the active tree. Mandatory business Domain History, Audit Trail, retention, preservation and current independent verification remain binding.
 
@@ -98,3 +98,8 @@ The remote documentation baseline does not by itself contain or qualify the Deve
 - cannot run source-dependent checks (for example the Agent Contract freshness check, which requires the application source tree).
 
 Actual implementation verification is a separate obligation tracked in `Development/Backlog/authorization-development-backlog.md` and is not achieved by documentary work.
+
+## Protected installation and communication configuration
+
+- [Protected First Installation — Group 04 §11](Normative/Groups-01-14/04-Authentication-and-Security.md#11-decision-0410--protected-first-installation): INS rules, lifecycle, console authority and acceptance.
+- [Communication Provider Configuration — Group 12 §8](Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md#8-decision-1207--provider-management-routing-and-failover): CPR rules, independent lifecycles, qualification and acceptance.

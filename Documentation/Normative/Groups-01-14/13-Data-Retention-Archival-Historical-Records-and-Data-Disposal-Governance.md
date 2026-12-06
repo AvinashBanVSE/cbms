@@ -1332,3 +1332,7 @@ Use the twenty approved record categories in §13.01. The table below routes rec
 | Report/export, archive/restore, backup, preservation and disposal evidence | 16,18,19,20 | Independent derived artifacts and governing operation evidence; hold, dependencies, integrity and actual verification before disposal |
 
 For each exact type verify wrong-context access, expiry/retention boundary, hold precedence, dependency protection, archive integrity, restore fencing, no credential resurrection and actual authorized disposal wherever applicable. Justify genuine non-applicability; do not invent evidence or legal values.
+
+## Protected installation and provider record purposes
+
+Apply Group 04 §11 INS installation control, deployment-secret verifier, prospective owner proofs and non-secret closure evidence as separately registered record purposes; permanent installation closure must survive restoration, and expired/revoked/consumed secret material must never regain validity. Apply Group 12 CPR provider configuration versions, external registration, qualification, credential references, route/attempt and actual provider charge evidence with independent retention, legal hold and disposal. Preserve required non-secret audit; secret cleanup and authorized disposal are distinct. Do not invent retention periods or restore revoked serving authority.

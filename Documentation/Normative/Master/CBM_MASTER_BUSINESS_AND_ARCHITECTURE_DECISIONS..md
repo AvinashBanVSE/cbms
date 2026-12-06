@@ -1343,6 +1343,10 @@ These are architecture-definition obligations, not an approval of a specific tec
 
 Hostname routing, domain verification/TLS orchestration and White Label presentation are governed platform-wide capabilities under §6.6 and the [Domain and White Label supplement](CBMS-Domain-and-White-Label-Governance.md). Reuse the common Configuration, Security, API, File/Object Storage, Event and Audit services with exact applicability; no parallel identity, entitlement or authorization engine is authorized.
 
+### 6A.7 Communication provider configuration
+
+Apply [Group 12 §8](../Groups-01-14/12-Notification-and-Communication-Architecture.md#8-decision-1207--provider-management-routing-and-failover) for independent Provider Definition, Provider Connection, Sender Identity, External Registration and Route, each with Draft, Active, Inactive and Archived (terminal) lifecycle. Registration, current qualified external rights, state, credentials, health, sender authority, brand, purpose, recipient, consent and commercial eligibility remain independent. No automatic dependent activation, replacement, cross-brand fallback or state change from outage. Ordinary automatic external retry, failover and fallback default Disabled; existing protected-purpose rules remain separate. Unknown outcomes require reconciliation before any new dispatch. Actual provider acceptance is not delivered; retain exact evidence and independent commercial accounting. First-installation protected-purpose configuration uses only the bounded console authority in §15.11.9.
+
 ## 6B. Global Business Settings
 
 ### 6B.1 Purpose and architectural position
@@ -4379,6 +4383,10 @@ The authoritative detailed defaults, lifecycle, operation/authority matrix, exac
 The approved logical architecture is Unified Credential Setup Persistence with one Central Credential Establishment Service across normal Main Portal, Sub-Portal Provider, and Organization Customer contexts, while preserving separate mutually exclusive Account Bindings. Every setup process binds to one exact User Account and valid context; proofs, credentials, and sessions cannot cross contexts. At most one Initial Credential Setup process may be active per User Account. Authorized replacement revokes the prior setup and related credentials/sessions without bypassing Central OTP counters or blocking. Temporary Password, OTP, and Both Required remain supported; completion is atomic; temporary credentials and restricted sessions are invalidated; only necessary non-secret history and audit are retained.
 
 Establish the physical setup persistence from the approved logical model in the authorized greenfield implementation. Exact columns, constraints, physical schema, migration strategy, retention schedules, and protected Main Portal Owner recovery persistence must conform to the applicable approved integrity, security and data-governance contracts.
+
+#### 15.11.9 Protected first installation
+
+One-time console-only first installation establishes exactly one Main Portal installation, valid independent ownership, protected Owner account, exclusive binding/designation and explicitly approved initial authority. Apply [Group 04 §11 — Protected First Installation](../Groups-01-14/04-Authentication-and-Security.md#11-decision-0410--protected-first-installation). Only explicitly authorized installation operator and exact target; installation control Uninitialized/Preparing/Installed, Installed terminal. Independently bound 256-bit-or-stronger one-time deployment secret, maximum/default 15 minutes, five incorrect attempts then revocation and one-hour installation-target block. Existing initial credential, mandatory email verification, password and applicable MFA proofs remain binding; no public wizard, ordinary business access or reusable bootstrap. Bounded pre-installation configuration and protected-purpose delivery are restricted to the exact installation, with Group 12 qualification. Commit all required identity, binding, credential, authority, configuration, audit and secret consumption atomically; reconcile uncertain outcomes before any further attempt. Permanent closure survives restart/restore; ordinary owner recovery is separately console-only and cannot reinstall.
 
 ### 15.12 Final Group 05 administrative account, lifecycle, and recovery baseline
 

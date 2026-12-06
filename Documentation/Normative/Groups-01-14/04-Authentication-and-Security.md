@@ -315,3 +315,120 @@ Canonical and eligible custom-host web login use the same central Authentication
 ## Support integration
 
 Restricted branded pre-login assistance is independently governed by Group 15. It neither replaces authentication/recovery proof nor permits account discovery, cross-host session transfer, credential reset, device bypass or protected-owner recovery. Preserve existing independently known canonical entry; normal indirect-customer support cannot redirect to platform identity. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## 11. Decision 04.10 — Protected First Installation
+
+**INS.R001.** First installation establishes exactly one Main Portal installation identity and exactly one protected installation-bound Main Portal Owner administrative account, with the required valid Ownership links and exclusive Main Portal Account Binding. This is not a new account tier or a reusable recovery mechanism.
+
+**INS.R002.** Only a Project Owner-authorized installation operator using a qualified authenticated VPS console may initiate, prepare, authorize or finalize installation. OS access alone is not proof of Project Owner authorization; verify actual operator, designated target environment, explicit installation authorization and reason. No Web/API/native/job/public wizard or support route; no shared or emergency application account.
+
+**INS.R003.** Installation operator is a restricted infrastructure actor, not an ordinary CBMS User, Owner Master legal owner or automatically privileged account. Record actual operator and explicitly designated initial account subject separately. Initial owner personally supplies required private credential proofs via protected console interaction; no operator impersonation or shared permanent password/TOTP.
+
+**INS.R004.** Only in Uninitialized/Preparing may the exact authorized console operation provision the bounded bootstrap configuration and initial protected designation/authority defined by Master and Group 05. Configuration scope is limited to prerequisites and the exact intended installation; no arbitrary permission/approval editor, downstream tenant, subscription or business action. Initial approved governing authority is explicitly validated, not a generic grant-all role; ordinary authorization/approval begins after finalization.
+
+**INS.R005.** Before issuing a live installation secret verify actual target database, schema and migrations, trusted canonical ingress, secure secret management, operator/access control, required applicable policy, qualified protected-purpose delivery, valid owner identity and mandatory evidence/recovery path. Use isolated authorized qualification for test sends and no real procurement by inference. The bounded console staging authority may establish eligible Main Portal-owned protected-purpose connection/sender/registration/route configurations under Group 12 CPR within the exact prospective installation identity. Their independent Active/qualification gates remain required; before Installed, only the explicitly authorized installation qualification and initial owner proof dispatch may use them. No ordinary user or customer communication or unrelated route is exposed. Commit eligible configuration references atomically with installation; aborted staged configuration is fenced and cleaned without erasing actual external evidence. Missing or ambiguous prerequisite fails closed.
+
+**INS.R006.** One logical installation control record per explicitly authorized deployment target: Uninitialized initial; Preparing for one exact bounded attempt; Installed terminal. Uninitialized→Preparing; Preparing→Uninitialized on authorized abort/expiry/definite noncommit cleanup; Preparing→Installed only on atomic completion. No reinstall, reset, parallel Preparing or terminal reversal. Unknown outcome is an independent fence, not a state.
+
+**INS.R007.** Generate independent cryptographically secure random deployment secret with at least 256 bits entropy; default and maximum lifetime 15 minutes from issuance; shorter authorized values permitted. At most one effective issued secret per installation target; use exact installation/attempt/operator binding, immutable logical ID separate from raw secret. Issue only on authorized console admission; secret is not a user password, OTP or session.
+
+**INS.R008.** Issued initial; Consumed, Expired, Revoked terminal. Issued→Consumed only in successful atomic installation commit; Issued→Expired at deadline; Issued→Revoked on authorized abort/replacement, compromise or attempt exhaustion. No terminal revival; verifier invalid at effective expiry even if background cleanup delayed.
+
+**INS.R009.** Display or deliver the secret only via authorized protected console/secret channel once; no logs, shell arguments/history, URLs, clipboard persistence, source, ordinary env file, API or audit plaintext. Store a protected non-reversible verifier using approved cryptography and constant-time verification; protect memory, limit retrieval and purge obsolete verifier under Group 13.
+
+**INS.R010.** Require authenticated authorized operator plus exact bound secret, current target and purpose for all secret-bearing admission/finalization. Five incorrect verification attempts per issued secret maximum, then revoke and apply one-hour issuance/verification block for that installation target; no reset through replacement, parallel process or operator change. Counters durable and atomic. These are independent deployment-secret controls, not Group 04 delivered OTP counters.
+
+**INS.R011.** Preparing contains isolated, restricted staged data and proof references bound to one prospective immutable owner/account/installation identity and exact attempt generation; staging is not a normal Main Portal or User Account, does not grant normal session/role or expose business data. No partially valid account is available to normal APIs. Use authoritative common validators and security mechanisms; no second credential engine.
+
+**INS.R012.** Stage only required canonical identity, valid legal ownership records/links, exact protected account identifiers, explicit initial applicable settings and qualified protected communication references, plus approved initial authority. Verify configuration versions, provenance and permitted values, including security controls and no-link policy. No secret plaintext or changes to unrelated deployment.
+
+**INS.R013.** Mandatory exact owner email and approved User Code allocation, optional identifiers only under Group 04. Verify mandatory email via existing delivered OTP contract, separately from initial setup proof mode as needed; no verification link, manual verified flag or console-based bypass. Bind proofs to reserved prospective owner identity and attempt, with existing counters and validity.
+
+**INS.R014.** Apply existing Group 04 Temporary Password, delivered OTP or Both Required mode as configured; Temporary Password email-only, default 15 minutes; OTP uses approved eligible channel, six digits, five minutes, 60-second resend, three resends, five wrong attempts per issued OTP and one-hour exhaustion block. Mandatory email verification remains distinct; reuse a proof only if its registered purpose expressly covers both, otherwise separate. No delivery attempt is proof of receipt or verification.
+
+**INS.R015.** Initial owner establishes permanent password privately through protected restricted console input after applicable proof; apply approved password validation, breach/common check and history. Applicable Mandatory or voluntary enabled TOTP requires correct enrollment/verification before normal eligibility; preserve Optional default and existing MFA rules. No TOTP seed or password visible to operator/audit; no automatic normal session from setup.
+
+**INS.R016.** Every initial setup/verification proof uses existing central persistence, exact prospective subject, installation, purpose and attempt generation, one active setup; replacement invalidates old proofs and restricted sessions. All required proof outcomes must be valid at their required verification and finalization boundary under existing purpose contract; installation secret deadline caps the preparation. No proof transfer across attempts; no extension by refresh.
+
+**INS.R017.** Before commit require explicit console confirmation of exact deployment target, intended protected owner identity, non-secret configuration summary and initial authorized scope; revalidate operator authority, current target, state, secret, proof, ownership, account constraints, all qualifications and actual dependencies. No confirmation substitutes for proof.
+
+**INS.R018.** Use authoritative PostgreSQL transaction/constraints and serialized exact installation control. Commit singleton, valid entity/ownership, protected account/binding/designation, established credential/MFA and initial approved authority/configuration, required audit/evidence and secret consumption with Installed marker as one integrity boundary. Non-transactional external proof sends are independently durable evidence and never part of a claimed distributed atomic transaction.
+
+**INS.R019.** Enforce uniqueness of installation singleton, protected identity/designation and one effective attempt/secret; lock/version/fence exact target and recheck actual expiry under authoritative time at commit. Competing abort, replacement, expiry and finalization cannot commit contradictory outcomes.
+
+**INS.R020.** On definite failed commit preserve no live partial records; isolate/clean staged material and invalidate proofs/secret on aborted, expired or revoked attempt. Return Preparing→Uninitialized only after verified noncommit and authorized cleanup; preserve required non-secret audit and external proof delivery/cost evidence. Do not delete unrelated valid data or reset database.
+
+**INS.R021.** Lost response, process crash or inconsistent evidence fences admission and further finalization; reconcile authoritative singleton, Installed marker, consumed secret and transaction evidence. Confirmed commit means Installed; confirmed noncommit permits authorized cleanup/retry; ambiguous outcome stays fenced and escalates integrity incident. No blind reset or rerun.
+
+**INS.R022.** Installed permanently disables issuance, preparation and finalization in all entry paths, including direct console and restored stale cache. Consumed/expired/revoked proof cannot reopen installation. No reset command, emergency bootstrap credential or normal approval bypass. Startup verifies committed singleton and protected binding; inconsistency denies normal serving and requires authorized integrity recovery, not reinstall.
+
+**INS.R023.** After Installed, owner uses standard approved User Code, enabled identifier, permanent password and applicable MFA; issue new normal session only through normal Group 04 authentication. No automatic console session or bypass. All subsequent configuration/ownership operations use existing authorized jurisdiction and applicable approval.
+
+**INS.R024.** Only independent approved VPS console recovery of existing protected owner under Group 05; preserve identity, ownership and history, revoke applicable old sessions/tokens and respect selected authorized recovery purpose. Cannot create, replace or reinstall owner. Emergency session revocation is independent.
+
+**INS.R025.** Record actual console actor, exact installation/attempt/target identity, authorization reference, non-secret configuration/proof evidence, timestamps, reason, state transition and actual outcome. Record rejected attempts/security incidents safely, preserve independently required audit and external evidence under Group 13, never expose raw secret/password/OTP/TOTP.
+
+**INS.R026.** Backups and restoration must preserve or reconcile authoritative installed identity and bootstrap closure against independently protected installation evidence; stale backup cannot reopen issuance or resurrect credential. New test installation requires separately authorized isolated deployment target; no production clone/reset shortcut.
+
+**INS.R027.** Apply Group 14 all sixteen lifecycle checks to installation and secret separately, current ASVS Level 2 and applicable additional Level 3, real PostgreSQL constraints/concurrency, authorized console-only execution, qualified provider proof, secret leakage tests and ordinary post-install authentication/recovery. No deployment or runtime acceptance implied by specification.
+
+### 11.1 Installation and deployment-secret lifecycles
+
+| Definition | Initial | States | Allowed non-self transitions | Terminal |
+|---|---|---|---|---|
+| Installation Control | Uninitialized | Uninitialized, Preparing, Installed | Uninitialized→Preparing; Preparing→Uninitialized/Installed | Installed |
+| Deployment Secret | Issued | Issued, Consumed, Expired, Revoked | Issued→Consumed/Expired/Revoked | Consumed, Expired, Revoked |
+
+Two definitions, seven states and six non-self transitions. Preparing→Uninitialized requires verified noncommit and cleanup, not an Installed reversal. Expiry/exhaustion immediately fences preparation; a delayed cleanup cannot authorize use. All terminal secrets irreversible. Unknown outcomes and blocked admission are independent control conditions, not lifecycle states.
+
+### 11.2 Operation matrix
+
+| Operation | Source / applicability | Result | Mandatory guard |
+|---|---|---|---|
+| Authorize / qualify target | Uninitialized | Unchanged | Authorized console operator; verified actual prerequisites; no normal access |
+| Begin / issue secret | Uninitialized | Preparing; secret Issued | Exact operator/target, no block or unresolved outcome; atomic singleton attempt |
+| Prepare / configure / verify owner proofs | Preparing + effective Issued | Unchanged | Bounded stage, exact subject and purpose; approved proof modes, current security controls |
+| Replace/abort | Preparing | Uninitialized; Issued→Revoked if applicable | Authorized console, verified noncommit and safe cleanup; block remains; new admission separate |
+| Effective expiry/exhaustion | Preparing | Fence; Issued→Expired/Revoked | Server cutoff or attempt exhaustion; cleanup before Uninitialized; no normal operation |
+| Finalize | Preparing + effective Issued | Installed + Consumed | Explicit confirmation, all proof/authority/qualification; one atomic commit |
+| Reconcile uncertain | Preparing or apparent Installed | No assumed transition | Authoritative actual transaction evidence; fence new operations until reconciled |
+| Inspect status/evidence | Any | Unchanged | Authorized console safe projection; no raw credential |
+| Normal authentication | Installed only | Unchanged | Group 04 ordinary proof/session and current eligibility |
+| Existing protected owner recovery | Installed only | Unchanged | Group 05 exact existing owner console-only contract |
+| Reopen/reinstall/reset | Installed | Forbidden | No alternate path or marker deletion bypass |
+
+Only separately authorized console operator may perform installation operations; designated initial owner provides personal credential proofs. Registered system actions may enforce expiry/fence and retain evidence but cannot establish initial authority or finalize independently. No runtime user permission or ordinary business approval bypass is introduced.
+
+### 11.3 Acceptance scenarios and delivery
+
+| Scenario | Verification | Expected result | Requirement | Packages |
+|---|---|---|---|---|
+| INS.S001 | Singleton identity | Two installation attempts against same installation target; only one valid singleton and protected designation may commit. | INS.R001 | G0,02A,05B |
+| INS.S002 | Console authority | Invoke from web, API, job, unauthorized OS identity or unauthorized environment; no bootstrap effect. | INS.R002 | G0,02A,05B |
+| INS.S003 | Actor separation | Different authorized operator and designated subject; preserve attribution and no operator account/credential grant. | INS.R003 | G0,02A,05B |
+| INS.S004 | Initial authority | Attempt arbitrary tenant creation, unrelated role grant, policy weakening or normal operation; deny. | INS.R004 | G0,02A,05B |
+| INS.S005 | Prerequisite qualification | Wrong DB, unavailable proof provider, incompatible schema or unsafe runtime; no installation admission. | INS.R005 | G0,02A,05B |
+| INS.S006 | Installation state | Verify all three edges and every forbidden edge, including installed reset and repeated admission. | INS.R006 | 02A,03A,05B |
+| INS.S007 | Secret identity and issuance | Issue two concurrently; at most one valid secret, unpredictable credential and correct exact context. | INS.R007 | 02A,03A,05B |
+| INS.S008 | Secret lifecycle | Exercise all three transitions, terminal replay, exact deadline and delayed scheduler. | INS.R008 | 02A,03A,05B |
+| INS.S009 | Secret handling | Inspect process arguments, history, logs, DB projection, error and audit; no raw secret. | INS.R009 | 02A,03A,05B |
+| INS.S010 | Attempt controls | Concurrent wrong attempts, replacement during block, expiry and authorized retry after block; no counter bypass. | INS.R010 | 02A,03A,05B |
+| INS.S011 | Preparation boundary | Call normal business/login endpoints during preparation, substitute subject or attempt; deny. | INS.R011 | 03A,05A,05B,05C |
+| INS.S012 | Configuration staging | Invalid ownership, missing registered setting, unsafe default or unqualified sender; finalization blocked. | INS.R012 | 03A,05A,05B,05C |
+| INS.S013 | Owner identifier and email verification | Email proof absent, wrong destination, duplicate identifier, expired/replayed OTP; no Active owner. | INS.R013 | 03A,05A,05B,05C |
+| INS.S014 | Initial credential proof | Test each mode, missing half of Both Required, expired temporary password and OTP limit; no weaker fallback. | INS.R014 | 03A,05A,05B,05C |
+| INS.S015 | Permanent credential and MFA | Reject breached password, missing required TOTP or unverified enrollment; optional mode remains as approved. | INS.R015 | 03A,05A,05B,05C |
+| INS.S016 | Proof validity and binding | Replace setup or attempt, replay old proof, expire while finalizing; reject stale evidence. | INS.R016 | 03A,05A,05B,05C |
+| INS.S017 | Final confirmation | Change target, owner, config generation or qualification after preview; deny until fresh validated preparation. | INS.R017 | 02A,05B,05C |
+| INS.S018 | Atomic completion | Inject failure at each write; no partial live owner; successful commit has all required records and consumed secret. | INS.R018 | 02A,05B,05C |
+| INS.S019 | Concurrent operation | Independent PostgreSQL connections race finalization vs finalization, abort, replacement and cutoff; one durable outcome. | INS.R019 | 02A,05B,05C |
+| INS.S020 | Failure and cleanup | Rollback, cleanup failure or previously sent proof; non-serving until cleanup verified; no duplicate send inferred. | INS.R020 | 02A,05B,05C |
+| INS.S021 | Uncertain commit | Crash before/after commit, lost response and inconsistent records; no second owner or false success. | INS.R021 | 02A,05B,05C |
+| INS.S022 | Permanent closure | Replay secret after success, delete marker in test, restore stale data or invoke alternate route; no duplicate bootstrap. | INS.R022 | 02A,05B,05C |
+| INS.S023 | Post-install access | Successful installation then ordinary login; secret cannot authenticate, initial operator has no implicit access. | INS.R023 | 05C,11A,11B |
+| INS.S024 | Existing-owner recovery | Try recovery with missing owner or foreign target; deny creation; eligible existing recovery preserves identity. | INS.R024 | 03E,05B,05C |
+| INS.S025 | Audit and preservation | Inspect failed, revoked, expired and successful records; required evidence present, no secrets; hold prevents prohibited disposal. | INS.R025 | 05C,11A,11B |
+| INS.S026 | Recovery/restore fencing | Restore pre-install snapshot into previously installed target; deny bootstrap until verified integrity reconciliation. | INS.R026 | 10D,11B |
+| INS.S027 | Acceptance | Run all positive/negative states, operations, races, actual proof and recovery tests on isolated authorized target; no fake success. | INS.R027 | 05C,11A,11B |
+
+Verify all 32 mandatory lifecycle checks, permitted/forbidden edges, operation authority, proof deadlines, exact target and race/failure orders. All independent Foundation security/coverage gates remain. Engineering references: [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html), [ASVS 5.0 Authentication](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x15-V6-Authentication.md), [ASVS 5.0 Configuration](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x22-V13-Configuration.md), [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html), [PostgreSQL transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html). Deployment-secret entropy, 15-minute maximum and independent five-attempt/one-hour block are CBMS-specific security defaults/limits, not claims of NIST mandates. Actual console, provider and runtime qualification remain required.

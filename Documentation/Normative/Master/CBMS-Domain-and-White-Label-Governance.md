@@ -382,3 +382,7 @@ Session UI, history, revocation, security messages and reports follow Group 04 e
 | Continuity or failure | Independently qualified eligible branded contact, truthful required legal disclosure and safe non-serving result if none; no false identity or automatic alternate host. |
 
 Apply all DWL, SES and SUP requirements together, including API, SSR, cache, search/count, errors, report/export, native and worker paths. Verify actual provider/host/brand authority and independent legal obligations; a logical matrix is not DNS/TLS or runtime qualification.
+
+## Communication provider configuration boundary
+
+Apply [Group 12 §8](../Groups-01-14/12-Notification-and-Communication-Architecture.md#8-decision-1207--provider-management-routing-and-failover) CPR independent configuration lifecycle and qualification for every eligible provider, connection, sender, external registration and route. Shared connection does not confer sender identity or customer authority. Current brand, lawful rights and exact route generation must be verified; migration and revocation fence stale dispatch without rewriting actual evidence. First installation canonical ingress follows Group 04 §11 and is not a public wizard or cross-brand support path.

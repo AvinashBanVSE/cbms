@@ -6,7 +6,7 @@
 
 ## 1. Decision inventory and verification requirements
 
-Apply all fourteen approved decision areas (12.01–12.14). Complete the exact conditional-policy, recipient-selector, channel and provider contracts and their required acceptance matrices before affected implementation. The current specification contains 330 individually enumerated scenarios in 12.08–12.14; the outstanding requirements are listed in §16. Do not invent missing identifiers or matrices. All eleven mandatory module inventories remain binding.
+Apply all fourteen approved decision areas (12.01–12.14). Complete the outstanding exact conditional-policy, recipient-selector and channel requirement/scenario coverage before affected implementation; provider configuration and routing are governed by §§8.1–8.3. The current specification contains 330 individually enumerated scenarios in 12.08–12.14; the outstanding requirements are listed in §16. Do not invent missing identifiers or matrices. All eleven mandatory module inventories remain binding.
 
 | Decision | Subject |
 |---|---|
@@ -169,7 +169,7 @@ All transitions remain subject to current registered capability, governing autho
 
 ## 8. Decision 12.07 — Provider Management, Routing and Failover
 
-The following approved invariants govern provider management, routing and failover. Complete the unresolved provider lifecycle, operation and detailed route-selection contracts under §16 before affected operations are exposed.
+The following invariants and §§8.1–8.3 govern provider management, routing and failover. Apply §16.7 engineering checks before affected operations are exposed.
 
 - Separate Channel, Provider Definition, Provider Connection, Sender Identity, External Registration, Route and their configuration/contracts. One Provider may offer multiple channels and multiple independently authorized connections/senders. Shared connection requires explicit authorized applicability, commercial eligibility, sender isolation and multi-tenant usage rights; no cross-tenant data or credential sharing.
 - Use registered provider adapters with verified capability, current connection/route eligibility, provider-specific templates and external registration compatibility, secure credentials, actual evidence capabilities and independent qualification. A provider approval is not CBMS authorization or consent. No mandatory stable-core provider dependency. Supported account/sender/route configuration should not require business-code changes; new technical capability requires an adapter or registered extension.
@@ -178,7 +178,153 @@ The following approved invariants govern provider management, routing and failov
 - Distinguish provider attempt, actual usage and charges, entitlement reservation and customer billable usage. Do not automatically charge the customer per attempt or assume failed/unknown attempt has no cost. Preserve authorized financial history, current commercial rules and controlled reconciliation. No unapproved pricing units or plan changes.
 - Route/connection/provider changes and historical evidence must be independently governed; protect credentials, apply current restrictions and preserve immutable historical references. Do not automatically use a replacement provider or route after reactivation, restore revoked credentials, or bypass actual sender/registration restrictions. Validate fallback cycle prevention, cumulative recovery budget and already-selected destination/channel duplication per 12.12.
 
-**Required completeness:** The exact provider/connection/sender/routing lifecycle definitions, operation matrices, detailed route-selection and failover eligibility contracts, and full acceptance scope remain unresolved. Do not activate affected operations before the authoritative definitions and their acceptance mapping are established under §16.
+Apply CPR.R001–R035, CPR.S001–S035, five independent lifecycle definitions and §16.7. Actual provider qualification and exact source/test binding remain required.
+
+### 8.1 Independent provider configuration contract
+
+**CPR.R001.** Maintain five independent configuration definitions: Provider Definition, Provider Connection, Sender Identity, External Registration and Route. Each has UUID v7, exact owner/context, immutable semantic identity, current version/generation and separate state. Provider Definition describes registered adapter capability; it does not hold tenant credentials.
+
+**CPR.R002.** Development registers executable adapters and capability contracts. Explicitly authorized Main Portal catalogue administration governs Provider Definition metadata and lifecycle; runtime configuration cannot create arbitrary executable adapter, endpoint or code. Registration starts Draft, never grants live use.
+
+**CPR.R003.** Connection binds one registered Provider Definition and external account/project/region/environment as required by adapter, exact credential references and authorized owner. Provider/Organization/local configuration only within explicit existing Group 12 applicability and guardrails; provider relationship alone is not customer internal authority.
+
+**CPR.R004.** Sharing requires explicit eligible applicability, connection owner authorization, actual external usage rights, independent sender/purpose, commercial limits and isolated data/credentials. Shared connection is not a public connection; credentials never disclosed to consuming contexts.
+
+**CPR.R005.** Sender binds exact channel, external identity, authorized owner/brand and eligible connection compatibility, actual usage rights and permitted purpose. Sender identity and brand are independent of connection ownership; no guessed identity, platform fallback or impersonation.
+
+**CPR.R006.** Register exact external registration/verification identity, provider/connection/channel/sender or template relation as adapter requires, owner, permitted purpose, environment and evidence reference. Required registrations must be individually current and valid; nonapplicability must be justified by registered capability.
+
+**CPR.R007.** Route binds exact channel, purpose, applicable context, connection, sender and required registrations/compatible contract; identify priority and permitted recovery policy. Changing semantic identity creates distinct record; permitted configuration edits produce immutable version under existing common configuration governance.
+
+**CPR.R008.** Each of five definitions has four states Draft, Active, Inactive, Archived and six non-self transitions as matrix below. Only Draft is initial; Archived terminal. Independent state, no cascading state mutation or automatic activation from dependency; effective serving requires all relevant states and qualification.
+
+**CPR.R009.** Authorized owner edits Draft through registered typed contract; validation does not activate. Active/Inactive configuration changes use separately governed immutable effective versions with impact review, not in-place mutation of used versions. No added independent version lifecycle; reuse common configuration contracts.
+
+**CPR.R010.** Draft or Inactive to Active requires current governing authority, applicable configured approval, valid dependencies, exact qualified version and actual external rights. Require effective bounded parameters and independent purpose/consent/entitlement prerequisites when serving. State activation is not delivery, consent or authority.
+
+**CPR.R011.** Active to Inactive blocks new serving through that exact record immediately at committed effective cutoff, including cached routes and queued dispatch. Impact review and existing restriction authority apply; no automatic alternate dispatch or cancellation of already externally committed effects.
+
+**CPR.R012.** Draft/Active/Inactive to Archived is terminal. Require exact governing authority, dependency/pending-work review and preserved audit/attempt evidence. Archive blocks new selection, cannot resurrect credentials, destroy history or automatically substitute a replacement.
+
+**CPR.R013.** Parent or related record state/qualification loss makes dependent serving ineffective without rewriting independent states. Restoration requires current full revalidation and any applicable restoration restrictions; no automatic record activation, resend or silent route rebinding.
+
+**CPR.R014.** Maintain independent evidence keyed to exact record/version/generation, channel, external environment, adapter and purpose: method, actual result, checked time, required validity/recheck deadline, evidence reference. Operational qualification is not a configuration lifecycle. Absent, expired, contradictory or unverifiable evidence denies affected serving.
+
+**CPR.R015.** Treat outage, circuit state, quotas, rate limit, registration verification and credential validity as independent current operational facts, not lifecycle states. Observe actual health without modifying configuration. Unknown eligibility is not eligible; health recovery alone does not trigger resend.
+
+**CPR.R016.** Use qualified protected secret management, least-privilege access, encryption where appropriate, no raw credential in API/UI/log/export or plain configuration. Separate credential reference and generation from public metadata; runtime consumers only retrieve exact necessary material.
+
+**CPR.R017.** Authorized exact connection secret rotation validates replacement and atomically fences old generation for new dispatch. Any overlap for provider compatibility is bounded, explicitly qualified and never extends revoked dispatch authority. Failed replacement preserves eligible old credential only if not compromised/revoked.
+
+**CPR.R018.** Compromised credential or revoked sender/registration immediately fences new sends independent of lifecycle state; revoke externally where authorized and verify outcome. Preserve authenticated receipt reconciliation via independently eligible evidence mechanism, not revoked sending authority.
+
+**CPR.R019.** Connection/identity/registration tests must be purpose-bound, exact environment, authorized and auditable. No implicit real customer send or billing; if external effect or cost unavoidable require independent authorized test scope, recipient and budget before execution.
+
+**CPR.R020.** Only registered adapter endpoints and compatible transport; reject arbitrary URL, redirects to unapproved destination and unsafe network targets. Verify TLS, bounded timeout/payload and safe errors. Human-facing No-URL remains independent of machine webhook endpoints.
+
+**CPR.R021.** Derive event/purpose/context and recipient from authorized immutable plan, exact channel/template and current independent consent/entitlement/identity. Never accept caller-provided provider or sender as authority.
+
+**CPR.R022.** Filter all eligibility conditions before configured priority; use stable registered tie-break only among otherwise equivalent eligible candidates. Contradictory configuration or unknown eligibility cannot be cured by priority or tie-break. No route results in safe non-serving outcome.
+
+**CPR.R023.** Persist exact Delivery, Message, Attempt, route version, credential generation and idempotency reference before external dispatch. Serialize claim and revalidate authority/current cutoff immediately before dispatch admission. An external call already admitted before cutoff may be in flight; do not falsely assert cancellation or exactly-once effect.
+
+**CPR.R024.** Same-provider retry is independently configured under 12.12 with bounded budget/backoff and actual provider contract. Ordinary automatic external retry, failover and fallback remain Disabled by default; independently approved protected-purpose rules remain applicable; no retry merely because transient error or missing receipt.
+
+**CPR.R025.** Only separately authorized eligible recovery after trustworthy proof earlier attempt cannot subsequently deliver; another Attempt under same Delivery, same finalized recipient/channel, compatible authorized sender and remaining budget. No automatic cross-brand fallback.
+
+**CPR.R026.** Separate related Delivery and compatible Message for same finalized recipient, independently eligible channel/template/consent/route; prevent cycles, duplicate destination and budget excess. No arbitrary recipient or automatic identity change.
+
+**CPR.R027.** Awaiting Evidence and uncertain outcomes use existing 12.11/12.12 rules; no new lifecycle for retry or health. No blind retry/failover/fallback, replacement, inferred success/failure or zero cost. Authorized reconciliation uses actual provider evidence and bounded inquiry.
+
+**CPR.R028.** Authenticate registered provider callback with actual contract, verify exact external account/connection/attempt correlation, schema and bounded payload, replay protection and idempotent processing. Callback endpoint or external ID alone is insufficient.
+
+**CPR.R029.** Provider accepted/queued/sent is not delivered; map actual authoritative evidence to existing 12.11 transitions. Contradictory or out-of-order evidence does not regress terminal state; retain discrepancy and reconcile without duplicate send.
+
+**CPR.R030.** Provider attempt, external usage/charge, reservation and customer billable usage remain independent. Group 11 governs allocation, settlement and ledger; no automatic charge per attempt or inferred zero cost; deduplicate actual financial effects.
+
+**CPR.R031.** Initial setup/OTP/recovery/security communications use existing independent purpose-specific eligibility, approved channels and no-link requirements; never ordinary preference, failover or provider rule as authentication proof. A qualified route is not proof delivery or verification.
+
+**CPR.R032.** Current eligible provider/organization brand and truthful lawful sender mandate required at each send; no peer/upstream identity disclosure, fallback or unauthorized redirect. Provider migration fences old generation and pending send; preserve actual delivery evidence.
+
+**CPR.R033.** Register exact logical resource/action for each applicable configuration, qualification, secret, route, recovery and evidence operation; Normal/Sensitive per Group 06, classification independent. Require current authority/affected scope, applicable configured approval, clearance and audit; no universal approval floor or relationship-derived grant.
+
+**CPR.R034.** Record actual actor/source, target/context, version/generation, operation, reason, result and non-secret evidence, including security rejection as required. Group 13 controls retention and disposal; ordinary hard delete prohibited, legal hold preserved.
+
+**CPR.R035.** Verify all five lifecycle definitions and all sixteen lifecycle checks per definition, exact operation matrix, actual provider-specific capability/rights, callback, secure secret storage, concurrency and fault injection. Apply ASVS and independent coverage; no provider purchase, implementation or runtime certification by documentation.
+
+### 8.2 Lifecycle and operation matrices
+
+Apply the following identical state graph independently to each of Provider Definition, Provider Connection, Sender Identity, External Registration and Route. State transitions do not grant actor authority. Initial Draft; terminal Archived; four states and six non-self transitions per definition.
+
+| Definition | Initial | States | Allowed non-self transitions | Terminal |
+|---|---|---|---|---|
+| Provider Definition | Draft | Draft, Active, Inactive, Archived | Draft→Active/Archived; Active→Inactive/Archived; Inactive→Active/Archived | Archived |
+| Provider Connection | Draft | Draft, Active, Inactive, Archived | Draft→Active/Archived; Active→Inactive/Archived; Inactive→Active/Archived | Archived |
+| Sender Identity | Draft | Draft, Active, Inactive, Archived | Draft→Active/Archived; Active→Inactive/Archived; Inactive→Active/Archived | Archived |
+| External Registration | Draft | Draft, Active, Inactive, Archived | Draft→Active/Archived; Active→Inactive/Archived; Inactive→Active/Archived | Archived |
+| Route | Draft | Draft, Active, Inactive, Archived | Draft→Active/Archived; Active→Inactive/Archived; Inactive→Active/Archived | Archived |
+
+| Operation | Applicable source | Result | Mandatory guard |
+|---|---|---|---|
+| Register definition / create configuration | None | Draft | Registered definition; exact owner and typed contract; no live use |
+| Edit metadata / configure draft | Draft | Draft | Exact owner, current permission; no executable change or used-version rewrite |
+| Validate / qualify / test | Draft, Active, Inactive | Unchanged | Independent qualified evidence, explicit authorized test effect/cost; no activation |
+| Select compatible effective version | Draft, Active, Inactive | Unchanged | Version immutable, current authority/approval, impact review and fencing |
+| Activate / reactivate | Draft, Inactive | Active | All relevant prerequisites and qualification; no automatic dependency activation |
+| Deactivate | Active | Inactive | Exact authority, reason, pending-work fencing; no alternate dispatch |
+| Archive | Draft, Active, Inactive | Archived | Terminal, impact review, preserve evidence |
+| Rotate / revoke secret or registration | Draft, Active, Inactive | Unchanged | Protected authority, current generation; security revocation independent of record state |
+| View / history / export | All eligible states | Unchanged | Exact scope, clearance, protected projection; no credential disclosure |
+| Resolve / dispatch | All applicable records Active | Unchanged | Full current route eligibility; durable attempt and cutoff |
+| Retry / failover / fallback | All new selected dependencies Active | Unchanged | Existing delivery/attempt lifecycle, proof of non-delivery, independent recovery authority |
+| Receive evidence / reconcile | Any state of referenced configuration | Unchanged | Independently authenticated evidence for existing attempt only; no new serving |
+| Ordinary delete / revive terminal | Any | Forbidden | Group 13 governed disposal only; no terminal reactivation |
+
+Exact actor matrix: Main Portal authorized catalogue authority governs Provider Definition; development registers executable capabilities. The explicitly eligible configuration owner and governing authority under §4 govern the other four definitions; the narrowly bounded pre-installation console authority in [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation) may establish only the eligible initial Main Portal configurations and proof/qualification routes required for that exact installation, with no ordinary dispatch before Installed. no provider, ownership, hierarchy or sharing relationship creates implied grant. Registered security/system operations may fence eligibility or process authenticated existing-attempt evidence, never activate configuration or grant new dispatch. Actual provider ownership/verification is independent of CBMS permission. Use configured approval where applicable and the common operation contract. Every actor/record/state combination not authorized by these independent conditions is denied.
+
+### 8.3 Acceptance scenarios and delivery mapping
+
+| Scenario | Verification | Expected result | Requirement | Package |
+|---|---|---|---|---|
+| CPR.S001 | Independent identities | Register five records; substitute any parent/context or reuse conflicting identity; reject and preserve separation. | CPR.R001 | 05A,06C,06D |
+| CPR.S002 | Provider catalogue authority | Register unsupported adapter or runtime executable endpoint; deny; supported registered Draft is non-serving. | CPR.R002 | 05A,06C,06D |
+| CPR.S003 | Connection ownership | Create own eligible connection; try peer tenant, foreign account or unregistered region; deny. | CPR.R003 | 05A,06C,06D |
+| CPR.S004 | Shared connection | Two eligible contexts use separately qualified senders; unlisted third denied; no secret exposure. | CPR.R004 | 05A,06C,06D |
+| CPR.S005 | Sender identity | Attempt sender substitution or cross-brand use; deny even with active connection. | CPR.R005 | 05A,06C,06D |
+| CPR.S006 | External registration | Expired/wrong template registration denied; supported channel with documented N/A can qualify. | CPR.R006 | 05A,06C,06D |
+| CPR.S007 | Route identity | Change priority through eligible version; replace sender/context by distinct eligible route; reject silent rewrite. | CPR.R007 | 05A,06C,06D |
+| CPR.S008 | Lifecycle shared contract | Execute all 30 edges with appropriate actor; verify all forbidden edges, initial states and terminal finality. | CPR.R008 | 05A,06C,06D |
+| CPR.S009 | Draft configuration | Edit draft; attempt destructive edit of used version; reject; validate eligible new version. | CPR.R009 | 05A,06C,06D |
+| CPR.S010 | Activation | Activate without evidence or inactive prerequisite; reject; valid exact record only becomes Active. | CPR.R010 | 05A,06C,06D |
+| CPR.S011 | Deactivation | Deactivate connection while queued dispatch; new send blocked; in-flight evidence still reconciled. | CPR.R011 | 05A,06C,06D |
+| CPR.S012 | Archival | Archive active route with in-flight attempt; retain reconciliation only; reject reactivation. | CPR.R012 | 05A,06C,06D |
+| CPR.S013 | Dependency changes | Reactivate provider; inactive connection stays inactive; stale qualification still denies. | CPR.R013 | 05A,06C,06D |
+| CPR.S014 | Qualification record | Replay stale sandbox evidence for live route or change credential generation; deny. | CPR.R014 | 05A,06C,06D |
+| CPR.S015 | Health and limits | Simulate outage and recovery; configuration unchanged and no unsolicited resend. | CPR.R015 | 05A,06C,06D |
+| CPR.S016 | Secret protection | Inspect projections, logs, exports, exceptions and cross-context secret access; no disclosure. | CPR.R016 | 05A,06C,06D |
+| CPR.S017 | Credential rotation | Rotate with concurrent worker; old generation cannot initiate new send; failure does not revive revoked secret. | CPR.R017 | 05A,06C,06D |
+| CPR.S018 | Revocation and reconciliation | Revoke during unknown attempt; prohibit resend; accept only verified eligible evidence. | CPR.R018 | 05A,06C,06D |
+| CPR.S019 | Provider test | Test button on unqualified route cannot send arbitrary customer message or incur unapproved charge. | CPR.R019 | 05A,06C,06D |
+| CPR.S020 | Registered egress | Try unregistered endpoint, redirect or invalid TLS; fail safely. | CPR.R020 | 05A,06C,06D |
+| CPR.S021 | Selection inputs | Tamper route ID or context in queued job; reject. | CPR.R021 | 06D |
+| CPR.S022 | Deterministic routing | Two equal valid routes deterministic; conflicting configuration or missing priority denied. | CPR.R022 | 06D |
+| CPR.S023 | Dispatch fence | Race route revoke vs dispatch admission in both orders; inspect actual evidence. | CPR.R023 | 06D |
+| CPR.S024 | Retry policy | Default failure does not resend; authorized retry with proven non-delivery and current eligibility only. | CPR.R024 | 06D |
+| CPR.S025 | Same-channel failover | Confirmed non-delivery vs timeout; former eligible only if policy enabled; wrong brand rejected. | CPR.R025 | 06D |
+| CPR.S026 | Channel fallback | Fallback loop, consent withdrawn, new recipient and duplicate endpoint all rejected. | CPR.R026 | 06D |
+| CPR.S027 | Uncertain outcome | Timeout, crash after external call, lost response and exhausted inquiry preserve unknown. | CPR.R027 | 06D |
+| CPR.S028 | Callback verification | Forged, valid wrong account, duplicated and late callback tests; no foreign effect. | CPR.R028 | 06D |
+| CPR.S029 | Outcome truth | Accepted receipt does not mark Delivered; late conflicting receipt retained for review. | CPR.R029 | 06D |
+| CPR.S030 | Commercial accounting | Unknown delivery with actual provider charge; no duplicate charge or unsupported refund. | CPR.R030 | 06D,07D |
+| CPR.S031 | Protected purpose | Try email link, unauthorized OTP channel or consent override; deny. | CPR.R031 | 06D |
+| CPR.S032 | White Label | Migrate provider during queue; deny old sender and preserve history; no automatic rebrand/send. | CPR.R032 | 06D,09D,10B |
+| CPR.S033 | Permission and approval | Role label, provider relationship, stale approval, missing clearance and cross-context target denied. | CPR.R033 | 06D |
+| CPR.S034 | Audit and history | Archive, export, legal hold and credential cleanup preserve necessary independent evidence. | CPR.R034 | 06D |
+| CPR.S035 | Exposure and acceptance | Verify each registered capability against actual isolated qualified route, all state combinations and required evidence before serving. | CPR.R035 | 11A,11B |
+
+Every scenario includes applicable positive, negative, exact authority/context, race/replay, safe error, durable outcome and audit checks. Apply all sixteen lifecycle verification checks to each of the five definitions (80 checks); exhaustively test each permitted and forbidden transition and actor boundary. CPR is the current normative provider-specific rule set. Exact actual adapter, configuration limits, qualified endpoints and source-linked verification evidence are established at the applicable package.
+
+Engineering references: [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html), [ASVS 5.0 Configuration](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x22-V13-Configuration.md), [Amazon SES verified identities](https://docs.aws.amazon.com/ses/latest/dg/verify-addresses-and-domains.html), [Twilio secure webhooks](https://www.twilio.com/docs/usage/webhooks/webhooks-security), [Twilio outbound status](https://www.twilio.com/docs/messaging/guides/outbound-message-status-in-status-callbacks), [Microsoft Retry pattern](https://learn.microsoft.com/azure/architecture/patterns/retry). Provider examples are not vendor selection or procurement authorization.
 
 ## 9. Decision 12.08 — Universal Message Template, Language and Content Architecture (Option C)
 
@@ -1160,9 +1306,9 @@ Use the current Master and this Group together. Complete missing mandatory norma
 | 12.04 | Apply §16.4; verify complete mandatory coverage against the 60-rule/35-scenario obligation. Any remaining substantive gap blocks affected delivery. |
 | 12.05 | Apply §§6 and 16.5 for family/operation boundaries; exact registered capabilities and 65-rule/40-scenario coverage must be established. Unresolved selector behavior blocks affected delivery. |
 | 12.06 | Apply §§7.1–7.2 and 16.6 (two definitions, seven states, eight transitions); verify required 60-rule/40-scenario coverage, exact registered operation bindings and all lifecycle checks. |
-| 12.07 | Apply §16.7 selection and recovery invariants; exact provider, connection, sender, registration and route lifecycle/activation authority and full acceptance remain mandatory unresolved definitions. |
+| 12.07 | Apply §16.7 selection and recovery invariants; apply §§8.1–8.3 for the five defined lifecycles, activation authority and CPR acceptance; actual provider and exact operation/test binding remain mandatory. |
 | 12.08–12.14 | Apply the enumerated 330 acceptance scenarios and available detailed contracts; complete actual requirement-level traceability. |
-| Lifecycle completeness | Current twelve defined lifecycle transition matrices contain 55 states and 74 non-self transitions. Complete remaining required definitions, their operation matrices and all sixteen lifecycle verification points; do not assume analogous transitions. |
+| Lifecycle completeness | Seventeen defined lifecycle transition matrices contain 75 states and 104 non-self transitions, including the five independent provider configuration definitions. Apply their operation matrices and all sixteen lifecycle verification points (272 checks); do not infer additional states or transitions. |
 | Operational qualification | Select and qualify actual providers, supported channels and required test evidence before serving; do not infer live eligibility or fees. |
 
 ### 16.3 Closure gate
@@ -1247,7 +1393,7 @@ The state matrices in §§7.1–7.2 are exhaustive; an operation not explicitly 
 
 ### 16.7 Provider route and attempt engineering contract (12.07)
 
-These constraints specialize existing approved selection and recovery semantics; they do not establish new independent Provider/Connection/Sender/Registration/Route state machines or a new activation authority. Until those exact normative definitions are approved, affected live operations remain blocked.
+Apply the five independent configuration lifecycles and authority in §§8.1–8.3. These constraints specialize selection and recovery semantics; affected live operations require actual qualification and evidence.
 
 | Operation | Required invariant |
 |---|---|
