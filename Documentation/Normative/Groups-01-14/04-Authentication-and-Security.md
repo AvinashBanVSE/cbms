@@ -399,6 +399,20 @@ Two definitions, seven states and six non-self transitions. Preparing→Uninitia
 
 Only separately authorized console operator may perform installation operations; designated initial owner provides personal credential proofs. Registered system actions may enforce expiry/fence and retain evidence but cannot establish initial authority or finalize independently. No runtime user permission or ordinary business approval bypass is introduced.
 
+#### Prerequisite and proof boundary
+
+Apply INS.R002–R005, R011–R017 and Group 12 §8 together. The authorized console qualification before live secret issuance verifies actual prerequisites and the exact protected-purpose route capability, using only authorized test effects. Bounded pre-installation configuration authority is limited to the intended target and prospective installation identity; it does not activate ordinary serving or expose a normal User Account. Live owner proof dispatch and credential establishment require the effective bound Preparing attempt. Recheck applicable configuration generation, qualification and all required proofs before finalization; no circular dependency on an already installed or authenticated Owner. If qualification or owner proof cannot be completed within its applicable cutoff, fence the attempt and follow the existing verified cleanup and new-admission rules; do not extend a secret, proof or block.
+
+| Boundary | Permitted actor/effect | Prohibited effect |
+|---|---|---|
+| Pre-admission qualification | Authorized console operator; verify target and prerequisites, bounded configuration and explicitly authorized test qualification (INS.R002–R005) | Ordinary login, live owner proof without effective attempt, unrelated provider/customer configuration |
+| Preparing | Authorized console operator performs bounded staging; designated account subject privately completes personal credential proofs (INS.R003, R011–R016) | Operator impersonation, ordinary account/session, manual verification flag, arbitrary authority |
+| Finalization | Authorized console operator explicitly confirms exact target; all subject proofs and qualifications revalidated; one atomic commit (INS.R017–R019) | Secret alone, delegated runtime actor, external delivery receipt as owner proof, partial success |
+| Aborted, expired, blocked or uncertain | Registered enforcement and authorized console reconciliation/cleanup under INS.R008–R010, R020–R021 | Blind retry, counter reset, extending cutoff, duplicate owner |
+| Installed | Normal Group 04 authentication and separately authorized existing-owner recovery (INS.R022–R024, R026) | Reopening bootstrap, installing another owner, installation secret as login credential |
+
+The designated Main Portal Owner administrative account subject is distinct from the informational Legal Ownership records; no legal Ownership Link is an eligibility credential or authority grant (Master §12 and Group 02). The required valid installation Ownership records remain part of atomic integrity under INS.R001 and R018.
+
 ### 11.3 Acceptance scenarios and delivery
 
 | Scenario | Verification | Expected result | Requirement | Packages |

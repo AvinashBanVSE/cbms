@@ -11,6 +11,8 @@ This is the sole current implementation, verification and acceptance status regi
 
 ## Open mandatory readiness items
 
+Distinguish two independent closure boundaries in every item below. Documentary closure requires complete current normative definitions, exact logical operation/lifecycle/acceptance applicability, cross-document reconciliation and requirement-to-package allocation; unresolved original coverage or required Owner decisions remain documentary blockers. Execution readiness and acceptance require actual qualified environment, source-derived bindings, executed tests, provider evidence and independent verification at the applicable authorized gate. No application implementation, runtime result, coverage result or deployment evidence is required merely to approve an otherwise complete implementation-independent specification. Neither boundary waives the other; current G0 and stage authorization conditions remain unchanged.
+
 | Item | Required resolution | Entry boundary |
 |---|---|---|
 | Repository and runtime baseline | Reconcile actual local and remote revisions without losing authorized scaffold/configuration; verify qualified toolchain, template, database and CI; separately verify Management environment and accepted automation/authority. | G0 |

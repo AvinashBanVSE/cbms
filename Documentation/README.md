@@ -99,6 +99,8 @@ The remote documentation baseline does not by itself contain or qualify the Deve
 
 Actual implementation verification is a separate obligation tracked in `Development/Backlog/authorization-development-backlog.md` and is not achieved by documentary work.
 
+For documentation acceptance, independently verify complete current implementation-independent rules, lifecycle/operation matrices, acceptance criteria and logical requirement-to-package allocation, including all cross-document dependencies. Resolve missing normative definitions or contradictions under explicit Owner authority; do not defer a missing business/security rule to coding. Actual physical schema, source-derived contracts, implementation tests, runtime/provider qualification and production release evidence are separate execution/acceptance obligations. Their absence before development does not by itself constitute missing normative documentation. Documentation readiness must not be asserted while genuine mandatory normative gaps remain; it does not grant execution or deployment authority.
+
 ## Protected installation and communication configuration
 
 - [Protected First Installation — Group 04 §11](Normative/Groups-01-14/04-Authentication-and-Security.md#11-decision-0410--protected-first-installation): INS rules, lifecycle, console authority and acceptance.
