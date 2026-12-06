@@ -107,6 +107,10 @@ Apply generic, non-enumerating unauthenticated responses to login, credential se
 
 Authentication & Security owns credential, OTP, MFA, session, token, device and recovery mechanisms. Resolve current trusted account context and use authorized contracts across HTTP, CLI, jobs and integrations. Preserve authority freshness and isolation across worker/connection reuse; coordinate account-governance effects through approved contracts, not direct mutations or independent authentication engines. All approved security defaults and proof semantics remain unchanged. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
 
+### Domain and White Label integration
+
+Canonical and eligible custom-host web login use the same central Authentication, User Code, credential, MFA and session policies. Exact-host/mapping-generation binding, trusted-host validation and same-origin browser API integration follow [Domain and White Label Governance, §5](../Master/CBMS-Domain-and-White-Label-Governance.md#5-entry-context-authentication-authorization-and-white-label). No cross-host replay, automatic session transfer, outbound verification link or new Desktop/Mobile activation rule is permitted.
+
 
 ---
 **Source coverage note:** The nine decision groups were recorded as 9, 18, 12, 15, 18, 18, 20, 20 and 16 approved rules respectively. The complete original numbered transcript was not recovered. The document consolidates recovered semantic rules and defaults; details such as exact hierarchy precedence, reset/revocation event matrix and all validation exceptions cannot be certified as exhaustive. No missing physical storage details are inferred from existing code.

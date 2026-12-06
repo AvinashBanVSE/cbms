@@ -47,6 +47,10 @@ A denied record operation must not disclose whether an inaccessible record exist
 
 Authorization retains Direct Deny and record-level enforcement in the central decision model. Apply current authorization to every relevant entry point, query, count, report and mutation; controlled data access and applicable concurrency protection prevent stale or substituted restrictions. RLS, middleware and public module contracts are not alternative authority sources. Preserve AUTH-11 and all approved deny/exception semantics. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
 
+### Domain and White Label integration
+
+Hostname and brand operations retain central Direct Deny and exact record-level target binding. A client-supplied entity ID, host or branding reference cannot override the server-resolved context or an applicable denial. See [Domain and White Label Governance, §§5,7](../Master/CBMS-Domain-and-White-Label-Governance.md).
+
 
 ---
 **Source coverage note:** The recovered memory supplies the Direct Deny state inventory, aggregate transition counts, exception narrowness and parent terminal behavior, and the AUTH-11 Mapping-only decision. The complete Direct Deny and Exception operation/transition matrices, selectors, authority hierarchy, exact exception restoration rules and original numbered approvals were not recovered. This is a partial baseline, not a certified complete decision register.

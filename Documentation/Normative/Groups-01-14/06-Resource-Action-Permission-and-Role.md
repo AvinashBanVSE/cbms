@@ -51,6 +51,10 @@ Resource, Action, Permission, role and template validation/assignment errors sha
 
 Authorization owns the independent resource, action, permission, role and template responsibilities. Development-controlled registration, stable identities, validated idempotent catalogue synchronization and runtime assignment are distinct. Avoid uncontrolled boot-time writes and automatic authority expansion. Use authoritative contracts; no new catalogue editor, category or role rule is introduced. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
 
+### Domain and White Label integration
+
+Domain and White Label management uses development-registered supported Resource–Action–Permission definitions and existing Friendly Label, status, assignability and template governance. No runtime-created executable permissions or automatic grants are introduced. See [Domain and White Label Governance, §7](../Master/CBMS-Domain-and-White-Label-Governance.md#7-operations-and-authority-matrix).
+
 
 ---
 **Source coverage note:** The memory confirms the catalogue architecture, Normal/Sensitive distinction, independent role/template governance and exact two-direction assignment freeze. The complete original four-decision texts were not retrieved. Template type definitions, exact refresh/merge rules, template governance matrices, Role initial/terminal semantics and exhaustive transition/operation matrices require recovery from approved discussions before claiming complete Group 06 coverage. Agent reports are not used to promote those missing details to approved rules.

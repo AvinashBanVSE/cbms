@@ -12,9 +12,9 @@ This directory is the single organized root-level documentation system for the p
 4. **Implementation descriptions, verification results and historical evidence do not override approved requirements.** The application source code does not override an approved concept.
 5. **No approved concept, lifecycle, security rule, architecture decision, development standard or acceptance requirement may be changed** without explicit Project Owner approval. Approved status is separate from implementation acceptance.
 
-The approved final documents are **fourteen concept-group documents plus one approved Coding Standards and Inline Documentation specification**. The Coding Standards specification is **not** a fifteenth concept group.
+The approved final documents include **fourteen concept-group documents plus two approved supplementary specifications**: Coding Standards and Inline Documentation, and Domain Name and White Label Governance. Neither supplement is a fifteenth concept group.
 
-## Final approved documents (fifteen)
+## Final approved documents (sixteen)
 
 Fourteen concept groups:
 
@@ -35,11 +35,12 @@ Fourteen concept groups:
 | 13 | [Data Retention, Archival, Historical Records and Data Disposal Governance](Normative/Groups-01-14/13-Data-Retention-Archival-Historical-Records-and-Data-Disposal-Governance.md) | Data governance |
 | 14 | [Development Standards, SSOT, Verification and Final Acceptance](Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md) | Development and acceptance standards |
 
-One approved supplementary specification:
+Two approved supplementary specifications:
 
 | Document | Authority |
 |---|---|
 | [CBMS Coding Standards and Inline Documentation](Normative/Development-Standards/CBMS-Coding-Standards-and-Inline-Documentation.md) | Approved and mandatory; CS.R01–CS.R48, CS.S01–CS.S30, Option C. Supplementary contract under Group 14; not a concept group. |
+| [CBMS Domain Name and White Label Governance](Normative/Master/CBMS-Domain-and-White-Label-Governance.md) | Approved supplementary normative contract under Master §6.6; not a concept group. Defines domain/branding applicability, lifecycle, configuration and acceptance. |
 
 ## Other authoritative normative references
 
@@ -53,6 +54,7 @@ One approved supplementary specification:
 | You need… | Go to |
 |---|---|
 | A business concept, lifecycle or architecture rule | `Normative/Master/…` then the relevant Group 01–14 document |
+| Domain, Custom Hostname, DNS/TLS lifecycle, White Label or brand presentation | Master §6.6 → `Normative/Master/CBMS-Domain-and-White-Label-Governance.md` |
 | A development standard, coverage gate or acceptance requirement | Group 14, then the Backend Architecture / Error Disclosure / Coding Standards contracts |
 | An authorization policy invariant | `Development/Authorization/authorization-policy-decisions.md` |
 | Current implemented behavior of a cross-cutting contract | `Development/Agent-Contracts/agent-contracts.md` (source-linked; not authority) |

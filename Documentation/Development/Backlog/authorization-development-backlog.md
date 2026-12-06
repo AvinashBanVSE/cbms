@@ -4,6 +4,8 @@ Stable register of 30 workstreams and the sole current development-status author
 
 ## Current status authority
 
+Domain Name and White Label Governance (DWL-P01) was approved in full by the Project Owner on 6 December 2026. Its normative authority is [Master §6.6 and the Domain and White Label supplement](../../Normative/Master/CBMS-Domain-and-White-Label-Governance.md). Concept approved; implementation, runtime qualification and implementation acceptance not established. Apply DWL.S01–S66 at the applicable existing authorized roadmap stage. No new workstream, stage, ordering change or automatic implementation authorization is created.
+
 The three status dimensions below are intentionally separate: implementation describes source-level delivery, verification describes evidence against the applicable acceptance boundary, and owner acceptance requires explicit project-owner acceptance. A workstream marked implementation-complete is not thereby verified or accepted. Detailed evidence remains in the referenced matrices and reports; those documents do not override this register.
 
 | Dimension | Current classification | Reconciled total |

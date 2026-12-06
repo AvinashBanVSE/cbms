@@ -1128,3 +1128,7 @@ This file explicitly enumerates 330 approved acceptance scenarios from the detai
 6. Obtain documentary closure acceptance — pending.
 
 Groups 13 and 14 have since reached conceptual finalization. The outstanding Group 12 documentary closure requirements remain binding and must not be treated as completed merely because the later concept reviews are complete. This specification does not authorize application development, repository modification, migration, provider purchase or deployment.
+
+### Domain and White Label integration
+
+Domain activation, requalification, expiry, suspension and renewal events use registered Event/Purpose/Channel contracts. Branding input does not change Sender Identity, consent, external registration, routing or recipient authority. No outbound URL, auto-linked hostname or URL-resolving QR is permitted, including activation or recovery messages. Authorized in-application management fields are governed separately. See [Domain and White Label Governance, §5](../Master/CBMS-Domain-and-White-Label-Governance.md#5-entry-context-authentication-authorization-and-white-label).

@@ -58,6 +58,10 @@ Scope and Delegation selector, assignment, expiry, restoration and revocation er
 
 Scope and Delegation retain independent logical boundaries within Authorization. Resolve applicable scope and delegation facts from authoritative current sources; do not treat caller-provided targets, grants or cached facts as independent authority. Use approved consistency ordering, public contracts and actual concurrency verification for grant changes and protected mutations. No change to delegation eligibility, lifecycle or redelegation rules. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
 
+### Domain and White Label integration
+
+Hostname entry boundaries may narrow but cannot enlarge current Authority Scope. A Service Provider relationship or verified hostname does not confer customer-domain write or delegation authority. Register exact eligible operations; no automatic delegation or redelegation. See [Domain and White Label Governance, §§5,7](../Master/CBMS-Domain-and-White-Label-Governance.md).
+
 
 ---
 **Source coverage note:** Six Delegation states, 14 transitions as an aggregate, the selector families, explicit delegation eligibility, authority ceiling and no re-delegation are recovered. The exact original decision inventory, selector eligibility/authority matrices, time defaults, all lifecycle transitions, operation and restoration preconditions and acceptance cases are not established from the original approval sources. This document intentionally does not invent the missing transition matrix or claim complete Group 07 coverage.

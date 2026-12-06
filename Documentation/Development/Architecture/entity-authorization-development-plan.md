@@ -21,7 +21,7 @@ A database permission record represents a supported operation. Adding a row must
 
 Functional domains classify what an operation concerns: identity/accounts, business structure/lifecycle, authorization/roles, mapping, configuration, service catalogue, subscriptions/entitlements, client activation and audit. These are proposed catalogue groupings of existing foundation capabilities, not new modules.
 
-Authority scope identifies the business entities and records on which a user may act. A website domain such as cbmsys.in is a routing/branding concern and never establishes authorization.
+Authority scope identifies the business entities and records on which a user may act. A website domain such as cbmsys.in is a routing/branding concern and never establishes authorization. The exact verified active hostname supplies only an entry-context boundary; current Account Context, service-provider relationship and central authorization remain authoritative. Apply [Master §6.6 and Domain and White Label Governance](../../Normative/Master/CBMS-Domain-and-White-Label-Governance.md).
 
 Permission definition = stable code + functional domain + authoritative Resource + authoritative Action + executable operation binding + exactly one centrally governed Permission Category + applicable entity kinds/contexts + supported scope types + assignable/delegable flags + lifecycle status/version. One central definition can apply to both Shop and Distributor; the grants remain separate. Permission Category is independent from Data/Field Classification and Sensitive Clearance. UI grouping does not determine access.
 

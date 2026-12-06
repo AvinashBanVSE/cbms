@@ -57,6 +57,10 @@ Self-service recovery and administrative recovery must not reveal protected acco
 
 Identity & Account Governance owns account lifecycle, administrator designation and recovery authority; Authentication & Security owns the corresponding credential and session mechanisms. Coordinate the approved cross-domain operation and consistency boundary through authoritative contracts. Do not introduce new lifecycle or approval preconditions, bypass current authority or replace the existing administrative jurisdiction and lockout protections. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
 
+### Domain and White Label integration
+
+Hostname failure, suspension or release is independent of account lifecycle and does not itself terminate an account. Revalidate current eligible context and fence affected hostname-bound sessions/setup; independently authorized canonical recovery remains subject to existing safeguards. See [Domain and White Label Governance, §6](../Master/CBMS-Domain-and-White-Label-Governance.md#6-domain-lifecycle-and-complete-contract).
+
 
 ---
 **Source coverage note:** The recovered decision memory confirms designation cardinalities, ownership independence, atomic replacement, recovery separation and the six-state User Account inventory. Eight original decision areas were reported, but the complete independently approved decision texts and exact transition/operation matrix could not be recovered. In particular, exact replacement/recovery authority by actor and target, all account-state-specific self-service and administrative recovery rules, lockout protection exceptions, and exact transition preconditions require the original approved conversation. They are not silently inferred from repository or agent reports. This document is not a complete final Group 05 rulebook.

@@ -60,6 +60,10 @@ Check protection independently of Permission Category, accurate classification, 
 
 Data Protection remains an independent logical responsibility. Authoritative query scope, field disclosure, counts, reports, exports and safe error translation apply across all entry paths. Public contracts, database roles or RLS do not confer clearance or replace current disclosure checks. Apply the existing ED contract without reduction; no change to classification, clearance or non-disclosable material rules. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
 
+### Domain and White Label integration
+
+Public brand rendering exposes only registered safe presentation fields. Domain proof material, protected credentials, provider secrets and security diagnostics remain independently classified and purpose-limited under current field/data contracts; a verified hostname or branding entitlement does not grant Clearance. See [Domain and White Label Governance, §§4,5,7](../Master/CBMS-Domain-and-White-Label-Governance.md).
+
 
 ---
 **Source coverage note:** Conversation retrieval confirmed the conceptual acceptance and aggregate 456 rules, five states/eight transitions, and 50 scenarios; the full original numbered rule and scenario texts, exact state matrix, classification/clearance selectors and write-mode matrices were not returned. This is not a complete Group 10 rulebook. Reconciliation reports are not independent proof of approval and have not been used to fill the missing approval texts.

@@ -4,7 +4,8 @@
 | Document attribute | Value |
 |---|---|
 | Document status | Approved baseline of finalized decisions |
-| Baseline date | 19 November 2026 |
+| Baseline date | 19 November 2026 |  
+| Domain and White Label supplement approval | 6 December 2026 |
 | Document role | Single authoritative source for finalized business and architectural decisions captured to date |
 | Project stage | Business concept and logical architecture definition |
 | Implementation authorization | This document does not authorize software implementation or deployment |
@@ -18,7 +19,7 @@
 4. [How the relationship model must be read](#3a-how-the-cbm-relationship-model-must-be-read)
 5. [Stable Core principles](#4-stable-core-principles)
 6. [Business entity and ownership model](#5-business-entity-and-ownership-model)
-7. [Service-provider architecture](#6-service-provider-architecture)
+7. [Service-provider architecture](#6-service-provider-architecture) — [Domain and White Label governance (§6.6)](#66-domain-name-and-entity-specific-white-label-governance)
 8. [Platform-wide Services Architecture](#6a-platform-wide-services-architecture)
 9. [Global Business Settings](#6b-global-business-settings)
 10. [Accounting Management](#6c-accounting-management)
@@ -89,6 +90,8 @@ The absence of a topic from this document must not be interpreted as approval of
 The officially approved product name is **Centralized Business Management System (CBMS)**. The official product domain is **`cbmsys.in`**.
 
 Earlier references to **CBM**, **CBM Portal**, or **Central Business Management (CBM) Portal** in existing architecture terminology are legacy product-name references; they do not establish a separate product or override this finalized name. Established architecture terms such as Main Portal and Sub-Portal retain their existing meanings. This identity decision does not by itself assert DNS configuration, hosting, certificate issuance, or deployment readiness.
+
+The official product domain is distinct from eligible externally controlled Custom Hostnames. Platform hostname governance, optional custom-domain capability, canonical entry, and entity-specific White Label presentation are governed by §6.6. No identity statement establishes live DNS, certificate, hosting or implementation readiness.
 
 CBMS is a comprehensive SaaS-based business-management platform combined with a white-label service-provider ecosystem.
 
@@ -1138,6 +1141,21 @@ A Service Provider does not become the owner of the Organization, Distributor, S
 
 A customer business may migrate between eligible Service Provider contexts, including Main Portal Direct, under Main Portal governance. The structural change is the service-provider relationship; commercial continuity, authority revalidation, capacity and financial effects are governed independently by §14.10-A and §16. Different Owner ID Sets, Common Ownership, or independent Ownership among structural entities must not block an otherwise valid migration, and migration must not automatically change Ownership Records. It does not change the customer's Business Identity, ownership, data rights, or internal business structure.
 
+
+### 6.6 Domain Name and Entity-specific White Label Governance
+
+CBMS uses a shared, centrally governed hostname and White Label capability. The official CBMS product domain is `cbmsys.in`; canonical platform entry remains independently available to eligible accounts. A hostname is a presentation and entry-context boundary, not an authentication credential, authorization grant, ownership relationship or tenant identity.
+
+An eligible Sub-Portal may optionally use its own verified external apex hostname or exact subdomain as its branded SaaS service-provider entry point. An eligible Organization may independently use its own verified external apex hostname or exact subdomain for its Customer Account Context and eligible internal operations. An Organization does not become a Service Provider. Distribution Units and Shops have no independent Custom Hostname or Account Context; their Professional Identity and explicitly eligible presentation remain distinct. Each eligible entity may have one active Custom Hostname; a single non-serving candidate is permitted only for controlled replacement under the authoritative lifecycle. No wildcard, additional alias, domain registrar service or managed customer subdomain issuance is authorized by this decision.
+
+One central registry enforces exact normalized hostname uniqueness, control proof, routing/TLS verification, fail-closed activation, health/requalification, suspension, replacement, release and historical integrity. Main Portal governs platform namespaces, security bounds and operational policy. Sub-Portals and Organizations manage only their own eligible mappings and brand profiles under explicit applicable authority. A Service Provider relationship does not confer Customer Domain or Brand Profile administration authority. Provider and Customer Subscription Entitlements remain separate; `domain.custom` and `branding.custom` are independently evaluated supported Feature entitlements under §14. No plan, price, free grant or independent Business Unit subscription is created by this definition.
+
+Resolve exact registered active host and owning context server-side. Preserve the separate Provider/Customer Account Bindings, central Authentication, Authorization, Scope, Direct Deny, Delegation, Clearance, Approval, current Entitlement and Data Isolation. Web sessions are bound to the exact hostname and its current generation; unknown, stale or suspended mappings fail closed without fallback to an unrelated business. Custom host failure does not itself delete or terminate business data, accounts or subscriptions. Service Provider migration retains the Organization-owned mapping and brand identity subject to current eligibility and verified control; the former Provider loses customer-entry applicability at the migration boundary. No change to Desktop/Mobile activation or authentication is implied.
+
+White Label selection is automatic for the exact active hostname. The owning Professional Identity supplies the baseline display name; authorized advanced branding requires its distinct entitlement and registered presentation capabilities. No arbitrary executable assets, cross-entity brand selection, legal misrepresentation or new permission grant is permitted. Existing English-only UI, permanent English communication default/preference, mandatory truthful disclosures and §4.11 outbound No-URL/No-Link rule remain unchanged.
+
+The detailed authoritative rules, lifecycle and operation matrices, configuration registry requirements, implementation contracts and acceptance scenarios are defined in [CBMS Domain Name and White Label Governance](CBMS-Domain-and-White-Label-Governance.md). The supplement specializes this Master decision and must not contradict other approved Stable Core rules. Development and runtime acceptance remain separate from approval of this concept.
+
 ---
 
 ## 6A. Platform-wide Services Architecture
@@ -1319,6 +1337,8 @@ Every proposed Platform-wide Service, Service, and Capability must define, as ap
 - Its service contract, versioning, and compatibility expectations where relevant.
 
 These are architecture-definition obligations, not an approval of a specific technical implementation. The detailed design of any individual service remains subject to the relevant domain decisions and explicit project authorization.
+
+Hostname routing, domain verification/TLS orchestration and White Label presentation are governed platform-wide capabilities under §6.6 and the [Domain and White Label supplement](CBMS-Domain-and-White-Label-Governance.md). Reuse the common Configuration, Security, API, File/Object Storage, Event and Audit services with exact applicability; no parallel identity, entitlement or authorization engine is authorized.
 
 ## 6B. Global Business Settings
 
@@ -3151,6 +3171,9 @@ Assume a setting has a system-defined range of 1 through 100 and Main Portal set
 
 The same centralized governance applies to approved authentication, password, OTP, MFA, client, session, and credential-setup settings. Main Portal establishes defaults and non-overridable Stable Core security bounds. Override eligibility is independently controlled per Business Entity and setting; it is not automatically inherited and does not substitute for User Permission or Authority Scope. Main Portal may grant independent override eligibility to an eligible descendant even when its parent lacks override eligibility. When a permitted local override is absent or removed, the applicable inherited policy applies. A permitted local override applies only to its exact context. Where several valid policies apply to one account, the stricter compatible requirements apply. Impossible configurations and configurations that unintentionally eliminate valid authentication access must be rejected. Policy changes resolve trusted server-side context, preserve history and audit, and cannot weaken Central OTP controls, including its fixed Decision 04.01 validity/resend/attempt/blocking boundary, Main Portal-locked security requirements, or other Stable Core security rules.
 
+
+Domain and White Label configuration follows this Section and the [Domain and White Label supplement, §9](CBMS-Domain-and-White-Label-Governance.md#9-main-portal-operational-settings-inventory). Central operating values, immutable security bounds, supported applicability, entity-owned mappings and authorized presentation settings are distinct; no local override confers hostname eligibility, weakens verification, or transfers ownership/control.
+
 ---
 
 ## 11. Approval Workflow governance
@@ -3863,6 +3886,8 @@ Necessary independently authorized account-management, security, recovery, purch
 
 A Module has stable identity, version/semantics, dependencies and Development-defined applicability to one or more supported Entity Types (§3.81). Runtime configuration cannot extend unsupported applicability or create executable functionality. Distinguish core availability, commercial Modules and Features. Main Portal controls global availability by supported type; no lower-level grant bypasses a global restriction. Subscription and compatible Add-ons are the primary entitlement source; Main Portal may govern explicit per-entity inherit/grant/restrict overrides, including complimentary grants, with target, scope, reason, validity and audit. Removing an override restores the underlying eligible result, subject to current restrictions. Provider authority is limited to its authorized Customer commercial offerings and does not grant Customer-internal administration. Authorized Customer-local configuration may enable/restrict eligible Modules at Organization or Business Unit level, with explicit scope, inheritance and future-unit behavior; it cannot enable unsupported, unpurchased or globally restricted functionality. Module, Feature, commercial usage and capacity applicability remain distinct; no mandatory individual Business Unit license. Disablement preserves data, stored grants, configuration and history; restoration checks current independent eligibility. New Modules do not silently enter accepted historical contracts except explicitly accepted bounded future-inclusive terms. Semantic changes require version and cross-impact review.
 
+The independently registered Boolean Features `domain.custom` and `branding.custom` follow [Domain and White Label Governance, §3](CBMS-Domain-and-White-Label-Governance.md#3-registry-configuration-and-entitlement-governance). Domain eligibility is limited to the owning Sub-Portal or Organization; Customer coverage does not authorize Distribution Unit or Shop hostnames. Eligible Shop presentation is Organization-governed with explicit registered applicability and no independent subscription or new commercial family. No product, price, default grant or contract is silently amended.
+
 #### 14.4.2 Resource–Action–Permission integration
 
 Use §§9.5 and 11.6–11.23, with independent stable Module, Resource, Action and Permission identities (UUID v7). Database-driven catalogues are authoritative; each Resource defines its valid supported Actions, not a Cartesian product. Resource/Permission applicability may narrow but not improperly expand Module applicability. Development registers executable supported operations and their scope, delegation, deny, approval, clearance and protection eligibility; runtime configuration cannot invent executable actions. Dynamic administrative UI, roles and templates consume registered definitions without automatic grants to existing Users, Roles or Templates. Friendly label changes preserve identity; substantive semantic changes require versioning, history and impact review. Permission Category and Data Classification remain independent. Register new modules through the same backend, operation and field/data protection contracts; no module-specific independent entitlement, authorization or approval engine. No commercial purchase changes Ownership, Mapping, Account Context, structural relationships, Permission, Scope, Delegation or Clearance.
@@ -4342,6 +4367,8 @@ CBM uses one Central Session and Token Management Architecture. Device Activatio
 
 Users may view and revoke eligible sessions; authorized administrators may manage sessions within Permission and Scope. Ordinary logout invalidates the corresponding session; Logout All invalidates all sessions of the corresponding User Account. Password change, reset, or recovery invalidates corresponding old sessions and authentication tokens. Device revocation invalidates corresponding device-bound sessions. User-bound activation and independent Tenant Desktop Activation remain distinct. Server-side revocation and secure transport are mandatory. Concurrent-session limits must not arbitrarily evict existing sessions; explicit termination may be required. Logout, logout-all, password change/reset/recovery, authenticator change, account suspension/deactivation/termination, Mobile replacement, and Desktop activation revocation invalidate their applicable sessions or tokens. Permission and Role changes apply at subsequent authorization decisions without unnecessary universal logout. Ownership Changes do not automatically affect sessions or tokens. Security history and audit remain required.
 
+Web entry through an eligible Custom Hostname uses the same central Authentication and Session architecture, with additional exact-host and mapping-generation binding, safe same-origin API integration and current Account Context validation under [Domain and White Label Governance, §5](CBMS-Domain-and-White-Label-Governance.md#5-entry-context-authentication-authorization-and-white-label). No domain-based authority or cross-host session replay is permitted.
+
 #### 15.11.8 Unified credential setup persistence
 
 The approved logical architecture is Unified Credential Setup Persistence with one Central Credential Establishment Service across normal Main Portal, Sub-Portal Provider, and Organization Customer contexts, while preserving separate mutually exclusive Account Bindings. Every setup process binds to one exact User Account and valid context; proofs, credentials, and sessions cannot cross contexts. At most one Initial Credential Setup process may be active per User Account. Authorized replacement revokes the prior setup and related credentials/sessions without bypassing Central OTP counters or blocking. Temporary Password, OTP, and Both Required remain supported; completion is atomic; temporary credentials and restricted sessions are invalidated; only necessary non-secret history and audit are retained.
@@ -4436,6 +4463,8 @@ Migration must preserve:
 - Data integrity and historical continuity.
 
 The structural change is the applicable Service Provider relationship. Revalidate current Provider authority and apply independent commercial continuity, capacity, historical financial provenance and pending-operation governance under §14.10-A. Migration must not silently reassign ownership, merge businesses, or alter Tenant data rights.
+
+An Organization-owned Custom Hostname and its Brand Profile are not transferred with a Service Provider relationship. Preserve the owning Organization identity and history, revalidate current entitlement, domain control and entry context, and fence stale former Provider routing/session applicability according to [Domain and White Label Governance, §6](CBMS-Domain-and-White-Label-Governance.md#6-domain-lifecycle-and-complete-contract).
 
 ### 16.4 Sub-Portal closure or ownership change
 

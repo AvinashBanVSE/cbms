@@ -51,6 +51,10 @@ Approval submission, review, withdrawal and execution failures shall not disclos
 
 Approvals owns approval policy, request, decision and execution governance, not the source domain mutation. Execute via the authoritative operation contract with current independent authority, eligibility and operation-specific consistency checks. Do not directly update another domain’s records or infer a successful/failed outcome from an uncertain response. Preserve approved reviewer and approval rules. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
 
+### Domain and White Label integration
+
+Eligible Domain and White Label operations use the existing Common Operation Integration Contract, reviewer authority binding and configured approval policies. An approval cannot override ownership proof, routing/TLS, current entitlement, security fence, unique reservation or central authorization. See [Domain and White Label Governance, §§4,6,7](../Master/CBMS-Domain-and-White-Label-Governance.md).
+
 
 ---
 **Source coverage note:** The recovered decision memory establishes independent configurable approval, frozen reviewer candidates/current authority, no self/beneficiary escalation, execution revalidation and the detailed semantics of 09.08-A. The full original decision list, exact lifecycle states and transitions, reviewer configuration/combination rules, timeout and replacement policies, and all acceptance cases are not independently retrieved. No earlier discussion or repository rule is used to fill those gaps.

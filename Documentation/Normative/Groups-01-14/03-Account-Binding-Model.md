@@ -48,6 +48,10 @@ Account lookup, User Code routing, context binding, uniqueness and registration 
 
 Identity & Account Governance owns identity and exclusive account binding. Trusted execution context must be established from authoritative bindings, not client-supplied tenant identifiers or stale job facts. Apply explicit context isolation, logical data ownership, database integrity and applicable table-wise RLS review; no change to account exclusivity or approved binding model. Apply [Group 14 — Approved Backend Architecture Contract](14-Development-Standards-and-Final-Acceptance.md#approved-backend-architecture-contract) (including applicable BA.R and BA.S references). This is an implementation boundary, not a new business rule, lifecycle or permission.
 
+### Domain and White Label integration
+
+An exact active Custom Hostname supplies a restricted entry context only. The owning Sub-Portal or Organization is resolved server-side; independent Provider and Customer Account Bindings and one Organization Customer Account Context remain authoritative. Distribution Units and Shops do not acquire separate Account Contexts. Apply [Domain and White Label Governance, §5](../Master/CBMS-Domain-and-White-Label-Governance.md#5-entry-context-authentication-authorization-and-white-label).
+
 
 ---
 **Source coverage note:** The formal Group 03 acceptance retained Option A, shared identity/authentication and exclusive contexts, including separate accounts/contact identifiers across Organizations. Complete original decision numbering, all detailed storage constraints and exact original approval messages were not recovered. No physical table or implementation claims are derived from repository documentation.
