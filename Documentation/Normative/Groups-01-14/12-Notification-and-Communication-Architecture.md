@@ -405,58 +405,58 @@ Rendering record retains template/variant/version, channel, language, branding, 
 
 ### 9.5 Approved acceptance scenarios (50; final language semantics applied)
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| 01 | New template | Independent stable identity |
-| 02 | Conflicting code | Reject |
-| 03 | Multiple module templates | Supported |
-| 04 | Multiple resources in module | Separate applicability |
-| 05 | Resource operations/events | Explicit references |
-| 06 | Multiple templates per event | Independent eligible use |
-| 07 | Compatible reuse | Authorized reuse |
-| 08 | Incompatible resource/event | Reject use |
-| 09 | Copy template | Independent Draft, original unchanged |
-| 10 | Email | Eligible subject/body |
-| 11 | SMS | Eligible text/encoding/parameters |
-| 12 | WhatsApp | Eligible structured content/parameters |
-| 13 | In-app | Eligible independent format |
-| 14 | Mobile/Desktop Push | Independent exposure restrictions |
-| 15 | New channel extension | No unrelated module rewrite |
-| 16 | Unapproved cross-channel use | Reject |
-| 17 | English default/fixed purpose selection | Eligible variant |
-| 18 | Non-English recipient preference requested | Reject; English permanently preferred |
-| 19 | No recipient preference configured | English remains default/preferred |
-| 20 | Required variant unavailable | No unapproved fallback |
-| 21 | Explicitly authorized alternative language variant | Use only within final fixed language governance |
-| 22 | Translation changes required semantics | Validation fails |
-| 23 | Unregistered variable | Validation fails |
-| 24 | Required field missing | Block rendering |
-| 25 | Authorized optional field missing | Safe omission |
-| 26 | Zero vs missing | Distinct semantics |
-| 27 | Unauthorized sensitive field | Block |
-| 28 | Condition field lacks template authority | No disclosure |
-| 29 | Cross-tenant variable | Block |
-| 30 | PHP/SQL/script execution | Block |
-| 31 | URL in template source | Validation fails |
-| 32 | URL in substituted value | Final content rejected |
-| 33 | Provider adds tracking link | Route ineligible |
-| 34 | Required OTP field removed | Reject |
-| 35 | Real OTP in ordinary preview | No disclosure |
-| 36 | Unapproved attachment/media | Block |
-| 37 | Unauthorized branding | Block |
-| 38 | SMS encoding/length incompatible | Safe failure or eligible variant |
-| 39 | Provider registration incompatible/missing | Route ineligible |
-| 40 | No compatible failover template | No unauthorized failover |
-| 41 | Template selection missing | Safe configuration failure |
-| 42 | Draft live rendering | Block |
-| 43 | Published version directly edited | Block |
-| 44 | SMS Marathi purpose variant changed | Other variants unchanged; English default/preferred unchanged |
-| 45 | Inactive template new dispatch | Block |
-| 46 | Archived reactivation | Block |
-| 47 | New version; old pending message | No silent replacement |
-| 48 | Preview | No actual delivery/charges |
-| 49 | Module inventory incomplete | Acceptance incomplete |
-| 50 | Sensitive inference from content/existence | Prevent |
+| ID | Scenario | Expected result | Canonical requirement locator(s) |
+|---|---|---|---|
+| 01 | New template | Independent stable identity | §9.1 |
+| 02 | Conflicting code | Reject | §9.1 |
+| 03 | Multiple module templates | Supported | §9.1 |
+| 04 | Multiple resources in module | Separate applicability | §9.1 |
+| 05 | Resource operations/events | Explicit references | §9.1 |
+| 06 | Multiple templates per event | Independent eligible use | §9.1 |
+| 07 | Compatible reuse | Authorized reuse | §9.1 |
+| 08 | Incompatible resource/event | Reject use | §9.1 |
+| 09 | Copy template | Independent Draft, original unchanged | §9.1 |
+| 10 | Email | Eligible subject/body | §9.2; §7 |
+| 11 | SMS | Eligible text/encoding/parameters | §9.2; §7 |
+| 12 | WhatsApp | Eligible structured content/parameters | §9.2; §7 |
+| 13 | In-app | Eligible independent format | §9.2; §7 |
+| 14 | Mobile/Desktop Push | Independent exposure restrictions | §9.2; §7 |
+| 15 | New channel extension | No unrelated module rewrite | §9.2; §7 |
+| 16 | Unapproved cross-channel use | Reject | §9.2; §7 |
+| 17 | English default/fixed purpose selection | Eligible variant | §9.2 final language rule |
+| 18 | Non-English recipient preference requested | Reject; English permanently preferred | §9.2 final language rule |
+| 19 | No recipient preference configured | English remains default/preferred | §9.2 final language rule |
+| 20 | Required variant unavailable | No unapproved fallback | §9.2 final language rule |
+| 21 | Explicitly authorized alternative language variant | Use only within final fixed language governance | §9.2 final language rule |
+| 22 | Translation changes required semantics | Validation fails | §9.2 final language rule |
+| 23 | Unregistered variable | Validation fails | §9.3 bullets 1–2 |
+| 24 | Required field missing | Block rendering | §9.3 bullets 1–2 |
+| 25 | Authorized optional field missing | Safe omission | §9.3 bullets 1–2 |
+| 26 | Zero vs missing | Distinct semantics | §9.3 bullets 1–2 |
+| 27 | Unauthorized sensitive field | Block | §9.3 bullets 1–2 |
+| 28 | Condition field lacks template authority | No disclosure | §9.3 bullets 1–2 |
+| 29 | Cross-tenant variable | Block | §9.3 bullets 1–2 |
+| 30 | PHP/SQL/script execution | Block | §9.3 bullets 1–2 |
+| 31 | URL in template source | Validation fails | §9.3 bullet 4; CPR.R020 |
+| 32 | URL in substituted value | Final content rejected | §9.3 bullet 4; CPR.R020 |
+| 33 | Provider adds tracking link | Route ineligible | §9.3 bullet 4; CPR.R020 |
+| 34 | Required OTP field removed | Reject | §9.3 bullet 3; Group 04 |
+| 35 | Real OTP in ordinary preview | No disclosure | §9.3 bullet 3; Group 04 |
+| 36 | Unapproved attachment/media | Block | §9.2; §9.3 bullet 2 |
+| 37 | Unauthorized branding | Block | §9.3 bullet 5; CPR.R032 |
+| 38 | SMS encoding/length incompatible | Safe failure or eligible variant | §9.2; §9.3 bullets 2, 5; CPR.R006, R025–R026 |
+| 39 | Provider registration incompatible/missing | Route ineligible | §9.2; §9.3 bullets 2, 5; CPR.R006, R025–R026 |
+| 40 | No compatible failover template | No unauthorized failover | §9.2; §9.3 bullets 2, 5; CPR.R006, R025–R026 |
+| 41 | Template selection missing | Safe configuration failure | §9.1 bullet 5 |
+| 42 | Draft live rendering | Block | §9.4 |
+| 43 | Published version directly edited | Block | §9.4 |
+| 44 | SMS Marathi purpose variant changed | Other variants unchanged; English default/preferred unchanged | §9.4 |
+| 45 | Inactive template new dispatch | Block | §9.4 |
+| 46 | Archived reactivation | Block | §9.4 |
+| 47 | New version; old pending message | No silent replacement | §9.4 |
+| 48 | Preview | No actual delivery/charges | §9.4; §9.3 bullet 3 |
+| 49 | Module inventory incomplete | Acceptance incomplete | §9.1 bullet 3; §15.3 inventory 6 |
+| 50 | Sensitive inference from content/existence | Prevent | §9.3 bullet 4; §14.3 |
 
 ## 10. Decision 12.09 — Preferences, Consent and Security Notifications (Option C)
 
@@ -500,48 +500,48 @@ Rendering record retains template/variant/version, channel, language, branding, 
 
 ### 10.5 Approved acceptance scenarios (40)
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| 01 | New account | Inherit preferences |
-| 02 | Disable all optional | Applicable optional blocked |
-| 03 | Disable one module | Other independent modules unaffected |
-| 04 | Resource/event preference | Applicable scope only |
-| 05 | SMS off, In-app on | SMS blocked, eligible In-app allowed |
-| 06 | Broad Disable, specific Allow | Broad restriction applies |
-| 07 | Channel not selected by policy | No activation |
-| 08 | Policy enabled, preference disabled | Optional blocked |
-| 09 | Two Organization accounts | Independent preferences |
-| 10 | Allow, no required consent | Block |
-| 11 | Valid matching consent | Continue checks |
-| 12 | SMS consent for WhatsApp | Block absent independent eligibility |
-| 13 | Wrong purpose | Scope mismatch |
-| 14 | Wrong Organization | Block |
-| 15 | Administrator grants without evidence | Reject |
-| 16 | New channel | No auto-consent |
-| 17 | Withdrawal | Block applicable new dispatch |
-| 18 | Regrant | Independent grant |
-| 19 | Consent expired | Ineligible despite worker delay |
-| 20 | Mobile number changed | No automatic transfer |
-| 21 | Ambiguous evidence | Safe failure |
-| 22 | Optional off; security event | Event and audit preserved |
-| 23 | Important security notification disabled | Warning, confirmation, audit |
-| 24 | Ordinary security disabled | No applicable optional notification |
-| 25 | Optional off; login OTP | Independent OTP available |
-| 26 | Initial temporary password via WhatsApp | Email-only rule enforced |
-| 27 | Administrative Recovery success | Required intent |
-| 28 | Designated Administrator Recovery success | Required intent |
-| 29 | No eligible recovery destination | Controlled failure; no arbitrary destination |
-| 30 | Recovery notice contains OTP | Reject |
-| 31 | Withdrawal before pending dispatch | Block new dispatch |
-| 32 | Disable before retry | Block applicable optional retry |
-| 33 | Fallback missing required consent | Block |
-| 34 | Provider accepted before withdrawal | Record real outcome |
-| 35 | Consent restored | No auto-resend |
-| 36 | OS permission off | Device delivery ineligible |
-| 37 | URL-based opt-out | Block under Stable Core |
-| 38 | Preview | No real delivery/charges |
-| 39 | Inventory incomplete | Module acceptance incomplete |
-| 40 | Withdrawal/dispatch race | Current eligibility and safe concurrency |
+| ID | Scenario | Expected result | Canonical requirement locator(s) |
+|---|---|---|---|
+| 01 | New account | Inherit preferences | §10.1 bullet 3; §10.4 |
+| 02 | Disable all optional | Applicable optional blocked | §10.1 bullet 3; §10.4 |
+| 03 | Disable one module | Other independent modules unaffected | §10.1 bullet 3; §10.4 |
+| 04 | Resource/event preference | Applicable scope only | §10.1 bullet 3; §10.4 |
+| 05 | SMS off, In-app on | SMS blocked, eligible In-app allowed | §10.1 bullet 3; §10.4 |
+| 06 | Broad Disable, specific Allow | Broad restriction applies | §10.1 bullet 3; §10.4 |
+| 07 | Channel not selected by policy | No activation | §10.1 bullet 3; §10.4 |
+| 08 | Policy enabled, preference disabled | Optional blocked | §10.1 bullet 3; §10.4 |
+| 09 | Two Organization accounts | Independent preferences | §10.1 bullet 3; §10.4 |
+| 10 | Allow, no required consent | Block | §10.2 bullets 1–2, 4 |
+| 11 | Valid matching consent | Continue checks | §10.2 bullets 1–2, 4 |
+| 12 | SMS consent for WhatsApp | Block absent independent eligibility | §10.2 bullets 1–2, 4 |
+| 13 | Wrong purpose | Scope mismatch | §10.2 bullets 1–2, 4 |
+| 14 | Wrong Organization | Block | §10.2 bullets 1–2, 4 |
+| 15 | Administrator grants without evidence | Reject | §10.2 bullets 1–2, 4 |
+| 16 | New channel | No auto-consent | §10.2 bullets 1–2, 4 |
+| 17 | Withdrawal | Block applicable new dispatch | §10.2 bullets 3–4 |
+| 18 | Regrant | Independent grant | §10.2 bullets 3–4 |
+| 19 | Consent expired | Ineligible despite worker delay | §10.2 bullets 3–4 |
+| 20 | Mobile number changed | No automatic transfer | §10.2 bullets 3–4 |
+| 21 | Ambiguous evidence | Safe failure | §10.2 bullets 3–4 |
+| 22 | Optional off; security event | Event and audit preserved | §10.3 bullet 1 |
+| 23 | Important security notification disabled | Warning, confirmation, audit | §10.3 bullet 1 |
+| 24 | Ordinary security disabled | No applicable optional notification | §10.3 bullet 1 |
+| 25 | Optional off; login OTP | Independent OTP available | §10.3 bullet 2; Group 04/05 |
+| 26 | Initial temporary password via WhatsApp | Email-only rule enforced | §10.3 bullet 2; Group 04/05 |
+| 27 | Administrative Recovery success | Required intent | §10.3 bullet 2; Group 04/05 |
+| 28 | Designated Administrator Recovery success | Required intent | §10.3 bullet 2; Group 04/05 |
+| 29 | No eligible recovery destination | Controlled failure; no arbitrary destination | §10.3 bullet 2; Group 04/05 |
+| 30 | Recovery notice contains OTP | Reject | §10.3 bullet 2; Group 04/05 |
+| 31 | Withdrawal before pending dispatch | Block new dispatch | §10.3 bullet 4; CPR.R023–R027 |
+| 32 | Disable before retry | Block applicable optional retry | §10.3 bullet 4; CPR.R023–R027 |
+| 33 | Fallback missing required consent | Block | §10.3 bullet 4; CPR.R023–R027 |
+| 34 | Provider accepted before withdrawal | Record real outcome | §10.3 bullet 4; CPR.R023–R027 |
+| 35 | Consent restored | No auto-resend | §10.3 bullet 4; CPR.R023–R027 |
+| 36 | OS permission off | Device delivery ineligible | §10.3 bullet 3 |
+| 37 | URL-based opt-out | Block under Stable Core | §10.2 bullet 4 |
+| 38 | Preview | No real delivery/charges | §10.3 bullet 5 |
+| 39 | Inventory incomplete | Module acceptance incomplete | §10.1 bullet 1; §15.3 inventory 7 |
+| 40 | Withdrawal/dispatch race | Current eligibility and safe concurrency | §10.3 bullet 4; CPR.R023 |
 
 ## 11. Decision 12.10 — Immediate, Scheduled, Reminder and Digest Notifications (Option B)
 
@@ -586,68 +586,68 @@ Rendering record retains template/variant/version, channel, language, branding, 
 
 ### 11.6 Approved acceptance scenarios (60)
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| 01 | New normal policy | Immediate; no activation |
-| 02 | Immediate provider failure | Business transaction preserved |
-| 03 | Business rollback | No success event/notification |
-| 04 | Event +30 minutes | Correct reference |
-| 05 | Delayed worker | Original schedule unchanged |
-| 06 | Fixed time | Eligible processing at due time |
-| 07 | Due date minus 7 days | Correct calculation |
-| 08 | Changed due date | Revalidate pending |
-| 09 | Missing required reference | Safe failure |
-| 10 | Unsupported timing | Reject configuration |
-| 11 | Daily recurrence | Independent eligible occurrences |
-| 12 | Selected weekdays | Only selected eligible days |
-| 13 | 31st in 30-day month | Skip default |
-| 14 | Last day rule | Actual month end |
-| 15 | Leap year | Correct calendar |
-| 16 | Late recurring worker | No drift |
-| 17 | IST to UTC | Accurate instant |
-| 18 | End boundary | No new ineligible occurrence |
-| 19 | Arbitrary script/SQL | Reject |
-| 20 | Time trigger mutates business | Block |
-| 21 | Reminder before/after due date | Approved offsets |
-| 22 | Payment complete | Stop ineligible reminders |
-| 23 | Partial payment | Registered business contract |
-| 24 | Max count | No extra reminder |
-| 25 | Reminder expiry | Block new processing |
-| 26 | Unconditional but stop met | Block dispatch |
-| 27 | Record cancelled | Stop ineligible reminder |
-| 28 | Policy reactivated | No auto-reset count |
-| 29 | Retry | No reminder count increment |
-| 30 | New eligible reminder | New authorized evaluation |
-| 31 | Multiple daily items | Authorized digest |
-| 32 | Duplicate event | No duplicate membership |
-| 33 | Event at window end | Correct single window |
-| 34 | Compatible multi-module | Allowed |
-| 35 | Only 10 of 25 authorized | Only 10 disclosed |
-| 36 | Sensitive aggregate inference | Block |
-| 37 | Incompatible units/currency | No unauthorized aggregation |
-| 38 | Empty digest | Skip default |
-| 39 | Late event | Approved handling; no rewrite |
-| 40 | Size limit exceeded | Safe segmentation/failure |
-| 41 | Optional during quiet hours | Configured skip/defer |
-| 42 | Window crosses midnight | Correct evaluation |
-| 43 | Deferred work expired | No dispatch |
-| 44 | OTP in quiet hours | Protected timing |
-| 45 | Required recovery notice | No optional block |
-| 46 | Recurrence missed in outage | Skip default |
-| 47 | Latest eligible mode | Only latest eligible |
-| 48 | Bounded catch-up | Within limits |
-| 49 | Existing immediate work late | No misfire deletion |
-| 50 | Worker after expiry | Block new dispatch |
-| 51 | Consent withdrawn | Block applicable dispatch |
-| 52 | Recipient access revoked | No disclosure |
-| 53 | Cross-tenant config | Block |
-| 54 | Provider/mapping/owner claims authority | No automatic grant |
-| 55 | Published timing directly edited | Block |
-| 56 | Reschedule | Old history and replacement reference |
-| 57 | Concurrent workers | No duplicate occurrence |
-| 58 | Unknown provider outcome | No blind retry/failover |
-| 59 | Preview | No delivery/charge/mutation |
-| 60 | Timing inventory incomplete | Module acceptance incomplete |
+| ID | Scenario | Expected result | Canonical requirement locator(s) |
+|---|---|---|---|
+| 01 | New normal policy | Immediate; no activation | §11.1 bullet 2 |
+| 02 | Immediate provider failure | Business transaction preserved | §2 bullet 2; §13.1 bullet 2 |
+| 03 | Business rollback | No success event/notification | §2 bullet 2; §13.1 bullet 2 |
+| 04 | Event +30 minutes | Correct reference | §11.1 bullet 3 |
+| 05 | Delayed worker | Original schedule unchanged | §11.1 bullet 3 |
+| 06 | Fixed time | Eligible processing at due time | §11.1 bullet 3 |
+| 07 | Due date minus 7 days | Correct calculation | §11.1 bullet 3 |
+| 08 | Changed due date | Revalidate pending | §11.1 bullet 3 |
+| 09 | Missing required reference | Safe failure | §11.1 bullet 3 |
+| 10 | Unsupported timing | Reject configuration | §11.1 bullet 3 |
+| 11 | Daily recurrence | Independent eligible occurrences | §11.1 bullet 4; §11.4 bullet 3 |
+| 12 | Selected weekdays | Only selected eligible days | §11.1 bullet 4; §11.4 bullet 3 |
+| 13 | 31st in 30-day month | Skip default | §11.1 bullet 4; §11.4 bullet 3 |
+| 14 | Last day rule | Actual month end | §11.1 bullet 4; §11.4 bullet 3 |
+| 15 | Leap year | Correct calendar | §11.1 bullet 4; §11.4 bullet 3 |
+| 16 | Late recurring worker | No drift | §11.1 bullet 4; §11.4 bullet 3 |
+| 17 | IST to UTC | Accurate instant | §11.1 bullets 4–5 |
+| 18 | End boundary | No new ineligible occurrence | §11.1 bullets 4–5 |
+| 19 | Arbitrary script/SQL | Reject | §11.1 bullet 1 |
+| 20 | Time trigger mutates business | Block | §11.1 bullet 1 |
+| 21 | Reminder before/after due date | Approved offsets | §11.2 |
+| 22 | Payment complete | Stop ineligible reminders | §11.2 |
+| 23 | Partial payment | Registered business contract | §11.2 |
+| 24 | Max count | No extra reminder | §11.2 |
+| 25 | Reminder expiry | Block new processing | §11.2 |
+| 26 | Unconditional but stop met | Block dispatch | §11.2 |
+| 27 | Record cancelled | Stop ineligible reminder | §11.2 |
+| 28 | Policy reactivated | No auto-reset count | §11.2 |
+| 29 | Retry | No reminder count increment | §11.2 |
+| 30 | New eligible reminder | New authorized evaluation | §11.2 |
+| 31 | Multiple daily items | Authorized digest | §11.3 |
+| 32 | Duplicate event | No duplicate membership | §11.3 |
+| 33 | Event at window end | Correct single window | §11.3 |
+| 34 | Compatible multi-module | Allowed | §11.3 |
+| 35 | Only 10 of 25 authorized | Only 10 disclosed | §11.3 |
+| 36 | Sensitive aggregate inference | Block | §11.3 |
+| 37 | Incompatible units/currency | No unauthorized aggregation | §11.3 |
+| 38 | Empty digest | Skip default | §11.3 |
+| 39 | Late event | Approved handling; no rewrite | §11.3 |
+| 40 | Size limit exceeded | Safe segmentation/failure | §11.3 |
+| 41 | Optional during quiet hours | Configured skip/defer | §11.4 bullets 1–2 |
+| 42 | Window crosses midnight | Correct evaluation | §11.4 bullets 1–2 |
+| 43 | Deferred work expired | No dispatch | §11.4 bullets 1–2 |
+| 44 | OTP in quiet hours | Protected timing | §11.4 bullets 1–2 |
+| 45 | Required recovery notice | No optional block | §11.4 bullets 1–2 |
+| 46 | Recurrence missed in outage | Skip default | §11.4 bullet 3 |
+| 47 | Latest eligible mode | Only latest eligible | §11.4 bullet 3 |
+| 48 | Bounded catch-up | Within limits | §11.4 bullet 3 |
+| 49 | Existing immediate work late | No misfire deletion | §11.4 bullet 3 |
+| 50 | Worker after expiry | Block new dispatch | §11.4 bullet 2 |
+| 51 | Consent withdrawn | Block applicable dispatch | §11.4 bullet 4; §10.3 bullet 4 |
+| 52 | Recipient access revoked | No disclosure | §11.4 bullet 4; §10.3 bullet 4 |
+| 53 | Cross-tenant config | Block | §11.4 bullet 4; §10.3 bullet 4 |
+| 54 | Provider/mapping/owner claims authority | No automatic grant | §11.4 bullet 4; §10.3 bullet 4 |
+| 55 | Published timing directly edited | Block | §11.4 bullet 4; §4.2 |
+| 56 | Reschedule | Old history and replacement reference | §11.4 bullet 4; §4.2 |
+| 57 | Concurrent workers | No duplicate occurrence | §11.4 bullet 5; §12 |
+| 58 | Unknown provider outcome | No blind retry/failover | §11.4 bullet 5; §12 |
+| 59 | Preview | No delivery/charge/mutation | §11.4 bullet 5; §12 |
+| 60 | Timing inventory incomplete | Module acceptance incomplete | §11.1 bullet 1; §15.3 inventory 8 |
 
 ## 12. Decision 12.11 — Notification, Message and Delivery Lifecycles (Option C)
 
@@ -897,58 +897,58 @@ A confirmed failure is not sufficient to override a terminal lifecycle; same rec
 
 ### 13.6 Approved acceptance scenarios (50)
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| 01 | Business + required event commit | Both durable |
-| 02 | Rollback | No false success event |
-| 03 | Queue publish fails post-commit | Recover durable event |
-| 04 | Duplicate queue message | No duplicate processing |
-| 05 | Intent materialization crash | Verify commit; recover safely |
-| 06 | Crash before acknowledgement | No duplicate materialization |
-| 07 | Restart | Pending work preserved |
-| 08 | Internal commit uncertain | Reconcile first |
-| 09 | Provider unavailable | Completed business safe |
-| 10 | Concurrent delivery workers | One authorized dispatch right |
-| 11 | New normal external config | Retry Disabled |
-| 12 | Definite temporary failure | Authorized recovery only |
-| 13 | Invalid credentials | No uncontrolled retry |
-| 14 | Permanent content error | No automatic retry |
-| 15 | Unknown provider error | No guessed retryability |
-| 16 | Fixed interval | Configured delay |
-| 17 | Exponential backoff | Bounded increase |
-| 18 | Provider retry-after | Respect verified delay; no expiry extension |
-| 19 | Retry budget exhausted | No extra retry |
-| 20 | Restart after retry schedule | Persisted time unchanged |
-| 21 | Timeout after request | Unknown; no blind retry |
-| 22 | Acceptance proven | Not falsely delivered |
-| 23 | Confirmed success | No duplicate recovery |
-| 24 | Final non-delivery | Safe recovery if eligible |
-| 25 | Lease expired, outcome unknown | No automatic second dispatch |
-| 26 | Duplicate callback | Idempotent |
-| 27 | Out-of-order receipt | No lifecycle regression |
-| 28 | Conflicting evidence | Reconcile |
-| 29 | Inquiry limit, unknown | No invented outcome |
-| 30 | Terminal late evidence | Append; transition unchanged |
-| 31 | Same-channel failover | Independent attempt, same delivery |
-| 32 | Channel fallback | Linked independent delivery/message |
-| 33 | Alternative already succeeded | No duplicate fallback |
-| 34 | Circular fallback | Publication rejected |
-| 35 | Provider change resets count | Reject |
-| 36 | Tenant connection error | Unrelated tenant safe |
-| 37 | Provider outage | Controlled circuit/backpressure |
-| 38 | Recovery probe | No unauthorized message/charge |
-| 39 | Large restart backlog | Bounded fair processing |
-| 40 | Force-send from review queue | Block |
-| 41 | Consent withdrawn before retry | Block |
-| 42 | Recipient authority revoked | No disclosure |
-| 43 | Expired work manual retry | Block |
-| 44 | Technical retry bypasses OTP limits | Block |
-| 45 | Revoked/expired proof resend | Block |
-| 46 | Secret in dead letter/log | Prevent |
-| 47 | Failed attempt charged | Actual commercial reconciliation |
-| 48 | Duplicate callback usage | No duplicate |
-| 49 | Configuration bypasses budget | Block |
-| 50 | Inventory/verification incomplete | Module acceptance incomplete |
+| ID | Scenario | Expected result | Canonical requirement locator(s) |
+|---|---|---|---|
+| 01 | Business + required event commit | Both durable | §13.1 bullet 2; §12.8; CPR.R023 |
+| 02 | Rollback | No false success event | §13.1 bullet 2; §12.8; CPR.R023 |
+| 03 | Queue publish fails post-commit | Recover durable event | §13.1 bullet 2; §12.8; CPR.R023 |
+| 04 | Duplicate queue message | No duplicate processing | §13.1 bullet 2; §12.8; CPR.R023 |
+| 05 | Intent materialization crash | Verify commit; recover safely | §13.1 bullet 2; §12.8; CPR.R023 |
+| 06 | Crash before acknowledgement | No duplicate materialization | §13.1 bullet 2; §12.8; CPR.R023 |
+| 07 | Restart | Pending work preserved | §13.1 bullet 2; §12.8; CPR.R023 |
+| 08 | Internal commit uncertain | Reconcile first | §13.1 bullet 2; §12.8; CPR.R023 |
+| 09 | Provider unavailable | Completed business safe | §13.1 bullet 2; §12.8; CPR.R023 |
+| 10 | Concurrent delivery workers | One authorized dispatch right | §13.1 bullet 2; §12.8; CPR.R023 |
+| 11 | New normal external config | Retry Disabled | §13.2 bullet 1 |
+| 12 | Definite temporary failure | Authorized recovery only | §13.1 bullet 3; §13.2 bullets 1, 3 |
+| 13 | Invalid credentials | No uncontrolled retry | §13.1 bullet 3; §13.2 bullets 1, 3 |
+| 14 | Permanent content error | No automatic retry | §13.1 bullet 3; §13.2 bullets 1, 3 |
+| 15 | Unknown provider error | No guessed retryability | §13.1 bullet 3; §13.2 bullets 1, 3 |
+| 16 | Fixed interval | Configured delay | §13.2 bullets 1–2 |
+| 17 | Exponential backoff | Bounded increase | §13.2 bullets 1–2 |
+| 18 | Provider retry-after | Respect verified delay; no expiry extension | §13.2 bullets 1–2 |
+| 19 | Retry budget exhausted | No extra retry | §13.2 bullets 1–2 |
+| 20 | Restart after retry schedule | Persisted time unchanged | §13.2 bullets 1–2 |
+| 21 | Timeout after request | Unknown; no blind retry | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 22 | Acceptance proven | Not falsely delivered | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 23 | Confirmed success | No duplicate recovery | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 24 | Final non-delivery | Safe recovery if eligible | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 25 | Lease expired, outcome unknown | No automatic second dispatch | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 26 | Duplicate callback | Idempotent | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 27 | Out-of-order receipt | No lifecycle regression | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 28 | Conflicting evidence | Reconcile | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 29 | Inquiry limit, unknown | No invented outcome | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 30 | Terminal late evidence | Append; transition unchanged | §13.2 bullet 3; §12.8; CPR.R027–R029 |
+| 31 | Same-channel failover | Independent attempt, same delivery | §13.2 bullet 4; CPR.R024–R026 |
+| 32 | Channel fallback | Linked independent delivery/message | §13.2 bullet 4; CPR.R024–R026 |
+| 33 | Alternative already succeeded | No duplicate fallback | §13.2 bullet 4; CPR.R024–R026 |
+| 34 | Circular fallback | Publication rejected | §13.2 bullet 4; CPR.R024–R026 |
+| 35 | Provider change resets count | Reject | §13.2 bullet 4; CPR.R024–R026 |
+| 36 | Tenant connection error | Unrelated tenant safe | §13.3 bullet 1 |
+| 37 | Provider outage | Controlled circuit/backpressure | §13.3 bullet 1 |
+| 38 | Recovery probe | No unauthorized message/charge | §13.3 bullet 1 |
+| 39 | Large restart backlog | Bounded fair processing | §13.3 bullet 2 |
+| 40 | Force-send from review queue | Block | §13.3 bullet 3; §10.3 bullet 4 |
+| 41 | Consent withdrawn before retry | Block | §13.3 bullet 3; §10.3 bullet 4 |
+| 42 | Recipient authority revoked | No disclosure | §13.3 bullet 3; §10.3 bullet 4 |
+| 43 | Expired work manual retry | Block | §13.3 bullet 3; §10.3 bullet 4 |
+| 44 | Technical retry bypasses OTP limits | Block | §13.3 bullet 4; Group 04 |
+| 45 | Revoked/expired proof resend | Block | §13.3 bullet 4; Group 04 |
+| 46 | Secret in dead letter/log | Prevent | §13.3 bullet 3; §14.5 bullet 3 |
+| 47 | Failed attempt charged | Actual commercial reconciliation | §13.4 bullet 1; Group 11 |
+| 48 | Duplicate callback usage | No duplicate | §13.4 bullet 1; Group 11 |
+| 49 | Configuration bypasses budget | Block | §13.2 bullet 4; §13.4 bullet 2 |
+| 50 | Inventory/verification incomplete | Module acceptance incomplete | §13.1 bullet 1; §13.4 bullet 3; §15.3 inventory 10 |
 
 Controlled verification must inject transaction rollback, queue failure, worker termination, network timeout, concurrent workers, duplicate/out-of-order callbacks, credential revocation, consent-withdrawal race, provider outage, commercial reservation concurrency, restart, cross-tenant failure and expiry boundaries. Use authorized test accounts/destinations and cost controls for actual provider tests; no unauthorized production customer data or messages. Numerical retry limits, circuit thresholds, reconciliation frequency, queue/locking technology and infrastructure sizing remain technical design work, not invented here. Apply Group 14.10: application-wide backend line coverage ≥90% and frontend line, statement, function and branch coverage each independently ≥90%, separate from passing functional tests.
 
@@ -1000,58 +1000,58 @@ Controlled verification must inject transaction rollback, queue failure, worker 
 
 ### 14.7 Approved acceptance scenarios (50)
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| 01 | Business access, no policy permission | Block configuration |
-| 02 | Policy permission, no disclosure authority | Block disclosure |
-| 03 | Direct Deny | Block applicable operation |
-| 04 | Delegation expired | No stale authority |
-| 05 | Ownership exists | No automatic authority |
-| 06 | Mapping exists | Independent authorization |
-| 07 | Cross-tenant configuration | Block |
-| 08 | Worker accesses arbitrary tenant data | Block |
-| 09 | Policy author's account deactivated | Independent current policy eligibility |
-| 10 | Clearance revoked before dispatch | Block |
-| 11 | Multiple provider connections | Governed support |
-| 12 | Shared connection cross-tenant data access | Block |
-| 13 | Another Organization's sender | Block |
-| 14 | RCS agent not verified | Route ineligible |
-| 15 | Truecaller sender not approved | Route ineligible |
-| 16 | API secret requested via frontend | No disclosure |
-| 17 | Credential replaced | No stale ineligible credential |
-| 18 | Credential revoked | Block new ineligible dispatch |
-| 19 | Internal network endpoint attack | SSRF protection |
-| 20 | Connection test | No unauthorized message/charge |
-| 21 | Condition field lacks template authority | No field disclosure |
-| 22 | Clearance, no channel disclosure permission | Block field |
-| 23 | Push lock-screen sensitive exposure | Prevent |
-| 24 | Shared desktop wrong account | Prevent |
-| 25 | Digest leaks unauthorized count | Prevent |
-| 26 | URL in template variable | Final validation failure |
-| 27 | RCS URL action | Reject |
-| 28 | Truecaller prohibited link | Reject |
-| 29 | Provider tracking link | Route ineligible |
-| 30 | OTP in ordinary history | Prevent |
-| 31 | Consent withdrawn before dispatch | Block applicable new dispatch |
-| 32 | Fallback bypasses consent | Block |
-| 33 | Invalid webhook signature | Reject |
-| 34 | Replay valid webhook | No duplicate application |
-| 35 | Callback binds wrong tenant | Block |
-| 36 | Duplicate receipt | No duplicate usage |
-| 37 | Conflicting evidence | Reconcile |
-| 38 | Inbound Approve message | No independent business approval |
-| 39 | Authority revoked after dispatch | Preserve actual evidence; no new disclosure |
-| 40 | In-app access later revoked | Block current ineligible access |
-| 41 | Credential replacement audit | Safe audit, no secret |
-| 42 | Unauthorized audit rewrite | Reject |
-| 43 | Sensitive diagnostic export | Independent authority/redaction |
-| 44 | UI masking but API leaks secret | Verification failure |
-| 45 | Provider prohibits multi-tenant SaaS | Use ineligible |
-| 46 | Incompatible provider retention/processing | Qualification incomplete |
-| 47 | Mandatory provider link conflicts with core | Route ineligible |
-| 48 | Notification disabled | Required security event/audit remain |
-| 49 | Security inventory incomplete | Module acceptance incomplete |
-| 50 | Provider integration security not verified | Live acceptance incomplete |
+| ID | Scenario | Expected result | Canonical requirement locator(s) |
+|---|---|---|---|
+| 01 | Business access, no policy permission | Block configuration | §14.1 bullets 1–2 |
+| 02 | Policy permission, no disclosure authority | Block disclosure | §14.1 bullets 1–2 |
+| 03 | Direct Deny | Block applicable operation | §14.1 bullets 1–2 |
+| 04 | Delegation expired | No stale authority | §14.1 bullets 1–2 |
+| 05 | Ownership exists | No automatic authority | §14.1 bullets 1–2 |
+| 06 | Mapping exists | Independent authorization | §14.1 bullets 1–2 |
+| 07 | Cross-tenant configuration | Block | §14.1 bullets 1–2 |
+| 08 | Worker accesses arbitrary tenant data | Block | §14.1 bullets 1–2 |
+| 09 | Policy author's account deactivated | Independent current policy eligibility | §14.1 bullet 2 |
+| 10 | Clearance revoked before dispatch | Block | §14.3 bullet 3 |
+| 11 | Multiple provider connections | Governed support | §14.2 bullet 1; CPR.R003–R006 |
+| 12 | Shared connection cross-tenant data access | Block | §14.2 bullet 1; CPR.R003–R006 |
+| 13 | Another Organization's sender | Block | §14.2 bullet 1; CPR.R003–R006 |
+| 14 | RCS agent not verified | Route ineligible | §14.2 bullet 1; CPR.R003–R006 |
+| 15 | Truecaller sender not approved | Route ineligible | §14.2 bullet 1; CPR.R003–R006 |
+| 16 | API secret requested via frontend | No disclosure | §14.2 bullet 2; CPR.R016–R020 |
+| 17 | Credential replaced | No stale ineligible credential | §14.2 bullet 2; CPR.R016–R020 |
+| 18 | Credential revoked | Block new ineligible dispatch | §14.2 bullet 2; CPR.R016–R020 |
+| 19 | Internal network endpoint attack | SSRF protection | §14.2 bullet 2; CPR.R016–R020 |
+| 20 | Connection test | No unauthorized message/charge | §14.2 bullet 2; CPR.R016–R020 |
+| 21 | Condition field lacks template authority | No field disclosure | §14.3 bullet 1; Group 10 |
+| 22 | Clearance, no channel disclosure permission | Block field | §14.3 bullet 1; Group 10 |
+| 23 | Push lock-screen sensitive exposure | Prevent | §14.3 bullet 1; Group 10 |
+| 24 | Shared desktop wrong account | Prevent | §14.3 bullet 1; Group 10 |
+| 25 | Digest leaks unauthorized count | Prevent | §14.3 bullet 1; Group 10 |
+| 26 | URL in template variable | Final validation failure | §14.3 bullet 2 |
+| 27 | RCS URL action | Reject | §14.3 bullet 2 |
+| 28 | Truecaller prohibited link | Reject | §14.3 bullet 2 |
+| 29 | Provider tracking link | Route ineligible | §14.3 bullet 2 |
+| 30 | OTP in ordinary history | Prevent | §14.5 bullet 3; §9.3 bullet 3 |
+| 31 | Consent withdrawn before dispatch | Block applicable new dispatch | §14.3 bullet 3; §10.3 bullet 4 |
+| 32 | Fallback bypasses consent | Block | §14.3 bullet 3; §10.3 bullet 4 |
+| 33 | Invalid webhook signature | Reject | §14.4 bullet 1; CPR.R028–R029 |
+| 34 | Replay valid webhook | No duplicate application | §14.4 bullet 1; CPR.R028–R029 |
+| 35 | Callback binds wrong tenant | Block | §14.4 bullet 1; CPR.R028–R029 |
+| 36 | Duplicate receipt | No duplicate usage | §14.4 bullet 1; CPR.R028–R029 |
+| 37 | Conflicting evidence | Reconcile | §14.4 bullet 1; CPR.R028–R029 |
+| 38 | Inbound Approve message | No independent business approval | §14.4 bullet 2; Group 09 |
+| 39 | Authority revoked after dispatch | Preserve actual evidence; no new disclosure | §14.3 bullets 1, 3 |
+| 40 | In-app access later revoked | Block current ineligible access | §14.3 bullets 1, 3 |
+| 41 | Credential replacement audit | Safe audit, no secret | §14.5 bullets 1–3 |
+| 42 | Unauthorized audit rewrite | Reject | §14.5 bullets 1–3 |
+| 43 | Sensitive diagnostic export | Independent authority/redaction | §14.5 bullets 1–3 |
+| 44 | UI masking but API leaks secret | Verification failure | §14.5 bullets 1–3 |
+| 45 | Provider prohibits multi-tenant SaaS | Use ineligible | §14.2 bullet 3 |
+| 46 | Incompatible provider retention/processing | Qualification incomplete | §14.2 bullet 3 |
+| 47 | Mandatory provider link conflicts with core | Route ineligible | §14.3 bullet 2 |
+| 48 | Notification disabled | Required security event/audit remain | §10.3 bullet 1; §14.5 bullet 1 |
+| 49 | Security inventory incomplete | Module acceptance incomplete | §14.1 bullet 3; §14.5 bullet 4; §15.3 inventory 11 |
+| 50 | Provider integration security not verified | Live acceptance incomplete | §14.1 bullet 3; §14.5 bullet 4; §15.3 inventory 11 |
 
 ### 14.8 Provider evaluation shortlist (non-normative, not a procurement decision)
 
@@ -1165,99 +1165,101 @@ Additional integrated invariants: conditional/unconditional are independent of s
 
 ### 15.4 Approved supplementary 12.11 lifecycle acceptance scenarios (50)
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| L01 | Create eligible schedule occurrence | Pending |
-| L02 | Claim before due time | Block |
-| L03 | Due and eligible | Processing |
-| L04 | Durable required work commit | Completed |
-| L05 | No eligible next work | Skipped |
-| L06 | Authorized pending cancellation | Cancelled |
-| L07 | Evaluation expiry | Expired |
-| L08 | Definite failure, recovery exhausted | Failed |
-| L09 | Uncertain commit | No blind reprocessing |
-| L10 | Reminder intent materialized | Count once |
-| L11 | New digest collection | Open |
-| L12 | Eligible item within window | Membership allowed |
-| L13 | Duplicate item | No duplicate membership |
-| L14 | Closing boundary reached | No further ineligible admission |
-| L15 | Authorized close | Closed |
-| L16 | Cancel open collection | Cancelled |
-| L17 | Reopen closed collection | Block |
-| L18 | Collection closed, not sent | No false delivery claim |
-| L19 | Create intent | Pending |
-| L20 | Eligible planning | Processing |
-| L21 | Partial batch | Not completed |
-| L22 | Full plan committed | Completed |
-| L23 | No eligible communication recipient | Suppressed |
-| L24 | Definite planning failure, recovery exhausted | Failed |
-| L25 | Cancel before materialization | Cancelled |
-| L26 | Expire before materialization | Expired |
-| L27 | Modify finalized recipient set | Block unauthorized change |
-| L28 | Completed intent, pending delivery | Independent states |
-| L29 | New template version | Original rendered message immutable |
-| L30 | Replacement required | Authorized separate reprocessing |
-| L31 | New logical delivery | Pending |
-| L32 | Eligible delivery processing | Processing |
-| L33 | Attempt before dispatch | Prepared |
-| L34 | Safe cancel prepared attempt | Cancelled |
-| L35 | Start actual dispatch | Dispatching |
-| L36 | Uncertain response | Awaiting Evidence |
-| L37 | Confirmed rejection | Closed attempt with outcome |
-| L38 | Prior attempt demonstrably cannot subsequently deliver; recovery eligible | Approved transition to Pending |
-| L39 | Confirmed delivery | Completed — Confirmed Delivered |
-| L40 | Accepted; approved observation completion | Completed — Accepted Without Delivery Confirmation |
-| L41 | Authorized internal persistence | Completed — Internally Persisted |
-| L42 | Expiry during unknown outcome | Block new dispatch; reconcile evidence |
-| L43 | Cancellation during unknown outcome | No false terminal outcome |
-| L44 | Consent withdrawn, no outstanding dispatch | Applicable Suppressed transition |
-| L45 | Final non-delivery, recovery exhausted | Failed |
-| L46 | Reopen terminal | Block |
-| L47 | Authentic late evidence | Append, no transition rewrite |
-| L48 | Mark as Read | No business approval |
-| L49 | In-app access later revoked | Block current ineligible content |
-| L50 | Mixed delivery results | Independent outcomes and accurate derived summary |
+| ID | Scenario | Expected result | Canonical requirement locator(s) |
+|---|---|---|---|
+| L01 | Create eligible schedule occurrence | Pending | §12.2; §12.8; §11.2 |
+| L02 | Claim before due time | Block | §12.2; §12.8; §11.2 |
+| L03 | Due and eligible | Processing | §12.2; §12.8; §11.2 |
+| L04 | Durable required work commit | Completed | §12.2; §12.8; §11.2 |
+| L05 | No eligible next work | Skipped | §12.2; §12.8; §11.2 |
+| L06 | Authorized pending cancellation | Cancelled | §12.2; §12.8; §11.2 |
+| L07 | Evaluation expiry | Expired | §12.2; §12.8; §11.2 |
+| L08 | Definite failure, recovery exhausted | Failed | §12.2; §12.8; §11.2 |
+| L09 | Uncertain commit | No blind reprocessing | §12.2; §12.8; §11.2 |
+| L10 | Reminder intent materialized | Count once | §12.2; §12.8; §11.2 |
+| L11 | New digest collection | Open | §12.3; §11.3 |
+| L12 | Eligible item within window | Membership allowed | §12.3; §11.3 |
+| L13 | Duplicate item | No duplicate membership | §12.3; §11.3 |
+| L14 | Closing boundary reached | No further ineligible admission | §12.3; §11.3 |
+| L15 | Authorized close | Closed | §12.3; §11.3 |
+| L16 | Cancel open collection | Cancelled | §12.3; §11.3 |
+| L17 | Reopen closed collection | Block | §12.3; §11.3 |
+| L18 | Collection closed, not sent | No false delivery claim | §12.3; §11.3 |
+| L19 | Create intent | Pending | §12.4; §12.8 |
+| L20 | Eligible planning | Processing | §12.4; §12.8 |
+| L21 | Partial batch | Not completed | §12.4; §12.8 |
+| L22 | Full plan committed | Completed | §12.4; §12.8 |
+| L23 | No eligible communication recipient | Suppressed | §12.4; §12.8 |
+| L24 | Definite planning failure, recovery exhausted | Failed | §12.4; §12.8 |
+| L25 | Cancel before materialization | Cancelled | §12.4; §12.8 |
+| L26 | Expire before materialization | Expired | §12.4; §12.8 |
+| L27 | Modify finalized recipient set | Block unauthorized change | §12.4; §12.8 |
+| L28 | Completed intent, pending delivery | Independent states | §12.4; §12.8 |
+| L29 | New template version | Original rendered message immutable | §12.5; §9.4 |
+| L30 | Replacement required | Authorized separate reprocessing | §12.5; §9.4 |
+| L31 | New logical delivery | Pending | §12.6 |
+| L32 | Eligible delivery processing | Processing | §12.6 |
+| L33 | Attempt before dispatch | Prepared | §12.7; CPR.R023 |
+| L34 | Safe cancel prepared attempt | Cancelled | §12.7; CPR.R023 |
+| L35 | Start actual dispatch | Dispatching | §12.7; CPR.R023 |
+| L36 | Uncertain response | Awaiting Evidence | §12.6–12.8; CPR.R025–R029 |
+| L37 | Confirmed rejection | Closed attempt with outcome | §12.6–12.8; CPR.R025–R029 |
+| L38 | Prior attempt demonstrably cannot subsequently deliver; recovery eligible | Approved transition to Pending | §12.6–12.8; CPR.R025–R029 |
+| L39 | Confirmed delivery | Completed — Confirmed Delivered | §12.6; §12.8 |
+| L40 | Accepted; approved observation completion | Completed — Accepted Without Delivery Confirmation | §12.6; §12.8 |
+| L41 | Authorized internal persistence | Completed — Internally Persisted | §12.6; §12.8 |
+| L42 | Expiry during unknown outcome | Block new dispatch; reconcile evidence | §12.6–12.8; §13.2 bullet 3 |
+| L43 | Cancellation during unknown outcome | No false terminal outcome | §12.6–12.8; §13.2 bullet 3 |
+| L44 | Consent withdrawn, no outstanding dispatch | Applicable Suppressed transition | §12.6–12.8; §13.2 bullet 3 |
+| L45 | Final non-delivery, recovery exhausted | Failed | §12.6–12.8; §13.2 bullet 3 |
+| L46 | Reopen terminal | Block | §12.6–12.8; §13.2 bullet 3 |
+| L47 | Authentic late evidence | Append, no transition rewrite | §12.6–12.8; §13.2 bullet 3 |
+| L48 | Mark as Read | No business approval | §12.1; §14.3 bullet 1 |
+| L49 | In-app access later revoked | Block current ineligible content | §12.1; §14.3 bullet 1 |
+| L50 | Mixed delivery results | Independent outcomes and accurate derived summary | §12.8 |
 
 These 50 are supplementary; all 80 lifecycle checks, 44 allowed transitions, prohibited operations, actor/preconditions and concurrency requirements remain independently mandatory.
 
 ### 15.5 Approved integrated acceptance scenarios (30)
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| I01 | New module uses common contracts | No separate notification engine |
-| I02 | Event inventory incomplete | Module acceptance incomplete |
-| I03 | Unconditional, recipient ineligible | Block dispatch |
-| I04 | Conditional not matched | No applicable notification |
-| I05 | Multiple legitimate policies per event | Independent eligible purposes |
-| I06 | Parent changes, valid override | Approved inheritance preserved |
-| I07 | Sub-Portal unauthorized Customer configuration | Block |
-| I08 | Ownership used as permission | Block |
-| I09 | Mapping terminated | No ineligible mapping-based communication |
-| I10 | New provider connection | Configurable if adapter supported |
-| I11 | RCS/Truecaller capability development | Common channel/security contracts |
-| I12 | Authorized shared provider across tenants | Independent sender, data, usage |
-| I13 | Change English default/preferred | Block |
-| I14 | Explicit authorized non-English variant | Eligible per final purpose rules |
-| I15 | URL in template/media/provider transform | Block |
-| I16 | Optional notifications off | Protected OTP/communications remain |
-| I17 | Administrative Recovery success, eligible destination | Required intent and attempt |
-| I18 | Withdrawal/dispatch race | Current dispatch-boundary checks |
-| I19 | Clearance revoked after digest rendering | Block ineligible digest |
-| I20 | Timeout and expiry | No blind retry; reconcile prior evidence |
-| I21 | SMS succeeds, email fails in same purpose | No duplicate SMS fallback |
-| I22 | Crash and concurrent recovery | No duplicate event/intent/dispatch |
-| I23 | Duplicate callback | Idempotent evidence/usage |
-| I24 | Acceptance without confirmation | No false delivered claim |
-| I25 | Active policy, entitlement ineligible | Independent commercial restriction |
-| I26 | CPU/RAM operational control | No unapproved customer charge/plan limit |
-| I27 | Secret requested in diagnostic export | Backend protection |
-| I28 | New configuration version | No history/count rewrite |
-| I29 | Applicable capability verification incomplete | Module acceptance incomplete |
-| I30 | Functional pass, coverage/security incomplete | Final development acceptance blocked |
+| ID | Scenario | Expected result | Canonical requirement locator(s) |
+|---|---|---|---|
+| I01 | New module uses common contracts | No separate notification engine | §2; §3.3; §15.3 |
+| I02 | Event inventory incomplete | Module acceptance incomplete | §2; §3.3; §15.3 |
+| I03 | Unconditional, recipient ineligible | Block dispatch | §5; §16.4; §6 |
+| I04 | Conditional not matched | No applicable notification | §5; §16.4; §6 |
+| I05 | Multiple legitimate policies per event | Independent eligible purposes | §4.1 |
+| I06 | Parent changes, valid override | Approved inheritance preserved | §4.1 |
+| I07 | Sub-Portal unauthorized Customer configuration | Block | §4.1 |
+| I08 | Ownership used as permission | Block | §14.1; §15.3; Groups 01–02 |
+| I09 | Mapping terminated | No ineligible mapping-based communication | §14.1; §15.3; Groups 01–02 |
+| I10 | New provider connection | Configurable if adapter supported | §7; §8; CPR.R002–R004 |
+| I11 | RCS/Truecaller capability development | Common channel/security contracts | §7; §8; CPR.R002–R004 |
+| I12 | Authorized shared provider across tenants | Independent sender, data, usage | §7; §8; CPR.R002–R004 |
+| I13 | Change English default/preferred | Block | §9.2; §10.1 |
+| I14 | Explicit authorized non-English variant | Eligible per final purpose rules | §9.2; §10.1 |
+| I15 | URL in template/media/provider transform | Block | §9.3 bullet 4; §14.3 bullet 2 |
+| I16 | Optional notifications off | Protected OTP/communications remain | §10.1; §10.3 |
+| I17 | Administrative Recovery success, eligible destination | Required intent and attempt | §10.1; §10.3 |
+| I18 | Withdrawal/dispatch race | Current dispatch-boundary checks | §10.3 bullet 4; §11.3; §14.3 |
+| I19 | Clearance revoked after digest rendering | Block ineligible digest | §10.3 bullet 4; §11.3; §14.3 |
+| I20 | Timeout and expiry | No blind retry; reconcile prior evidence | §12.6–12.8; §13.1–13.2; CPR.R023–R029 |
+| I21 | SMS succeeds, email fails in same purpose | No duplicate SMS fallback | §12.6–12.8; §13.1–13.2; CPR.R023–R029 |
+| I22 | Crash and concurrent recovery | No duplicate event/intent/dispatch | §12.6–12.8; §13.1–13.2; CPR.R023–R029 |
+| I23 | Duplicate callback | Idempotent evidence/usage | §12.6–12.8; §13.1–13.2; CPR.R023–R029 |
+| I24 | Acceptance without confirmation | No false delivered claim | §12.6–12.8; §13.1–13.2; CPR.R023–R029 |
+| I25 | Active policy, entitlement ineligible | Independent commercial restriction | §14.3 bullet 3; Group 11 |
+| I26 | CPU/RAM operational control | No unapproved customer charge/plan limit | §13.3 bullet 2 |
+| I27 | Secret requested in diagnostic export | Backend protection | §14.5 bullet 3 |
+| I28 | New configuration version | No history/count rewrite | §4.2; §13.4 bullet 2 |
+| I29 | Applicable capability verification incomplete | Module acceptance incomplete | §15.3; §15.6; Group 14 |
+| I30 | Functional pass, coverage/security incomplete | Final development acceptance blocked | §15.3; §15.6; Group 14 |
 
 ### 15.6 Requirements traceability and independent acceptance gates
 
-Each requirement must have decision/rule reference, authoritative SSOT location, applicable module/resource, capability inventory reference, implementation reference, scenario/verification reference, real evidence, verification result and unresolved gap. Do not duplicate normative text across documents when one SSOT reference is sufficient. Preserve all earlier approved scenarios and requirements; these 80 additional scenarios do not supersede them. Missing original text/matrices cannot be invented. All approved lifecycle definitions remain unchanged; every one requires 16-point standard, permitted/prohibited operations and concurrency checks.
+Each requirement must have decision/rule reference, authoritative SSOT location, applicable module/resource, capability inventory reference, implementation reference, scenario/verification reference, real evidence, verification result and unresolved gap.
+
+Scenario IDs in §§9.5, 10.5, 11.6, 13.6 and 14.7 are local to their decision: qualify them by decision number (for example 12.08/01 and 12.09/01 are distinct). The supplementary §15.4 L-series belongs to 12.11; §15.5 I-series belongs to 12.14. The canonical requirement locator column identifies the existing source clause(s) for each preserved scenario; bullet numbers are the ordinal bullets under the referenced heading. This is scenario-to-requirement documentary mapping, not a claim of reverse exhaustive original rule coverage or a new rule/scenario sequence. Apply all independent cross-cutting guards even when a cell names only its primary source. Allocate these scenarios through the existing Foundation Requirement Map and Roadmap: 12.08–12.09 to GF-05A/GF-06C–D and applicable integrations; 12.10–12.12 to GF-06C–D and GF-07D where commercial evidence applies; 12.13 to the affected security, provider and communication packages; 12.14 to affected integration packages and GF-11A–B. Actual source/test identifiers and evidence belong to authorized delivery. Do not duplicate normative text across documents when one SSOT reference is sufficient. Preserve all earlier approved scenarios and requirements; these 80 additional scenarios do not supersede them. Missing original text/matrices cannot be invented. All approved lifecycle definitions remain unchanged; every one requires 16-point standard, permitted/prohibited operations and concurrency checks.
 
 | Gate | Evidence required |
 |---|---|
@@ -1349,8 +1351,8 @@ Use the current Master and this Group together. Complete missing mandatory norma
 | 12.05 | Apply §§6 and 16.5 for family/operation boundaries; exact registered capabilities and 65-rule/40-scenario coverage must be established. Unresolved selector behavior blocks affected delivery. |
 | 12.06 | Apply §§7.1–7.2 and 16.6 (two definitions, seven states, eight transitions); verify required 60-rule/40-scenario coverage, exact registered operation bindings and all lifecycle checks. |
 | 12.07 | Apply §16.7 selection and recovery invariants; apply §§8.1–8.3 for the five defined lifecycles, activation authority and CPR acceptance; actual provider and exact operation/test binding remain mandatory. |
-| 12.08–12.14 | Apply the enumerated 330 acceptance scenarios and available detailed contracts; complete actual requirement-level traceability. |
-| Lifecycle completeness | Seventeen defined lifecycle transition matrices contain 75 states and 104 non-self transitions, including the five independent provider configuration definitions. Apply their operation matrices and all sixteen lifecycle verification points (272 checks); do not infer additional states or transitions. |
+| 12.08–12.14 | Apply the enumerated 330 acceptance scenarios with their canonical clause locators and §15.6 namespace/package allocation. Complete reverse requirement-to-scenario coverage and actual delivery bindings; no assertion that missing original rules have been recovered. |
+| Lifecycle completeness | Seventeen defined lifecycle transition matrices contain 75 states and 104 non-self transitions, including the five independent provider configuration definitions. Apply the lifecycle inventory in §16.8, corresponding operation matrices and all sixteen lifecycle verification points (272 checks); do not infer additional states or transitions. |
 | Operational qualification | Select and qualify actual providers, supported channels and required test evidence before serving; do not infer live eligibility or fees. |
 
 ### 16.3 Closure gate
@@ -1376,7 +1378,7 @@ The following rows specialize the existing typed condition semantics. Each row i
 | Null and missing | Explicit null differs from absent value, zero, false and empty. Null tests require registered nullable capability; absent required value is Indeterminate. | Null test; missing field; zero; false; empty string. |
 | Logical outcomes | For valid expressions use three-valued logic: NOT unknown=unknown; AND false dominates otherwise unknown; OR true dominates otherwise unknown. Independently reject any security/contract validation failure before matching; unknown never grants authority. | NOT unknown; false AND unknown; true OR unknown; unauthorized field even in true OR branch. |
 | Data source | Event-time default; current-data source only if registered, exact authorized context and required read eligibility. No automatic source substitution. | Event snapshot; current revalidation; missing source; unauthorized current query. |
-| Evaluation | Match only fully eligible policy and event; no side effects or business mutation. Preserve actual version, input reference and outcome; do not expose protected evaluation detail. | Inactive policy; Matched but consent denied; no event; no mutation. |
+| Evaluation | Evaluate only eligible policy and event under the registered condition contract. Preserve the actual predicate outcome separately from the independent delivery gates: Matched alone cannot authorize a notification or dispatch. No side effects or business mutation; preserve actual version, input reference and outcome without exposing protected evaluation detail. | Inactive policy; Matched but consent denied; no event; no mutation. |
 | Draft, validate, publish | Conditions follow Policy Version lifecycle; edit draft only, validate all references, type and compatibility before publish/activation; immutable published versions. | Edit published; invalid draft activation; valid version; stale capability. |
 | Preview | Use authorized sample or minimized eligible data; preview never sends, charges, schedules, changes policy or discloses hidden counts. | Unauthorized sample; safe result; no event or charge generated. |
 | Retry and re-evaluation | Technical retry retains original evaluation/version and revalidates independent current restrictions; new occurrence is a separate evaluation; no repeated send solely because predicate stays true. | Retry after source changed; current access revoked; independent new event. |
@@ -1389,7 +1391,7 @@ Each selector family is usable only through an explicitly registered event capab
 
 | Family | Boundary | Acceptance checks |
 |---|---|---|
-| Specific/Selected User | Explicit exact account identities; no arbitrary person or endpoint reference. | Select eligible accounts in authorized event/context; reject foreign account, disabled eligibility, duplicate. |
+| Specific/Selected User | Explicit exact account identities; no arbitrary person or endpoint reference. | Select eligible accounts in authorized event/context; reject foreign account or disabled eligibility; deduplicate an otherwise eligible repeated candidate under the same-purpose contract. |
 | Role | Registered eligible role and authorized scope evaluated through declared source contract; role membership alone not disclosure authority. | Current eligible assignee; revoked role; same-name foreign role; empty result. |
 | Designated Administrator | Exact registered designated account of eligible entity/context, not any legal Owner or arbitrary administrator. | Replacement revalidated; missing designation; wrong entity; no substitute. |
 | Actor/Subject | Registered occurrence actor or subject reference; system actor is not a human recipient by inference. | Actual actor; eligible subject; system actor; absent subject. |
@@ -1455,6 +1457,33 @@ Apply the five independent configuration lifecycles and authority in §§8.1–8
 | No eligible route | Durable non-serving outcome and authorized operational alert, no foreign sender or automatic canonical platform disclosure. |
 
 Verify each row with eligible success, missing/foreign/ineligible target, policy/version or generation change, applicable concurrency/replay, durable actual outcome and protected audit. Provider-specific retryability and evidence must be qualified against the actual provider contract. Engineering guidance: [Microsoft Retry pattern](https://learn.microsoft.com/azure/architecture/patterns/retry), [transient fault handling](https://learn.microsoft.com/azure/architecture/best-practices/transient-faults), [OWASP ASVS](https://asvs.owasp.org/).
+
+### 16.8 Lifecycle inventory and acceptance allocation
+
+This inventory reconciles the existing independent lifecycle definitions; it neither adds states/transitions nor replaces the canonical matrices. State counts are per definition, not unique text labels across definitions. Each row requires all sixteen verification points in §12.9 and Group 14. Each permitted and forbidden transition and each operation-state/actor combination must be tested independently; applicability and evidence at delivery remain mandatory.
+
+| Definition | Canonical matrix | States | Non-self transitions | Verification points | Package |
+|---|---|---:|---:|---:|---|
+| Event Definition | §3.2 | 4 | 6 | 16 | GF-06C |
+| Logical Policy | §4.2 | 4 | 6 | 16 | GF-04A, GF-06C |
+| Policy Version | §4.2 | 3 | 2 | 16 | GF-04A, GF-06C |
+| Channel Catalogue | §§7.1, 16.6 | 4 | 6 | 16 | GF-05A, GF-06D |
+| Channel Contract Version | §§7.2, 16.6 | 3 | 2 | 16 | GF-05A, GF-06D |
+| Provider Definition | §8.2, CPR.R008–R015 | 4 | 6 | 16 | GF-05A, GF-06D |
+| Provider Connection | §8.2, CPR.R008–R018 | 4 | 6 | 16 | GF-05A, GF-06D |
+| Sender Identity | §8.2, CPR.R005, R008–R015 | 4 | 6 | 16 | GF-05A, GF-06D |
+| External Registration | §8.2, CPR.R006, R008–R015 | 4 | 6 | 16 | GF-05A, GF-06D |
+| Route | §8.2, CPR.R007–R015, R021–R027 | 4 | 6 | 16 | GF-05A, GF-06D |
+| Logical Message Template | §9.4 | 4 | 6 | 16 | GF-05A, GF-06C–D |
+| Variant Version | §9.4 | 3 | 2 | 16 | GF-05A, GF-06C–D |
+| Schedule Occurrence | §12.2 | 7 | 10 | 16 | GF-06C–D |
+| Digest Collection | §12.3 | 3 | 2 | 16 | GF-06C–D |
+| Notification Intent | §12.4 | 7 | 10 | 16 | GF-05A, GF-06C–D |
+| Delivery | §12.6 | 8 | 17 | 16 | GF-05A, GF-06D |
+| Delivery Attempt | §12.7 | 5 | 5 | 16 | GF-05A, GF-06D |
+| Total (17 definitions) | | 75 | 104 | 272 | GF-11A–B cumulative review |
+
+Apply the applicable prerequisite contracts and staged-exposure boundaries in the Roadmap. Health, condition outcomes, timing configuration, read state, consent outcomes and technical recovery conditions are not additional lifecycle definitions; the immutable rendered Message has no independent lifecycle. The protected installation and deployment-secret lifecycles are independently governed by Group 04 §11 and are not counted in this Group 12 inventory.
 
 ### Domain and White Label integration
 
