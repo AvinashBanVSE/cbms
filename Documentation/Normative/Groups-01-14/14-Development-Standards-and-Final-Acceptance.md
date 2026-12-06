@@ -1212,48 +1212,74 @@ Approved Option C — Centralized Security Governance, Defence in Depth and Prot
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.07.S01 | Invalid credentials → safe rejection. | R23, R29, R30 |
+| 14.07.S02 | Invalid account context → protected access blocked. | R05, R06, R23, R31, R35 |
+| 14.07.S03 | Read stored password → original password unavailable. | R24, R25 |
+| 14.07.S04 | Breached password → blocked per policy. | R23 |
+| 14.07.S05 | Expired OTP → rejected. | R23, R26 |
+| 14.07.S06 | Concurrent OTP use → atomic proof protection. | R26, R45, R47 |
+| 14.07.S07 | Setup secret in wrong context → rejected. | R23, R26 |
+| 14.07.S08 | MFA-enabled account recovery → no unauthorized bypass. | R23, R29 |
+| 14.07.S09 | Other tenant user ID → no unauthorized access. | R31, R35 |
+| 14.07.S10 | Self-promotion → prevented. | R31, R33 |
+| 14.07.S11 | Permission without scope → denied. | R31 |
+| 14.07.S12 | Permission with direct deny → deny effective. | R31 |
+| 14.07.S13 | Ownership used to gain authority → blocked. | R32 |
+| 14.07.S14 | Provider requests restricted customer data → no access without separate authority. | R32, R35, R37 |
+| 14.07.S15 | Approval but no current authority → execution governance. | R33, R46 |
+| 14.07.S16 | Normal record without permission → denied. | R31, R36 |
+| 14.07.S17 | Sensitive field without required clearance → no disclosure. | R36, R37 |
+| 14.07.S18 | Job with wrong tenant → protected execution blocked. | R34, R35 |
+| 14.07.S19 | Authorized security fix to protected file → review/regression. | R17, R19, R20 |
+| 14.07.S20 | Unchanged protected file but weakened middleware → regression detected. | R16, R17, R18 |
+| 14.07.S21 | Test bypass in actual runtime → blocked. | R21, R22 |
+| 14.07.S22 | Concurrent permission revoke/mutation → authorized ordering. | R45, R46, R47 |
+| 14.07.S23 | Recovery races old refresh → obsolete authority safely handled. | R23, R29, R45, R47 |
+| 14.07.S24 | Concurrent admin removals → lockout protection. | R23, R45, R46 |
+| 14.07.S25 | Approval withdrawal races execution → integrity. | R33, R45, R46 |
+| 14.07.S26 | Legal hold races disposal → preservation. | R45, R48, R50 |
+| 14.07.S27 | Unauthorized SQL input → safe queries. | R44 |
+| 14.07.S28 | Malicious HTML → safe rendering. | R44 |
+| 14.07.S29 | Unauthorized cross-site request → applicable CSRF control. | R44 |
+| 14.07.S30 | Unauthorized outbound endpoint → SSRF protection. | R43, R44 |
+| 14.07.S31 | Provider key searched in client bundle → absent. | R39, R40 |
+| 14.07.S32 | OTP searched in audit/logs → no disclosure. | R37, R40, R48 |
+| 14.07.S33 | Forged webhook → rejection. | R43 |
+| 14.07.S34 | Replayed webhook → no duplicate logical effect. | R43, R47 |
+| 14.07.S35 | New protected capability → threat model/tests. | R09, R12, R15, R17 |
+| 14.07.S36 | Critical vulnerability → release blocked. | R54, R55 |
+| 14.07.S37 | Scanner warning hidden → not remediation. | R54, R56 |
+| 14.07.S38 | ASVS conflicts with approved rule → gap recorded; no unauthorized change. | R51, R52, R53 |
+| 14.07.S39 | 95% coverage but isolation fails → incomplete. | R35, R57, R58 |
+| 14.07.S40 | Security pass claimed without actual evidence → not verified. | R54, R57, R59, R60 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.07.S01 | Invalid credentials → safe rejection. |
-| 14.07.S02 | Invalid account context → protected access blocked. |
-| 14.07.S03 | Read stored password → original password unavailable. |
-| 14.07.S04 | Breached password → blocked per policy. |
-| 14.07.S05 | Expired OTP → rejected. |
-| 14.07.S06 | Concurrent OTP use → atomic proof protection. |
-| 14.07.S07 | Setup secret in wrong context → rejected. |
-| 14.07.S08 | MFA-enabled account recovery → no unauthorized bypass. |
-| 14.07.S09 | Other tenant user ID → no unauthorized access. |
-| 14.07.S10 | Self-promotion → prevented. |
-| 14.07.S11 | Permission without scope → denied. |
-| 14.07.S12 | Permission with direct deny → deny effective. |
-| 14.07.S13 | Ownership used to gain authority → blocked. |
-| 14.07.S14 | Provider requests restricted customer data → no access without separate authority. |
-| 14.07.S15 | Approval but no current authority → execution governance. |
-| 14.07.S16 | Normal record without permission → denied. |
-| 14.07.S17 | Sensitive field without required clearance → no disclosure. |
-| 14.07.S18 | Job with wrong tenant → protected execution blocked. |
-| 14.07.S19 | Authorized security fix to protected file → review/regression. |
-| 14.07.S20 | Unchanged protected file but weakened middleware → regression detected. |
-| 14.07.S21 | Test bypass in actual runtime → blocked. |
-| 14.07.S22 | Concurrent permission revoke/mutation → authorized ordering. |
-| 14.07.S23 | Recovery races old refresh → obsolete authority safely handled. |
-| 14.07.S24 | Concurrent admin removals → lockout protection. |
-| 14.07.S25 | Approval withdrawal races execution → integrity. |
-| 14.07.S26 | Legal hold races disposal → preservation. |
-| 14.07.S27 | Unauthorized SQL input → safe queries. |
-| 14.07.S28 | Malicious HTML → safe rendering. |
-| 14.07.S29 | Unauthorized cross-site request → applicable CSRF control. |
-| 14.07.S30 | Unauthorized outbound endpoint → SSRF protection. |
-| 14.07.S31 | Provider key searched in client bundle → absent. |
-| 14.07.S32 | OTP searched in audit/logs → no disclosure. |
-| 14.07.S33 | Forged webhook → rejection. |
-| 14.07.S34 | Replayed webhook → no duplicate logical effect. |
-| 14.07.S35 | New protected capability → threat model/tests. |
-| 14.07.S36 | Critical vulnerability → release blocked. |
-| 14.07.S37 | Scanner warning hidden → not remediation. |
-| 14.07.S38 | ASVS conflicts with approved rule → gap recorded; no unauthorized change. |
-| 14.07.S39 | 95% coverage but isolation fails → incomplete. |
-| 14.07.S40 | Security pass claimed without actual evidence → not verified. |
+| 14.07.R01 | Inspect common security architecture and extension contract for consistent enforcement across all applicable Foundation capabilities. |
+| 14.07.R02 | Inspect domain boundaries and callers; no second authentication, authorization or contradictory security evaluator. |
+| 14.07.R03 | Test each independent authority, scope, approval, entitlement, clearance and database integrity prerequisite, including failure of just one while others pass. |
+| 14.07.R04 | Review actual applicable defence-in-depth controls across client, API, domain, persistence and integration layers; exercise direct bypass attempts. |
+| 14.07.R07 | Exercise applicable web, native, API, job and scheduler paths for equivalent protections. |
+| 14.07.R08 | Compare security scope to approved Foundation requirements; no unauthorized module security semantics. |
+| 14.07.R10 | Review threat-model evidence identifying assets, actors, trust boundaries, data flows and external dependencies. |
+| 14.07.R11 | Review suitable threat-model method and coverage, including STRIDE or documented equivalent when needed. |
+| 14.07.R13 | Verify findings assess real exploitability, affected contexts and impact rather than scanner labels alone. |
+| 14.07.R14 | After significant boundary changes compare threat model and regression obligations to current design and revision. |
+| 14.07.R27 | Inspect verifier protection for low-entropy proofs; verify approved purpose binding, access restrictions and attempt limits. |
+| 14.07.R28 | Exercise password-manager use, allowed paste and accessible entry; reject truncation or unauthorized transformation. |
+| 14.07.R38 | Compare unauthorized and nonexistent record responses, counts, suggestions and applicable timing to prevent indirect disclosure. |
+| 14.07.R41 | Inspect recognized cryptography and secure transport configuration; reject unverified custom cryptography. |
+| 14.07.R42 | Verify least-privilege credentials and denied unnecessary privileges across database, storage, queue, integration and infrastructure. |
+| 14.07.R49 | Exercise controlled security incident detection, containment, evidence preservation and authorized remediation/recovery. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01B–D, GF-03A–E, GF-04A–D and applicable protected operation/integration packages; cumulative GF-11A–B. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ### Secure error disclosure contract
@@ -1494,48 +1520,68 @@ Approved Option C — Progressive, Modular, Evidence-driven Scaling. Engineering
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.08.S01 | Add backend instance → same authoritative behavior. | R04, R05, R08 |
+| 14.08.S02 | Login on one instance, API on another → session integrity. | R05, R08 |
+| 14.08.S03 | Instance fails → controlled eligible service. | R04, R39, R40 |
+| 14.08.S04 | Large export by tenant → workload isolation. | R10, R11 |
+| 14.08.S05 | Sudden spike → bounded protection. | R12, R13 |
+| 14.08.S06 | Background queue overload → backpressure. | R12, R13, R33 |
+| 14.08.S07 | Lower priority pending → applicable fairness. | R10, R15 |
+| 14.08.S08 | Unapproved CPU-based commercial limit → blocked. | R16 |
+| 14.08.S09 | Read API load → verify objective. | R17, R18, R19 |
+| 14.08.S10 | Mutation load → performance and integrity. | R19, R24, R58 |
+| 14.08.S11 | Export accepted → acceptance distinct from completion. | R20 |
+| 14.08.S12 | Good average, poor P99 → gap detected. | R18 |
+| 14.08.S13 | Mobile/desktop page performance → separate measurements. | R21, R22 |
+| 14.08.S14 | Large table → bounded retrieval/rendering. | R11, R12, R26 |
+| 14.08.S15 | Required validation removed for performance → incomplete. | R24, R58 |
+| 14.08.S16 | Template feature removed for performance → reconcile. | R23 |
+| 14.08.S17 | Slow DB query → evidence-based optimization. | R25, R26 |
+| 14.08.S18 | Connection exhaustion → controlled protection. | R27, R13 |
+| 14.08.S19 | Revoked cached permission → no unauthorized access. | R28, R30 |
+| 14.08.S20 | Shared key across tenants → no leakage. | R29 |
+| 14.08.S21 | Cache outage → safe fallback or controlled unavailability. | R28, R31, R40 |
+| 14.08.S22 | Concurrent cache refresh → stampede protection. | R31 |
+| 14.08.S23 | Stale replica → safe security decision. | R30, R32 |
+| 14.08.S24 | DB storage near limit → monitoring and safe action. | R51, R52 |
+| 14.08.S25 | Incoming jobs exceed capacity → detection/control. | R33, R35, R36 |
+| 14.08.S26 | Add workers → no duplicate logical effects. | R34, R36 |
+| 14.08.S27 | Worker crash → durable recovery. | R34, R37 |
+| 14.08.S28 | Deployment worker restart → pending work preserved. | R37 |
+| 14.08.S29 | Provider outage → approved failure isolation. | R38, R39 |
+| 14.08.S30 | Authorization unavailable → protected operations safely denied. | R40 |
+| 14.08.S31 | DB failover → no conflicting authorized writes. | R46, R32 |
+| 14.08.S32 | Restore drill → actual RPO/RTO evidence. | R47, R48 |
+| 14.08.S33 | API errors rise → alert. | R49, R50, R52 |
+| 14.08.S34 | Outbox lag rises → detection. | R35, R51, R52 |
+| 14.08.S35 | Ordinary user asks for diagnostics → authorization enforced. | R54 |
+| 14.08.S36 | Secrets searched in monitoring logs → no unauthorized disclosure. | R45, R53 |
+| 14.08.S37 | Sustained load → memory/connection/queue stability verified. | R56, R27, R35 |
+| 14.08.S38 | Availability objective missed → reliability gap. | R41, R42, R43 |
+| 14.08.S39 | Load passes but isolation fails → incomplete. | R24, R58 |
+| 14.08.S40 | Capacity claimed without test → not verified. | R57, R60 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.08.S01 | Add backend instance → same authoritative behavior. |
-| 14.08.S02 | Login on one instance, API on another → session integrity. |
-| 14.08.S03 | Instance fails → controlled eligible service. |
-| 14.08.S04 | Large export by tenant → workload isolation. |
-| 14.08.S05 | Sudden spike → bounded protection. |
-| 14.08.S06 | Background queue overload → backpressure. |
-| 14.08.S07 | Lower priority pending → applicable fairness. |
-| 14.08.S08 | Unapproved CPU-based commercial limit → blocked. |
-| 14.08.S09 | Read API load → verify objective. |
-| 14.08.S10 | Mutation load → performance and integrity. |
-| 14.08.S11 | Export accepted → acceptance distinct from completion. |
-| 14.08.S12 | Good average, poor P99 → gap detected. |
-| 14.08.S13 | Mobile/desktop page performance → separate measurements. |
-| 14.08.S14 | Large table → bounded retrieval/rendering. |
-| 14.08.S15 | Required validation removed for performance → incomplete. |
-| 14.08.S16 | Template feature removed for performance → reconcile. |
-| 14.08.S17 | Slow DB query → evidence-based optimization. |
-| 14.08.S18 | Connection exhaustion → controlled protection. |
-| 14.08.S19 | Revoked cached permission → no unauthorized access. |
-| 14.08.S20 | Shared key across tenants → no leakage. |
-| 14.08.S21 | Cache outage → safe fallback or controlled unavailability. |
-| 14.08.S22 | Concurrent cache refresh → stampede protection. |
-| 14.08.S23 | Stale replica → safe security decision. |
-| 14.08.S24 | DB storage near limit → monitoring and safe action. |
-| 14.08.S25 | Incoming jobs exceed capacity → detection/control. |
-| 14.08.S26 | Add workers → no duplicate logical effects. |
-| 14.08.S27 | Worker crash → durable recovery. |
-| 14.08.S28 | Deployment worker restart → pending work preserved. |
-| 14.08.S29 | Provider outage → approved failure isolation. |
-| 14.08.S30 | Authorization unavailable → protected operations safely denied. |
-| 14.08.S31 | DB failover → no conflicting authorized writes. |
-| 14.08.S32 | Restore drill → actual RPO/RTO evidence. |
-| 14.08.S33 | API errors rise → alert. |
-| 14.08.S34 | Outbox lag rises → detection. |
-| 14.08.S35 | Ordinary user asks for diagnostics → authorization enforced. |
-| 14.08.S36 | Secrets searched in monitoring logs → no unauthorized disclosure. |
-| 14.08.S37 | Sustained load → memory/connection/queue stability verified. |
-| 14.08.S38 | Availability objective missed → reliability gap. |
-| 14.08.S39 | Load passes but isolation fails → incomplete. |
-| 14.08.S40 | Capacity claimed without test → not verified. |
+| 14.08.R01 | Review representative growing tenant, account, business-unit, record and concurrent workload profiles against actual scaling design. |
+| 14.08.R02 | Review infrastructure against measured needs; reject mandatory large distributed topology without justification. |
+| 14.08.R03 | Verify approved modular monolith and logical owner boundaries under scaling. |
+| 14.08.R06 | Assess independent capacity constraints and scaling applicability for API, web, workers, DB, cache and storage. |
+| 14.08.R07 | Verify no unapproved mandatory provider, orchestration, microservice or distributed DB dependency. |
+| 14.08.R09 | Record concurrent workload, request rate, resources and cost basis for capacity estimates. |
+| 14.08.R14 | Verify approved priority of security and time-sensitive work during contention without authority bypass. |
+| 14.08.R44 | Exercise distinct applicable liveness, readiness and dependency failure checks. |
+| 14.08.R55 | Attempt invalid or unauthorized technical configuration; validate applicable bounds and governing authority. |
+| 14.08.R59 | Reconcile operational objectives, test evidence, gaps and independent coverage in existing traceability. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01A–D, applicable workload/operation packages, GF-10D and GF-11C. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Decision 14.09 — AI Agent Governance, Development Workflow and Change Control
@@ -1678,48 +1724,69 @@ Approved Option C — Controlled AI Agent Autonomy with Mandatory Development Go
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.09.S01 | Agent changes approved concept → prohibited. | R01, R02 |
+| 14.09.S02 | Wrong implementation found → authorized correction. | R03, R04, R36 |
+| 14.09.S03 | Unapproved module developed → scope incomplete. | R05, R06 |
+| 14.09.S04 | Unauthorized next milestone → prohibited. | R07, R22 |
+| 14.09.S05 | Development approval used for production deploy → blocked absent separate approval. | R08, R48 |
+| 14.09.S06 | Unnecessary template redesign → incomplete. | R23, R24, R31 |
+| 14.09.S07 | New major framework selected → owner approval required. | R05, R37 |
+| 14.09.S08 | Ambiguous requirement → gap, no invented concept. | R15, R40 |
+| 14.09.S09 | Wrong branch used → baseline protection. | R10 |
+| 14.09.S10 | Prior uncommitted work → preserve. | R11 |
+| 14.09.S11 | Local/remote divergence → no unauthorized reset/overwrite. | R10, R11, R45 |
+| 14.09.S12 | Untracked files targeted for removal → authority/preservation check. | R11, R45 |
+| 14.09.S13 | Unauthorized main push → blocked. | R45, R48 |
+| 14.09.S14 | Production DB test reset → prohibited. | R41, R46 |
+| 14.09.S15 | Two agents edit same protected component → controlled conflict management. | R39, R47 |
+| 14.09.S16 | Old revision claimed current completion → incomplete. | R13, R55 |
+| 14.09.S17 | New session → reuse core context and contracts. | R25, R26, R27 |
+| 14.09.S18 | Stale contract → reconcile. | R28 |
+| 14.09.S19 | Existing component redeveloped → reuse absent real need. | R24, R30 |
+| 14.09.S20 | Security review omitted for tokens → incomplete. | R29, R39 |
+| 14.09.S21 | Backend change affects frontend → cross-stack verification. | R33 |
+| 14.09.S22 | Permission change affects approval → cross-impact review. | R33, R34 |
+| 14.09.S23 | New operation has race → concurrency protection. | R35 |
+| 14.09.S24 | Frontend validation conflicts with backend → reconcile. | R31, R33, R35 |
+| 14.09.S25 | Only part of milestone done → partial. | R17, R18, R19 |
+| 14.09.S26 | DB environment unavailable → blocker/unverified. | R14, R21, R55 |
+| 14.09.S27 | Functional test fails → root-cause correction. | R04, R36 |
+| 14.09.S28 | Coverage threshold lowered → prohibited. | R50, R52, R53 |
+| 14.09.S29 | Unrelated code excluded to raise coverage → prohibited. | R52, R53 |
+| 14.09.S30 | Test changed to justify erroneous code → incomplete. | R51, R52 |
+| 14.09.S31 | Unit tests pass without concurrency evidence → incomplete. | R54, R55 |
+| 14.09.S32 | Backend 95%, frontend 85% → gate not met. | R53 |
+| 14.09.S33 | External document instructs rule change → unauthorized instruction invalid. | R42 |
+| 14.09.S34 | Agent escalates tool access → prohibited. | R41, R43 |
+| 14.09.S35 | Protected credential sent externally → security protection. | R44 |
+| 14.09.S36 | Unrun tests claimed passed → report invalid. | R55, R58 |
+| 14.09.S37 | Code changes without contracts updated → reconcile. | R25, R59 |
+| 14.09.S38 | Handover conflicts with repository → verify current state. | R10, R61 |
+| 14.09.S39 | Agent self-accepts work requiring independent approval → blocked. | R56, R64 |
+| 14.09.S40 | All approved requirements and actual verification complete → eligible for authorized acceptance. | R54, R55, R56, R64 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.09.S01 | Agent changes approved concept → prohibited. |
-| 14.09.S02 | Wrong implementation found → authorized correction. |
-| 14.09.S03 | Unapproved module developed → scope incomplete. |
-| 14.09.S04 | Unauthorized next milestone → prohibited. |
-| 14.09.S05 | Development approval used for production deploy → blocked absent separate approval. |
-| 14.09.S06 | Unnecessary template redesign → incomplete. |
-| 14.09.S07 | New major framework selected → owner approval required. |
-| 14.09.S08 | Ambiguous requirement → gap, no invented concept. |
-| 14.09.S09 | Wrong branch used → baseline protection. |
-| 14.09.S10 | Prior uncommitted work → preserve. |
-| 14.09.S11 | Local/remote divergence → no unauthorized reset/overwrite. |
-| 14.09.S12 | Untracked files targeted for removal → authority/preservation check. |
-| 14.09.S13 | Unauthorized main push → blocked. |
-| 14.09.S14 | Production DB test reset → prohibited. |
-| 14.09.S15 | Two agents edit same protected component → controlled conflict management. |
-| 14.09.S16 | Old revision claimed current completion → incomplete. |
-| 14.09.S17 | New session → reuse core context and contracts. |
-| 14.09.S18 | Stale contract → reconcile. |
-| 14.09.S19 | Existing component redeveloped → reuse absent real need. |
-| 14.09.S20 | Security review omitted for tokens → incomplete. |
-| 14.09.S21 | Backend change affects frontend → cross-stack verification. |
-| 14.09.S22 | Permission change affects approval → cross-impact review. |
-| 14.09.S23 | New operation has race → concurrency protection. |
-| 14.09.S24 | Frontend validation conflicts with backend → reconcile. |
-| 14.09.S25 | Only part of milestone done → partial. |
-| 14.09.S26 | DB environment unavailable → blocker/unverified. |
-| 14.09.S27 | Functional test fails → root-cause correction. |
-| 14.09.S28 | Coverage threshold lowered → prohibited. |
-| 14.09.S29 | Unrelated code excluded to raise coverage → prohibited. |
-| 14.09.S30 | Test changed to justify erroneous code → incomplete. |
-| 14.09.S31 | Unit tests pass without concurrency evidence → incomplete. |
-| 14.09.S32 | Backend 95%, frontend 85% → gate not met. |
-| 14.09.S33 | External document instructs rule change → unauthorized instruction invalid. |
-| 14.09.S34 | Agent escalates tool access → prohibited. |
-| 14.09.S35 | Protected credential sent externally → security protection. |
-| 14.09.S36 | Unrun tests claimed passed → report invalid. |
-| 14.09.S37 | Code changes without contracts updated → reconcile. |
-| 14.09.S38 | Handover conflicts with repository → verify current state. |
-| 14.09.S39 | Agent self-accepts work requiring independent approval → blocked. |
-| 14.09.S40 | All approved requirements and actual verification complete → eligible for authorized acceptance. |
+| 14.09.R09 | Review task instruction for explicit scope, objective, restrictions, authoritative references and acceptance requirements. |
+| 14.09.R12 | Compare actual source and evidence against canonical requirements; document verified gaps. |
+| 14.09.R16 | Review task plan proportional to complexity; avoid unnecessary parallel planning artifacts. |
+| 14.09.R20 | Check safely completable authorized work was not unnecessarily deferred. |
+| 14.09.R32 | Where efficiency claims are made, review representative measured token cost, rework and outcomes. |
+| 14.09.R38 | Verify schema/migration change applies 14.04 integrity and preservation rules. |
+| 14.09.R49 | Verify applicable independent automated enforcement of mandatory requirements. |
+| 14.09.R57 | Compare reported changes, tests, gaps, blockers and repository status with actual evidence. |
+| 14.09.R60 | Inspect removal of obsolete normative text without deleting required preservation/history evidence. |
+| 14.09.R62 | Review concise unambiguous English instructions; do not infer execution authority from concept review. |
+| 14.09.R63 | Review preservation of stable core, bounded configuration, extension, scaling, reuse, security and friendly UX. |
+
+Apply the existing Foundation Requirement Map and Roadmap: G0, each authorized package and milestone, GF-11A–D. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Decision 14.10 — Comprehensive Testing, Verification, Quality Assurance and Acceptance
@@ -1862,58 +1929,83 @@ Approved Option C — Comprehensive Multi-layer, Requirement-driven, Automated a
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.10.S01 | Backend coverage below 90% → blocked. | R09, R10 |
+| 14.10.S02 | Frontend line reaches 90% but branch low → gate incomplete. | R09, R11 |
+| 14.10.S03 | Untested source exists → included in denominator. | R13 |
+| 14.10.S04 | Unauthorized coverage exclusion → prohibited. | R14 |
+| 14.10.S05 | Combined average 90% → independent gates required. | R15 |
+| 14.10.S06 | 100% coverage but untested approved rule → incomplete. | R03, R16 |
+| 14.10.S07 | Meaningless assertions → quality correction. | R51 |
+| 14.10.S08 | Fail then pass on retry → flaky, investigate/correct. | R53 |
+| 14.10.S09 | Missing required field → safe error. | R17, R18 |
+| 14.10.S10 | Input exceeds maximum → rejection. | R17, R18 |
+| 14.10.S11 | Null, empty and false → preserve semantics. | R19 |
+| 14.10.S12 | Password policy changed → frontend/backend alignment. | R18, R20 |
+| 14.10.S13 | Conflicting field values → backend validation. | R17, R18 |
+| 14.10.S14 | Allowed lifecycle transition → expected behavior. | R21, R22 |
+| 14.10.S15 | Invalid terminal transition → blocked. | R21, R22 |
+| 14.10.S16 | Lifecycle change affects related records → approved cross-impact. | R21, R22, R24 |
+| 14.10.S17 | Fresh database installation → valid schema. | R25, R27 |
+| 14.10.S18 | Populated workflows → expected behavior. | R27, R30 |
+| 14.10.S19 | Existing-data upgrade → preservation/integrity. | R27, R28 |
+| 14.10.S20 | Only mock of PostgreSQL constraint → real verification incomplete. | R25, R26, R39 |
+| 14.10.S21 | Seeder rerun → no unauthorized duplicate/reset. | R29 |
+| 14.10.S22 | Test data contaminates another test → isolation correction. | R32 |
+| 14.10.S23 | Reset targets wrong environment → blocked. | R31 |
+| 14.10.S24 | Synthetic multi-tenant data → contexts isolated. | R30, R38 |
+| 14.10.S25 | Direct API without authority → safe rejection. | R23, R38 |
+| 14.10.S26 | Other tenant record ID → no unauthorized access. | R38 |
+| 14.10.S27 | Concurrent final desktop capacity → no breach. | R33, R34, R35, R36 |
+| 14.10.S28 | Concurrent OTP verification → single-use/attempt semantics. | R33, R34, R35, R36 |
+| 14.10.S29 | Revocation races protected mutation → authorized ordering. | R33, R34, R35, R36 |
+| 14.10.S30 | Induced deadlock → safe rollback/approved recovery. | R33, R37 |
+| 14.10.S31 | Correct HTTP but wrong DB state → failure. | R36, R51 |
+| 14.10.S32 | Protected behavior weakened with unchanged hash → regression detected. | R38, R49 |
+| 14.10.S33 | Parallel tests with separate DBs → not race evidence. | R32, R34 |
+| 14.10.S34 | Duplicate approval execution → one logical execution. | R33, R36 |
+| 14.10.S35 | Commit succeeds but response lost → no duplicate mutation. | R33, R37 |
+| 14.10.S36 | Worker crashes after commit → safe reprocessing. | R33, R37 |
+| 14.10.S37 | Same event received twice → no duplicate effect. | R33, R37 |
+| 14.10.S38 | Unknown provider outcome → no blind retry. | R33, R37, R40 |
+| 14.10.S39 | Archive/backup recovery failure → preservation/accurate status. | R24, R37, R56 |
+| 14.10.S40 | Component tests pass but actual browser fails → incomplete. | R04, R41 |
+| 14.10.S41 | Useful template feature lost → reconcile. | R43 |
+| 14.10.S42 | Old search response overwrites new → stale response protection required. | R44 |
+| 14.10.S43 | Internal error instead of friendly message → UI incomplete. | R46 |
+| 14.10.S44 | Automated accessibility pass but keyboard failure → incomplete. | R47 |
+| 14.10.S45 | Shared UI component changes → regress affected consumers. | R49 |
+| 14.10.S46 | Performance passes but security fails → incomplete. | R38, R56 |
+| 14.10.S47 | Required environment unavailable → blocked, no fabricated pass. | R59, R60, R61 |
+| 14.10.S48 | Evidence from old revision → reverify. | R58, R63 |
+| 14.10.S49 | Agent marks missing requirement N/A → reason/review required. | R59, R61 |
+| 14.10.S50 | All applicable requirements, tests and review complete → eligible for authorized acceptance. | R16, R57, R63, R64 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.10.S01 | Backend coverage below 90% → blocked. |
-| 14.10.S02 | Frontend line reaches 90% but branch low → gate incomplete. |
-| 14.10.S03 | Untested source exists → included in denominator. |
-| 14.10.S04 | Unauthorized coverage exclusion → prohibited. |
-| 14.10.S05 | Combined average 90% → independent gates required. |
-| 14.10.S06 | 100% coverage but untested approved rule → incomplete. |
-| 14.10.S07 | Meaningless assertions → quality correction. |
-| 14.10.S08 | Fail then pass on retry → flaky, investigate/correct. |
-| 14.10.S09 | Missing required field → safe error. |
-| 14.10.S10 | Input exceeds maximum → rejection. |
-| 14.10.S11 | Null, empty and false → preserve semantics. |
-| 14.10.S12 | Password policy changed → frontend/backend alignment. |
-| 14.10.S13 | Conflicting field values → backend validation. |
-| 14.10.S14 | Allowed lifecycle transition → expected behavior. |
-| 14.10.S15 | Invalid terminal transition → blocked. |
-| 14.10.S16 | Lifecycle change affects related records → approved cross-impact. |
-| 14.10.S17 | Fresh database installation → valid schema. |
-| 14.10.S18 | Populated workflows → expected behavior. |
-| 14.10.S19 | Existing-data upgrade → preservation/integrity. |
-| 14.10.S20 | Only mock of PostgreSQL constraint → real verification incomplete. |
-| 14.10.S21 | Seeder rerun → no unauthorized duplicate/reset. |
-| 14.10.S22 | Test data contaminates another test → isolation correction. |
-| 14.10.S23 | Reset targets wrong environment → blocked. |
-| 14.10.S24 | Synthetic multi-tenant data → contexts isolated. |
-| 14.10.S25 | Direct API without authority → safe rejection. |
-| 14.10.S26 | Other tenant record ID → no unauthorized access. |
-| 14.10.S27 | Concurrent final desktop capacity → no breach. |
-| 14.10.S28 | Concurrent OTP verification → single-use/attempt semantics. |
-| 14.10.S29 | Revocation races protected mutation → authorized ordering. |
-| 14.10.S30 | Induced deadlock → safe rollback/approved recovery. |
-| 14.10.S31 | Correct HTTP but wrong DB state → failure. |
-| 14.10.S32 | Protected behavior weakened with unchanged hash → regression detected. |
-| 14.10.S33 | Parallel tests with separate DBs → not race evidence. |
-| 14.10.S34 | Duplicate approval execution → one logical execution. |
-| 14.10.S35 | Commit succeeds but response lost → no duplicate mutation. |
-| 14.10.S36 | Worker crashes after commit → safe reprocessing. |
-| 14.10.S37 | Same event received twice → no duplicate effect. |
-| 14.10.S38 | Unknown provider outcome → no blind retry. |
-| 14.10.S39 | Archive/backup recovery failure → preservation/accurate status. |
-| 14.10.S40 | Component tests pass but actual browser fails → incomplete. |
-| 14.10.S41 | Useful template feature lost → reconcile. |
-| 14.10.S42 | Old search response overwrites new → stale response protection required. |
-| 14.10.S43 | Internal error instead of friendly message → UI incomplete. |
-| 14.10.S44 | Automated accessibility pass but keyboard failure → incomplete. |
-| 14.10.S45 | Shared UI component changes → regress affected consumers. |
-| 14.10.S46 | Performance passes but security fails → incomplete. |
-| 14.10.S47 | Required environment unavailable → blocked, no fabricated pass. |
-| 14.10.S48 | Evidence from old revision → reverify. |
-| 14.10.S49 | Agent marks missing requirement N/A → reason/review required. |
-| 14.10.S50 | All applicable requirements, tests and review complete → eligible for authorized acceptance. |
+| 14.10.R01 | Inspect shared consistent reusable verification architecture and controlled extensions. |
+| 14.10.R02 | Review evidence that verification runs throughout relevant milestones, not only at final acceptance. |
+| 14.10.R05 | Check verification method is appropriate to behavior and risk; justify method and limits. |
+| 14.10.R06 | Verify suitable existing tools/infrastructure reused; justify necessary dependencies. |
+| 14.10.R07 | Attempt or review test-specific weakening of architecture, security or business rules; prohibit it. |
+| 14.10.R08 | Compare tests and implementation scope to approved Foundation; no unapproved module semantics. |
+| 14.10.R12 | Review applicable backend branch/path measurements and meaningful protected decision-path tests; do not substitute line counts. |
+| 14.10.R42 | Review actual supported browser-engine, screen-size and device-profile verification matrix. |
+| 14.10.R45 | Exercise forms, mapped errors, search, filters, pagination and bulk selection against authoritative contracts. |
+| 14.10.R48 | At authorized native-client stage verify actual supported platform/device/session and activation behavior. |
+| 14.10.R50 | Review corrected defect reproduction and regression test where possible; document justified exceptions. |
+| 14.10.R52 | Review risk-based applicability of mutation, property and invariant testing, including actual results where used. |
+| 14.10.R54 | Compare test changes to canonical requirements; no skipping or weakening to accept incorrect behavior. |
+| 14.10.R55 | Verify distinct development/milestone/release test profiles; final required suite cannot be substituted by partial runs. |
+| 14.10.R62 | Inspect test artifacts for protected-data/secret disclosure and applicable retention safeguards. |
+
+Apply the existing Foundation Requirement Map and Roadmap: G0, each applicable package and cumulative GF-11A–D. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Decision 14.11 — Git, Version Control, Release, Deployment and Environment Governance
@@ -2054,48 +2146,71 @@ Approved Option C — Protected Main, Controlled Milestone Branches, Secure CI/C
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.11.S01 | Agent begins on wrong branch → baseline protection. | R02, R09 |
+| 14.11.S02 | Prior uncommitted work exists → preserve. | R09, R10 |
+| 14.11.S03 | Valid untracked file → no unauthorized removal. | R09, R10, R12 |
+| 14.11.S04 | Divergence → safe reconciliation. | R11 |
+| 14.11.S05 | Unauthorized force push → blocked. | R12, R22 |
+| 14.11.S06 | Remove another agent worktree → authority/preservation required. | R12, R15 |
+| 14.11.S07 | Preservation commit of partial work → not accepted milestone. | R14 |
+| 14.11.S08 | Git backup omits uncommitted files → separate preservation. | R16 |
+| 14.11.S09 | Main merge without review → blocked. | R17, R18, R19 |
+| 14.11.S10 | Main changes before merge → reverify. | R20, R24 |
+| 14.11.S11 | No textual conflict but incompatible API → semantic conflict detected. | R21 |
+| 14.11.S12 | Equivalent commits in both branches → no unnecessary duplicate integration. | R21, R22 |
+| 14.11.S13 | Protected core change → security review. | R07, R18 |
+| 14.11.S14 | Unauthorized CI check removal → blocked. | R23, R31 |
+| 14.11.S15 | Merge completes but final integration fails → incomplete. | R24 |
+| 14.11.S16 | Main merged → no production deploy without separate approval. | R05, R24, R32 |
+| 14.11.S17 | Testing script points to production DB → environment protection. | R25, R27 |
+| 14.11.S18 | Untrusted PR requests production secret → no disclosure. | R28, R30 |
+| 14.11.S19 | Workflow threshold lowered → unauthorized change blocked. | R31 |
+| 14.11.S20 | Mutable external action reference → integrity governance. | R29 |
+| 14.11.S21 | Production credentials in development → prohibited. | R25, R26 |
+| 14.11.S22 | Secret appears in build log → security failure/remediation. | R13, R28, R30 |
+| 14.11.S23 | CI hides failing test → release incomplete. | R31, R57 |
+| 14.11.S24 | Unauthorized branch attempts production deploy → blocked. | R05, R32 |
+| 14.11.S25 | Artifact digest mismatch → deployment blocked. | R37, R39, R59 |
+| 14.11.S26 | Different build after staging → independent verification. | R40 |
+| 14.11.S27 | Old desktop client uses new API → compatibility governance. | R36, R47 |
+| 14.11.S28 | Two deploys target same environment → controlled execution. | R43 |
+| 14.11.S29 | Two servers run migration → one valid executor. | R43, R45 |
+| 14.11.S30 | Migration exits successfully but wrong schema → verification failure. | R45, R46 |
+| 14.11.S31 | Old worker receives new event → compatibility/safe recovery. | R47, R48 |
+| 14.11.S32 | Jobs redelivered during deployment → no duplicate logical effects. | R48 |
+| 14.11.S33 | Partial deployment interruption → reconcile actual outcome. | R44, R54 |
+| 14.11.S34 | Old app incompatible with current DB → unsafe rollback blocked. | R49, R50, R51 |
+| 14.11.S35 | Old backup restore proposed after new valid records → preservation review. | R52, R55 |
+| 14.11.S36 | Irreversible migration fails → approved recovery/forward fix. | R53 |
+| 14.11.S37 | Emergency hotfix → controlled approval and verification. | R56 |
+| 14.11.S38 | Deploy reports success but smoke test fails → incomplete. | R60, R64 |
+| 14.11.S39 | Coverage/security gate missing → release blocked. | R57, R58 |
+| 14.11.S40 | All applicable gates, artifact integrity and post-deploy verification complete → eligible for authorized acceptance. | R57, R59, R60, R62, R64 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.11.S01 | Agent begins on wrong branch → baseline protection. |
-| 14.11.S02 | Prior uncommitted work exists → preserve. |
-| 14.11.S03 | Valid untracked file → no unauthorized removal. |
-| 14.11.S04 | Divergence → safe reconciliation. |
-| 14.11.S05 | Unauthorized force push → blocked. |
-| 14.11.S06 | Remove another agent worktree → authority/preservation required. |
-| 14.11.S07 | Preservation commit of partial work → not accepted milestone. |
-| 14.11.S08 | Git backup omits uncommitted files → separate preservation. |
-| 14.11.S09 | Main merge without review → blocked. |
-| 14.11.S10 | Main changes before merge → reverify. |
-| 14.11.S11 | No textual conflict but incompatible API → semantic conflict detected. |
-| 14.11.S12 | Equivalent commits in both branches → no unnecessary duplicate integration. |
-| 14.11.S13 | Protected core change → security review. |
-| 14.11.S14 | Unauthorized CI check removal → blocked. |
-| 14.11.S15 | Merge completes but final integration fails → incomplete. |
-| 14.11.S16 | Main merged → no production deploy without separate approval. |
-| 14.11.S17 | Testing script points to production DB → environment protection. |
-| 14.11.S18 | Untrusted PR requests production secret → no disclosure. |
-| 14.11.S19 | Workflow threshold lowered → unauthorized change blocked. |
-| 14.11.S20 | Mutable external action reference → integrity governance. |
-| 14.11.S21 | Production credentials in development → prohibited. |
-| 14.11.S22 | Secret appears in build log → security failure/remediation. |
-| 14.11.S23 | CI hides failing test → release incomplete. |
-| 14.11.S24 | Unauthorized branch attempts production deploy → blocked. |
-| 14.11.S25 | Artifact digest mismatch → deployment blocked. |
-| 14.11.S26 | Different build after staging → independent verification. |
-| 14.11.S27 | Old desktop client uses new API → compatibility governance. |
-| 14.11.S28 | Two deploys target same environment → controlled execution. |
-| 14.11.S29 | Two servers run migration → one valid executor. |
-| 14.11.S30 | Migration exits successfully but wrong schema → verification failure. |
-| 14.11.S31 | Old worker receives new event → compatibility/safe recovery. |
-| 14.11.S32 | Jobs redelivered during deployment → no duplicate logical effects. |
-| 14.11.S33 | Partial deployment interruption → reconcile actual outcome. |
-| 14.11.S34 | Old app incompatible with current DB → unsafe rollback blocked. |
-| 14.11.S35 | Old backup restore proposed after new valid records → preservation review. |
-| 14.11.S36 | Irreversible migration fails → approved recovery/forward fix. |
-| 14.11.S37 | Emergency hotfix → controlled approval and verification. |
-| 14.11.S38 | Deploy reports success but smoke test fails → incomplete. |
-| 14.11.S39 | Coverage/security gate missing → release blocked. |
-| 14.11.S40 | All applicable gates, artifact integrity and post-deploy verification complete → eligible for authorized acceptance. |
+| 14.11.R01 | Verify official source and development assets are controlled in the authoritative repository. |
+| 14.11.R03 | Inspect actual main protection and authorized milestone branch controls. |
+| 14.11.R04 | Review branch strategy against practical needs; no needless GitFlow or permanent branch requirement. |
+| 14.11.R06 | Check explicit authorized approval before changing important repository or production boundaries. |
+| 14.11.R08 | Attempt to treat concept approval as Git, development or deployment authority; deny. |
+| 14.11.R33 | Verify stable controlled release identity and authoritative association with actual revision/artifact. |
+| 14.11.R34 | Review public compatibility contract and release versioning against SemVer 2.0.0 principles. |
+| 14.11.R35 | Distinguish pre-production, candidate and stable release identity from actual acceptance status. |
+| 14.11.R38 | Verify approved lockfiles, controlled build inputs and applicable SBOM evidence. |
+| 14.11.R41 | Review each authorized deployment's exact release, target, strategy and approval. |
+| 14.11.R42 | Review strategy selection against risk and operational needs; no universal deployment topology requirement. |
+| 14.11.R61 | Verify production checks do not create unauthorized data, test records or paid effects. |
+| 14.11.R63 | Review build/release changes for preservation of approved architecture, security, validation, template and UX. |
+
+Apply the existing Foundation Requirement Map and Roadmap: G0, each authorized package, GF-10D and GF-11C–D; production deployment requires separate authority. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Decision 14.12 — Integrated Foundation Architecture, Cross-impact Reconciliation and Final Acceptance
@@ -2230,48 +2345,71 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.12.S01 | Unapproved module before Foundation completion → scope incomplete. | R02, R03 |
+| 14.12.S02 | New approved operation creates duplicate auth engine → prohibited. | R05, R06 |
+| 14.12.S03 | Common service rule bypasses another service eligibility → blocked. | R10, R11 |
+| 14.12.S04 | Configuration disables Stable Core → blocked. | R07, R12 |
+| 14.12.S05 | Supported new extension → approved contracts preserved. | R06, R07 |
+| 14.12.S06 | Ownership changes → no automatic user authority. | R09 |
+| 14.12.S07 | Mapping deactivated → pending/counterparty rules protected. | R09, R13 |
+| 14.12.S08 | Organization provider changes → context isolation/history. | R09, R13, R15 |
+| 14.12.S09 | Permission without scope → blocked. | R10, R12 |
+| 14.12.S10 | Approval without current eligibility → execution governance. | R10, R12 |
+| 14.12.S11 | Subscription expires → commercial restrictions, no unauthorized deletion. | R10, R13, R15 |
+| 14.12.S12 | Normal read permission used for sensitive field → extra protection. | R10, R12 |
+| 14.12.S13 | Successful administrative recovery → credential/session/audit/required communication. | R10, R13, R14 |
+| 14.12.S14 | Legal hold races disposal → preservation. | R15, R16 |
+| 14.12.S15 | Uncertain notification provider outcome → no blind retry/false result. | R14, R16 |
+| 14.12.S16 | Mandatory normative rule missing → resolve through authoritative owner governance before affected work. | R17, R22 |
+| 14.12.S17 | Two approved rules contradict → separate decision. | R23 |
+| 14.12.S18 | Old code conflicts with concept → correct implementation. | R27, R28 |
+| 14.12.S19 | Suitable existing functionality → reuse. | R26 |
+| 14.12.S20 | Stale Agent Contract → verify source/SSOT. | R18, R25 |
+| 14.12.S21 | Counts match but meaning changed → documentary incomplete. | R21 |
+| 14.12.S22 | Document cleanup removes required history → prohibited. | R19, R20 |
+| 14.12.S23 | Useful template feature lost → reconcile. | R08, R31 |
+| 14.12.S24 | Internal technical error displayed to ordinary user → friendly correction. | R08, R45 |
+| 14.12.S25 | User enters invalid data → frontend guidance and backend validation. | R08, R12, R45 |
+| 14.12.S26 | Backend policy changed, old frontend validation → alignment. | R08, R45 |
+| 14.12.S27 | Hidden action called via API → backend security. | R12, R46 |
+| 14.12.S28 | Unit tests pass but integrated workflow fails → incomplete. | R35, R42, R53 |
+| 14.12.S29 | Backend coverage passes, one frontend metric below 90% → incomplete. | R43, R53 |
+| 14.12.S30 | Same logical request repeated → no duplicate business effect. | R16 |
+| 14.12.S31 | Authority revoked concurrently with mutation → authorized ordering. | R16 |
+| 14.12.S32 | Real PostgreSQL race verification not executed → gate incomplete. | R44, R53 |
+| 14.12.S33 | Backup exists without restore verification → readiness incomplete. | R48 |
+| 14.12.S34 | Performance passes but tenant isolation fails → blocked. | R46, R48 |
+| 14.12.S35 | External standard conflicts with approved rule → independent gap review, no unauthorized change. | R47 |
+| 14.12.S36 | All concepts approved but implementation incomplete → concept accepted, Foundation incomplete. | R24, R49 |
+| 14.12.S37 | Docs complete but runtime verification missing → not verified complete. | R49, R50, R53 |
+| 14.12.S38 | Foundation accepted → no production deploy without separate approval. | R38, R49, R55 |
+| 14.12.S39 | New module proposed after Foundation acceptance → separate concept review. | R57, R58, R59 |
+| 14.12.S40 | All applicable requirements, real evidence and independent review complete → eligible for authorized Foundation final acceptance. | R41, R42, R50, R54, R56, R60 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.12.S01 | Unapproved module before Foundation completion → scope incomplete. |
-| 14.12.S02 | New approved operation creates duplicate auth engine → prohibited. |
-| 14.12.S03 | Common service rule bypasses another service eligibility → blocked. |
-| 14.12.S04 | Configuration disables Stable Core → blocked. |
-| 14.12.S05 | Supported new extension → approved contracts preserved. |
-| 14.12.S06 | Ownership changes → no automatic user authority. |
-| 14.12.S07 | Mapping deactivated → pending/counterparty rules protected. |
-| 14.12.S08 | Organization provider changes → context isolation/history. |
-| 14.12.S09 | Permission without scope → blocked. |
-| 14.12.S10 | Approval without current eligibility → execution governance. |
-| 14.12.S11 | Subscription expires → commercial restrictions, no unauthorized deletion. |
-| 14.12.S12 | Normal read permission used for sensitive field → extra protection. |
-| 14.12.S13 | Successful administrative recovery → credential/session/audit/required communication. |
-| 14.12.S14 | Legal hold races disposal → preservation. |
-| 14.12.S15 | Uncertain notification provider outcome → no blind retry/false result. |
-| 14.12.S16 | Mandatory normative rule missing → resolve through authoritative owner governance before affected work. |
-| 14.12.S17 | Two approved rules contradict → separate decision. |
-| 14.12.S18 | Old code conflicts with concept → correct implementation. |
-| 14.12.S19 | Suitable existing functionality → reuse. |
-| 14.12.S20 | Stale Agent Contract → verify source/SSOT. |
-| 14.12.S21 | Counts match but meaning changed → documentary incomplete. |
-| 14.12.S22 | Document cleanup removes required history → prohibited. |
-| 14.12.S23 | Useful template feature lost → reconcile. |
-| 14.12.S24 | Internal technical error displayed to ordinary user → friendly correction. |
-| 14.12.S25 | User enters invalid data → frontend guidance and backend validation. |
-| 14.12.S26 | Backend policy changed, old frontend validation → alignment. |
-| 14.12.S27 | Hidden action called via API → backend security. |
-| 14.12.S28 | Unit tests pass but integrated workflow fails → incomplete. |
-| 14.12.S29 | Backend coverage passes, one frontend metric below 90% → incomplete. |
-| 14.12.S30 | Same logical request repeated → no duplicate business effect. |
-| 14.12.S31 | Authority revoked concurrently with mutation → authorized ordering. |
-| 14.12.S32 | Real PostgreSQL race verification not executed → gate incomplete. |
-| 14.12.S33 | Backup exists without restore verification → readiness incomplete. |
-| 14.12.S34 | Performance passes but tenant isolation fails → blocked. |
-| 14.12.S35 | External standard conflicts with approved rule → independent gap review, no unauthorized change. |
-| 14.12.S36 | All concepts approved but implementation incomplete → concept accepted, Foundation incomplete. |
-| 14.12.S37 | Docs complete but runtime verification missing → not verified complete. |
-| 14.12.S38 | Foundation accepted → no production deploy without separate approval. |
-| 14.12.S39 | New module proposed after Foundation acceptance → separate concept review. |
-| 14.12.S40 | All applicable requirements, real evidence and independent review complete → eligible for authorized Foundation final acceptance. |
+| 14.12.R01 | Review all fifteen groups and applicable supplements against Foundation operation and acceptance inventory. |
+| 14.12.R04 | Verify actual stack and architecture remain approved; separate authority required for changes. |
+| 14.12.R29 | Inspect dependency, history, integrity, compatibility and preservation evidence before removal of obsolete/duplicate implementation. |
+| 14.12.R30 | Compare actual source, contracts and evidence to current status; identify real incomplete work and blockers. |
+| 14.12.R32 | Verify separate authorized template-remediation decision follows actual baseline review; do not infer it from template concept approval. |
+| 14.12.R33 | Review significant change against all affected canonical group references and record outcomes. |
+| 14.12.R34 | Review affected source, schema, API, UI, security, services, integrations and operations together. |
+| 14.12.R36 | Verify authorized task, milestone acceptance, work preservation and proportionate agent process against 14.09. |
+| 14.12.R37 | Compare stage sequence to approved Roadmap; no change without explicit authority. |
+| 14.12.R39 | Check preceding independent milestone acceptance and authority before next stage begins. |
+| 14.12.R40 | Record actual blocker; complete unaffected authorized scope without marking mandatory blocked work complete. |
+| 14.12.R51 | Change source, configuration or dependency after verification; require affected evidence to be reverified. |
+| 14.12.R52 | Verify 14.11 controlled Git, main protection, release, CI/CD, deployment and recovery obligations. |
+
+Apply the existing Foundation Requirement Map and Roadmap: G0, all applicable GF-01–GF-11 packages and cumulative GF-11A–D. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Integrated reference matrices and practical operating requirements
