@@ -990,7 +990,7 @@ Controlled verification must inject transaction rollback, queue failure, worker 
 |---|---|---|---|---|
 | Configure policy/provider | Authorized | Separate authority only | No | No |
 | Replace credential | Separate authority only | Separate authority only | No | No |
-| Reveal existing secret | Normally no | Normally no | No | No |
+| Reveal existing secret through ordinary UI/API, diagnostics or configuration | No | No | No | No |
 | View own notification | If applicable | If applicable | Authorized own | Separate authority |
 | View delivery diagnostics | Separate authority | Authorized scope | Limited | Separate authority |
 | Request safe recovery | Separate authority | Authorized | Registered capability only | No |
@@ -1351,7 +1351,7 @@ Use the current Master and this Group together. Complete missing mandatory norma
 | 12.05 | Apply §§6 and 16.5 for family/operation boundaries; exact registered capabilities and 65-rule/40-scenario coverage must be established. Unresolved selector behavior blocks affected delivery. |
 | 12.06 | Apply §§7.1–7.2 and 16.6 (two definitions, seven states, eight transitions); verify required 60-rule/40-scenario coverage, exact registered operation bindings and all lifecycle checks. |
 | 12.07 | Apply §16.7 selection and recovery invariants; apply §§8.1–8.3 for the five defined lifecycles, activation authority and CPR acceptance; actual provider and exact operation/test binding remain mandatory. |
-| 12.08–12.14 | Apply the enumerated 330 acceptance scenarios with their canonical clause locators and §15.6 namespace/package allocation. Complete reverse requirement-to-scenario coverage and actual delivery bindings; no assertion that missing original rules have been recovered. |
+| 12.08–12.14 | Apply the enumerated 330 acceptance scenarios with their canonical clause locators and §15.6 namespace/package allocation. Apply the reverse clause-group allocation in §16.9; complete exact operation-level bindings and independently verify full semantic coverage at the appropriate documentary and delivery boundaries. No assertion that missing original rules have been recovered. |
 | Lifecycle completeness | Seventeen defined lifecycle transition matrices contain 75 states and 104 non-self transitions, including the five independent provider configuration definitions. Apply the lifecycle inventory in §16.8, corresponding operation matrices and all sixteen lifecycle verification points (272 checks); do not infer additional states or transitions. |
 | Operational qualification | Select and qualify actual providers, supported channels and required test evidence before serving; do not infer live eligibility or fees. |
 
@@ -1484,6 +1484,59 @@ This inventory reconciles the existing independent lifecycle definitions; it nei
 | Total (17 definitions) | | 75 | 104 | 272 | GF-11A–B cumulative review |
 
 Apply the applicable prerequisite contracts and staged-exposure boundaries in the Roadmap. Health, condition outcomes, timing configuration, read state, consent outcomes and technical recovery conditions are not additional lifecycle definitions; the immutable rendered Message has no independent lifecycle. The protected installation and deployment-secret lifecycles are independently governed by Group 04 §11 and are not counted in this Group 12 inventory.
+
+### 16.9 Current clause-to-acceptance coverage (12.08–12.14)
+
+This reverse allocation indexes the currently available normative clause groups, without duplicating or replacing their authoritative text. Scenario references are local to the decision in the first column unless qualified; L and I identify the existing supplementary and integrated scenarios. The required check column is derived solely from the referenced existing clauses and matrices and applies even where no single numbered example covers all semantics. It is not a recovered historical scenario sequence or new approval. Apply §15.6 and the Roadmap for package allocation. At delivery bind each applicable exact operation, matrix cell, actor, guard and test to actual evidence; no execution or completeness of missing original requirements is asserted.
+
+| Decision | Canonical clause group | Existing scenario anchors | Mandatory verification scope |
+|---|---|---|---|
+| 12.08 | §9.1 bullets 1–2 | 01,03–08,15,49 | Verify common rendering ownership and separate identity, no duplicate engine, supported runtime content changes and registered extensions; template cannot trigger or grant authority. |
+| 12.08 | §9.1 bullets 3–4 | 01–09,23–29,49 | Inventory field/type/source/classification and required/optional/prohibited content; UUIDv7, unique code, independent copy and exact applicability; registration does not activate. |
+| 12.08 | §9.1 bullet 5 | 06–08,41; 12.14/I05–I07 | Verify all three governance modes, authorized overrides, per-channel selection and safe missing/conflicting configuration; no arbitrary fallback. |
+| 12.08 | §9.2 channel matrix and variant paragraph | 10–16,36,38–40 | Verify all registered components, variant independence, no silent truncation or unauthorized attachment, registration distinct from internal validity. |
+| 12.08 | §9.2 final language rule | 17–22,44; 12.14/I13–I14 | Reject non-English default/preference and automatic translation; permit only eligible explicit purpose variant, independent validation and publication. |
+| 12.08 | §9.3 bullets 1–2 | 23–30,38,50 | Verify declared event/current source, field authority, optional omission versus invalid/unauthorized values, exact regional formatting and final output. |
+| 12.08 | §9.3 bullets 3–5 | 31–40,48,50 | Preserve protected proof content/channel, secret handling, all No-URL forms, truthful branding and exact provider registration/parameter compatibility. |
+| 12.08 | §9.4 paragraphs and both matrices | 42–48 | Verify all eight transitions and every allowed/denied operation cell; independent variants, immutable published versions, exact current references, safe preview, no automatic resend, rendering outcome distinct from lifecycle. |
+| 12.09 | §10.1 bullets 1–2 | 01–09,22–25,39 | Verify mandatory inventory and purpose classification; ordinary security is not protected solely by label; consent, preference and other independent gates never grant rights. |
+| 12.09 | §10.1 bullets 3–4 | 01–09,36; 12.08/17–22 | Verify every supported preference scope, broad Disable precedence, independent accounts and secure external management; fixed English preference. |
+| 12.09 | §10.2 bullets 1–2 | 10–16,20–21 | Verify exact consent evidence and scope dimensions, independent lawful basis, authorized representation and no transfer or enlargement. |
+| 12.09 | §10.2 bullets 3–4 | 17–21,31,35,37 | Verify secure inspection/withdrawal, broad withdrawal, expiry cutoff, new grant, evidence retention, all seven consent outcomes and safe non-link opt-out. |
+| 12.09 | §10.3 bullets 1–3 | 22–30,36 | Verify security event and audit remain when optional notice disabled, warning/confirmation/audit, exact recovery intent and eligible attempt, no secrets or state-based blanket permission; device exposure. |
+| 12.09 | §10.3 bullets 4–5 and §10.4 | 31–35,38–40 | Exercise consent/dispatch race, actual prior evidence, no resend on regrant, every preference/consent matrix row with authorized and unauthorized actor; version, audit, privacy, no-effect preview. |
+| 12.10 | §11.1 bullets 1–2 | 01–03,10,19–20,60 | Verify common engine, six timing types, one main type, separate policies, registered capabilities and no arbitrary executable behavior or business mutation. |
+| 12.10 | §11.1 bullets 3–5 | 04–18 | Verify authorized source, fixed/event-relative dates, offsets, recurrence/calendar rules, timezone and exact instants, no fictitious business event or worker drift. |
+| 12.10 | §11.2 | 21–30 | Verify bounded count/duration, current eligibility and business stop/continuation semantics, no count reset and separate new series vs retry. |
+| 12.10 | §11.3 | 31–40; 12.14/I19 | Verify collection/recipient/grouping/aggregation contract, window boundary, duplicate handling, field-level and derived authorization, size and segments, late/empty handling. |
+| 12.10 | §11.4 bullets 1–3 | 41–50 | Verify approved windows and Skip/Defer, protected purpose exclusions, expiry, all three recurring misfire modes and no backlog flood. |
+| 12.10 | §11.4 bullets 4–5 and §11.5 | 51–60 | Verify every timing operation row, immutable policy version, retain/cancel/reschedule history, original evaluation basis, claims, deduplication, safe previews and no technical commercial quota. |
+| 12.11 | §12.1 and §12.2 | L01–L10 | Verify independent records and state ownership; every Schedule Occurrence transition and operation cell; actual materialization and Reminder Count, uncertain commit and deadline. |
+| 12.11 | §12.3 | L11–L18 | Verify Digest Collection membership boundary and every operation cell; terminality and current disclosure filtering. |
+| 12.11 | §12.4 | L19–L28 | Verify every Intent transition and operation cell, no partial-plan dispatch, immutable recipient set and independent delivery. |
+| 12.11 | §12.5 | L29–L30; 12.08/47 | Verify immutable Message semantics, exact version, independent new work vs retry, no independent lifecycle, protected secret retention. |
+| 12.11 | §12.6 | L31–L46 | Verify every Delivery transition and operation cell, independent Recipient–Channel work, current final dispatch gates, authorized linked recovery and terminality. |
+| 12.11 | §12.7 | L33–L38, L39–L47 | Verify every Attempt transition and operation cell; persist before send, exact claim, all six outcomes, no unknown-outcome close or blind resubmission. |
+| 12.11 | §12.8 bullets 1–3 | L36–L47; 12.12/21–30 | Verify truthful evidence categories, completion rule, effective event order, cancellation/expiry/revocation race, late/conflicting/duplicate callbacks, no terminal rewrite. |
+| 12.11 | §12.8 bullets 4–5 | L48–L50; 12.14/I21,I24 | Verify read/unread independence, current In-app authorization, derived aggregate and attempt vs logical-delivery counts, no inference leak. |
+| 12.11 | §12.8 bullets 6–7 and §12.9 | L01–L50; CPR.S023, CPR.S028–S030 | Verify UUIDv7, each logical deduplication boundary, atomic claims and fencing, independent actor, authority, audit, commercial evidence and all sixteen points for each definition. |
+| 12.12 | §13.1 | 01–10,12–15,50 | Verify common registered engine, durable event/work, error taxonomy and normalized provider evidence; unknown not retryable by assumption. |
+| 12.12 | §13.2 bullets 1–2 | 11–20 | Verify independent retry categories/counts, all supported strategies, approved defaults, persisted schedule, bounded budget and deadline. |
+| 12.12 | §13.2 bullets 3–4 | 21–35 | Verify trustworthy non-delivery, provider idempotency/inquiry limits, no blind recovery, independent counters, same-channel and fallback boundaries, alternative already pending/succeeded/unknown. |
+| 12.12 | §13.3 bullets 1–2 | 36–39; 12.14/I26 | Verify circuit modes independent of lifecycle, exact outage scope, controlled probe, backpressure/fairness/priority and cumulative budget. |
+| 12.12 | §13.3 bullets 3–4 | 40–46 | Verify review queue/dead-letter/quarantine not permission or state; safe linked reprocessing, no force-send or secret storage, unchanged OTP proof policy. |
+| 12.12 | §13.4 and §13.5 | 47–50; 12.14/I22,I23,I28 | Verify independent financial effects, immutable configuration and budgets, no added lifecycle; all reliability operation matrix cells including unknown outcome and terminal cases. |
+| 12.13 | §14.1 | 01–10,49 | Verify separate permission/scope for every operation, purpose-bound system execution, current authority and mandatory security inventory. |
+| 12.13 | §14.2 | 11–20,45–47,50 | Verify exact independent provider rights, connection sharing, secret lifecycle, endpoint/transport, controlled test effect, external qualification including legal and commercial applicability. |
+| 12.13 | §14.3 | 21–32,39–40,47 | Verify every registered field/purpose/channel disclosure, inferred data, shared devices, all prohibited link forms, English language and final independent gates. |
+| 12.13 | §14.4 | 33–38 | Verify authentic bounded callback, exact record/account/context, replay and outcome reconciliation; inbound content cannot approve/mutate; opt-out independently governed. |
+| 12.13 | §14.5 and §14.6 | 30,41–44,48–50 | Verify required audit operation coverage, separate evidence/history/logs/ledger, safe redaction, retention, read-only and denied operations for each matrix actor. |
+| 12.14 | §15.1 | I01–I12,I16–I17,I22–I24 | Verify common logical responsibilities and actual ordered dependencies without forcing a single physical sequence; protected purposes independent of optional policy. |
+| 12.14 | §15.2 | I03–I06,I13–I18,I20–I21,I25–I26,I28; 12.10/01,13,38,46; 12.12/11,17 | Verify every final default in the existing table individually, including disabled external recovery, default-zero retries, no auto-activation and no independent security/consent bypass. |
+| 12.14 | §15.3 inventories and cross-impact | I01–I12,I18–I19,I25–I30 | Verify each of eleven inventory rows and every listed cross-impact, plus Group 15 and supplements referenced below; justified applicability and independent controls. |
+| 12.14 | §15.4–§15.6 | L01–L50,I01–I30 | Verify all preserved scenario identities and expectations, full applicable rule/operation mapping and independent concept, documentary, implementation, verification, provider and production gates. |
+
+All scenario ranges above are within the already enumerated inventories. All 17 lifecycle definitions, all eleven module inventories, all existing defaults and the independent authorization, approval, commercial, retention, provider and security requirements remain binding. Do not infer exhaustive original approval coverage from the number of clause groups or scenario anchors.
 
 ### Domain and White Label integration
 
