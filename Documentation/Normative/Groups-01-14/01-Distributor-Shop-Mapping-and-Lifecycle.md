@@ -103,6 +103,27 @@ Organization closure does not itself operate on a Distributor–Shop Mapping as 
 
 Initial request state: Pending. Authorized transition semantics: Pending → Active (authorized recipient acceptance), Rejected (recipient rejection), Withdrawn (initiator withdrawal), Expired (deadline); Active → Deactivated (endpoint lifecycle), Terminated (independent authorized termination); Deactivated → Active (automatic current eligibility), Terminated (independent authorized termination). Final states are not revived. Pair integrity is enforced on the server, transactionally and concurrency-safely. Domain history, entity history and system audit remain distinct.
 
+### State-operation applicability matrix
+
+The following matrix expresses the existing §9 lifecycle and Master §§12.2–12.12, not a new lifecycle or grant. "Eligible" means the exact registered operation satisfies all independent actor, record, state, approval, endpoint and effective-time checks. Pending means effectively unexpired Pending; at the expiry instant the Expired boundary controls even if stored status lags. The initial operation has no existing mapping record. All omitted state-changing operations are prohibited.
+
+| Operation | Pending | Active | Deactivated | Rejected / Withdrawn / Expired / Terminated |
+|---|---|---|---|---|
+| Initiate another request for same pair | No | No | No | Eligible, new identity |
+| Accept (Recipient only) | Eligible; both endpoints Active | No | No | No |
+| Reject (Recipient only) | Eligible | No | No | No |
+| Withdraw (Initiator only) | Eligible | No | No | No |
+| Materialize effective expiry (System) | At deadline | No | No | No |
+| Automatic deactivate (System) | No | Affected endpoint lifecycle | No | No |
+| Automatic reactivate (System) | No | No | Both endpoints Active and currently eligible | No |
+| Terminate (Either authorized related party) | No | Eligible | Eligible | No |
+| New mapping-dependent exchange | No | Eligible | No | No |
+| Accept mapping-dependent pending document | No | Eligible under same mapping and independent document rules | No | No |
+| View existing record/history | Independently authorized | Independently authorized | Independently authorized | Independently authorized |
+| Reopen final record or reuse identity | No | No | No | No |
+
+A newly initiated request does not use a terminal mapping ID as its own identity or bypass any other live same-pair record. Materialized expiry is not an optional human decision. System deactivation/reactivation does not act as a human permission grant. No other state or postcondition is implied by a successful operation. For every cell verify the allowed effect or rejection, no unauthorized state/identity change, and applicable audit; exercise conflicting actor actions and actual effective-time boundary in both orders.
+
 ## 10. Verification and cross-group boundaries
 
 The following operation checks specialize the existing Master §12.1–12.13 and Group 01 lifecycle. Apply current independent authorization, exact target/pair validation, configured approval, history, atomicity and concurrency to each. Independent Record Binding applies only to registered existing-record operations under Master §8.16; initiation has no existing Mapping ID and no Independent Record Binding. They do not add states or approval requirements.

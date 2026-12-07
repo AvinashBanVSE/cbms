@@ -37,6 +37,24 @@ Distributor and Shop users operate through the applicable Organization customer 
 
 Verify exclusive binding, eligible entity kind/context, no contradictory binding, no ambiguous authentication routing, independent account lifecycle, exact context authorization and cross-Organization isolation. Preserve valid account identity and do not assign authority through ownership, Mapping, provider relationship or subscription entitlement. The approved logical separation does not itself specify every physical migration, table column or implementation detail; code conformity remains a separate obligation.
 
+### Account binding operation acceptance
+
+Apply Master §§3.15, 15.1, 15.4 and 15.12 together with Groups 04–05. Account Binding is an exclusive context identity, not a separately approved operational lifecycle. The User Account lifecycle and independently governed associations, sessions and credentials apply; do not introduce a binding activation or transfer state.
+
+| Logical operation | Preconditions / authority | Required effect and acceptance |
+|---|---|---|
+| Provision ordinary User Account and binding | Exact eligible context and authorized provisioner under applicable Group 05/Master governance | Create one User identity with one exclusive binding and immutable unique User Code; reject no binding, contradictory binding, wrong entity kind, unauthorized target or partial commit |
+| Allocate User Code | Central allocation for eligible new account | Exact AA0000 format, portal-wide collision-safe non-reusable identity; reject caller-selected or malformed code; exhaust namespace safely without format change |
+| Establish initial credential | Exact existing account/context and approved Group 04 setup | No alternate context, normal access before required verification, or reset of code; proof/session replacement cannot affect another account |
+| Authenticate and establish trusted context | Same User Code, enabled identifier, password and applicable MFA plus client/state controls | Resolve one authoritative context; reject mismatched identifier/account, contradictory bindings and caller-selected foreign context |
+| Associate eligible Distributor/Shop | Separately authorized Customer account association within its own Organization | Independent association and scope; no fourth/fifth binding, new User Master or authority by association alone |
+| Provision account for same person in another Organization | Independently eligible new account and own distinct verified contact identifiers | New identity, credentials and User Code; reject reused account and prohibited contact reuse; no cross-Organization session or scope |
+| Account termination | Authorized exact Group 05 operation | Preserve User identity/code/history; invalidate applicable access as specified by Group 05; no binding reuse for a returning individual |
+| Protected installation binding | Exact bounded INS console authority | Atomically establish the installation-bound Main Portal Owner binding; no ordinary staging account or later bootstrap replacement |
+| Read account or binding information | Independent exact permission/context and disclosure authority | No enumeration, foreign context or internal physical binding details in unauthorized output |
+
+Test the positive and negative identity/context cases, concurrent competing creation or collision, transaction rollback, current state/proof admission and exact authorization at every applicable entry point. Physical table design must enforce the already approved separate binding architecture, not replace it with a context field or inferred binding.
+
 ### Secure error disclosure — applicable common contract
 
 Account lookup, User Code routing, context binding, uniqueness and registration failures shall not disclose a protected account, identifier, binding, tenant, provider or alternative account context. Keep the exclusive account model and approved identifier semantics unchanged; do not expose internal binding-table names or conflicting record identifiers. Apply [Group 14 — Secure Error Disclosure Contract](14-Development-Standards-and-Final-Acceptance.md#secure-error-disclosure-contract) and [Group 10 — error disclosure boundary](10-Sensitive-Data-Classification-and-Protection.md#error-disclosure-boundary). Verification is included in the applicable operation acceptance evidence; no new lifecycle, permission or business rule is created.

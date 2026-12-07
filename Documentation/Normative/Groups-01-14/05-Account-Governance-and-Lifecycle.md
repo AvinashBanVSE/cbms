@@ -73,6 +73,31 @@ Verify all fifteen transitions and all forbidden edges, exact actor/context, con
 
 These are User Account states, not Business Entity states, device activation states, authentication session states or Ownership states. Terminated must not be revived. Authentication, session revocation, credential recovery and account lifecycle operations must preserve their independently approved eligibility and authorization conditions.
 
+### State-operation applicability and recovery persistence
+
+Use Master §§15.12.3–15.12.8. "Eligible" requires exact applicable actor, context, state, proof, reason, scope, configured approval and other independent guards; the protected Owner and designated-account restrictions above remain controlling. A state column is never a permission grant.
+
+| Operation | Pending Verification | Active | Locked | Suspended | Deactivated | Terminated |
+|---|---|---|---|---|---|---|
+| Complete required initial setup and verification | Eligible → Active | No | No | No | No | No |
+| Normal authentication / admission | No | Eligible | No | No | No | No |
+| Lock under account-security rules | No | Eligible → Locked | No | No | No | No |
+| Restore/unlock by authorized lifecycle operation | No | No | Eligible → Active | Eligible → Active | Eligible → Active | No |
+| Suspend | No | Eligible → Suspended | Eligible → Suspended | No | No | No |
+| Deactivate | No | Eligible → Deactivated | Eligible → Deactivated | Eligible → Deactivated | No | No |
+| Terminate | Eligible | Eligible | Eligible | Eligible | Eligible | No |
+| Self-service password recovery (eligible normal account) | No | Eligible, state unchanged | Eligible, remains Locked | No | No | No |
+| Administrative recovery (exact jurisdiction) | Initial setup instead | Eligible, state unchanged | Eligible, state unchanged | Eligible, state unchanged | Eligible, state unchanged | No |
+| Designation successor eligibility | No | Eligible under §2 | No | No | No | No |
+| Governed identity/history view | Independently authorized | Independently authorized | Independently authorized | Independently authorized | Independently authorized | Independently authorized |
+| Revive terminal identity | No | No | No | No | No | No |
+
+A required designated account cannot be terminated before authorized atomic replacement. A compromised designated account may be suspended while preserving an independent authorized recovery path. Assess the effective administrative/recovery outcome of relevant designation, account, Role, Permission, Scope and authentication-policy changes; reject loss of the required recovery path transactionally, not by granting substitute authority. Do not require a compromised account to remain Active. Apply Master §15.12.7, including the protected Owner's ordinary non-replaceability.
+
+The existing approved Unified Logical Recovery Persistence and Central Recovery Service under Master §15.12.8 are mandatory. Initial setup and recovery are independent purposes and lifecycles. Bind every recovery process to the exact User Account, Account Context and purpose; allow at most one active Credential Recovery Process per account. Combined password/authenticator recovery must satisfy both independent purposes. Authorized replacement atomically invalidates earlier recovery credentials/sessions without resetting OTP controls, approval or blocking. Completion, replacement and invalidation are concurrency-safe. Preserve necessary non-secret audit/evidence; apply Group 13 security-material cleanup rather than indefinite retention. Protected Owner recovery remains console-only and installation-bound without mandating another physical persistence table.
+
+For each allowed transition and each prohibited operation verify actual actor/context, effective current state, proof/approval, lockout protection and durable outcome. For recovery verify both eligible paths, every ineligible state/jurisdiction, simultaneous replacement/completion, old proof and token rejection, independent Tenant Desktop Activation preservation and required secret-free communication. For designation verify competing successor changes, termination-before-replacement denial and compromised-account suspension with a valid independent path. No recovery or designation effect rewrites Ownership or grants ordinary business access.
+
 ## 5. Cross-group acceptance focus
 
 Verify one designated account per applicable context, independent account identity and ownership, atomic replacement, inability to acquire foreign context authority, protected administrative recovery, prevention of accidental lockout, exact account-state constraints, and independent credential/MFA/session governance. Capacity treatment is in Group 11; it does not confer account operation or recovery authority.

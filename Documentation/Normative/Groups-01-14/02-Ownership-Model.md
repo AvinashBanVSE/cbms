@@ -76,6 +76,22 @@ Example: Organization O may have Owners A and B, Distributor D may have A and C,
 
 Verify uniqueness, minimum owner set, atomic replacement and cross-entity isolation as applicable. Do not treat any runtime evidence as established merely by documenting these rules.
 
+### Registry operation and authority acceptance
+
+This matrix elaborates the approved §1–§7 and Master §5.3–5.3.1 rules. Owner and Ownership Link have no operational lifecycle, so a state-transition matrix is not applicable. Apply the common data-governance contract to retention and disposal, rather than treating it as registry-state management.
+
+| Logical operation | Eligible ordinary actor / target | Required result and rejection boundary |
+|---|---|---|
+| Create Owner Master identity | Authorized Main Portal User | Distinct immutable Owner ID, required legal identity fields and reliable identity validation; no automatic merging by name or account creation |
+| Correct existing Owner information | Authorized Main Portal User, exact Owner ID | Preserve same identity and existing links; reject substitution of another legal person, unauthorized fields or foreign scope |
+| Change Owner Set (add, remove, replace or replace all) | Authorized Main Portal User, exact Business ID | Validate resulting nonempty valid owner set; preserve unchanged Ownership IDs; apply atomic update; reject invalid, duplicate, unrelated or empty resulting links |
+| View current ownership | Independently authorized Main Portal, governed Sub-Portal or eligible own-entity reader under §3 | Exact permitted field/record projection only; common Owner ID never grants unrelated business access |
+| View ownership history | Independently authorized reader within applicable context | Preserve correction/change distinction and necessary evidence; no unauthorized relationship or personal data disclosure |
+| Apply entity lifecycle operation or provider migration | Independently authorized owning-domain actor | No mutation or restoration of Owner Set by implication; preserve later authorized ownership change; differences are not migration or authorization predicates |
+| Establish initial Main Portal ownership | Exact authorized console operation under INS | Atomic bounded installation contract only; no general registry write authority |
+
+Every ordinary write is Main Portal-only, subject to the existing authorization and configured approval rules; the separate installation exception is limited to INS. For each operation test valid inputs, wrong identity/context/actor, denied field disclosure and required audit. Concurrent owner-set changes must preserve the resulting minimum owner and link uniqueness; rejected updates must not partially remove or recreate links. A registry operation never grants administrative or login authority.
+
 ### Secure error disclosure — applicable common contract
 
 Owner searches, duplicate-identity checks, ownership changes and history retrieval shall not disclose an inaccessible Owner ID, legal identity, owner set, ownership association or other entity’s records through an error or validation response. Authorized ownership operators may receive necessary permitted field guidance. Ownership never grants account or diagnostic authority. Apply [Group 14 — Secure Error Disclosure Contract](14-Development-Standards-and-Final-Acceptance.md#secure-error-disclosure-contract) and [Group 10 — error disclosure boundary](10-Sensitive-Data-Classification-and-Protection.md#error-disclosure-boundary). Verification is included in the applicable operation acceptance evidence; no new lifecycle, permission or business rule is created.
