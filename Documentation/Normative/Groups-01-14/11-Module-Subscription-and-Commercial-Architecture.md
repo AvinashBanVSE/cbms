@@ -162,10 +162,10 @@ States: Pending Activation (initial), Active, Suspended, Cancelled, Expired. Can
 
 ### 11.1 Commercial records and invoice
 
-- Order, Invoice, Payment Attempt, Payment Allocation, Reconciliation and Ledger are independent records with stable identities and explicit context.
+- Commercial Order, Invoice, Payment Attempt, Payment, Payment Allocation, Refund/Reversal/Chargeback, Reconciliation and Financial Ledger are independently identifiable records with stable identities and explicit context; apply the exact Master §14.7–14.7-A definitions. A Payment Attempt is not verified Payment or allocation merely because initiated.
 - Group invoice items only under compatible seller/issuer, currency, billing and tax context. Preserve quantities, prices and applicable product/price/policy/contract snapshots. Purchaser, payer, billing party and beneficiary remain distinguishable.
 - India-only INR commercial context and common approved precision/rounding rules. Do not treat a collection route as proof of legal issuer or revenue owner.
-- Invoice lifecycle: Draft, Open, Partially Paid, Paid, Past Due, Void, Uncollectible; exact transition sets in §16. Void terminal. Uncollectible can only proceed through eligible authorized reopen semantics, not directly to Paid. Past Due takes precedence over Partially Paid when applicable. Zero-payable invoice may issue and become Paid atomically with both historical events preserved. No direct Paid → Void; apply applicable legal eligibility.
+- Invoice lifecycle: Draft, Open (the Issued/Open label in Master §14.7 and §14.14-B), Partially Paid, Paid, Past Due, Void, Uncollectible; exact transition sets in §16. Open and Issued/Open denote the same state, not separate states. Void terminal. Uncollectible can only proceed through eligible authorized reopen semantics, not directly to Paid. Past Due takes precedence over Partially Paid when applicable. Zero-payable invoice may issue and become Paid atomically with both historical events preserved. No direct Paid → Void; apply applicable legal eligibility.
 - Issued invoice substantive records are immutable; corrections use separately authorized linked adjustments/credit/debit notes. Preserve historical issue, allocation and adjustment evidence.
 
 ### 11.2 Payment attempts and authoritative outcome
@@ -426,7 +426,7 @@ Initial Open. Neither terminal. See §15.2 for approved operation matrix and pre
 
 ## 17. Lifecycle verification contract — 176 checks
 
-The approved 16-point lifecycle standard applies to each of the 11 lifecycles. The resulting 176-check inventory is a requirement, not evidence of actual acceptance. Every lifecycle needs separately supported evidence for all applicable criteria. Mark justified not-applicable items explicitly, not as implicit PASS.
+The approved 16-point lifecycle standard applies to each of the 11 lifecycles. Master §14.14-C is the authoritative state-operation allowlist and §14.14-D.1–D.6 defines each lifecycle's preconditions, causes and effects. Use these exact matrices together with §16; a destination listed in the state graph is not unconditional permission to execute. Enumerate each state/operation and each permitted and forbidden edge against its canonical Master conditions rather than create a second competing operation matrix. The resulting 176-check inventory is a requirement, not evidence of actual acceptance. Every lifecycle needs separately supported evidence for all applicable criteria. Mark justified not-applicable items explicitly, not as implicit PASS.
 
 | ID | Check |
 |---|---|
@@ -510,7 +510,7 @@ Scenario references above identify current canonical clauses; the forty integrat
 | §14 (11.13) | Exact migration authority, independently accepted terms, atomic source/target capacity, historical obligations, current access fencing, no provider-related automatic cancellation or transfer. | GF-10B, GF-11A–B |
 | §§15–19 (11.14 and integrated acceptance) | All eleven lifecycle matrices, 52 states, 88 allowed transitions and 176 lifecycle verification points; all forbidden edges, actual actor and operation-state combinations, independent authority, commercial and data-protection gates; current evidence and independent verification. | GF-07A–F, GF-08B–E, GF-10B–C, GF-11A–B |
 
-Exact actual operation and test/evidence bindings remain mandatory at authorized delivery. Apply Group 12 for commercial communications, Group 13 for financial evidence/retention and Group 15 for support entitlements. No new pricing, legal/accounting interpretation, live financial execution or development is authorized.
+For documentary allocation of all 176 lifecycle requirements, use the definition order in §16.12 as G11-L01–G11-L11 and the LC01–LC16 suffix in §17 (for example G11-L01.LC01). Bind each to the authoritative Master §14.14-B–D matrix, exact permitted/forbidden operation, actor, preconditions, effects and independent guards. The forty integrated scenario IDs remain unchanged. Exact actual operation and test/evidence bindings remain mandatory at authorized delivery. Apply Group 12 for commercial communications, Group 13 for financial evidence/retention and Group 15 for support entitlements. No new pricing, legal/accounting interpretation, live financial execution or development is authorized.
 
 ## 19. Cross-group and development acceptance boundaries
 
