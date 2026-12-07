@@ -23,12 +23,12 @@
 
 The supplementary approval concerns execution uncertainty and reconciliation, not a new lifecycle State.
 
-- An uncertain external outcome must remain distinguished from a definitive success or definitive failure. Do not invent a new state or record false success/failure merely because confirmation is delayed.
+- Any uncertain Business Mutation or execution outcome, internal or external, must remain distinguished from definitive success or definitive failure (Master §11.13-A). Do not invent a new state or record false success/failure merely because confirmation is delayed.
 - Do not retry blindly, submit a duplicate execution, or create a new equivalent request while the original execution remains uncertain.
-- At an applicable cutoff, unresolved external outcomes enter reconciliation-only handling. Do not authorize a new business execution merely because the deadline passed.
+- At an applicable cutoff, unresolved outcomes remain in reconciliation-only handling; expiry, invalidation/authority loss and authorized withdrawal block further execution immediately. Do not authorize a new business execution merely because the deadline passed.
 - Where authoritative evidence proves eligible success occurred before cutoff, reconcile the actual completion with its correct event timing, even if the confirmation arrives later.
 - Where authoritative evidence proves no success, follow the first applicable valid terminal outcome; do not fabricate prior completion.
-- A same-idempotency retry is permissible only under the independently approved eligibility and safety conditions, never as an unrestricted new execution.
+- A controlled retry bound to the original Request, Frozen Payload, Operation Identity and Idempotency Contract is permissible only after authoritative evidence establishes no successful Business Mutation, no applicable terminal event exists, the original Request remains fully valid, and all independent safety and eligibility conditions pass. It is not permitted while the outcome remains uncertain.
 - An unauthorized mutation is an incident requiring the appropriate governed response, not permission to falsify state or perform an unapproved compensating rollback.
 - Preserve actual evidence, event times, audit, reconciliation and idempotency; protect against duplicate effects and concurrent execution.
 
@@ -37,6 +37,20 @@ The supplementary approval concerns execution uncertainty and reconciliation, no
 Group 01 Mapping operations still require applicable approval but do not acquire universal approval merely by being Mappings. Group 06 Permission Category is separate from applicable approval. Group 07 Scope/Delegation and Group 08 Deny/record binding remain independent. Group 10 Clearance is not supplied by approval. Group 11 commercial operations apply the same exact-target authorization, frozen applicable approval and uncertain-outcome safeguards; payment confirmation is not a substitute for approval or current authorization.
 
 ## 5. Acceptance focus
+
+Apply the canonical Master §11.7–11.15 operation/lifecycle matrices and the following required cross-checks; these are derived from existing approved clauses rather than a new policy or numbered scenario sequence.
+
+| Source | Acceptance boundary |
+|---|---|
+| §11.7–11.8 | Exact policy identity/context and four-source precedence; distinguish explicit No Approval from absence; compose independent Role requirements; reject ambiguous same-source overlap; source precedence before target specificity. |
+| §11.9–11.11 | Registered typed conditions, current server-side facts, exact Common Operation Integration Contract and Reviewer Authority Binding; feasible thresholds, distinct users per stage, no self/beneficiary approval or automatic fallback. |
+| §11.12 | Three Policy states, four non-self transitions, creation Active/Inactive; every operation cell and archived finality; versioned modifications retain independent current authority. |
+| §11.13–11.13-A | Eight Request states and ten non-self transitions; preserve frozen payload and applicable requirements, authority at actual decision and execution, effective event order and uncertain-outcome reconciliation. |
+| §11.14 | Every applicable writer and alternate path binds exact operation, target, affected assignments, reviewer context and final authoritative mutation; no unregistered generic writer or protected-core bypass. |
+| §11.15 | Verify configurable approval, no universal floor, independent emergency restriction and configured Post-event Review, complete applicable integrated acceptance and evidence. |
+
+Use GF-04A–D, affected owner packages and GF-11A–B as applicable. Actual operation, source and executed evidence bindings remain delivery obligations.
+
 
 Verify correct determination of whether approval is needed, valid frozen requirements and reviewer eligibility, independent authorization at execution, no unrelated invalidation, rejection of obsolete or ineligible execution, segregation, uncertain-outcome reconciliation and duplicate prevention. Documentary approval does not establish runtime acceptance.
 

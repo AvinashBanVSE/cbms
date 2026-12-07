@@ -27,7 +27,7 @@ Deny Exception states: Scheduled, Active, Suspended, Expired, Revoked, Terminate
 
 ## 4. Record-level authorization (08.05)
 
-- Record-level binding is a server-owned exact-target authorization boundary, independent of generic entity/resource authorization.
+- Distinguish Operation Authorization, universal Mandatory Target Validation and Selective Independent Record Binding (Master §8.16). Record-level binding is a development-controlled, server-owned exact-target authorization boundary for explicitly registered applicable families, not a universal extra record-specific grant mechanism. Every applicable record operation validates the authoritative target, context, relationship, jurisdiction and eligibility even when Independent Record Binding is not applicable.
 - Independent record binding is restricted to **Distributor–Shop Mapping**, [Support](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md) and [Session](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a). Apply each canonical operation/parent-child target contract, including exact account/session and full affected scope for Session. No generic independent binding, record-specific positive-grant architecture or expansion of other families by inference. Preserve all Mapping-specific rules.
 - Resolve the exact participating entities, target record and applicable operation using trusted server-side context. The applicable independent role/permission, scope, delegation, deny and approval checks remain mandatory.
 - Record binding must not be replaced by caller-supplied arbitrary record claims, broad tenant scope alone, or a commercial entitlement check.
@@ -47,7 +47,7 @@ Authorization retains Direct Deny and record-level enforcement in the central de
 
 ### Domain and White Label integration
 
-Hostname and brand operations retain central Direct Deny and exact record-level target binding. A client-supplied entity ID, host or branding reference cannot override the server-resolved context or an applicable denial. See [Domain and White Label Governance, §§5,7](../Master/CBMS-Domain-and-White-Label-Governance.md).
+Hostname and brand operations retain central Direct Deny and mandatory exact-target validation. This does not register Domain/Brand as an additional Independent Record Binding family. A client-supplied entity ID, host or branding reference cannot override the server-resolved context or an applicable denial. See [Domain and White Label Governance, §§5,7](../Master/CBMS-Domain-and-White-Label-Governance.md).
 
 
 ---

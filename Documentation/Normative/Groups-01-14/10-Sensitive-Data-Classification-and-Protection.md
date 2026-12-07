@@ -15,7 +15,7 @@
 
 - Clearance is an independent governed authorization boundary for protected data. It must be valid for the actual applicable access, target and operation; it is not a grant of the underlying operation Permission.
 - Evaluate applicable grants as their approved complete bounded combinations. Do not construct an unauthorized grant by combining individual dimensions from separate incomplete grants. An eligible complete grant may contribute its approved coverage; no Cartesian privilege expansion.
-- Respect development-defined non-disclosable security material; ordinary clearance or configuration cannot make it available where disclosure is prohibited.
+- Respect development-defined non-disclosable security material; ordinary clearance or configuration cannot make it available where disclosure is prohibited. Distinguish Data Use, Clearance Management, Clearance Review and Classification Management Authority (Master §11.19). Management requires dedicated Permission, current context/Scope, exact target and Grant Ceiling, not personal clearance to every managed field; any actual protected read still requires independent Data Access Eligibility. Ordinary User/Role management, Operational Delegation and approval do not supply Clearance Management Authority. Prohibit direct and indirect self-amplification, including Role grants/assignments, Scope expansion, split operations and affected beneficiaries; only explicitly eligible Administrative Delegation within current source boundaries may manage clearance.
 - Apply current eligibility and applicable authorization, validity, scope and independent restrictions on every relevant path. Do not assume an approval, delegation or entitlement independently establishes clearance.
 
 ## 3. Fixed and dynamic scope
@@ -27,13 +27,13 @@ Fixed and Dynamic selectors are independently governed. A fixed selection does n
 - Protect both reads and writes independently; access to read a field is not authority to modify it and vice versa.
 - For a read response with optional inaccessible information, omit the inaccessible field under the applicable protection rule rather than disclose it. If protected information is required for the authorized operation and cannot lawfully be supplied, fail closed rather than silently produce an invalid or unauthorized result.
 - Apply protections before serialization and through backend-authoritative enforcement. UI hiding alone is not a security boundary.
-- Enforce protected writes through every applicable mutation path. Do not allow an indirect or alternate path to defeat required authorization/clearance.
+- Enforce protected writes through every applicable mutation path. Explicit write-only operations cannot disclose previous/new protected values without Read Authority; inherently necessary reads must be declared by the Operation Contract. Classify every response element; unknown/unclassified fields are not disclosed. Ordinary atomic mutation rejects unknown or unauthorized writable fields, rather than silently dropping changes and claiming full success; item-level partial success requires an explicit authoritative operation contract (Master §11.21). Do not allow indirect or alternate paths to defeat required authorization/clearance.
 
 ## 5. Indirect disclosure and alternate paths
 
 - Protection applies across applicable clients, APIs, background jobs, exports/downloads, logs, caches, queries and other alternate access paths.
 - Prevent disclosure through derived values, inference and other indirect access when that would reveal protected information outside approved boundaries.
-- Do not treat a cached result, generated export or delayed job as permanent authority to disclose information. Current applicable authorization and data protection rules remain relevant.
+- Do not treat a cached result, generated export or delayed job as permanent authority to disclose information. Revalidate authorization at report/export initiation, generation, disclosure and subsequent download; current User or approved bounded System Authority governs background work. Review Authority and frozen approval payload do not confer Clearance: use only independently eligible sufficient safe summary/masked projection; where insufficient, reject the Review Decision. Previously lawfully delivered external copies are not assumed recallable (Master §11.21).
 - Preserve appropriate security audit without turning logs or error output into unauthorized data disclosures.
 
 ### Error disclosure boundary
