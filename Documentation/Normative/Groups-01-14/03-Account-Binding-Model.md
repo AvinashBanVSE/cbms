@@ -86,3 +86,5 @@ Session records bind the exact exclusive account, not a natural person, selected
 ## Protected first installation
 
 Apply [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation) for prospective reserved identity, non-serving preparation and atomic singleton/Owner exclusive binding and designation. No staging account, console operator or deployment secret grants an ordinary Account Context or role. Installed terminal; no owner replacement through bootstrap.
+
+Apply [Master §15.4](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#154-authorized-user-provisioning-no-invitation-model) and [§15.15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) to authenticated entity/account provisioning and the first Provider Account. No public or self-registration on any host or client; subsequent ordinary account creation uses existing authorized context and jurisdiction. No additional binding category.

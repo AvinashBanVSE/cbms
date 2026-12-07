@@ -3707,7 +3707,7 @@ Official references:
 
 ### 13.1 Scope and separation
 
-Business Entity Lifecycle governs the operational existence and state transitions of Organizations, Distributors, and Shops. The Parent–Child cascade rules in this section apply only to the Customer Business Structure relationship Organization → Distributor / Shop. They do not apply to the Main Portal → Sub-Portal Service Provider relationship or to Business Mappings.
+Business Entity Lifecycle governs the operational existence and state transitions of Sub-Portals, Organizations, Distributors and Shops. Apply the common six states and transitions in §§13.2–13.3 to Sub-Portals under §13.11. The Parent–Child cascade rules in this section apply only to the Customer Business Structure relationship Organization → Distributor / Shop. They do not apply to Main Portal → Sub-Portal, Sub-Portal → Customer Service Provider relationships or Business Mappings. Main Portal protected installation remains governed by Group 04 INS, not this lifecycle.
 
 The following lifecycles are separate but explicitly related where a rule defines an effect:
 
@@ -3838,6 +3838,23 @@ Closing a Parent Organization does not silently create ownership transfers, chan
 Business Entity Lifecycle History is a domain-specific History record set for the lifecycle of a particular Organization, Distributor, or Shop. It records that entity's own state changes and relevant Parent-Caused effects, including the Lifecycle Operation reference and snapshot reference. It must not contain unrelated User, Subscription, GST, or other domain events.
 
 Distributor–Shop Mapping state changes remain in the specific Mapping's Domain History. The comprehensive Audit Trail separately records the initiating operation, cascade scope, affected objects, authorization, approvals, snapshot creation, state changes, restoration, failures, retries, and outcomes. Snapshot, Domain History, and Audit Trail remain separate records with separate purposes and access controls.
+
+### 13.11 Sub-Portal independent operational lifecycle (approved)
+
+Apply §§13.2–13.3 to the exact Sub-Portal, with Main Portal-authorized lifecycle operations and applicable current authority, reason, proof, configured approval, version, integrity and audit. Draft denotes authorized preparation, not permission to commit an incomplete Business Entity or expose access; IAP.R013–R014 require all mandatory records at creation. Pending Verification applies only to an actual required entity verification; it is independent of User Account Pending Verification. Activation requires applicable validated entity and administrative readiness; commercial activation remains independent. No additional setup or readiness state is created.
+
+| Current state | Permitted next states | Sub-Portal effect |
+|---|---|---|
+| Draft | Pending Verification, Active | Authorized preparation or valid creation; no premature serving |
+| Pending Verification | Active | Required entity verification and applicable activation guards satisfied |
+| Active | Suspended, Deactivated, Closed | Restrict exact Provider operations and current access as applicable; closure subject to continuity and preservation |
+| Suspended | Active, Deactivated, Closed | Revalidate current eligibility on restoration; no blanket grants or account restoration |
+| Deactivated | Active, Closed | Revalidate current eligibility; no blanket grants or account restoration |
+| Closed | None ordinarily | Terminal normal operation; only the existing exceptional correction rule in §13.3, not routine reactivation |
+
+The Provider state and Service Provider Subscription, User Account, role, scope, host, communication and Support lifecycles remain independent. For suspension/deactivation/closure, fence ineligible Provider operations, current sessions/access, sender/route/host applicability and stale work at their owning contracts; preserve independently eligible restricted remediation, continuity and historical access only under existing authorized purpose boundaries. Do not automatically change Customer Organizations, Distributor/Shop states, mappings, Customer Accounts, subscriptions, ownership, identity or financial records. No Customer cascade or snapshot-based mass restoration; §13.4–13.7 remain unchanged for the Customer structural path. Restore only current eligible Provider operations after current validation; do not automatically restore revoked credentials, roles, subscriptions, domains or customer access. Provider closure requires resolution of applicable continuity, migration, pending obligations and preservation prerequisites under §§14.10-A,16,17, Groups 11–15 and the White Label supplement; no automatic customer transfer, cancellation or debt reassignment. Record actual effects, reasons, actor, effective/recorded times, history and audit; coordinate concurrency and uncertain outcomes under §13.8. See §15.15 SPI.R017 for initialization/readiness allocation.
+
+---
 
 ## 14. Subscription, Plans, Entitlements, and Billing
 
@@ -4257,9 +4274,9 @@ A transition in one lifecycle affects another only through an explicitly defined
 
 ### 15.4 Authorized User provisioning; no invitation model
 
-A User Account is provisioned by an Authorized User completing the required account details and business-account setup within CBMS. The system creates the account record, allocates its immutable User Code, records its Organization boundary, and applies the Organization's configured initial credential-establishment method.
+No public registration or self-registration is supported for any Sub-Portal, Organization, Distributor, Shop or User Account, on any canonical/custom host, client, public URL, API or alternate entry. Except for the sole expressly authorized protected Main Portal installation under Group 04 INS, entity and account creation requires an authenticated, currently authorized existing User operating within the exact registered creation operation, jurisdiction, Permission, Scope, eligibility and applicable approval. Main Portal exclusively provisions a Sub-Portal and its first Designated Provider Administrative Account through §15.13; initial Customer designation and all Ownership writes remain Main Portal-controlled. Subsequent eligible Provider Users may be created by authorized authenticated Main Portal or same-Sub-Portal actors under existing jurisdiction; other entity/account creation retains the approved authorized parent/customer/provider coordination and context-specific rules. No person creates their own initial account through a public or unauthenticated entry. The system creates the exact account record and immutable User Code, applies the effective context-specific credential establishment policy and preserves the three exclusive account contexts.
 
-CBMS does not send an invitation URL, activation URL, registration link, or any other link to complete account provisioning. The process is completed through the CBMS application using the approved credential or OTP method.
+CBMS does not send an invitation URL, activation URL, registration link, or any other link to complete account provisioning. Restricted credential setup, verification, login, MFA and recovery for an already provisioned exact account use existing approved proof contracts; they cannot create an account, entity, designation, role or grant. Existing independently authorized pre-login support/continuity purposes are not registration or provisioning. See §15.15 for Sub-Portal initialization after Main Portal provisioning.
 
 ### 15.5 Organization-configurable initial credential method
 
@@ -4581,6 +4598,81 @@ The Project Owner approved this targeted Main Portal initialization and operatio
 | MPI.S010 | Regression and audit | Revalidate current config/qualification after changes, failure/uncertainty fenced, preserve ordinary rules, existing gates, proof secrecy and audit; test applicable paths and actual delivery evidence |
 
 Allocate MPI to existing GF-01/02/03/04 foundations, GF-05A–C installation and first login, GF-06A–E common configuration, GF-07 commercial, GF-08 onboarding, GF-09 applicable domain/client, GF-10 resilience and GF-11 cumulative acceptance. Use the single Foundation Requirement Map and Status Register; no alternative sequencing or status authority.
+
+### 15.15 Sub-Portal Initialization and Operational Configuration Governance (approved)
+
+The Project Owner approved Option C (governed provisioning with dynamic operational readiness), all eighteen SPI rules and twenty-eight scenarios, the explicit six-state Sub-Portal lifecycle applicability without Customer cascade, and the universal no-public-registration boundary on 8 December 2026. Apply §§3.3,3.7,5.3,6.2–6.5,6B,7.3,10,13,14,15.4,15.11–15.14,16 and the owning Groups/supplements. This is the composition and readiness contract, not another source of domain values. No independent installation, Tenant, account context, root role, configuration engine, lifecycle, authorization mechanism or global setup gate.
+
+**SPI.R001 — Identity and independence.** Sub-Portal is an independent Service Provider business, not a Customer Tenant or structural parent of its customers. Use existing legal/professional identity, ownership and current Provider relationship contracts. No peer or upstream authority or ownership-derived access.
+
+**SPI.R002 — Authorized provisioning and inputs.** Apply the exclusive Main Portal creation and first-account boundary and universal no-public-registration rule in §15.4 and IAP.R007–R016. Require actual legal name/form, professional/trading name and validated association, at least one valid Owner and required links, exact intended initial administrator identity and mandatory email, eligible administrative template/version, effective credential policy and qualified applicable route, capacity and other mandatory inputs. Mobile/username optional under §15.11.3; statutory identifiers/address and operational contact/brand particulars required only where applicable identity, legal or operation contract requires. No public URL/API, sign-up, self-provisioning, manufactured data, custom-host prerequisite or ordinary console installation.
+
+**SPI.R003 — Initial administrative account.** Main Portal establishes the first exact Provider Account and designation, entity-owned initial Role from the existing eligible Sub-Portal template, explicit association, scope and grant/management authority under IAP.R007–R008,R011–R016. No protected Super Administrator, blanket grant-all, automatic future permission expansion or designation-derived authority. Subsequent eligible account creation occurs only after authenticated authorized administration under §15.4; preserve Main Portal and same-context authorized account-management jurisdiction.
+
+**SPI.R004 — Credential establishment and handover.** Use ordinary effective policy and Group 04/05; default and allowable modes remain in §15.11, including ordinary Optional MFA default and explicit applicable Mandatory MFA governance. Provide the committed immutable User Code and non-secret setup instructions to the intended account holder through an authorized purpose-bound qualified communication or governed disclosure, with exact subject/context, secret-safe audit and no registration/setup/activation link. No public identifier discovery; forgotten code uses the existing authorized read/identity boundary, never changes the code or creates another account. Existing restricted proof, mandatory email verification, password, MFA and Account Activation are separate from creation; first normal login manually enters User Code. INS console recovery/handover is protected Main Portal-only. Mandatory MFA for designated Provider administrators is an available recommended configuration, not a new universal default.
+
+**SPI.R005 — Atomic provisioning and failure.** Apply IAP.R013–R016 to mandatory identity, ownership, account/binding/designation, role, assignment, association, scope, grants, required configuration, applicable capacity and audit; no incomplete mandatory records. Revalidate participating authorizations/versions; rollback, concurrency safety and idempotency. External proof delivery remains separate; failure does not recreate the entity or activate an unverified account; reconcile uncertain outcome before retry.
+
+**SPI.R006 — Source-linked inventory.** Reuse MPI.R004 and existing registered inventories/resolver for the exact Provider context; identify owning domain, canonical source, initial category, actual/default/effective value and source, bounds, authority, applicability, override, dependency, required-before boundary, version and acceptance. No duplicate values or invented capability. Include identity, security, provider governance, commercial, communication, storage, support, domain/brand, retention and operational families according to the owning contracts.
+
+**SPI.R007 — Defaults and overrides.** Apply §§6B,10 and registered setting rules. Fixed India/INR/IST/English UI and Stable Core constraints remain locked; inherited effective defaults apply only on approved paths. Provider settings require explicit applicable authority and override eligibility, cannot alter upstream/peer or Customer internal settings by Provider association. Preserve valid overrides, source values and audit. English remains permanent default/preferred communication language under Group 12, with explicitly configured eligible purpose-specific variants only.
+
+**SPI.R008 — First login and configuration overview.** After Main Portal provisioning and actual ordinary credential establishment, the initial designated Provider administrator enters through normal eligible login and configures the Sub-Portal through authorized owner-domain operations. Reuse the common MPI.R006 overview for current Provider context, English UI, effective configuration/source, missing applicable prerequisites, optional/not-applicable items and authorized remediation. No public setup wizard, independent registration, global completion flag or mandatory sequential configuration; save/resume reflects committed records. Main Portal retains its separately authorized governance and recovery jurisdiction.
+
+**SPI.R009 — Initial records and synchronization.** Create only mandatory valid IAP records; resolve defaults via canonical resolver and register eligible definitions at owning delivery. No duplicate global catalogues, extra demo users/roles, fabricated plans/agreements, entitlements, customer records, routes/credentials, staff or financial effects. Use MPI.R008/BA.R42 controlled synchronization; preserve existing authorized values, identities, proofs and history across retry, restore, restart and upgrade.
+
+**SPI.R010 — Commercial eligibility.** Group 11 and Master §14 govern independent Provider Subscription, accepted agreement/version and commercial roles. Main Portal exclusively governs Service Provider plans, common catalogue, model and bounds; eligible Provider configures Customer offerings within authorized agreements/price bounds. Existing Commission, Wholesale 2A/2B and Direct models, independent collection, seller/issuer, settlement and ledger apply. No default fabricated production terms, free allocation, universal paid-active creation prerequisite or automatic activation from identity/account creation.
+
+**SPI.R011 — Capacity and onboarding.** Apply IAP and Group 11 actual applicable Provider Customer Capacity and User Capacity (including initial account), distinct from Organization combined Business Unit Capacity. Enforce atomic allocation, concurrent limits and rollback. Authenticated eligible Provider may initiate authorized Organization onboarding; Main Portal controls ownership and initial Customer designation; no public creation, no Provider internal Customer authority. Validate actual commercial and credential prerequisites by exact operation, not unrelated optional settings.
+
+**SPI.R012 — Communication.** Use Group 12 CPR and registered purpose, policy, templates, consent, provider definition/connection/sender/external registration/route, qualification and entitlement. Authorized shared connection only under existing rights and isolation; no secret disclosure, unqualified route, cross-brand fallback or fake delivery. Initial account proof uses applicable qualified route, not a new Provider-owned route requirement; missing optional channel blocks only dependent operations.
+
+**SPI.R013 — Domain and White Label.** Apply the Domain and White Label supplement: optional eligible one active custom hostname, separate domain.custom and branding.custom entitlements, exact host, DNS/TLS/control, legal attribution, canonical entry and session binding. No custom-domain installation, public registration, new account context, legal impersonation or universal prerequisite.
+
+**SPI.R014 — Support.** Use Group 15 shared Support domain, actual authorized Provider desk/team/queue, staff, calendar, SLA policy, routing and qualified communication before dependent handling. No fictitious staff, contractual SLA or entitlement. Customer support routes to current Primary Service Provider; upstream IAR and restricted mandates follow existing boundaries; no general Customer internal access or false cross-brand fallback.
+
+**SPI.R015 — Authority boundaries.** Use central authorization, existing ordinary role/permission/scope/grant, restriction, approval and clearance rules; no peer/upstream scope, global catalogue writes, ownership mutation, Customer designation/recovery or Customer internal administration through Provider relationship. Existing local nondelegatable designation replacement and Main Portal-exclusive designated-account administrative recovery remain unchanged; preserve lockout protection.
+
+**SPI.R016 — Operation-specific readiness.** Use MPI.R007 and the existing operation contract to resolve exact current prerequisites: normal login (account, proof, host, session); settings (authority, applicability); user creation (capacity, profile, proof route); Organization onboarding (IAP, applicable capacity and eligibility); sale/payment (eligible terms, collector and financial configuration); communications (exact qualified route/purpose); support (actual desk and eligible actor); custom host (entitlement and qualification). No universal completion or unrelated optional prerequisite; no authorization or entitlement bypass. Keep only dependent operations non-serving when a prerequisite fails, within applicable lifecycle and restricted-purpose rules.
+
+**SPI.R017 — Lifecycle and continuity.** Apply §13.11, §§14.10-A,16 and owning lifecycle contracts. Six common operational states, no Customer cascade, no implicit Customer subscription cancellation, ownership change, migration or automatic restoration. Fence current ineligible Provider access/work, preserve authorized continuity/historical paths and resolve applicable closure prerequisites. No alternate state matrix here.
+
+**SPI.R018 — Acceptance and delivery.** Apply all source rules/scenarios and existing twenty-two Foundation gates. Use the single Requirement Map, Roadmap and Status Register; trace exact registered operations, settings, tests and evidence at owning packages. No additional stage, separate acceptance authority, physical schema or authorization to develop/deploy.
+
+| Scenario | Case | Required outcome |
+|---|---|---|
+| SPI.S001 | Valid creation | Authenticated authorized Main Portal provisions exact Sub-Portal and first account; required records complete |
+| SPI.S002 | Missing ownership | Reject invalid/missing Owner Set without partial committed records |
+| SPI.S003 | Unauthorized/public creation | Reject unauthenticated, self-registration, public URL/API and wrong-context entity/account creation on all hosts/clients; restricted setup cannot provision |
+| SPI.S004 | Duplicate/concurrency | Idempotent exact creation, unique identity/designation, conflicting attempts fenced |
+| SPI.S005 | Initial authority | Exact binding/designation/profile/role/association/scope/grants, no second root |
+| SPI.S006 | Context isolation | Provider and Customer accounts/operations independently evaluated |
+| SPI.S007 | Credential and handover | Committed same code, verified exact subject, email/setup proof, no links or public discovery; first login manual code |
+| SPI.S008 | MFA/setup | Effective applicable MFA and credential policy; failure cannot admit account or bypass proof |
+| SPI.S009 | Failure/reconciliation | Atomic rollback of mandatory records; failed external delivery does not recreate or activate |
+| SPI.S010 | Defaults | Canonical effective values/source, valid inheritance and no duplicate settings |
+| SPI.S011 | Override | Reject unauthorized, out-of-bound, peer/upstream/customer-impacting override |
+| SPI.S012 | Restart | Preserve valid configuration, credentials and history; no uncontrolled seed/reset |
+| SPI.S013 | Partial setup | First administrator uses eligible normal login and existing settings; overview reflects actual prerequisites; later users created only through authorized logged-in operations |
+| SPI.S014 | Optional host | Canonical eligible entry and unrelated operations not blocked by missing custom host |
+| SPI.S015 | Communication | Reject ineligible route/sender/purpose and fake success; optional channel isolation |
+| SPI.S016 | Capacity | Applicable User and Provider Customer capacity independent; concurrency and rollback |
+| SPI.S017 | Agreement and price | Enforce current accepted model/terms/bounds; no invented price, grant or settlement |
+| SPI.S018 | Commercial independence | No implied Provider/Customer subscription activation/cancellation by entity or account action |
+| SPI.S019 | Customer designation | Provider cannot designate/replace Customer administrator or bypass Main Portal-owned coordination |
+| SPI.S020 | Peer access | Reject other Sub-Portal scope and access |
+| SPI.S021 | Ownership | Sub-Portal write denied; authorized governed read only |
+| SPI.S022 | Support | Current desk/brand routing and independent IAR, eligible actor and minimum projection |
+| SPI.S023 | Suspension | All approved Sub-Portal lifecycle transitions enforced; fence ineligible Provider operations; no Customer cascade |
+| SPI.S024 | Reactivation | Current eligibility and versions revalidated; no automatic grant or unrelated restoration |
+| SPI.S025 | Closure/migration | Continuity, independent subscriptions/identity, obligations, preservation and historical provenance; no automatic transfer |
+| SPI.S026 | Audit and SSOT | Canonical source-linked configuration/operations, actual outcomes, secret-safe history and audit |
+| SPI.S027 | Replacement/lockout | Existing exact designation/recovery jurisdiction, eligible successor, independent recovery and lockout protection |
+| SPI.S028 | Regression | Preserve MPI, IAP, INS, existing authorization, lifecycle, domain and all Foundation acceptance gates |
+
+Allocate SPI through existing GF-01–GF-11 packages, with Sub-Portal operational provisioning at 08B, support at 08E, custom host/client qualification at 09, and migration/closure at 10. No new package or dependency sequence.
+
+---
 
 ## 16. Sub-Portal migration and service continuity
 
