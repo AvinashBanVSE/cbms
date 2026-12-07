@@ -16,7 +16,7 @@ The approved final documents include **fifteen concept-group documents plus two 
 
 ## Concept-approved specifications (seventeen)
 
-Concept approval is distinct from complete recovery of all approved normative definitions and documentary acceptance. The current open completeness conditions are recorded in the Status Register; the following inventory is not a certification that every specification is exhaustive.
+Concept approval is distinct from documentary acceptance. Apply the current canonical corpus and the bounded documentary acceptance procedure in the single Status Register; the inventory is not a certification of independent verification.
 
 Fifteen concept groups:
 
@@ -87,7 +87,7 @@ Do not scan the whole repository for a requirement: use the routing table above 
 
 ## Current completeness and readiness
 
-The [single status register](Development/Backlog/authorization-development-backlog.md) records open mandatory requirements, actual traceability, implementation and acceptance. Group 12 and Group 14 provide current normative definitions and derived verification allocations; the Status Register identifies their remaining documentary acceptance and original-source coverage conditions under Decision 14.02. Historical count differences are not themselves substantive gaps. Protected installation and provider configuration have defined normative contracts and require actual qualification and acceptance at delivery. Apply the current engineering matrices and logical map without treating operation-family references as complete individual requirement coverage. Use the complete current Master sections for account, authorization, lifecycle and related requirements. Resolve genuine remaining mandatory gaps with explicit owner authority before affected work; do not infer absent rules or certify completeness from counts.
+The [single status register](Development/Backlog/authorization-development-backlog.md) records open mandatory requirements, actual traceability, implementation and acceptance. Group 12 and Group 14 provide current normative definitions and derived verification allocations. Apply the bounded documentary finalization procedure in the Status Register and Decision 14.02; historical count differences alone are not defects or a requirement to reconstruct old numbering. Protected installation and provider configuration have defined normative contracts and require actual qualification and acceptance at delivery. Apply the current engineering matrices and logical map without treating operation-family references as complete individual requirement coverage. Use the complete current Master sections for account, authorization, lifecycle and related requirements. Resolve genuine remaining mandatory gaps with explicit owner authority before affected work; do not infer absent rules or certify completeness from counts.
 
 Keep only current final project rules and useful current evidence. No standalone project-decision history, superseded proposals, obsolete implementation evidence or stale generated manifests belong in the active tree. Mandatory business Domain History, Audit Trail, retention, preservation and current independent verification remain binding.
 

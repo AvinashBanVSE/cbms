@@ -115,9 +115,9 @@ Logical Policy: Draft, Active, Inactive, Archived; initial Draft, terminal Archi
 | Version operation | Draft | Published | Discarded |
 |---|---|---|---|
 | View/history | Yes | Yes | Yes |
-| Edit | Yes | No | No |
-| Validate | Yes | Read-only | No |
-| Publish/discard | Yes | No | No |
+| Edit | Only under eligible non-Archived Logical Policy | No | No |
+| Validate | Only under eligible non-Archived Logical Policy | Read-only historical verification; no live selection | No |
+| Publish/discard | Publication only under eligible non-Archived Logical Policy; authorized discard of unused draft remains separate | No | No |
 | Select effective | No | Eligible only under non-Archived Logical Policy | No |
 | Ordinary hard delete | No | No | No |
 
@@ -407,7 +407,7 @@ Variant Version: initial Draft; terminal Published and Discarded. Three states, 
 | Variant Version operation | Draft | Published | Discarded |
 |---|---|---|---|
 | Authorized view/history | Yes | Yes | Yes |
-| Edit content/variables/format | Yes | No | No |
+| Edit content/variables/format | Only under eligible non-Archived Logical Template | No | No |
 | Validate/sample preview | Yes, non-Archived Logical Template only | Read-only, non-Archived Logical Template only | No |
 | Publish/discard | Yes; publication only under non-Archived Logical Template | No | No |
 | Select effective | No | Eligible only under non-Archived Logical Template | No |
@@ -590,10 +590,10 @@ Rendering record retains template/variant/version, channel, language, branding, 
 | Operation | Draft | Published | Discarded |
 |---|---|---|---|
 | Authorized view/history | Yes | Yes | Yes |
-| Select timing, schedule, recurrence, reminder, digest | Yes | No | No |
-| Configure window, misfire, validity | Yes | No | No |
-| Validate/preview | Yes | Read-only | No |
-| Publish/discard | Yes | No | No |
+| Select timing, schedule, recurrence, reminder, digest | Only under eligible non-Archived Logical Policy | No | No |
+| Configure window, misfire, validity | Only under eligible non-Archived Logical Policy | No | No |
+| Validate/preview | Only under eligible non-Archived Logical Policy | Read-only historical verification; no live scheduling | No |
+| Publish/discard | Publication only under eligible non-Archived Logical Policy; authorized discard of unused draft remains separate | No | No |
 | Live scheduling | No | Current eligible version of Active Logical Policy only | No |
 | Ordinary hard delete | No | No | No |
 
@@ -1362,7 +1362,7 @@ Use the current Master and this Group together. Complete missing mandatory norma
 
 | Required completeness area | Current requirement |
 |---|---|
-| 12.01–12.03 | Complete exact requirement/scenario mapping against current semantics. |
+| 12.01–12.03 | Apply the current clause-level and acceptance allocation in §16.1, including the stable G12.A check locators; resolve a specifically identified missing mandatory rule or outcome under §16.3. |
 | 12.04 | Apply §16.4; verify substantive mandatory condition coverage. Historical approval reported 60 rules/35 scenarios; original-source closure follows §16.3. Any remaining substantive gap blocks affected delivery. |
 | 12.05 | Apply §§6 and 16.5 for family/operation boundaries; establish actual applicable registered capabilities at delivery. Historical approval reported 65 rules/40 scenarios; original-source closure follows §16.3. Unresolved mandatory selector behavior blocks affected delivery. |
 | 12.06 | Apply §§7.1–7.2 and 16.6 (two definitions, seven states, eight transitions); verify all applicable logical operation and lifecycle checks and bind actual registered operations at delivery. Historical approval reported 60 rules/40 scenarios; original-source closure follows §16.3. |
