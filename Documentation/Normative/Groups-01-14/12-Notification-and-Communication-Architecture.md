@@ -781,7 +781,7 @@ Independent content identity with exact template, variant, version, channel, lan
 | Awaiting Evidence | Expired | Reconciled, expired; no success/outstanding delivery |
 | Awaiting Evidence | Failed | Definite failure, recovery unavailable |
 
-Independent logical Recipient–Channel delivery; one failure does not affect unrelated deliveries. Current recipient, endpoint, permission, clearance, scope, consent, preferences, template, route, sender and entitlement checked at processing and final dispatch. Terminal delivery never reopened. Independent authorized reprocessing linked to original; see 12.12. Same-channel retry/failover uses another eligible Attempt under same Delivery; fallback creates a linked independent Delivery and compatible Message for same recipient; multi-channel originally selected deliveries independent.
+Independent logical Recipient–Channel delivery; one failure does not affect unrelated deliveries. Current recipient, endpoint, permission, clearance, scope, consent, preferences, template and entitlement are checked at processing and final dispatch, together with all applicable sender, provider and route guards for provider-backed dispatch; internal In-app uses its own registered channel/persistence contract. Terminal delivery never reopened. Independent authorized reprocessing linked to original; see 12.12. Same-channel retry/failover uses another eligible Attempt under same Delivery; fallback creates a linked independent Delivery and compatible Message for same recipient; multi-channel originally selected deliveries independent.
 
 | Operation | Pending | Processing | Awaiting Evidence | Terminal |
 |---|---|---|---|---|
@@ -798,11 +798,11 @@ Independent logical Recipient–Channel delivery; one failure does not affect un
 
 ### 12.7 Delivery Attempt
 
-Prepared = durably recorded, dispatch not begun; Dispatching = authorized external/internal boundary in progress; Awaiting Evidence = final evidence required; Closed = authorized completion outcome recorded; Cancelled = safely cancelled before dispatch. Attempt persisted before dispatch; initial Prepared is not evidence of sending. Each Attempt stable identity, logical Delivery, route, connection and idempotency reference; internal delivery requires no fictional provider.
+Prepared = durably recorded, dispatch not begun; Dispatching = authorized external/internal boundary in progress; Awaiting Evidence = final evidence required; Closed = authorized completion outcome recorded; Cancelled = safely cancelled before dispatch. Attempt persisted before dispatch; initial Prepared is not evidence of sending. Each Attempt has stable identity, logical Delivery, the applicable execution contract and an idempotency reference. For external provider-backed dispatch, bind the exact route version, connection and credential generation as required by CPR.R023. For internal In-app persistence, bind the registered internal channel contract and exact recipient/context; no external Provider, Connection, Sender, Registration, Route or credential-generation record is required merely to represent that internal operation.
 
 | From | To | Preconditions |
 |---|---|---|
-| Prepared | Dispatching | Current eligibility, eligible route, controlled claim |
+| Prepared | Dispatching | Current eligibility, eligible registered internal execution contract or applicable qualified external route, controlled claim |
 | Prepared | Cancelled | Definitively no dispatch started/accepted |
 | Dispatching | Awaiting Evidence | Insufficient final evidence |
 | Dispatching | Closed | Definite outcome or approved acceptance completion criteria |
@@ -970,7 +970,7 @@ Controlled verification must inject transaction rollback, queue failure, worker 
 
 - Group 10 Normal/Sensitive Data Classification and clearance independent of Permission Category. Data present in event/condition/record does not authorize content/external disclosure. Explicit field/purpose/recipient/channel contracts; minimum necessary external data. Sensitive clearance does not by itself grant external channel disclosure. Independent normal/sensitive protection against content, timing, counts, digest, notification existence, diagnostics and derived inference. In-app uses current authenticated access; external messages cannot universally be recalled. Push/web/mobile/desktop device-visible content minimized, shared devices and lock-screen exposure controlled. Each new channel requires registered security capability, not universal approval.
 - All human-facing content prohibited from containing URL/link (including hyperlinks, shortened/encoded URLs, deep links, URL buttons, URL-resolving QR, provider tracking links, media/attachments). Validate source and rendered content, actions and provider transformations. System-to-system API/webhook endpoints separate. Agent/brand registration URL is not automatically human-facing content authority. If mandatory external human-facing link requirement conflicts with Stable Core, route is ineligible; no automatic waiver. English-only UI and permanent English default/preferred; authorized specific non-English template variants only under final 12.08–12.09 rules.
-- Final dispatch checks current recipient authority, context, scope, classification, consent, preference, entitlement, template, sender, endpoint, route, provider, purpose and validity. Retry, fallback, failover, reschedule, digest, reminder and reprocessing cannot bypass restrictions. Revocation/withdrawal or account ineligibility blocks new disclosure while reconciling prior actual evidence. Protected authentication proof/credential/verification/recovery requirements unchanged.
+- Final dispatch checks current recipient authority, context, scope, classification, consent, preference, entitlement, template, endpoint, purpose and validity, and the applicable sender, route and provider controls for external dispatch. Internal In-app persistence uses the registered internal channel contract, exact current recipient/context and authorized content; no invented external dependency or waiver of other guards. Retry, fallback, failover, reschedule, digest, reminder and reprocessing cannot bypass restrictions. Revocation/withdrawal or account ineligibility blocks new disclosure while reconciling prior actual evidence. Protected authentication proof/credential/verification/recovery requirements unchanged.
 
 ### 14.4 Webhooks and inbound evidence
 
@@ -1395,7 +1395,7 @@ Each selector family is usable only through an explicitly registered event capab
 | Role | Registered eligible role and authorized scope evaluated through declared source contract; role membership alone not disclosure authority. | Current eligible assignee; revoked role; same-name foreign role; empty result. |
 | Designated Administrator | Exact registered designated account of eligible entity/context, not any legal Owner or arbitrary administrator. | Replacement revalidated; missing designation; wrong entity; no substitute. |
 | Actor/Subject | Registered occurrence actor or subject reference; system actor is not a human recipient by inference. | Actual actor; eligible subject; system actor; absent subject. |
-| Record | Registered record-linked recipient relationship with exact record binding, not arbitrary joins or unrestricted record data. | Exact record; foreign record; inaccessible relation; changed eligibility. |
+| Record | Registered record-linked recipient relationship with mandatory exact-target/context validation under Master §8.16 and Group 08; Selective Independent Record Binding applies only to already registered applicable operations. No arbitrary joins or unrestricted record data. | Exact record; foreign record; inaccessible relation; changed eligibility; no inferred new independent binding family. |
 | Assignment | Registered assignment relationship, exact version and current eligible assignee; no inference from team membership. | Assigned actor; reassignment; revoked grant; missing assignment. |
 | Context | Registered eligible context relationship only; hierarchy, ownership and service-provider relationship confer no disclosure authority. | Own context; eligible declared child; sibling denied; migrated provider denied. |
 | Workflow | Registered workflow participant/eligible stage relationship; approval candidate and actual decision actor are distinct. | Actual eligible reviewer; unrelated candidate; stale stage; requester denied where ineligible. |
@@ -1431,13 +1431,13 @@ The state matrices in §§7.1–7.2 are exhaustive; an operation not explicitly 
 | Deactivate channel | Active | Inactive | Impact review, fence pending new dispatch; reconcile in-flight outcomes |
 | Archive channel | Draft/Active/Inactive | Archived | Review dependencies; terminal, preserve references; no automatic replacement |
 | View/history | Any eligible state | Unchanged | Exact scope/clearance and safe projections |
-| Plan and dispatch | Active + eligible published contract | Unchanged | Purpose/recipient/channel/template/sender/route/consent/entitlement/validity independent; no URLs |
+| Plan and dispatch | Active + eligible published contract | Unchanged | Independent purpose/recipient/channel/template/consent/entitlement/validity; applicable external sender/route/provider gates or registered internal In-app persistence contract; no URLs |
 | Receive callback/reconcile | Actual related delivery/attempt | Unchanged | Authenticate and bind exact context; support in-flight reconciliation even after deactivation; never authorize new send |
 | Hard delete/reactivate terminal | Any | Forbidden | Only Group 13 governed disposal; no terminal revival |
 
 ### 16.7 Provider route and attempt engineering contract (12.07)
 
-Apply the five independent configuration lifecycles and authority in §§8.1–8.3. These constraints specialize selection and recovery semantics; affected live operations require actual qualification and evidence.
+Apply the five independent configuration lifecycles and authority in §§8.1–8.3 to provider-backed operations. These constraints specialize external route selection and recovery semantics; affected live operations require actual qualification and evidence. Internal In-app persistence follows §§7, 12.6–12.8 and 14.3 without fabricating an external route, provider charge, receipt or qualification. Verify the existing 12.09/05 and 12.08/13 cases with no external provider configured: eligible internal persistence and current authorized inbox access remain possible, while external channels lacking a required route remain non-serving. A failed internal persistence must not be reported as delivery or read confirmation.
 
 | Operation | Required invariant |
 |---|---|
