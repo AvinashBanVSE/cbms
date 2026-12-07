@@ -14,7 +14,7 @@
 
 ## 2. Permission Categories
 
-The approved Permission Categories are Normal and Sensitive. Category is a property of the applicable registered Permission, separate from the underlying data classification model of Group 10.
+The independent central Permission Category Catalogue contains exactly Normal and Sensitive. Every Permission has exactly one valid globally governed Category across all applicable Entity Types; missing/invalid classification cannot permit registration or execution. Category and runtime applicability cannot be reclassified by an administrator. Authorized development reclassification preserves identity, grants and history and revalidates affected operations (Master §9.5.2). Category is independent of Group 10 data classification.
 
 - Do not equate a Sensitive Permission with universal mandatory MFA or universal mandatory human approval. Apply independently approved applicable security and approval policy.
 - Category must not allow an authority expansion outside the valid resource/action/context binding.
@@ -29,12 +29,17 @@ The approved Permission Categories are Normal and Sensitive. Category is a prope
 
 ## 4. Role lifecycle and emergency freeze
 
-Role state inventory: Active, Inactive, Archived. Inactive is the emergency freeze state for the applicable Role; the global freeze semantics must not be weakened.
+Role state inventory: Active, Inactive, Archived. A Role's Inactive state is distinct from the global Permission Inactive emergency freeze. Apply Master §§9.5.1–9.5.2:
 
-- Freeze prohibits both new assignments and removal of applicable existing direct/role assignments, including membership revocation through the frozen assignment path. It is not only a restriction on additions.
-- Independent security actions such as suspending a User Account or revoking its sessions remain independently available under their own authorization, rather than being blocked by the Role's assignment freeze.
-- Do not bypass freeze through alternative APIs, templates, bulk operations or indirect mutation paths. Lifecycle and assignment changes must remain explicit, authorized and auditable.
-- Preserve independent history and avoid implicitly restoring unrelated authority. Archived must not be mistaken for ordinary Active operation.
+| Independent control | Effective operation / assignment behavior |
+|---|---|
+| Global Permission Inactive | Main Portal-only emergency freeze: operation execution and new/removal of direct/role grants are prohibited; no membership assignment or revocation when Role contains that inactive Permission; preserve stored assignments. |
+| Permission Nonassignable (independent of Active status) | No new grants; existing effective grants and authorized removal remain subject to all current controls, including global freeze. |
+| Role Active | Eligible assignments and authorized modifications; contributes only currently eligible Permissions. |
+| Role Inactive | No effective Permissions or new assignments; retain stored assignments; authorized definition changes for future reactivation remain possible subject to global Permission freeze and independent safeguards. |
+| Role Archived | Final; end current User–Role assignments under applicable freeze/lockout safeguards and preserve history; no new assignments, return to Active/Inactive or ordinary hard deletion. |
+
+Main Portal exclusively governs global Permission Active/Inactive. Role reactivation requires review of current Permissions, assignments, Account States, Contexts, Scope and security requirements; no restoration of ineligible authority. Global freeze cannot be bypassed through Role lifecycle or modification, templates, delegation, bulk or alternate writers. Independent authorized Account Suspension and Session/Token Revocation remain available. Administrative Lockout Protection applies to Role changes. Preserve distinct history, version and applicable approval. Verify each independent control and combinations, particularly an Inactive Role containing an Active Permission versus an Active Role containing a globally Inactive Permission.
 
 ## 5. Cross-group boundaries
 

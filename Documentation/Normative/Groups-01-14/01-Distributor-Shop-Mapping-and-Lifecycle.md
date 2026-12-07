@@ -105,6 +105,23 @@ Initial request state: Pending. Authorized transition semantics: Pending → Act
 
 ## 10. Verification and cross-group boundaries
 
+The following operation checks specialize the existing Master §12.1–12.13 and Group 01 lifecycle. Apply current independent authorization, exact pair/record binding, configured approval, history, atomicity and concurrency to each; they do not add states or approval requirements.
+
+| Operation / source | Required acceptance |
+|---|---|
+| Initiate (§12.1–12.2, 12.10–12.11) | Either eligible existing Distributor or Shop; reject external-only identity, wrong entity type, and duplicate same-pair Pending/Active/Deactivated, including opposite-direction concurrent initiation. No requirement to select/disclose counterparty Parent Organization. |
+| Accept / reject (§12.2–12.4, 12.7, 12.9, 12.11) | Authorized Recipient only; acceptance requires both Active, current eligibility and pre-expiry request; no additional initiator confirmation or code exchange. Rejected final; distinct new request allowed. |
+| Withdraw (§12.5, 12.11) | Authorized Initiator only while Pending; Withdrawn final, independent eligible new request permitted. |
+| Expire / configure (§12.7, 12.9, 12.11) | Main Portal-only uniform policy; no business override; prospective configuration only. System expiry at exact deadline, even if worker delayed; no acceptance at or after cutoff. |
+| Automatic deactivate/reactivate (§12.6, 12.11) | Verify both endpoints independently, affected mappings only; system restoration requires current eligibility and no later independent termination; preserve historical causation. |
+| Closure (Decision 01.02-A; §12.6) | Apply seven-state closure matrix, independent child closure, pending validity and obligation preservation; no automatic termination or counterparty state change. |
+| Terminate (§12.8, 12.11) | Either authorized related party; Active/Deactivated only; no counterparty consent; final; new request cannot revive previous documents or relationship. |
+| Document exchange (§12.12) | Receiver acceptance and independent posting eligibility; blocked through Deactivated/Terminated; reactivation of same mapping subject to all current gates. |
+| History and concurrency (§12.13) | Verify all eight allowed transitions, all forbidden transitions and actor/state combinations; duplicate, acceptance/expiry, withdrawal/acceptance, closure/termination and restoration races preserve actual outcome and independent history. |
+
+Allocation: GF-02A–B, GF-03C–D, GF-04D, GF-08A–C and GF-10A–B as applicable under the Roadmap; no future business document module is authorized by Mapping acceptance. Actual test/source bindings remain separate.
+
+
 Verify each actor, state, permitted transition, deadline, duplicate check, receiver posting restriction, restoration and closure effect on all applicable paths. A Mapping must not grant ownership, account binding, roles, scope, delegation, clearance or cross-Organization commercial entitlements. Direct Deny, record-level binding and applicable approval remain independent. Application/runtime acceptance is separate.
 
 ### Secure error disclosure — applicable common contract

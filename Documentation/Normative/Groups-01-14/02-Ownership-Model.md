@@ -8,7 +8,7 @@
 
 - Organization, Distributor and Shop each have their own independent business ownership information. Ownership is not inherited from the structural Parent Organization.
 - Owner sets for different business entities may be identical, overlap or be entirely different. Neither ownership equality nor inheritance is mandatory.
-- Each business has its own Ownership Links and Ownership IDs connecting it to Owners. A business eligible for ownership requires at least one valid owner.
+- Each business has its own Ownership Links and Ownership IDs connecting it to Owners. A business eligible for ownership requires at least one valid owner. Under Master §5.3.1 the same independent informational model applies to Main Portal and Sub-Portal; ownership is not immutable after installation. Ownership records do not model equity, shares, percentages, investment, profit entitlement or economic interest.
 - Use a unified owner-set change model covering additions, removals, replacements and complete replacement of the owner set; enforce the minimum-owner invariant on the resulting set.
 - A change to one entity's ownership does not automatically mutate ownership information of other entities. Structural hierarchy, service-provider relationship, Mapping and operational authority remain independent.
 
@@ -26,9 +26,9 @@ Example: Organization O may have Owners A and B, Distributor D may have A and C,
 ## 3. Decision 02.03 — Ownership Registry write authority and governed reading
 
 - Ownership Registry is reference/informational information only.
-- All Owner Master creation and updates and all Ownership Link writes are restricted to authorized Main Portal users. This is a backend-enforced Stable Core boundary.
+- All ordinary Owner Master creation and updates and all Ownership Link writes are restricted to authorized Main Portal users with applicable Permission, central Authorization and configured approval. This is a backend-enforced Stable Core boundary and cannot be delegated, inherited or overridden at subordinate levels. The separately authorized one-time console installation is bounded by Group 04 INS; it is not ordinary registry authority.
 - Sub-Portal access is governed read-only within its permitted scope; it cannot create or mutate registry information.
-- An Organization's principal administrator may have consolidated governed read-only access across its own Organization. This does not extend to other Organizations or permit mutation.
+- An Organization's principal administrator may have consolidated governed read-only access across its own Organization. Distributor and Shop have governed read-only access to their own permitted Ownership Information. This does not extend to other Organizations or permit mutation; common ownership must not disclose unrelated relationships or protected fields.
 - Apply independent data access, scope, permission and audit controls. Ownership itself does not provide reading authority.
 
 ## 4. Decision 02.04 — No ownership operational lifecycle
@@ -56,7 +56,7 @@ Example: Organization O may have Owners A and B, Distributor D may have A and C,
 ## 7. Decision 02.07 — Ownership history, integrity and correction
 
 - Maintain current ownership information with necessary Ownership Change History. History is a domain record, separate from the comprehensive Audit Trail.
-- Preserve prior ownership information and change evidence without destructively rewriting history. Govern historical read access.
+- Preserve prior ownership information and change evidence without destructively rewriting history. Govern historical read access. Keep unchanged Ownership Links during an atomic owner-set change; lifecycle snapshots, restoration and rollback must not overwrite later authorized ownership changes (Master §5.3–5.3.1).
 - Validate Owner ID, Business ID, link integrity and duplicate prevention. The required owner set is valid independently for each business.
 - Different owner sets are valid; differences do not block migration, normal operations or authorization. Ownership is not a service-provider migration predicate.
 - Only authorized Main Portal users correct registry data and links.

@@ -14,7 +14,7 @@
 
 ## 2. Designation replacement and lockout protection
 
-- Replacement of a required designated account must be an atomic, integrity-preserving operation. Do not leave a required designation without an eligible account or permit more than the allowed cardinality.
+- Replacement of a required designated account must be an atomic, integrity-preserving operation. Do not leave a required designation without an eligible account or permit more than the allowed cardinality. Initial designation is through authorized Main Portal provisioning; regular replacement may be performed by an authorized Main Portal User or the current corresponding Designated Provider/Customer Administrative Account for its own entity only (Master §15.12.1–15.12.2). This special local replacement authority is nondelegatable and is not obtained from an ordinary Role or Permission. Require eligible Active successor, exact current designation/context, secure actor reauthentication, applicable MFA, Permission, Scope and configured approval. Provider–Customer or sibling relationships do not transfer designation authority.
 - Separate the designation change from independent credential, role, permission, account-state and ownership changes. A designation operation is not an implicit authorization to modify those objects.
 - Preserve independent authorized recovery paths and guard against administrative lockout. Security action against a compromised account must remain possible without creating uncontrolled recovery authority.
 - Recovery or replacement does not bypass the centralized authorization boundary or cross-context isolation. Preserve actor, reason, history and audit; handle concurrent modifications safely.
@@ -26,6 +26,20 @@
 - Administrative recovery may use the approved temporary-password delivery mechanism (one-time display to the authorized Administrator for secure delivery), rather than treating Group 04's initial setup email-only delivery requirement as a universal prohibition. Permanent passwords are not disclosed.
 - Protected Owner recovery applies only to the existing installed account, cannot create a replacement or reopen bootstrap, and remains independent of emergency session revocation. Recovery is not itself MFA bypass, role assignment, designation replacement, device activation or an account-state restoration operation.
 - Do not use a recovery operation to grant unrelated account privileges, expand scope, or create authority by virtue of ownership.
+
+### Recovery jurisdiction and state eligibility
+
+Apply the exact Master §15.12.4–15.12.8 contract. Self-service recovery is limited to eligible Active or Locked normal accounts; Locked remains Locked. Protected Main Portal Owner self-service is prohibited. Use User Code, enabled same-account identifier, verified recovery destination, approved OTP and existing MFA where configured, and restricted recovery session. Default self-service and Email OTP recovery enabled; SMS/WhatsApp OTP recovery disabled by default. No new destination, normal session or URL.
+
+| Administrative recovery target | Authorized jurisdiction |
+|---|---|
+| Protected Main Portal Owner | Authorized VPS console only, existing account only |
+| Main Portal Regular User | Authorized Main Portal User |
+| Designated Provider or Customer Administrative Account | Authorized Main Portal User exclusively |
+| Regular Provider User | Authorized Main Portal User or eligible same-Sub-Portal Administrator |
+| Regular Customer User, including Distributor/Shop-associated account | Authorized Main Portal User or eligible same-Organization Administrator within applicable Scope |
+
+Administrative recovery is eligible for Active, Locked, Suspended and Deactivated accounts, preserving their state. Pending Verification uses initial setup; Terminated is prohibited. Enforce independent Permission, Scope, secure actor proof, applicable MFA and configured approval, exact target, reason and approved target verification; no administrative self-recovery. Apply actual credential/proof/session/User-bound activation invalidation, independent Tenant Desktop Activation preservation and required security communication under Group 12. Existing protected Owner console recovery remains governed by Master §15.9; it may explicitly perform the separately governed selected restoration action but does not restore automatically.
 
 ## 4. User Account lifecycle
 
@@ -39,6 +53,19 @@ The initial state is **Pending Verification**, not the commercial Subscription s
 | Suspended | Account subject to authorized suspension |
 | Deactivated | Account deactivated |
 | Terminated | Final account state |
+
+The exact allowed non-self transitions under Master §15.12.3 are:
+
+| From | Allowed destinations |
+|---|---|
+| Pending Verification | Active, Terminated |
+| Active | Locked, Suspended, Deactivated, Terminated |
+| Locked | Active, Suspended, Deactivated, Terminated |
+| Suspended | Active, Deactivated, Terminated |
+| Deactivated | Active, Terminated |
+| Terminated | None |
+
+Verify all fifteen transitions and all forbidden edges, exact actor/context, configured approval, proof prerequisites, reason, state/time ordering, lockout protection, history and concurrency. Pending Verification → Active requires completed approved verification/setup. Suspension/Deactivation invalidate applicable sessions/tokens and User-bound activations, preserve associations and independent Tenant Desktop Activations; Termination also revokes credentials/authenticators, ends User–Business Associations and preserves User ID, User Code and history. Recovery does not itself restore Active.
 
 These are User Account states, not Business Entity states, device activation states, authentication session states or Ownership states. Terminated must not be revived. Authentication, session revocation, credential recovery and account lifecycle operations must preserve their independently approved eligibility and authorization conditions.
 

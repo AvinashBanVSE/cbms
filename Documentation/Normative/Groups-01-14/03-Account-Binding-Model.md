@@ -21,9 +21,9 @@ Distributor and Shop users operate through the applicable Organization customer 
 ## 2. Identity and exclusivity
 
 - One account has one exclusive authoritative context. A contradictory Main Portal, Provider or Customer binding is invalid.
-- A natural person may participate in different Organizations only through separate eligible accounts and their own contact identifiers. Do not collapse those accounts into a common login identity on the basis of the same person or ownership.
+- A natural person may participate in different Organizations only through separate eligible accounts, separate credentials, distinct User Codes and their own verified contact identifiers. The mandatory Email and any registered optional Mobile Number cannot be reused across that person's Organization-specific accounts (Master §3.15.1). Do not collapse those accounts into a common login identity on the basis of the same person or ownership; this rule does not redefine Main Portal or Provider personnel governance.
 - Context exclusivity must be enforced by authoritative backend validation and data integrity. Do not accept ambiguous bindings or infer scope from an alternative account context.
-- User Code is a distinct account authentication identifier; approved six-character format AA0000 (two letters and four digits). Authentication rules are governed by Group 04.
+- User Code is a distinct system-generated, immutable, portal-wide unique account identifier; approved six-character format AA0000 (two uppercase English letters and four decimal digits). No manual selection, replacement or reuse after termination. Verify collision-safe allocation and safe exhaustion of the finite 6,760,000-code namespace (Master §3.15.2); it is not a secret or authority grant. Authentication rules are governed by Group 04.
 - Main Portal, Provider and Customer authentication use the common mechanism with strict context isolation; the shared identity model does not provide cross-context authority.
 
 ## 3. Independent authority and administrative governance
