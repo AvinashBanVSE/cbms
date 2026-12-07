@@ -29,7 +29,7 @@
 
 ### Recovery jurisdiction and state eligibility
 
-Apply the exact Master §15.12.4–15.12.8 contract. Self-service recovery is limited to eligible Active or Locked normal accounts; Locked remains Locked. Protected Main Portal Owner self-service is prohibited. Use User Code, enabled same-account identifier, verified recovery destination, approved OTP and existing MFA where configured, and restricted recovery session. Default self-service and Email OTP recovery enabled; SMS/WhatsApp OTP recovery disabled by default. No new destination, normal session or URL.
+Apply the exact Master §15.12.4–15.12.8 contract. Self-service recovery is limited to eligible Active or Locked normal accounts; Locked remains Locked. Protected Main Portal Owner self-service is prohibited. Use User Code, enabled same-account identifier, verified recovery destination, approved OTP and verification of the existing MFA authenticator whenever one is enrolled (including voluntarily enabled Optional MFA), and restricted recovery session. Delivered OTP cannot substitute for TOTP. Default self-service and Email OTP recovery enabled; SMS/WhatsApp OTP recovery disabled by default. No new destination, normal session or URL.
 
 | Administrative recovery target | Authorized jurisdiction |
 |---|---|
@@ -39,7 +39,11 @@ Apply the exact Master §15.12.4–15.12.8 contract. Self-service recovery is li
 | Regular Provider User | Authorized Main Portal User or eligible same-Sub-Portal Administrator |
 | Regular Customer User, including Distributor/Shop-associated account | Authorized Main Portal User or eligible same-Organization Administrator within applicable Scope |
 
-Administrative recovery is eligible for Active, Locked, Suspended and Deactivated accounts, preserving their state. Pending Verification uses initial setup; Terminated is prohibited. Enforce independent Permission, Scope, secure actor proof, applicable MFA and configured approval, exact target, reason and approved target verification; no administrative self-recovery. Apply actual credential/proof/session/User-bound activation invalidation, independent Tenant Desktop Activation preservation and required security communication under Group 12. Existing protected Owner console recovery remains governed by Master §15.9; it may explicitly perform the separately governed selected restoration action but does not restore automatically.
+Administrative recovery is eligible for Active, Locked, Suspended and Deactivated accounts, preserving their state. Pending Verification uses initial setup; Terminated is prohibited. Enforce independent Permission, Scope, secure actor proof, applicable MFA and configured approval, exact target, reason and approved target verification; no administrative self-recovery. Verification of the real person's identity is the responsible business's internal matter; do not impose or track identity-verification methods, documents, workflow, status or attestation in the application (Master §15.9). Retain mandatory non-secret recovery audit. Apply actual credential/proof/session/User-bound activation invalidation, independent Tenant Desktop Activation preservation and required security communication under Group 12. Existing protected Owner console recovery remains governed by Master §15.9; it may explicitly perform the separately governed selected restoration action but does not restore automatically.
+
+### Authenticator-loss recovery
+
+Under Master §15.12.6, loss of an enrolled authenticator requires authorized Administrative Recovery in the applicable jurisdiction above; password or delivered OTP alone or together cannot reset it through self-service. Permanently invalidate the old authenticator and require restricted enrollment and verification of a new authenticator by the intended User before normal access. Previously enrolled Optional MFA must be re-enrolled; Mandatory MFA remains mandatory. Do not expose the new authenticator secret to the administrator. Combined password/authenticator recovery satisfies both purposes independently. No backup recovery codes, emergency credentials or bypass are introduced.
 
 ## 4. User Account lifecycle
 

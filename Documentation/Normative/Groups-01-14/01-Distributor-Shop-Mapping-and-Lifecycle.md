@@ -105,7 +105,7 @@ Initial request state: Pending. Authorized transition semantics: Pending → Act
 
 ## 10. Verification and cross-group boundaries
 
-The following operation checks specialize the existing Master §12.1–12.13 and Group 01 lifecycle. Apply current independent authorization, exact pair/record binding, configured approval, history, atomicity and concurrency to each; they do not add states or approval requirements.
+The following operation checks specialize the existing Master §12.1–12.13 and Group 01 lifecycle. Apply current independent authorization, exact target/pair validation, configured approval, history, atomicity and concurrency to each. Independent Record Binding applies only to registered existing-record operations under Master §8.16; initiation has no existing Mapping ID and no Independent Record Binding. They do not add states or approval requirements.
 
 | Operation / source | Required acceptance |
 |---|---|
@@ -117,7 +117,7 @@ The following operation checks specialize the existing Master §12.1–12.13 and
 | Closure (Decision 01.02-A; §12.6) | Apply seven-state closure matrix, independent child closure, pending validity and obligation preservation; no automatic termination or counterparty state change. |
 | Terminate (§12.8, 12.11) | Either authorized related party; Active/Deactivated only; no counterparty consent; final; new request cannot revive previous documents or relationship. |
 | Document exchange (§12.12) | Receiver acceptance and independent posting eligibility; blocked through Deactivated/Terminated; reactivation of same mapping subject to all current gates. |
-| History and concurrency (§12.13) | Verify all eight allowed transitions, all forbidden transitions and actor/state combinations; duplicate, acceptance/expiry, withdrawal/acceptance, closure/termination and restoration races preserve actual outcome and independent history. |
+| History and concurrency (§12.13; §8.16) | Verify all eight allowed transitions, all forbidden transitions and actor/state combinations; duplicate, acceptance/expiry, withdrawal/acceptance, closure/termination and restoration races preserve actual outcome and independent history. Mapping History View requires existing exact record binding and authorized participation; list/search/count cannot disclose unrelated records. |
 
 Allocation: GF-02A–B, GF-03C–D, GF-04D, GF-08A, GF-08C–D and GF-10A–C as applicable under the Roadmap; no future business document module is authorized by Mapping acceptance. Actual test/source bindings remain separate.
 

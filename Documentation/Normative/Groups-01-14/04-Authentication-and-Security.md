@@ -6,23 +6,23 @@
 
 ## 1. Decision 04.01 — Delivered OTP
 
-Use central delivered-OTP governance. OTP is six digits; validity is five minutes; resend interval is at least 60 seconds; up to three resends; five wrong attempts per issued OTP. The final permissible resend remains usable. Exhaustion of the configured approved allowance causes a one-hour block. Enforce expiry, attempts and resend controls on the backend. OTP is not a permanent credential and does not replace an independent required MFA challenge.
+Use central delivered-OTP governance under Master §15.11.1. Bind each cryptographically generated, single-use OTP to the exact User Account and registered purpose. OTP is six digits; default validity is five minutes; minimum resend interval is 60 seconds; up to three resends after initial issuance; five wrong attempts per issued OTP. Resend and verification-attempt counters are independent. Five incorrect attempts invalidate that issued OTP; a permitted replacement invalidates the preceding OTP. The final permissible resend remains usable within its validity and attempt limits. The one-hour block applies when the resend allowance is exhausted and another OTP is required, not merely when the last permitted resend is issued. New requests, setup replacement or channel switching cannot bypass counters or blocking. Enforce expiry, attempts and resend controls on the backend. OTP is not a permanent credential and does not replace an independent required MFA challenge.
 
-| Parameter | Approved value |
+| Parameter | Approved default or bound (Master §15.11.1) |
 |---|---|
 | OTP length | 6 digits |
-| Validity | 5 minutes |
-| Resend gap | 60 seconds |
-| Resends | 3 |
+| Validity | Default 5 minutes |
+| Resend gap | Minimum 60 seconds |
+| Resends | Maximum 3 after initial issuance |
 | Wrong attempts | 5 per issued OTP |
-| Exhaustion block | 1 hour |
+| Exhaustion block | 1 hour when another OTP is required after resend allowance exhaustion |
 
 ## 2. Decision 04.02 — Password Policy
 
 - Hierarchically configurable password policy with minimum-length floor of 8; default maximum length 128, with support for at least 64 characters. Never truncate passwords.
 - Uppercase, lowercase, numeric and special-character composition requirements are independently configurable; default is no mandatory composition requirement.
 - Allowed password characters are ASCII non-space characters.
-- Mandatory common/breached-password validation during new credential establishment/change; do not perform an unrelated new-password validation as a prerequisite for ordinary login. Fail closed for mandatory validation.
+- Mandatory common/breached-password validation during creation, change and reset; HIBP Pwned Passwords is the approved primary breached-password mechanism, with a trusted, verified, sufficiently fresh local dataset fallback (Master §15.11.2). If neither trusted mechanism is available, fail closed for credential creation/change/reset; provider unavailability alone must not block ordinary authentication with an existing valid credential. Apply current mandatory password policy through the restricted credential-update process when necessary; no recovery of plaintext password properties from hashes.
 - Password history configurable from 5 to 10 (default 5). Password expiry disabled.
 - Enforce applicable policy server-side. Credential policy does not alter account identity, state or permissions.
 
@@ -38,7 +38,7 @@ Approved Option C: User Code + an enabled login identifier (Email, Username or M
 
 - Email is mandatory and verified. Mobile and Username are optional. Default enablement: Email on, Mobile and Username off.
 - Apply approved entity/setting-specific configuration and overrides. Email/Mobile verification uses delivered OTP; email links are not the approved credential verification mechanism.
-- Username length 3–60 characters; ASCII letters, digits, period, underscore and hyphen. Reserved usernames are governed; enforce applicable uniqueness/context constraints.
+- Username length 3–60 characters; ASCII letters, digits, period, underscore and hyphen; compare case-insensitively and apply the Main Portal Reserved Username Registry. Email comparison is case-insensitive. Changes to identifiers require secure authenticated procedures; every account must retain at least one usable enabled identifier (Master §15.11.3). Enforce applicable uniqueness/context constraints.
 - Mobile is optional; the India-only identifier convention is 10 digits. Do not turn the optional identifier into a compulsory account requirement.
 - Account contexts and separate contact identifiers remain governed by Group 03.
 
@@ -47,7 +47,7 @@ Approved Option C: User Code + an enabled login identifier (Email, Username or M
 - Supported initial proof modes: Temporary Password, delivered OTP, or Both Required. In Both Required, both independent proofs must be validated.
 - Initial Temporary Password delivery is email-only; OTP is delivered using the approved configured channel. No email-link credential establishment.
 - Temporary proofs expire; approved default Temporary Password validity is 15 minutes. Setup is confined to a restricted setup session and exact target account/context.
-- Authorized replacement of initial setup atomically revokes preceding proofs and associated setup sessions. Do not allow concurrent valid initial setups or a revoked proof to be reused.
+- Authorized replacement of initial setup atomically revokes preceding proofs and associated setup sessions without resetting Central OTP counters or blocking. Do not allow concurrent valid initial setups or a revoked proof to be reused. OTP verification consumes the OTP; password validation/storage failure may be retried within the valid restricted session without reusing that OTP. Successful password establishment atomically invalidates related temporary credentials and setup sessions. Ordinary configuration changes are prospective except required security revocation; mandatory current password and Stable Core security controls still apply (Master §15.11.4).
 - Establish the permanent password through the approved setup process; apply Group 04 password policy and applicable MFA enrollment.
 - Administrative recovery of an existing account is independently governed by Group 05; do not apply the initial email-only rule to an independently approved administrative recovery channel by implication.
 
@@ -56,7 +56,7 @@ Approved Option C: User Code + an enabled login identifier (Email, Username or M
 - Standard TOTP; policy modes Optional (default) and Mandatory. Voluntary MFA enrollment is permitted; a mandatory applicable policy takes precedence.
 - MFA is bound to the User Account, with restricted enrollment and challenge flows.
 - Once voluntary MFA is enabled, the account must satisfy its MFA challenge at every new authentication. Do not bypass it merely because the current policy is optional.
-- Delivered OTP is separate from TOTP MFA. Recovery or setup must not silently disable required MFA or create an authenticated session without meeting applicable proof requirements.
+- Delivered OTP is separate from TOTP MFA. Under Master §15.11.5, TOTP uses six digits, a standard 30-second time-step and default five challenge attempts within a 60-second rate-limit window. Enrollment requires applicable password proof and new-authenticator verification; ordinary replacement requires password, existing MFA and replacement verification. Optional disablement requires password and existing MFA; Mandatory MFA cannot be self-disabled. Changing Mandatory to Optional does not remove an enrolled authenticator. Authenticator loss follows Group 05 and Master §15.12.6; neither setup nor recovery bypasses required enrollment/challenge or creates normal access prematurely.
 
 ## 7. Decision 04.07 — Clients and devices
 
