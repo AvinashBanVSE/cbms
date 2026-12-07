@@ -1129,12 +1129,12 @@ Two transitions per version lifecycle. Draft→Published requires registered sem
 | Operation | Draft | Published | Discarded |
 |---|---|---|---|
 | Authorized view/history | Yes | Yes | Yes |
-| Modify registered content | Yes | No | No |
-| Validate/preview | Yes | Read-only | No live preview |
-| Publish | Yes | No | No |
+| Modify registered content | Only with eligible non-Archived parent | No | No |
+| Validate/preview | Only with eligible non-Archived parent | Read-only; authorized historical verification remains separate | No live preview |
+| Publish | Only with eligible non-Archived parent | No | No |
 | Discard | Yes | No | No |
-| Select effective version | No | Eligible parent/current rules | No |
-| Live use | No | Only effective and eligible | No |
+| Select effective version | No | Eligible non-Archived parent and current rules | No |
+| New live use | No | Effective version of eligible Active parent only | No |
 | Hard delete/reopen | No | No | No |
 
 #### E. Effective Preservation Hold
@@ -1223,7 +1223,7 @@ A cancellation request or expiry deadline is a restriction effective independent
 | Controlled Governance Work | 7 | 13 | 16 |
 | **Total** | **23** | **30** | **96** |
 
-Each lifecycle must independently satisfy the project-wide 16-point standard: state inventory; state definitions; initial conditions; allowed operations; prohibited operations; transition matrix; transition preconditions; authorized actors; manual/automatic governance; authorization effects; cross-impact; restoration/reopening behavior; terminal behavior; pending operations; history/audit; concurrency/integrity. The tables above define the conceptual model; implementation must verify every allowed transition and reject every disallowed transition, including concurrent attempts. A shared implementation does not reduce the required checks per logical lifecycle. Existing Group 12 lifecycles and previous groups remain unchanged.
+For the 96 existing lifecycle obligations, bind each lifecycle definition in the order above to each verification point in the order below (G13.L01.P01 through G13.L06.P16). This is a reference convention, not additional states, transitions or acceptance requirements. Each lifecycle must independently satisfy the project-wide 16-point standard: state inventory; state definitions; initial conditions; allowed operations; prohibited operations; transition matrix; transition preconditions; authorized actors; manual/automatic governance; authorization effects; cross-impact; restoration/reopening behavior; terminal behavior; pending operations; history/audit; concurrency/integrity. The tables above define the conceptual model; implementation must verify every allowed transition and reject every disallowed transition, including concurrent attempts. A shared implementation does not reduce the required checks per logical lifecycle. Existing Group 12 lifecycles and previous groups remain unchanged.
 
 ### Acceptance scenarios (20)
 
@@ -1292,7 +1292,7 @@ Apply GF-01C–D, GF-07B/07E, GF-10A–D and affected owner packages under the e
 19. For each future module, determine its actual record types, Business Rules, operations, permissions, workflows, data classifications, History/Audit, retention and verification only in its own approved concept/development stage. Group 13 acceptance is Foundation-only; use registered synthetic fixtures for generic extension validation.
 20. Map each rule to SSOT, applicable Foundation contract, implementation reference, test/verification evidence and status. Preserve genuine unresolved gaps; do not infer completed code from conceptual approval or manufacture missing earlier evidence.
 21. All 13.01–13.11 Acceptance Scenarios, six lifecycle matrices and the 96 mandatory lifecycle-standard checks remain binding. The additional integrated scenarios below are mandatory minimum verification; each actual Foundation operation needs all applicable additional tests.
-22. Require contract, unit, integration, database integrity, authorization, tenant isolation, data protection, failure, concurrency, recovery, migration, archival, disposal, end-to-end, performance and regression evidence. Backend and frontend each retain 90% minimum coverage. Passing one gate cannot substitute for another.
+22. Require contract, unit, integration, database integrity, authorization, tenant isolation, data protection, failure, concurrency, recovery, migration, archival, disposal, end-to-end, performance and regression evidence. Backend application-wide line coverage and frontend application-wide line, statement, function and branch coverage each independently retain the Group 14 minimum of 90%. Passing one gate cannot substitute for another.
 23. Update authoritative documents after separate authorized reconciliation: retain only final normative rules, remove contradictory obsolete requirements, reference SSOT rather than duplicate, preserve genuine historical/audit facts and implementation-gap evidence. Do not modify application code or repository by this document alone; no OpenHands instruction is issued.
 24. Concept approval/finalization, documentary reconciliation, implementation, verification, legal/provider qualification and production readiness remain independent. Do not declare documentary or implementation closure without evidence, and do not initiate another group or development automatically from this document.
 
