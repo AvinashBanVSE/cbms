@@ -4,6 +4,9 @@
 
 **Authority:** [Master §14](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#14-subscription-plans-entitlements-and-billing) and the current Group 11 contract.
 
+
+**Initial provisioning cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) and the existing Group 11 capacity rules. Initial Provider/Customer accounts and any new unit administrator account consume applicable User Capacity according to the existing account-state contract; reuse of an eligible existing Organization account does not create another account allocation. Distributor/Shop consumes the existing combined Business Unit pool. Validate applicable capacity and roll back unsuccessful creation; no new free allowance or per-unit subscription, no fabricated payment or entitlement. Commercial activation and administrative/account readiness remain independent. The protected Super Administrator may manage all eligible commercial operations without ordinary permission/scope/approval limits, not bypass commercial transaction integrity.
+
 ## 1. Approved decision inventory
 
 Apply Decisions 11.01–11.14 and 11.14-A, including the complete commercial lifecycle, financial-period and integrated acceptance requirements. The contract defines eleven lifecycle inventories; all applicable lifecycle and operation checks are mandatory.

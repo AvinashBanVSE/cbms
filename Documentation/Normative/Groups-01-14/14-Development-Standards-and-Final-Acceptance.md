@@ -4,6 +4,9 @@
 **Current English normative specification**  
 **Documentary authority:** Current normative baseline. The single Status Register records actual acceptance and specifically identified blockers; this document defines the applicable requirements and verification obligations.
 
+
+**Approved administrative foundation cross-impact.** [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) (IAP.R001–R016, IAP.S001–S014) is mandatory for the existing twenty-two Foundation gates, without adding a new gate. The central evaluator implements the sole protected Super Administrator authority source and ordinary scoped administration; one trusted exact operation path, independent safety/proof/validation/audit and no generic bypass. Qualify the four initial template profiles, atomic initial account/role/association/scope/grant provisioning, ownership coordination, credential/capacity and administrative continuity across all five entity types. Bind all IAP checks to exact applicable Roadmap packages and actual evidence at delivery. No new engine, topology, lifecycle or execution authorization.
+
 ## Authority, scope and use
 
 This is the current Group 14 development, architecture, security, verification and acceptance contract. Apply all twelve main decisions and three supplementary decisions, the Master, both approved supplementary normative specifications and the sole current Greenfield Roadmap. This specification does not authorize implementation, repository edits, Git actions, deployment or new business-module development. Required current verification evidence remains distinct from conceptual approval.

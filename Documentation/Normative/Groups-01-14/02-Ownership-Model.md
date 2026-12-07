@@ -4,6 +4,9 @@
 
 **Authoritative reference:** [Master §5](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#5-business-entity-and-ownership-model) — Canonical ownership and independent authority boundaries; Owner Master and links under Group 02.
 
+
+**Initial provisioning cross-impact.** [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) requires a valid independent Owner Set and all required links within the coordinated atomic entity-creation boundary. The protected Super Administrator and other duly authorized Main Portal actors retain exclusive registry write jurisdiction. Eligible subordinate creation actors may initiate/prepare their own creation inputs, but never perform Ownership writes; coordinate the Main Portal-owned registry operation with the independently authorized creation operation. No incomplete committed identity, inferred ownership delegation, new mandatory approval floor or Ownership-derived access.
+
 ## 1. Decision 02.01 — Independent Business Ownership
 
 - Organization, Distributor and Shop each have their own independent business ownership information. Ownership is not inherited from the structural Parent Organization.

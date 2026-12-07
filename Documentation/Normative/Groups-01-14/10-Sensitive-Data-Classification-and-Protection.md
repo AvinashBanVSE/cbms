@@ -4,6 +4,9 @@
 
 **Authoritative reference:** [Master §11.16–11.23](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1116-data-and-field-classification-architecture-1001) — Classification, clearance selectors, write/disclosure rules, exact lifecycle and restoration matrix.
 
+
+**Approved initial administrative authority cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved): the sole protected Super Administrator has applicable Sensitive Data authority without a separate Clearance grant; exact target, valid operation and protected security-material non-disclosure remain mandatory. Ordinary users retain all classification/clearance rules; no authority inferred from title, ownership or sensitive Permission.
+
 ## 1. Classification and Permission Category
 
 - Normal/Sensitive data classification and Normal/Sensitive Permission Category are independent dimensions. A Permission Category does not alone determine classification of all fields or grant access to protected data.

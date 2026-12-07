@@ -4,6 +4,9 @@
 
 **Authoritative reference:** [Master §8](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#8-delegated-authority) — Delegation eligibility, authority, duration, exact state/transition and operation conditions (§8.8); see §9.3 for assigned scope.
 
+
+**Approved initial administrative authority cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved): protected Super Administrator's ecosystem scope and grant authority are intrinsic to its protected identity/role, independent of ordinary assignment/delegation. Ordinary initial Provider and Customer/child assignments require explicit scope and grant authority, including expressly authorized future structural children for the initial Organization Administrator. No other automatic expansion, upward/peer authority or delegation of supreme status.
+
 ## 1. Independent Scope model
 
 - Scope determines the applicable authorized boundary, not which executable operations are granted. Separate structural/entity hierarchy from the User's assigned authority scope and independently applicable business available authority scope.

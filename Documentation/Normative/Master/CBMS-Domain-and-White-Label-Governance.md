@@ -7,6 +7,9 @@
 
 This is a self-contained approved greenfield specification. Implementation must use the current normative corpus. Approval does not certify implementation, live DNS/TLS, pricing or deployment, or authorize application development. Apply all fifteen concept groups, including the support-specific integration defined by Group 15; the canonical-entry and truthful-attribution rules remain binding. Follow the [approved Greenfield Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) for sequencing. Unenabled future capabilities and technical candidates are not approved live services.
 
+
+**Protected Owner cross-impact.** Apply [Master §15.13](CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) for supreme administrative authority over all registered Domain and White Label operations. The protected Owner exercises governance through the authorized canonical Main Portal context; supreme authority does not transform a Provider/Customer host into a Main Portal account context, impersonate a tenant or permit cross-host credential/session replay, false branding, invalid DNS/TLS or unqualified serving. Ordinary account/host/scope and approval requirements remain applicable.
+
 ## 1. Approved decisions
 
 All P01–P15, DWL.R01–R64, DWL.S01–S66, DWL.C01–C23 and the accompanying lifecycle, authority and operation matrices were explicitly accepted as a complete package. The initial operating defaults in §9 are approved, subject to their stated qualification constraints.

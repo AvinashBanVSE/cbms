@@ -5,6 +5,9 @@
 **Purpose:** Current normative data-governance architecture for Foundation. No application development, deployment, procurement or deletion execution is authorized by this specification.
 **Acceptance:** Independent requirement traceability, implementation and production acceptance remain mandatory.
 
+
+**Protected Owner cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) to registered data-governance and audit administration. The sole protected Super Administrator has supreme authority over eligible operations without ordinary grant/scope/clearance/approval prerequisites; this does not override mandatory legal preservation, legal hold, disposal eligibility, evidence, immutable history, restore safeguards or protected security-material cleanup. Ordinary actors retain all existing governance. Preserve initial authority, provisioning, role/assignment and exact audited outcomes under existing record-purpose and retention contracts; no new retention duration or deletion authority by inference.
+
 ## 1. Governing boundaries
 
 CBMS must complete its reusable Foundation before designing and implementing future business modules. Product catalogue, inventory, warehousing, accounting, HR and other operational business models are outside the present implementation scope. Their actual rules, operations, workflows, permissions, data structures, retention requirements and acceptance criteria belong to their later approved concept reviews. Existing approved references to future History domains remain reserved requirements for their eventual applicable modules, not authorization to build them now. Foundation tests shall use approved Foundation operations and synthetic fixtures, not unapproved modules.

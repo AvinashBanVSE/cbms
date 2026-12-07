@@ -4,6 +4,9 @@
 
 **Authoritative reference:** [Master §8.10–8.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#810-restriction-governance-boundaries-0801-a) — Exact Direct Deny and Deny Exception selectors, lifecycle states/transitions, operation and restoration matrices, and Mapping, Support and Session record-binding families.
 
+
+**Approved initial administrative authority cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved): Direct Deny cannot restrict the sole protected Super Administrator; reject creation or mutation intended to impose it on that protected authority. The root may manage eligible restrictions through registered exact-target operations. Ordinary users retain Deny precedence, independent exception and binding rules. Exact target validation and stable business/security invariants apply even to the protected Owner.
+
 ## 1. Direct Deny
 
 - Direct Deny is an independent restriction evaluated by the centralized authorization system. It is not a grant, a Role, a Scope expansion or a substitute for Approval.

@@ -7,7 +7,7 @@ This directory is the single organized root-level documentation system for the p
 ## Authority and precedence
 
 1. **Current approved normative requirements govern.** Apply the fifteen concept groups, both supplements and Master together. Resolve any actual conflict or mandatory missing definition explicitly before affected implementation; do not choose between contradictory rules by date or assumption.
-2. **Master Decisions** are the authoritative business and architecture reference and the primary Single Source of Truth (SSOT).
+2. **Master Decisions** are the authoritative business and architecture reference and the primary Single Source of Truth (SSOT). The Owner-approved targeted initial administrative provisioning and protected Super Administrator decision is [Master §15.13](Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) (IAP.R001–R016, IAP.S001–S014); apply its exact protected-Owner exception to ordinary authorization rules, and preserve all other approved boundaries.
 3. **Federated SSOT:** apply each current authoritative contract in its defined responsibility. Cross-references do not cancel applicable rules.
 4. **Implementation descriptions and verification results do not override approved requirements.** The application source code does not override an approved concept.
 5. **No approved concept, lifecycle, security rule, architecture decision, development standard or acceptance requirement may be changed** without explicit Project Owner approval. Approved status is separate from implementation acceptance.

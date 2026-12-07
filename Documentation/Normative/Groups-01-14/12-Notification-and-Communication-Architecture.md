@@ -4,6 +4,9 @@
 
 **Authority:** [Master §§4.11,6A,15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md) and the current Group 12 contract. English is the permanent default and preferred language.
 
+
+**Initial authority cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) to eligible registered configuration, provider and communication management operations through the central evaluator. The protected Super Administrator's ordinary grant/scope/Deny/clearance/approval exception does not authorize arbitrary notification recipients, unqualified provider dispatch, secret disclosure, no-URL violation, forged consent, false evidence, or unrestricted background principals. Include applicable IAP creation, role/assignment, scope/grant and administrative-readiness events in existing registered operation/event inventories; preserve actual committed outcomes and all eleven inventories. No new mandatory notification purpose or delivery engine.
+
 ## 1. Decision inventory and verification requirements
 
 Apply all fourteen approved decision areas (12.01–12.14). Use the current conditional-policy, recipient-selector and channel contracts in §§5–7 and their individually addressable verification rows in §§16.4–16.6; provider configuration and routing are governed by §§8.1–8.3 and 16.7. The current specification contains 330 individually enumerated scenarios in 12.08–12.14; the current documentary and delivery acceptance allocations are listed in §16. Do not invent missing identifiers or matrices. All eleven mandatory module inventories remain binding.

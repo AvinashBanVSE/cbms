@@ -4,6 +4,9 @@
 
 **Authority:** [Master Decisions](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md), [Domain and White Label Governance](../Master/CBMS-Domain-and-White-Label-Governance.md), Groups 01–14 and this canonical Group 15 contract. Apply the [current roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md). This specification specializes support operations only; it does not weaken other approved Stable Core boundaries. No separate business Service Centre Management module is introduced.
 
+
+**Protected Owner cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) to eligible registered support governance and management operations: the protected Super Administrator is the sole supreme authority source and not a support-specific administrator, provider agent, requester impersonation or independent support bypass. Ordinary Main Portal, Provider and Customer actors retain SUP.R030–R032 and all existing scope, purpose, provider isolation, disclosure and approval requirements. Root uses canonical trusted context and exact target; truthful brand, actual ticket lifecycle, protected credential/diagnostic boundaries and audit remain mandatory. No support-specific new super-admin identity, role or credential recovery path.
+
 ## Decision 15.01 — Common support architecture
 
 **Delivery:** 06E,08E,11A.

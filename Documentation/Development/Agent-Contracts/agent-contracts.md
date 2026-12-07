@@ -34,3 +34,5 @@ Use the [canonical logical contract allocation in the API reference](../API/enti
 | SUP | Groups 03–10 exact account, authorization and record context; Group 11 core/restricted/commercial availability; Group 12 registered communication; Group 13 history and retention; DWL routing and truthful attribution |
 
 This is a dependency index, not independent normative authority. Keep source integrity checks, actual tests, evidence and reviewer results distinct from documentary references. Missing mandatory normative definitions or qualification must not be replaced by guessed behavior.
+
+Apply [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) (IAP.R001–R016 / IAP.S001–S014). At delivery verify the sole protected authority source, registered operation boundaries, ordinary initial profile and independent scope/grant assignment, atomic provisioning, ownership coordination and all affected source-linked contracts. No implementation facts or physical schema are asserted.

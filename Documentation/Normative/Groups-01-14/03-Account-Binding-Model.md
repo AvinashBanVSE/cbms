@@ -4,6 +4,9 @@
 
 **Authoritative reference:** [Master §15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#15-user-account-lifecycle-and-initial-credential-establishment) — Canonical account and binding semantics; see also Master §3.15.
 
+
+**Approved initial administrative authority cross-impact.** Account provisioning must apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved). The protected Owner, Provider and Customer initial accounts retain the three exclusive contexts; Distributor/Shop administrative role holders are eligible Organization accounts. No new account tier or Ownership-derived grant. Verify exact initial binding, association and atomic provisioning.
+
 ## 1. Final architecture
 
 Maintain a single authoritative User identity master and common authentication mechanism, with separate account binding tables for independent account contexts (approved Option A). Each User Account has an exclusive authoritative binding; account context is not inferred from the user's name, ownership, session or a caller-supplied context.

@@ -7,6 +7,9 @@
 **Normative integration target:** Group 14, primarily 14.03; references in the applicable existing decisions and group specifications.
 **Implementation boundary:** Approved status is not permission to begin application implementation. Exact implementation tooling and the complete package inventory remain evidence-dependent and require repository evidence and separate implementation authorization. Approved Coding Standards requirements do not by themselves authorize code changes, package installation, CI change or repository mutation.
 
+
+**Initial administrative authority cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) and Group 14 to the implementation-independent IAP acceptance contract. Code and tests must distinguish the trusted protected Super Administrator identity/role from ordinary role labels and grant sources, reuse the single evaluator and owner operation boundary, and verify protected root safety, four initial role profiles, atomic creation, credential and capacity gates, ownership coordination and ordinary isolation. No invented source paths or implementation evidence.
+
 ## 1. Executive decision and scope
 
 Adopt one version-controlled, language- and framework-aware coding governance system: **strict enforceable coding profiles + semantic inline documentation + controlled dependency usage + evidence-based quality gates**. Apply it across the Laravel 13 API-only, PostgreSQL, Next.js/TypeScript, selected AdminCN template and all subsequent approved desktop/mobile technologies. Retain the approved domain-oriented Modular Monolith, 14 logical responsibilities, BA.R01–BA.R50, BA.S01–BA.S40, ED.R01–ED.R23, ED.S01–ED.S24, independent authorization, data protection, 90% coverage thresholds and existing acceptance requirements.

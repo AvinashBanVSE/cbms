@@ -4,6 +4,9 @@
 
 **Authoritative reference:** [Master §11.6–11.15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#116-final-approval-architecture-and-customer-autonomy-0901) — Policy precedence, reviewer authority, request/policy lifecycle, operation binding and uncertainty reconciliation.
 
+
+**Approved initial administrative authority cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved): protected Super Administrator executes its own eligible operations without configured human approval, using audited explicit authority; never manufacture a vote, impersonate reviewer, rewrite request history or bypass uncertainty. Ordinary actors and provisioning participants retain configured approval. No new compulsory approval floor.
+
 ## 1. Independent configurable Approval
 
 - Approval is an independent workflow, not a Permission, Scope, role, identity, entitlement, clearance or override of the central authorization decision.

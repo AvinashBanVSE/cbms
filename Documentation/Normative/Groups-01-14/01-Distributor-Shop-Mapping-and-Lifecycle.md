@@ -4,6 +4,9 @@
 
 **Authoritative reference:** [Master §12](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#12-distributorshop-business-relationships-and-mapping) — Exact mapping states, transitions, expiry, uniqueness, recipient-only acceptance and exchange restrictions.
 
+
+**Initial administrator cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) to Distributor/Shop initial roles and eligible Organization holders. Mapping remains independent of structural scope and grants; even the protected Super Administrator must invoke an eligible registered exact-target operation without fabricating recipient consent, bypassing recipient-only acceptance semantics, changing terminal history or impersonating another party. No new Mapping authority follows from an administrative role label.
+
 ## 1. Relationship model
 
 Distributor–Shop Mapping is an independent business relationship, not a change of structural hierarchy, ownership, account context, data boundary or authorization. Either eligible party can initiate a request. The intended recipient alone may accept it, subject to independent authorization, eligibility and applicable approval. Valid recipient acceptance directly establishes the Active Mapping. No additional initiator confirmation or Mapping-specific code exchange is required. Multiple independent relationships are possible; duplicate live relationships for the same pair are prohibited.

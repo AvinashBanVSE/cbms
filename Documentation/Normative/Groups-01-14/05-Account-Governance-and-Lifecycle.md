@@ -4,6 +4,9 @@
 
 **Authoritative reference:** [Master §15.12](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1512-final-group-05-administrative-account-lifecycle-and-recovery-baseline) — Exact designation jurisdiction, account-state transitions, self-service and administrative recovery, lockout protection and recovery persistence.
 
+
+**Approved initial administrative authority cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) to initial designation, explicit role/scope/grant provisioning, administrative readiness and lockout. Designation alone remains no grant; protected Owner is the sole Super Administrator. Ordinary replacement does not automatically transfer unrelated Roles or scope; verify an effective administrative/recovery path under §15.12.7. Distributor/Shop role holders remain Organization accounts, not designated account categories.
+
 ## 1. Designated administrative accounts
 
 - Exactly one protected installation-bound Main Portal Administrative Account, established only by [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation); exactly one Designated Provider Administrative Account for each Sub-Portal; exactly one Designated Customer Administrative Account for each Organization.
