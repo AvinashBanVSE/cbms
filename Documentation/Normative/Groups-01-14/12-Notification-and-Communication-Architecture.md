@@ -118,7 +118,7 @@ Logical Policy: Draft, Active, Inactive, Archived; initial Draft, terminal Archi
 | Edit | Yes | No | No |
 | Validate | Yes | Read-only | No |
 | Publish/discard | Yes | No | No |
-| Select effective | No | Eligible only | No |
+| Select effective | No | Eligible only under non-Archived Logical Policy | No |
 | Ordinary hard delete | No | No | No |
 
 All operations are subject to independent authorization, applicability, approval where applicable, integrity and audit. Neither inheritance nor an override grants authority, consent, module access or entitlement.
@@ -1329,30 +1329,32 @@ The following implementation-independent verification map is derived from the cu
 
 The clause locators below refer to the existing canonical paragraphs, in their current order; acceptance checks are derived from those clauses, not represented as recovered original numbered scenarios. Each check retains the independent common guards and applicable Group 14 verification obligations. Package references follow the approved Roadmap; the final actual test/evidence bindings are established during authorized delivery.
 
-| Canonical clause | Logical operation / artifact | Required acceptance checks | Package |
-|---|---|---|---|
-| §2 bullet 1 | Common service responsibility and dependency contract | Distinguish Notification, Communication, Event/Messaging and Integration/API; reject duplicate module-specific engines or mandatory physical service separation inferred from logical boundaries. | GF-05A, GF-06C–D |
-| §2 bullet 2 | Owner-domain operation and event consumption | No business mutation/approval from notification; optional delivery failure does not undo committed valid operation; independently required delivery remains governed. | GF-05A, GF-06C–D |
-| §2 bullet 3 | Intent planning / dispatch | Notification resolves eligible policy, purpose, recipient and intent; Communication consumes authorized plan without changing recipient or policy; provider substitution cannot rewrite business logic. | GF-05A, GF-06C–D |
-| §2 bullet 4 | Register capability / configure integration | Reuse registered common interfaces; reject arbitrary executable text and unsupported capability; isolate credentials; registration alone does not activate. | GF-05A, GF-06C–D |
-| §2 bullet 5 | Protected proof / optional notification / disclosure | No URL across channels; no authority grant by message; separate credential purpose from notification preferences; reject foreign context and denied disclosure. | GF-05A, GF-06C–D |
-| §2 bullet 6 | Persist event, intent, message, delivery, attempt and actual evidence | Distinct identifiers and semantics; durable idempotent processing; rollback and uncertain outcomes never reported as successful. | GF-01C, GF-06C–D |
-| §2 Service scope and responsibility boundary | Registered service applicability and owner contracts | Verify each supported scope, exact context and independent authority; reject peer-provider/tenant access and inferred authority; preserve domain-owned mutation and registered dependent-service contracts. | GF-05A, GF-06C–D |
-| §3.1 bullet 1 | Event catalogue and consumer registration | One catalogue independent of permissions; multiple eligible events/consumers; registered event may have no notification; external exposure separately authorized. | GF-06C |
-| §3.1 bullet 2 | Event identity and definition | Reject duplicate/conflicting code or ID repurpose; preserve independent occurrence and definition; verify exact supported context and English metadata. | GF-06C |
-| §3.1 bullet 3 | Register/update contract | Idempotent repeat, reject conflicting or fabricated producer/schema; semantic change creates new identity; preserve version/history and pending-work compatibility. | GF-06C |
-| §3.1 bullet 4 | Publish/consume fields | Enforce typed schema, producer, purpose-specific field access and classification; deny unauthorized rendering/selection/evaluation despite payload presence; no ordinary event secrets. | GF-06C |
-| §3.1 bullet 5 | Record occurrence / publish / replay | Correct identity/time/context/correlation; committed success only; rollback no success; actual failure distinct; repeated occurrence has no duplicate effect. | GF-01C, GF-06C |
-| §3.2 | Event Definition lifecycle and operation matrix | Verify every permitted and forbidden transition, initial/terminal state and operation cell; impact, pending-work fencing, no resend/reactivation of policy by implication, preserve history. | GF-06C |
-| §§3.3–3.4 | Module Event Inventory | Every known applicable operation reviewed; explicit purpose/schema/producer/consumer/authority/capability references and justified non-applicability; no invented machine codes or mandatory optional send. | GF-05A, GF-06C, GF-11A |
-| §4.1 bullet 1 | Create policy / bind event and configuration | Stable ID and exact compatible registered references; policy independent of event activation. | GF-04A, GF-06C |
-| §4.1 bullet 2 | Configure within jurisdiction | Own eligible context; reject sibling, foreign provider/customer or mapping/ownership-derived authority. | GF-04A, GF-06C |
-| §4.1 bullet 3 | Configure applicability / resolve membership | Self default; selected exact targets; snapshot does not expand; dynamic follows expressly authorized current/future membership; no implicit inheritance. | GF-04A, GF-06C |
-| §4.1 bullet 4 | Inherit / override / reset / migrate | Independent default; authorized bounded local override; centrally managed restrictions; reset uses current eligible parent; no transfer by migration alone. | GF-04A, GF-06C |
-| §4.1 bullet 5 | Resolve effective policy / independent policies | One effective base/override per logical policy; independent policies retained; conflicts fail safe; consent and entitlement evaluated independently. | GF-06C |
-| §4.2 | Policy and Policy Version lifecycle / operation matrices | Every allowed/forbidden transition and operation cell; immutable published version, no activation by publication; impact review, pending-work revalidation, no automatic resend, history retained. | GF-04A, GF-06C |
+| Check ID | Canonical clause | Logical operation / artifact | Required acceptance checks | Package |
+|---|---|---|---|---|
+| G12.A001 | §2 bullet 1 | Common service responsibility and dependency contract | Distinguish Notification, Communication, Event/Messaging and Integration/API; reject duplicate module-specific engines or mandatory physical service separation inferred from logical boundaries. | GF-05A, GF-06C–D |
+| G12.A002 | §2 bullet 2 | Owner-domain operation and event consumption | No business mutation/approval from notification; optional delivery failure does not undo committed valid operation; independently required delivery remains governed. | GF-05A, GF-06C–D |
+| G12.A003 | §2 bullet 3 | Intent planning / dispatch | Notification resolves eligible policy, purpose, recipient and intent; Communication consumes authorized plan without changing recipient or policy; provider substitution cannot rewrite business logic. | GF-05A, GF-06C–D |
+| G12.A004 | §2 bullet 4 | Register capability / configure integration | Reuse registered common interfaces; reject arbitrary executable text and unsupported capability; isolate credentials; registration alone does not activate. | GF-05A, GF-06C–D |
+| G12.A005 | §2 bullet 5 | Protected proof / optional notification / disclosure | No URL across channels; no authority grant by message; separate credential purpose from notification preferences; reject foreign context and denied disclosure. | GF-05A, GF-06C–D |
+| G12.A006 | §2 bullet 6 | Persist event, intent, message, delivery, attempt and actual evidence | Distinct identifiers and semantics; durable idempotent processing; rollback and uncertain outcomes never reported as successful. | GF-01C, GF-06C–D |
+| G12.A007 | §2 Service scope and responsibility boundary | Registered service applicability and owner contracts | Verify each supported scope, exact context and independent authority; reject peer-provider/tenant access and inferred authority; preserve domain-owned mutation and registered dependent-service contracts. | GF-05A, GF-06C–D |
+| G12.A008 | §3.1 bullet 1 | Event catalogue and consumer registration | One catalogue independent of permissions; multiple eligible events/consumers; registered event may have no notification; external exposure separately authorized. | GF-06C |
+| G12.A009 | §3.1 bullet 2 | Event identity and definition | Reject duplicate/conflicting code or ID repurpose; preserve independent occurrence and definition; verify exact supported context and English metadata. | GF-06C |
+| G12.A010 | §3.1 bullet 3 | Register/update contract | Idempotent repeat, reject conflicting or fabricated producer/schema; semantic change creates new identity; preserve version/history and pending-work compatibility. | GF-06C |
+| G12.A011 | §3.1 bullet 4 | Publish/consume fields | Enforce typed schema, producer, purpose-specific field access and classification; deny unauthorized rendering/selection/evaluation despite payload presence; no ordinary event secrets. | GF-06C |
+| G12.A012 | §3.1 bullet 5 | Record occurrence / publish / replay | Correct identity/time/context/correlation; committed success only; rollback no success; actual failure distinct; repeated occurrence has no duplicate effect. | GF-01C, GF-06C |
+| G12.A013 | §3.2 | Event Definition lifecycle and operation matrix | Verify every permitted and forbidden transition, initial/terminal state and operation cell; impact, pending-work fencing, no resend/reactivation of policy by implication, preserve history. | GF-06C |
+| G12.A014 | §§3.3–3.4 | Module Event Inventory | Every known applicable operation reviewed; explicit purpose/schema/producer/consumer/authority/capability references and justified non-applicability; no invented machine codes or mandatory optional send. | GF-05A, GF-06C, GF-11A |
+| G12.A015 | §4.1 bullet 1 | Create policy / bind event and configuration | Stable ID and exact compatible registered references; policy independent of event activation. | GF-04A, GF-06C |
+| G12.A016 | §4.1 bullet 2 | Configure within jurisdiction | Own eligible context; reject sibling, foreign provider/customer or mapping/ownership-derived authority. | GF-04A, GF-06C |
+| G12.A017 | §4.1 bullet 3 | Configure applicability / resolve membership | Self default; selected exact targets; snapshot does not expand; dynamic follows expressly authorized current/future membership; no implicit inheritance. | GF-04A, GF-06C |
+| G12.A018 | §4.1 bullet 4 | Inherit / override / reset / migrate | Independent default; authorized bounded local override; centrally managed restrictions; reset uses current eligible parent; no transfer by migration alone. | GF-04A, GF-06C |
+| G12.A019 | §4.1 bullet 5 | Resolve effective policy / independent policies | One effective base/override per logical policy; independent policies retained; conflicts fail safe; consent and entitlement evaluated independently. | GF-06C |
+| G12.A020 | §4.2 | Policy and Policy Version lifecycle / operation matrices | Every allowed/forbidden transition and operation cell; immutable published version, no activation by publication; impact review, pending-work revalidation, no automatic resend, history retained. | GF-04A, GF-06C |
 
 This map covers the available clause groups, not the unverified original rule/scenario inventory. The missing original coverage remains explicitly tracked under §16.2 and the single Status Register.
+
+The Check ID columns in §§16.1, 16.4–16.6 identify current derived verification rows, not recovered original approval numbering. Each stated case is independently mandatory where applicable; use the row ID plus a two-digit ordinal suffix in listed case order (for example G12.C001.01). For rows with a combined requirement rather than listed cases, allocate independent positive, negative, boundary, jurisdiction, applicable concurrency/replay and evidence checks under the same row ID as required by §16.1. A test may cover multiple IDs only with separately observable assertions. Record exact canonical clause, applicable operation/capability, expected outcome, package, actual test and evidence independently; no invented runtime identifiers or evidence. For operation matrices use the same row ID plus exact definition, source state, actor/context and operation; enumerate every permitted and forbidden combination under the applicable lifecycle contract. These IDs are stable current-document locators and do not change any approved requirement or acceptance gate.
 
 ### 16.2 Current documentary entry conditions
 
@@ -1377,77 +1379,77 @@ Documentary completeness is not yet certified. Resolve all applicable mandatory 
 
 The following rows specialize the existing typed condition semantics. Each row is a mandatory verification target; individual cases separated by semicolons are distinct checks. They do not create a new policy lifecycle or permission.
 
-| Contract | Required behavior | Acceptance checks |
-|---|---|---|
-| Mode selection | Exactly one explicit mode per policy version; Unconditional default; Conditional requires a valid nonempty expression. | New unconditional valid event; conditional empty; mode changed in draft; invalid mode rejected. |
-| Configuration jurisdiction | Only authorized policy editors may select registered fields, operators and sources under exact event/purpose/context; approval where applicable. | Unauthorized writer; foreign event; denied field; eligible editor. |
-| Expression representation | Use typed declarative expression tree, bounded depth, nodes, list cardinality and value sizes; bound actual limits at package entry before serving. Reject unknown nodes and arbitrary executable text. | Unknown operator; over-depth tree; excessive list; injected script. |
-| Boolean groups | AND/OR require nonempty supported children; NOT exactly one child. Validate entire expression before evaluation. | Empty AND; empty OR; NOT zero or two children; valid nested group. |
-| Operator registration | Each field type registers its allowed operators and operands. Equality, ordering, membership or null test may be used only where registered; no universal operators. | Text ordering unregistered; incompatible operand; valid registered comparison. |
-| Boolean and numeric values | Strict Boolean and integer/decimal representations; no implicit casts or floating-point money comparison. | false vs zero; string vs number; decimal precision boundary. |
-| Money | Use exact INR amount and registered precision/scale semantics under Master §6B. Reject non-INR monetary operands, mismatched currency and conversion in the condition engine. | Exact INR comparison; non-INR or mixed currency rejected; no rounding drift. |
-| Text and enum | Use field contract's explicitly registered equality, case and normalization rules; enum values must be registered. No arbitrary regex/query execution. | Unknown enum; case handling per contract; unsupported regex. |
-| Temporal values | Use typed DATE vs UTC instant and duration semantics; approved IST display is not an implicit comparison conversion. | Date vs instant mismatch; exact instant cutoff; duration type mismatch. |
-| References and collections | UUID/reference type must bind registered target and context; collections use bounded supported membership semantics and do not become query capabilities. | Foreign target; invalid reference; oversized collection. |
-| Null and missing | Explicit null differs from absent value, zero, false and empty. Null tests require registered nullable capability; absent required value is Indeterminate. | Null test; missing field; zero; false; empty string. |
-| Logical outcomes | For valid expressions use three-valued logic: NOT unknown=unknown; AND false dominates otherwise unknown; OR true dominates otherwise unknown. Independently reject any security/contract validation failure before matching; unknown never grants authority. | NOT unknown; false AND unknown; true OR unknown; unauthorized field even in true OR branch. |
-| Data source | Event-time default; current-data source only if registered, exact authorized context and required read eligibility. No automatic source substitution. | Event snapshot; current revalidation; missing source; unauthorized current query. |
-| Evaluation | Evaluate only eligible policy and event under the registered condition contract. Preserve the actual predicate outcome separately from the independent delivery gates: Matched alone cannot authorize a notification or dispatch. No side effects or business mutation; preserve actual version, input reference and outcome without exposing protected evaluation detail. | Inactive policy; Matched but consent denied; no event; no mutation. |
-| Draft, validate, publish | Conditions follow Policy Version lifecycle; edit draft only, validate all references, type and compatibility before publish/activation; immutable published versions. | Edit published; invalid draft activation; valid version; stale capability. |
-| Preview | Use authorized sample or minimized eligible data; preview never sends, charges, schedules, changes policy or discloses hidden counts. | Unauthorized sample; safe result; no event or charge generated. |
-| Retry and re-evaluation | Technical retry retains original evaluation/version and revalidates independent current restrictions; new occurrence is a separate evaluation; no repeated send solely because predicate stays true. | Retry after source changed; current access revoked; independent new event. |
-| Capability changes | Impact review affected published policies and pending work before incompatible field/operator/source removal; fail closed without conversion to Unconditional. | Removed field; compatibility failure; unchanged unrelated policy. |
-| Evidence | Record actual outcome, rule/version, reason, actor/context and non-secret evidence; classify Indeterminate separately; no inferred success. | Timeout or missing dependency; protected error; exact version retained. |
+| Check ID | Contract | Required behavior | Acceptance checks |
+|---|---|---|---|
+| G12.C001 | Mode selection | Exactly one explicit mode per policy version; Unconditional default; Conditional requires a valid nonempty expression. | New unconditional valid event; conditional empty; mode changed in draft; invalid mode rejected. |
+| G12.C002 | Configuration jurisdiction | Only authorized policy editors may select registered fields, operators and sources under exact event/purpose/context; approval where applicable. | Unauthorized writer; foreign event; denied field; eligible editor. |
+| G12.C003 | Expression representation | Use typed declarative expression tree, bounded depth, nodes, list cardinality and value sizes; bound actual limits at package entry before serving. Reject unknown nodes and arbitrary executable text. | Unknown operator; over-depth tree; excessive list; injected script. |
+| G12.C004 | Boolean groups | AND/OR require nonempty supported children; NOT exactly one child. Validate entire expression before evaluation. | Empty AND; empty OR; NOT zero or two children; valid nested group. |
+| G12.C005 | Operator registration | Each field type registers its allowed operators and operands. Equality, ordering, membership or null test may be used only where registered; no universal operators. | Text ordering unregistered; incompatible operand; valid registered comparison. |
+| G12.C006 | Boolean and numeric values | Strict Boolean and integer/decimal representations; no implicit casts or floating-point money comparison. | false vs zero; string vs number; decimal precision boundary. |
+| G12.C007 | Money | Use exact INR amount and registered precision/scale semantics under Master §6B. Reject non-INR monetary operands, mismatched currency and conversion in the condition engine. | Exact INR comparison; non-INR or mixed currency rejected; no rounding drift. |
+| G12.C008 | Text and enum | Use field contract's explicitly registered equality, case and normalization rules; enum values must be registered. No arbitrary regex/query execution. | Unknown enum; case handling per contract; unsupported regex. |
+| G12.C009 | Temporal values | Use typed DATE vs UTC instant and duration semantics; approved IST display is not an implicit comparison conversion. | Date vs instant mismatch; exact instant cutoff; duration type mismatch. |
+| G12.C010 | References and collections | UUID/reference type must bind registered target and context; collections use bounded supported membership semantics and do not become query capabilities. | Foreign target; invalid reference; oversized collection. |
+| G12.C011 | Null and missing | Explicit null differs from absent value, zero, false and empty. Null tests require registered nullable capability; absent required value is Indeterminate. | Null test; missing field; zero; false; empty string. |
+| G12.C012 | Logical outcomes | For valid expressions use three-valued logic: NOT unknown=unknown; AND false dominates otherwise unknown; OR true dominates otherwise unknown. Independently reject any security/contract validation failure before matching; unknown never grants authority. | NOT unknown; false AND unknown; true OR unknown; unauthorized field even in true OR branch. |
+| G12.C013 | Data source | Event-time default; current-data source only if registered, exact authorized context and required read eligibility. No automatic source substitution. | Event snapshot; current revalidation; missing source; unauthorized current query. |
+| G12.C014 | Evaluation | Evaluate only eligible policy and event under the registered condition contract. Preserve the actual predicate outcome separately from the independent delivery gates: Matched alone cannot authorize a notification or dispatch. No side effects or business mutation; preserve actual version, input reference and outcome without exposing protected evaluation detail. | Inactive policy; Matched but consent denied; no event; no mutation. |
+| G12.C015 | Draft, validate, publish | Conditions follow Policy Version lifecycle; edit draft only, validate all references, type and compatibility before publish/activation; immutable published versions. | Edit published; invalid draft activation; valid version; stale capability. |
+| G12.C016 | Preview | Use authorized sample or minimized eligible data; preview never sends, charges, schedules, changes policy or discloses hidden counts. | Unauthorized sample; safe result; no event or charge generated. |
+| G12.C017 | Retry and re-evaluation | Technical retry retains original evaluation/version and revalidates independent current restrictions; new occurrence is a separate evaluation; no repeated send solely because predicate stays true. | Retry after source changed; current access revoked; independent new event. |
+| G12.C018 | Capability changes | Impact review affected published policies and pending work before incompatible field/operator/source removal; fail closed without conversion to Unconditional. | Removed field; compatibility failure; unchanged unrelated policy. |
+| G12.C019 | Evidence | Record actual outcome, rule/version, reason, actor/context and non-secret evidence; classify Indeterminate separately; no inferred success. | Timeout or missing dependency; protected error; exact version retained. |
 
 ### 16.5 Recipient capability and authority contract (12.05)
 
 Each selector family is usable only through an explicitly registered event capability. No listed family automatically supplies a specific executable relationship, positive grant or unrestricted disclosure. The capability inventory records stable reference, producer, source basis, input/target types, allowed context and purpose, eligibility, classification, cardinality, deduplication and evidence. Unregistered selector combinations are non-serving.
 
-| Family | Boundary | Acceptance checks |
-|---|---|---|
-| Specific/Selected User | Explicit exact account identities; no arbitrary person or endpoint reference. | Select eligible accounts in authorized event/context; reject foreign account or disabled eligibility; deduplicate an otherwise eligible repeated candidate under the same-purpose contract. |
-| Role | Registered eligible role and authorized scope evaluated through declared source contract; role membership alone not disclosure authority. | Current eligible assignee; revoked role; same-name foreign role; empty result. |
-| Designated Administrator | Exact registered designated account of eligible entity/context, not any legal Owner or arbitrary administrator. | Replacement revalidated; missing designation; wrong entity; no substitute. |
-| Actor/Subject | Registered occurrence actor or subject reference; system actor is not a human recipient by inference. | Actual actor; eligible subject; system actor; absent subject. |
-| Record | Registered record-linked recipient relationship with mandatory exact-target/context validation under Master §8.16 and Group 08; Selective Independent Record Binding applies only to already registered applicable operations. No arbitrary joins or unrestricted record data. | Exact record; foreign record; inaccessible relation; changed eligibility; no inferred new independent binding family. |
-| Assignment | Registered assignment relationship, exact version and current eligible assignee; no inference from team membership. | Assigned actor; reassignment; revoked grant; missing assignment. |
-| Context | Registered eligible context relationship only; hierarchy, ownership and service-provider relationship confer no disclosure authority. | Own context; eligible declared child; sibling denied; migrated provider denied. |
-| Workflow | Registered workflow participant/eligible stage relationship; approval candidate and actual decision actor are distinct. | Actual eligible reviewer; unrelated candidate; stale stage; requester denied where ineligible. |
-| External | Explicit registered purpose, independent identity/destination verification and consent; no login or business authority created. | Verified eligible endpoint; unverified; consent withdrawn; unrelated contact. |
+| Check ID | Family | Boundary | Acceptance checks |
+|---|---|---|---|
+| G12.F001 | Specific/Selected User | Explicit exact account identities; no arbitrary person or endpoint reference. | Select eligible accounts in authorized event/context; reject foreign account or disabled eligibility; deduplicate an otherwise eligible repeated candidate under the same-purpose contract. |
+| G12.F002 | Role | Registered eligible role and authorized scope evaluated through declared source contract; role membership alone not disclosure authority. | Current eligible assignee; revoked role; same-name foreign role; empty result. |
+| G12.F003 | Designated Administrator | Exact registered designated account of eligible entity/context, not any legal Owner or arbitrary administrator. | Replacement revalidated; missing designation; wrong entity; no substitute. |
+| G12.F004 | Actor/Subject | Registered occurrence actor or subject reference; system actor is not a human recipient by inference. | Actual actor; eligible subject; system actor; absent subject. |
+| G12.F005 | Record | Registered record-linked recipient relationship with mandatory exact-target/context validation under Master §8.16 and Group 08; Selective Independent Record Binding applies only to already registered applicable operations. No arbitrary joins or unrestricted record data. | Exact record; foreign record; inaccessible relation; changed eligibility; no inferred new independent binding family. |
+| G12.F006 | Assignment | Registered assignment relationship, exact version and current eligible assignee; no inference from team membership. | Assigned actor; reassignment; revoked grant; missing assignment. |
+| G12.F007 | Context | Registered eligible context relationship only; hierarchy, ownership and service-provider relationship confer no disclosure authority. | Own context; eligible declared child; sibling denied; migrated provider denied. |
+| G12.F008 | Workflow | Registered workflow participant/eligible stage relationship; approval candidate and actual decision actor are distinct. | Actual eligible reviewer; unrelated candidate; stale stage; requester denied where ineligible. |
+| G12.F009 | External | Explicit registered purpose, independent identity/destination verification and consent; no login or business authority created. | Verified eligible endpoint; unverified; consent withdrawn; unrelated contact. |
 
-| Operation | Authority and result |
-|---|---|
-| Register capability | Development-controlled event contract; exact family, source, allowed operands, purpose, context, classification, disclosure and supported cardinality. No runtime code. |
-| Configure selector | Authorized policy draft writer selects only registered compatible capability; validate explicit references and source; no implicit hierarchy expansion. |
-| Publish/activate | Validate exact policy version and current capability compatibility, independent approval and impact review; no automatic activation. |
-| Resolve candidates | For each explicit selector use declared event-time/current basis. Evaluate independently; absent/ambiguous references fail safe for affected selector; no invented fallback. |
-| Eligibility filter | Apply current exact recipient authorization, scope, deny, clearance, account/context, purpose, entitlement and lawful disclosure before finalizing. Denial overrides candidate selection. |
-| Deduplicate | Union eligible candidates for same intended policy/purpose/channel under approved deduplication contract. Preserve distinct legitimate purposes and separate accounts; no precedence inferred from family order. |
-| Finalize delivery plan | Bind recipient identity, verified endpoint eligibility, channel and immutable intent. Distinct authorized channels stay separate. No ambiguous destination substitution. |
-| Retry/revalidate | No recipient expansion on retry/fallback; revalidate current eligibility, consent, endpoint and context; omit or block ineligible delivery rather than redirect. |
-| Preview/report | Filter before count/list; no unauthorized inference, dispatch, cost or state change; safe diagnostic outcomes. |
-| Capability withdrawal | Review dependents, fence unsupported pending work; new occurrence may resolve current eligible candidates anew; preserve actual history. |
+| Check ID | Operation | Authority and result |
+|---|---|---|
+| G12.R001 | Register capability | Development-controlled event contract; exact family, source, allowed operands, purpose, context, classification, disclosure and supported cardinality. No runtime code. |
+| G12.R002 | Configure selector | Authorized policy draft writer selects only registered compatible capability; validate explicit references and source; no implicit hierarchy expansion. |
+| G12.R003 | Publish/activate | Validate exact policy version and current capability compatibility, independent approval and impact review; no automatic activation. |
+| G12.R004 | Resolve candidates | For each explicit selector use declared event-time/current basis. Evaluate independently; absent/ambiguous references fail safe for affected selector; no invented fallback. |
+| G12.R005 | Eligibility filter | Apply current exact recipient authorization, scope, deny, clearance, account/context, purpose, entitlement and lawful disclosure before finalizing. Denial overrides candidate selection. |
+| G12.R006 | Deduplicate | Union eligible candidates for same intended policy/purpose/channel under approved deduplication contract. Preserve distinct legitimate purposes and separate accounts; no precedence inferred from family order. |
+| G12.R007 | Finalize delivery plan | Bind recipient identity, verified endpoint eligibility, channel and immutable intent. Distinct authorized channels stay separate. No ambiguous destination substitution. |
+| G12.R008 | Retry/revalidate | No recipient expansion on retry/fallback; revalidate current eligibility, consent, endpoint and context; omit or block ineligible delivery rather than redirect. |
+| G12.R009 | Preview/report | Filter before count/list; no unauthorized inference, dispatch, cost or state change; safe diagnostic outcomes. |
+| G12.R010 | Capability withdrawal | Review dependents, fence unsupported pending work; new occurrence may resolve current eligible candidates anew; preserve actual history. |
 
 ### 16.6 Channel operation applicability (12.06)
 
 The state matrices in §§7.1–7.2 are exhaustive; an operation not explicitly authorized cannot introduce a transition. The following matrix supplies the operational contract. All mutations require exact governing authority, applicable approval, expected version where applicable, integrity and audit. Draft registration, editing and discard do not require prior live provider qualification; validate registered capabilities before publication, and enforce current applicable qualification before effective selection, activation/reactivation or serving as specified by each row. Loss of qualification cannot prevent an independently authorized restriction, deactivation or archive. Test every permitted and forbidden source state, including terminal finality and retries.
 
-| Operation | Source | Result | Mandatory guard |
-|---|---|---|---|
-| Register channel | None | Draft | Development-controlled registered adapter/capability and immutable identity; no live dispatch |
-| Edit catalogue metadata | Draft | Draft | Authorized metadata only; no executable capability by runtime config |
-| Create/edit version | Channel Catalogue Draft/Active/Inactive; edited Contract Version must be Draft | New or existing Draft Contract Version | Registered capabilities, destination/content and evidence contract; no published version mutation or parent activation |
-| Validate version | Draft/Published | Unchanged | Actual compatible registered capability; published verification read-only |
-| Publish version | Draft Contract Version | Published Contract Version | Valid contract, applicable approval/impact review and existing catalogue applicability; no parent activation or independent serving authority |
-| Discard version | Draft version | Discarded | Authorized discard; no use |
-| Select effective version | Published version; eligible channel | Unchanged | Compatible qualified version, exact authorized configuration; retain prior historical references |
-| Activate/reactivate channel | Draft/Inactive | Active | Qualified current version and applicability; no implicit provider activation or resend |
-| Deactivate channel | Active | Inactive | Impact review, fence pending new dispatch; reconcile in-flight outcomes |
-| Archive channel | Draft/Active/Inactive | Archived | Review dependencies; terminal, preserve references; no automatic replacement |
-| View/history | Any eligible state | Unchanged | Exact scope/clearance and safe projections |
-| Plan and dispatch | Active + eligible published contract | Unchanged | Independent purpose/recipient/channel/template/consent/entitlement/validity; applicable external sender/route/provider gates or registered internal In-app persistence contract; no URLs |
-| Receive callback/reconcile | Actual related delivery/attempt | Unchanged | Authenticate and bind exact context; support in-flight reconciliation even after deactivation; never authorize new send |
-| Hard delete/reactivate terminal | Any | Forbidden | Only Group 13 governed disposal; no terminal revival |
+| Check ID | Operation | Source | Result | Mandatory guard |
+|---|---|---|---|---|
+| G12.H001 | Register channel | None | Draft | Development-controlled registered adapter/capability and immutable identity; no live dispatch |
+| G12.H002 | Edit catalogue metadata | Draft | Draft | Authorized metadata only; no executable capability by runtime config |
+| G12.H003 | Create/edit version | Channel Catalogue Draft/Active/Inactive; edited Contract Version must be Draft | New or existing Draft Contract Version | Registered capabilities, destination/content and evidence contract; no published version mutation or parent activation |
+| G12.H004 | Validate version | Draft/Published | Unchanged | Actual compatible registered capability; published verification read-only |
+| G12.H005 | Publish version | Draft Contract Version under Draft/Active/Inactive Channel Catalogue | Published Contract Version | Valid contract, applicable approval/impact review and existing catalogue applicability; no publication under Archived Channel, no parent activation or independent serving authority |
+| G12.H006 | Discard version | Draft version | Discarded | Authorized discard; no use |
+| G12.H007 | Select effective version | Published version; eligible non-Archived channel | Unchanged | Compatible qualified version, exact authorized configuration; retain prior historical references; selection alone does not activate or permit dispatch |
+| G12.H008 | Activate/reactivate channel | Draft/Inactive | Active | Qualified current version and applicability; no implicit provider activation or resend |
+| G12.H009 | Deactivate channel | Active | Inactive | Impact review, fence pending new dispatch; reconcile in-flight outcomes |
+| G12.H010 | Archive channel | Draft/Active/Inactive | Archived | Review dependencies; terminal, preserve references; no automatic replacement |
+| G12.H011 | View/history | Any eligible state | Unchanged | Exact scope/clearance and safe projections |
+| G12.H012 | Plan and dispatch | Active + eligible published contract | Unchanged | Independent purpose/recipient/channel/template/consent/entitlement/validity; applicable external sender/route/provider gates or registered internal In-app persistence contract; no URLs |
+| G12.H013 | Receive callback/reconcile | Actual related delivery/attempt | Unchanged | Authenticate and bind exact context; support in-flight reconciliation even after deactivation; never authorize new send |
+| G12.H014 | Hard delete/reactivate terminal | Any | Forbidden | Only Group 13 governed disposal; no terminal revival |
 
 ### 16.7 Provider route and attempt engineering contract (12.07)
 
