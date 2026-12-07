@@ -109,44 +109,55 @@ Rule references use the decision number and rule number. Supporting matrices and
 | 19 | Archival Management Records | Manifest, integrity evidence and storage references |
 | 20 | Disposal and Preservation Evidence | Hold, disposal and reconciliation evidence |
 
-A type's category, classification, retention, access, preservation, placement and disposal eligibility are distinct. A Sensitive record does not automatically require indefinite retention; a Normal record is not freely disposable. Catalogue metadata includes record type ID/code, name/description, module/resource/context, authoritative source, classification, policy and anchor, archive/restore/disposal capabilities, dependencies and audit references. Catalogue contains metadata, not copies of every underlying record. Development defines executable capabilities; Main Portal sets permitted policies; subordinate contexts have only explicit local authority.
+A type's category, classification, retention, access, preservation, placement and disposal eligibility are distinct. Apply the specific mandatory-law exception already defined in 13.04.R09 and 13.10.R06–R08 to the general Domain History preservation restrictions in 13.01.R19–R20 and 13.02.R40–R41; this is not authorization for routine History purge or a discretionary exception. A Sensitive record does not automatically require indefinite retention; a Normal record is not freely disposable. Catalogue metadata includes record type ID/code, name/description, module/resource/context, authoritative source, classification, policy and anchor, archive/restore/disposal capabilities, dependencies and audit references. Catalogue contains metadata, not copies of every underlying record. Development defines executable capabilities; Main Portal sets permitted policies; subordinate contexts have only explicit local authority.
 
 Retention anchors may include creation, authorized activity, effective end, financial period end where eventually applicable, completion, termination, closure or business lifetime. Release of preservation triggers re-evaluation, not automatic restart of retention. Eligibility, execution and verified disposal remain separate. Apply the catalogue and operational lifecycle definitions in 13.11.
 
 ### Acceptance scenarios (30)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | New module | Reuse common governance |
-| 02 | Register record type | Stable identity and metadata |
-| 03 | Duplicate conflicting code | Reject |
-| 04 | New category | Governed extension |
-| 05 | Arbitrary table deletion rule | Reject |
-| 06 | Sensitive classification | Independent protection, not automatic retention |
-| 07 | Merge History and Audit | Reject |
-| 08 | GST registration change | Independent History and Audit when applicable |
-| 09 | Routine purge of active business Ownership History | Reject |
-| 10 | Audit retention ends | Independent disposal evaluation |
-| 11 | OTP validity ends | Proof invalid; required security audit unaffected |
-| 12 | Misclassify diagnostic logs as History | Reject |
-| 13 | Backup exists | Required archive not automatically complete |
-| 14 | Archive exists | Backup requirement not automatically complete |
-| 15 | Record-specific anchor | Correct calculation |
-| 16 | Retention ended; hold active | Block disposal |
-| 17 | Subscription expired | No automatic deletion |
-| 18 | Shop closed | Parent/other data unaffected |
-| 19 | Account terminated | No automatic removal of history |
-| 20 | Ownership changed | Continuity preserved |
-| 21 | Provider migration | Data rights/references preserved |
-| 22 | Shared owner record | Validate all dependencies |
-| 23 | Independently protected record | Its own requirements govern |
-| 24 | Storage provider changed | No archival domain rewrite |
-| 25 | Cross-tenant disposal | Reject |
-| 26 | Retention ends; authority absent | Block |
-| 27 | Required archive not verified | Block operational copy removal |
-| 28 | Historical rewrite | Reject |
-| 29 | Inventory incomplete | Acceptance incomplete |
-| 30 | Concurrent governance operations | No conflicting or duplicate execution |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | New module | Reuse common governance | R01, R02, R06, R36, R37 |
+| 02 | Register record type | Stable identity and metadata | R08, R10, R11, R12, R14 |
+| 03 | Duplicate conflicting code | Reject | R11, R14 |
+| 04 | New category | Governed extension | R07, R14 |
+| 05 | Arbitrary table deletion rule | Reject | R15 |
+| 06 | Sensitive classification | Independent protection, not automatic retention | R09, R24, R27 |
+| 07 | Merge History and Audit | Reject | R03, R04, R17, R18 |
+| 08 | GST registration change | Independent History and Audit when applicable | R17, R18 |
+| 09 | Routine purge of active business Ownership History | Reject | R19, R20 |
+| 10 | Audit retention ends | Independent disposal evaluation | R21, R26 |
+| 11 | OTP validity ends | Proof invalid; required security audit unaffected | R22, R23, R24 |
+| 12 | Misclassify diagnostic logs as History | Reject | R22 |
+| 13 | Backup exists | Required archive not automatically complete | R23 |
+| 14 | Archive exists | Backup requirement not automatically complete | R23 |
+| 15 | Record-specific anchor | Correct calculation | R24, R25 |
+| 16 | Retention ended; hold active | Block disposal | R26, R27, R34 |
+| 17 | Subscription expired | No automatic deletion | R29 |
+| 18 | Shop closed | Parent/other data unaffected | R29, R30 |
+| 19 | Account terminated | No automatic removal of history | R19, R29 |
+| 20 | Ownership changed | Continuity preserved | R29, R31 |
+| 21 | Provider migration | Data rights/references preserved | R29, R31 |
+| 22 | Shared owner record | Validate all dependencies | R31, R32 |
+| 23 | Independently protected record | Its own requirements govern | R27, R34 |
+| 24 | Storage provider changed | No archival domain rewrite | R28 |
+| 25 | Cross-tenant disposal | Reject | R35, R39 |
+| 26 | Retention ends; authority absent | Block | R34, R35 |
+| 27 | Required archive not verified | Block operational copy removal | R34 |
+| 28 | Historical rewrite | Reject | R33 |
+| 29 | Inventory incomplete | Acceptance incomplete | R36, R38, R40 |
+| 30 | Concurrent governance operations | No conflicting or duplicate execution | R39 |
+
+**Rule-specific acceptance allocation.** The primary references above use this decision's existing rule numbers; qualify each with its decision number. Verify each referenced rule in full, including applicable negative, boundary, concurrency and cross-context conditions. These derived checks address rules without a directly mapped example; they are not new numbered scenarios or a change to the approved rules.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.01.R05 | Attempt unauthorized business mutation, termination, closure, financial correction or approval through governance services; require the respective authoritative operation and independent authorization. |
+| 13.01.R13 | Inspect catalogue records for metadata and references only; verify no duplicate authoritative business data store. |
+| 13.01.R16 | Change an authorized supported governance/retention setting through the existing configuration contract; verify version, applicability and effect without unnecessary source change. |
+
+Apply GF-01B–D, GF-10A–C and applicable owner packages under the existing Roadmap. Exact operation/test/evidence bindings and live qualification remain independent.
+
 
 ## 13.02 — Domain History and Historical Record Management
 
@@ -230,48 +241,58 @@ No generic History lifecycle. Original/correction/supersession relations, curren
 
 ### Acceptance scenarios (40)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | New History domain | Separate record type and common governance |
-| 02 | Merge unrelated domains | Reject |
-| 03 | First applicable record | Authorized initial baseline |
-| 04 | Relevant authorized change | New history entry |
-| 05 | No actual change | No fictitious change entry |
-| 06 | Rollback | No successful change history |
-| 07 | Mapping rejection | Preserve actual rejection |
-| 08 | Irrelevant field update | Contract determines applicability |
-| 09 | Full snapshot not required | Necessary fields suffice |
-| 10 | Mandatory snapshot | Preserve required complete snapshot |
-| 11 | Recorded/effective times differ | Both correct |
-| 12 | Approved future-effective change | Correct effect time |
-| 13 | Unsupported backdating | Reject |
-| 14 | Conflicting single-version intervals | Reject |
-| 15 | Incomplete reconstruction | Indeterminate, no guess |
-| 16 | Wrong historical entry | Authorized correction |
-| 17 | Direct rewrite | Reject |
-| 18 | Corrected effective value | Correct view, original preserved |
-| 19 | Correction attempts accepted transaction rewrite | Reject |
-| 20 | Concurrent changes | Correct accepted sequence and values |
-| 21 | Ownership changes | Independent history, other entities unchanged |
-| 22 | Owner name correction | Same Owner ID |
-| 23 | Historical owner | No authority |
-| 24 | Terminated mapping | Preserve history |
-| 25 | New mapping same pair | Independent identity |
-| 26 | Scope revoked | History preserved, no current access |
-| 27 | Declared price change | Accepted prices unchanged |
-| 28 | Valuation change | No unauthorized ledger rewrite |
-| 29 | Tax rule version changes | Accepted snapshot unchanged |
-| 30 | Conflicting tax facts | No guessed determination |
-| 31 | Current access but no History permission | Reject History access |
-| 32 | No active mapping; independent authorized history | Eligible governed access |
-| 33 | Clearance revoked | Block new sensitive disclosure |
-| 34 | View but no export permission | Reject export |
-| 35 | Audit retention ends | Preserve required history and facts |
-| 36 | Closure/termination | No automatic History disposal |
-| 37 | Migration/archival | Preserve IDs/references |
-| 38 | Required capture fails | No false successful change |
-| 39 | Duplicate operation | No duplicate History |
-| 40 | Historical governance incomplete | Module acceptance incomplete |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | New History domain | Separate record type and common governance | R01, R02, R03, R06, R08, R09 |
+| 02 | Merge unrelated domains | Reject | R02, R04 |
+| 03 | First applicable record | Authorized initial baseline | R10, R12 |
+| 04 | Relevant authorized change | New history entry | R10, R12, R14 |
+| 05 | No actual change | No fictitious change entry | R11, R12, R13 |
+| 06 | Rollback | No successful change history | R13, R45 |
+| 07 | Mapping rejection | Preserve actual rejection | R13, R29 |
+| 08 | Irrelevant field update | Contract determines applicability | R09, R11 |
+| 09 | Full snapshot not required | Necessary fields suffice | R26 |
+| 10 | Mandatory snapshot | Preserve required complete snapshot | R10, R26 |
+| 11 | Recorded/effective times differ | Both correct | R15, R16 |
+| 12 | Approved future-effective change | Correct effect time | R17, R19 |
+| 13 | Unsupported backdating | Reject | R17 |
+| 14 | Conflicting single-version intervals | Reject | R18, R19 |
+| 15 | Incomplete reconstruction | Indeterminate, no guess | R20 |
+| 16 | Wrong historical entry | Authorized correction | R21, R22, R23 |
+| 17 | Direct rewrite | Reject | R21 |
+| 18 | Corrected effective value | Correct view, original preserved | R22, R25 |
+| 19 | Correction attempts accepted transaction rewrite | Reject | R24, R27 |
+| 20 | Concurrent changes | Correct accepted sequence and values | R18, R19, R46 |
+| 21 | Ownership changes | Independent history, other entities unchanged | R28 |
+| 22 | Owner name correction | Same Owner ID | R24, R28 |
+| 23 | Historical owner | No authority | R28, R35 |
+| 24 | Terminated mapping | Preserve history | R29, R42 |
+| 25 | New mapping same pair | Independent identity | R29 |
+| 26 | Scope revoked | History preserved, no current access | R30, R35 |
+| 27 | Declared price change | Accepted prices unchanged | R27, R31 |
+| 28 | Valuation change | No unauthorized ledger rewrite | R27, R32 |
+| 29 | Tax rule version changes | Accepted snapshot unchanged | R27, R33 |
+| 30 | Conflicting tax facts | No guessed determination | R20, R33 |
+| 31 | Current access but no History permission | Reject History access | R34 |
+| 32 | No active mapping; independent authorized history | Eligible governed access | R35, R36 |
+| 33 | Clearance revoked | Block new sensitive disclosure | R37, R39 |
+| 34 | View but no export permission | Reject export | R34, R38 |
+| 35 | Audit retention ends | Preserve required history and facts | R40, R47 |
+| 36 | Closure/termination | No automatic History disposal | R40, R41, R42 |
+| 37 | Migration/archival | Preserve IDs/references | R43, R44 |
+| 38 | Required capture fails | No false successful change | R45 |
+| 39 | Duplicate operation | No duplicate History | R46 |
+| 40 | Historical governance incomplete | Module acceptance incomplete | R48, R49, R50 |
+
+**Rule-specific acceptance allocation.** The primary references above use this decision's existing rule numbers; qualify each with its decision number. Verify each referenced rule in full, including applicable negative, boundary, concurrency and cross-context conditions. These derived checks address rules without a directly mapped example; they are not new numbered scenarios or a change to the approved rules.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.02.R05 | Attempt mutation through History capture, retrieval or correction; require the approved owning-domain operation and exact authorization. |
+| 13.02.R07 | Reconcile the twelve approved History domains against the domain inventory and their independent semantics; verify Foundation applicability without implementing reserved future domains. |
+
+Apply GF-01C–D, GF-10A–C and applicable owner packages under the existing Roadmap. Exact operation/test/evidence bindings and live qualification remain independent.
+
 
 Scenarios referencing future modules are retained as contract-level obligations for their later development, not Foundation implementation assignments.
 
@@ -352,48 +373,60 @@ No Audit Record lifecycle. Capture, outcome, placement, hold and integrity resul
 
 ### Acceptance scenarios (40)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | Register operation | Common Audit contract |
-| 02 | Duplicate engine | Architecture acceptance fails |
-| 03 | Mandatory disable | Reject |
-| 04 | Authorized configurable setting | Within limits |
-| 05 | Not Applicable | Justification recorded |
-| 06 | Arbitrary SQL rule | Reject |
-| 07 | Notifications disabled | Mandatory audit unaffected |
-| 08 | New contract version | Historical semantics unchanged |
-| 09 | Valid permission change | Correct success audit |
-| 10 | Unauthorized attempt | Denied evidence |
-| 11 | Validation failure | Applicable rejected evidence |
-| 12 | Transaction rollback | No success audit |
-| 13 | Mandatory failure evidence | Independent of rollback |
-| 14 | Async acceptance | Accepted, not completed |
-| 15 | Delegated operation | Actual actor and delegation |
-| 16 | Automatic operation | Actual system principal |
-| 17 | Unauthenticated login | No invented identity |
-| 18 | Terminated actor | Historical references preserved |
-| 19 | Password change | No password/hash |
-| 20 | OTP operation | No OTP value |
-| 21 | Credential rotation | Safe reference, no secret |
-| 22 | Token in raw request | Redact before persistence |
-| 23 | Cross-tenant audit | Reject |
-| 24 | Missing clearance | Reject sensitive access |
-| 25 | Provider relationship | No implied customer audit access |
-| 26 | View but no export | Reject export |
-| 27 | Access revoked before download | Block download |
-| 28 | Count-based inference | Prevent leakage |
-| 29 | Direct audit edit | Reject |
-| 30 | Audit correction | Supplementary evidence |
-| 31 | Storage-level tampering | Required detection |
-| 32 | Mandatory capture failure | No false success |
-| 33 | Audit down, unauthorized request | Deny |
-| 34 | Duplicate operation | No duplicate audit |
-| 35 | Concurrent audit writers | Atomicity and uniqueness |
-| 36 | View/export audit | Independent access audit |
-| 37 | Internal persistence | No infinite recursion |
-| 38 | Retention ends, hold active | Block disposal |
-| 39 | Archive audit | Preserve identity/integrity |
-| 40 | Applicable verification incomplete | Acceptance incomplete |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | Register operation | Common Audit contract | R01, R06, R07, R12, R17 |
+| 02 | Duplicate engine | Architecture acceptance fails | R02, R05 |
+| 03 | Mandatory disable | Reject | R08, R09, R10 |
+| 04 | Authorized configurable setting | Within limits | R11 |
+| 05 | Not Applicable | Justification recorded | R08, R11 |
+| 06 | Arbitrary SQL rule | Reject | R12 |
+| 07 | Notifications disabled | Mandatory audit unaffected | R03, R10 |
+| 08 | New contract version | Historical semantics unchanged | R17 |
+| 09 | Valid permission change | Correct success audit | R13, R14, R34 |
+| 10 | Unauthorized attempt | Denied evidence | R14, R16 |
+| 11 | Validation failure | Applicable rejected evidence | R14, R16 |
+| 12 | Transaction rollback | No success audit | R15, R16, R34, R35 |
+| 13 | Mandatory failure evidence | Independent of rollback | R16, R35 |
+| 14 | Async acceptance | Accepted, not completed | R14, R15 |
+| 15 | Delegated operation | Actual actor and delegation | R19, R21 |
+| 16 | Automatic operation | Actual system principal | R19, R22 |
+| 17 | Unauthenticated login | No invented identity | R19, R20 |
+| 18 | Terminated actor | Historical references preserved | R23 |
+| 19 | Password change | No password/hash | R25, R28 |
+| 20 | OTP operation | No OTP value | R28 |
+| 21 | Credential rotation | Safe reference, no secret | R25, R28 |
+| 22 | Token in raw request | Redact before persistence | R27, R28, R29 |
+| 23 | Cross-tenant audit | Reject | R24, R39 |
+| 24 | Missing clearance | Reject sensitive access | R29, R39 |
+| 25 | Provider relationship | No implied customer audit access | R38 |
+| 26 | View but no export | Reject export | R37, R39, R40 |
+| 27 | Access revoked before download | Block download | R40 |
+| 28 | Count-based inference | Prevent leakage | R30 |
+| 29 | Direct audit edit | Reject | R31 |
+| 30 | Audit correction | Supplementary evidence | R32 |
+| 31 | Storage-level tampering | Required detection | R33 |
+| 32 | Mandatory capture failure | No false success | R34, R36 |
+| 33 | Audit down, unauthorized request | Deny | R36 |
+| 34 | Duplicate operation | No duplicate audit | R36 |
+| 35 | Concurrent audit writers | Atomicity and uniqueness | R34, R36 |
+| 36 | View/export audit | Independent access audit | R41 |
+| 37 | Internal persistence | No infinite recursion | R42 |
+| 38 | Retention ends, hold active | Block disposal | R43, R44 |
+| 39 | Archive audit | Preserve identity/integrity | R43, R44 |
+| 40 | Applicable verification incomplete | Acceptance incomplete | R45, R47, R48 |
+
+**Rule-specific acceptance allocation.** The primary references above use this decision's existing rule numbers; qualify each with its decision number. Verify each referenced rule in full, including applicable negative, boundary, concurrency and cross-context conditions. These derived checks address rules without a directly mapped example; they are not new numbered scenarios or a change to the approved rules.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.03.R04 | Attempt business mutation, authority change or approval via Audit Service; deny the bypass and retain applicable accountability evidence. |
+| 13.03.R18 | Exercise distinct occurred/recorded timestamps, ordering, UTC persistence, ISO 8601 UTC API and IST presentation. |
+| 13.03.R26 | Verify every applicable registered capture mode produces only its approved reference, summary, before/after, protected evidence reference or outcome; never an unrestricted payload. |
+| 13.03.R46 | Inspect Foundation operation and Audit registrations; reject invented future-module business events, permissions, schemas or workflows. |
+
+Apply GF-01C–D, GF-04B, GF-06B and applicable owner packages under the existing Roadmap. Exact operation/test/evidence bindings and live qualification remain independent.
+
 
 ## 13.04 — Data Retention Policy, Duration and Configuration Authority
 
@@ -480,28 +513,42 @@ Protected payload cleanup targets do not change existing authentication validity
 
 ### Acceptance scenarios (20)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | Missing registered anchor | No invented deadline; block disposal |
-| 02 | Different record types | Independent policy/anchor |
-| 03 | Retention ends with dependency | No automatic deletion |
-| 04 | Applicable legal minimum longer than default | Preserve through valid minimum |
-| 05 | Binding maximum conflicts with minimum | Escalate, no blind precedence |
-| 06 | Future law not in force | Readiness tracked, no false current claim |
-| 07 | Attempt to shorten covered ICT logs below floor | Reject |
-| 08 | Provider relationship alone | No customer retention authority |
-| 09 | Permitted local override | Deterministic effective configuration |
-| 10 | Policy shortening | Impact review before retroactive effect |
-| 11 | Policy archived without replacement | Protection remains; no uncontrolled cleanup |
-| 12 | Calendar-year vs fixed-day deadline | Correct UTC/IST semantics |
-| 13 | OTP expiry with cleanup delay | Invalid immediately |
-| 14 | Obsolete proof and live block counter | Proof removed safely; block remains |
-| 15 | Notification outcome unknown | Required evidence preserved; no invented terminal outcome |
-| 16 | Dry run | No data mutation or leakage |
-| 17 | New type lacks policy | Live qualification fails |
-| 18 | Hold added before cleanup | Item blocked at final boundary |
-| 19 | Large retention backlog | Bounded, resumable, fair evaluation |
-| 20 | Lawful targeted erasure request involving history | Controlled legal exception, no general purge |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | Missing registered anchor | No invented deadline; block disposal | R03, R14 |
+| 02 | Different record types | Independent policy/anchor | R02, R03, R06 |
+| 03 | Retention ends with dependency | No automatic deletion | R05, R24, R25 |
+| 04 | Applicable legal minimum longer than default | Preserve through valid minimum | R07, R08, R21 |
+| 05 | Binding maximum conflicts with minimum | Escalate, no blind precedence | R08 |
+| 06 | Future law not in force | Readiness tracked, no false current claim | R07, R31 |
+| 07 | Attempt to shorten covered ICT logs below floor | Reject | R08, R21 |
+| 08 | Provider relationship alone | No customer retention authority | R10, R11 |
+| 09 | Permitted local override | Deterministic effective configuration | R10, R12, R14 |
+| 10 | Policy shortening | Impact review before retroactive effect | R15, R16 |
+| 11 | Policy archived without replacement | Protection remains; no uncontrolled cleanup | R13, R17 |
+| 12 | Calendar-year vs fixed-day deadline | Correct UTC/IST semantics | R18 |
+| 13 | OTP expiry with cleanup delay | Invalid immediately | R19 |
+| 14 | Obsolete proof and live block counter | Proof removed safely; block remains | R19, R20 |
+| 15 | Notification outcome unknown | Required evidence preserved; no invented terminal outcome | R24 |
+| 16 | Dry run | No data mutation or leakage | R25, R29 |
+| 17 | New type lacks policy | Live qualification fails | R22 |
+| 18 | Hold added before cleanup | Item blocked at final boundary | R27 |
+| 19 | Large retention backlog | Bounded, resumable, fair evaluation | R26 |
+| 20 | Lawful targeted erasure request involving history | Controlled legal exception, no general purge | R08, R09 |
+
+**Rule-specific acceptance allocation.** The primary references above use this decision's existing rule numbers; qualify each with its decision number. Verify each referenced rule in full, including applicable negative, boundary, concurrency and cross-context conditions. These derived checks address rules without a directly mapped example; they are not new numbered scenarios or a change to the approved rules.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.04.R01 | Trace registered record types, derived copies and locations through the one common evaluator; reject module-specific purge schedulers and arbitrary table rules. |
+| 13.04.R04 | Exercise finite, business-lifetime, purpose/dependency and explicitly justified exceptional indefinite modes, including review and temporary/personal-data restrictions. |
+| 13.04.R23 | Verify ordinary Audit/diagnostic retention is finite absent a valid obligation, and dependent evidence follows its own necessary period without unrelated bulk extensions. |
+| 13.04.R28 | Exercise every registered evaluation outcome; confirm none creates a record lifecycle state or independently authorizes deletion. |
+| 13.04.R30 | Inspect retained policy version, authority, deadline, exceptions and minimal disposal evidence; deny duplicate sensitive payload/secret retention. |
+| 13.04.R32 | Verify each applicable inventory entry covers record type, anchor, policy, override, legal basis, cleanup and verification; do not finalize future-module retention. |
+
+Apply GF-01D, GF-10A–C and applicable owner packages under the existing Roadmap. Exact operation/test/evidence bindings and live qualification remain independent.
+
 
 ## 13.05 — Legal Hold, Preservation and Investigation Requirements
 
@@ -626,26 +673,39 @@ Export can occur without closure; archive and export can be prepared in parallel
 
 ### Acceptance scenarios (18)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | Subscription expires | No automatic delete/closure |
-| 02 | Eligible child closure with mapping | Approved mapping handling; no new closure veto |
-| 03 | Organization children not Closed | Existing closure restriction preserved |
-| 04 | Provider migration | Complete authorized continuity; no ownership transfer |
-| 05 | Provider closure affects customers | Governed migration; no customer erasure |
-| 06 | Export requested by unauthorized context | Reject |
-| 07 | Export includes unrelated tenant/secret | Exclude or reject, no leakage |
-| 08 | Concurrent data changes during export | Consistent documented cut-off |
-| 09 | Required item missing | No complete claim |
-| 10 | Package not verified | Download blocked |
-| 11 | Access revoked after generation | New download denied |
-| 12 | Closed context requests eligible export | Independent authorized path, no reactivation |
-| 13 | Package unavailable during nominal window | Window not falsely fulfilled |
-| 14 | Download window expires | Access ends; source unaffected |
-| 15 | Archive verification fails | Operational removal blocked |
-| 16 | Required export notification | No human-facing URL; actual evidence distinct |
-| 17 | Large export worker crash | Resume safely, no duplicate exposure |
-| 18 | Export alone | No authority for permanent disposal |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | Subscription expires | No automatic delete/closure | R01 |
+| 02 | Eligible child closure with mapping | Approved mapping handling; no new closure veto | R02 |
+| 03 | Organization children not Closed | Existing closure restriction preserved | R02 |
+| 04 | Provider migration | Complete authorized continuity; no ownership transfer | R04 |
+| 05 | Provider closure affects customers | Governed migration; no customer erasure | R05 |
+| 06 | Export requested by unauthorized context | Reject | R06, R13 |
+| 07 | Export includes unrelated tenant/secret | Exclude or reject, no leakage | R07, R09 |
+| 08 | Concurrent data changes during export | Consistent documented cut-off | R10 |
+| 09 | Required item missing | No complete claim | R11, R22 |
+| 10 | Package not verified | Download blocked | R11, R12, R13 |
+| 11 | Access revoked after generation | New download denied | R13 |
+| 12 | Closed context requests eligible export | Independent authorized path, no reactivation | R03, R14 |
+| 13 | Package unavailable during nominal window | Window not falsely fulfilled | R15, R16, R17, R19 |
+| 14 | Download window expires | Access ends; source unaffected | R15, R18 |
+| 15 | Archive verification fails | Operational removal blocked | R20 |
+| 16 | Required export notification | No human-facing URL; actual evidence distinct | R12, R17, R19 |
+| 17 | Large export worker crash | Resume safely, no duplicate exposure | R21, R22 |
+| 18 | Export alone | No authority for permanent disposal | R01, R07, R20 |
+
+**Rule-specific acceptance allocation.** The primary references above use this decision's existing rule numbers; qualify each with its decision number. Verify each referenced rule in full, including applicable negative, boundary, concurrency and cross-context conditions. These derived checks address rules without a directly mapped example; they are not new numbered scenarios or a change to the approved rules.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.06.R08 | Verify complete authorized and selective export modes for actual registered types/formats, explicit scope and schema, without promising unqualified third-party import compatibility. |
+| 13.06.R23 | Inspect scoped export/access audit, manifest verification, actual availability/download evidence and recipient identity; apply independent retention without permanent duplicate payload. |
+| 13.06.R24 | Exercise applicable entitlement restrictions and exhausted capacity without improperly blocking approved required access, export, protection or cleanup; no new fee. |
+| 13.06.R25 | Qualify registered Foundation serializers/formats and representative fixtures against actual source contracts; reserve future-module mappings. |
+| 13.06.R26 | Verify inventory records closure/offboarding/export applicability, independent gates, manifest, retrieval and controlled-work lifecycle without new business states. |
+
+Apply GF-10A–C and affected owner/commercial/communication packages under the existing Roadmap. Exact operation/test/evidence bindings and live qualification remain independent.
+
 
 ## 13.07 — Data Archival and Provider-independent Object Storage
 
@@ -704,26 +764,39 @@ An archive package is not proof of lawful deletion of any copy. A verified archi
 
 ### Acceptance scenarios (18)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | New storage provider adapter | Common contract, no business logic rewrite |
-| 02 | Unsupported hold/deletion capability | Disallow route where required |
-| 03 | Shared connection cross-tenant listing | Deny |
-| 04 | Unqualified region or credential | No live use |
-| 05 | Required database record/file absent | Archive not complete |
-| 06 | History and Audit have distinct retention | Separate addressable sets preserved |
-| 07 | Object uploaded, manifest unverified | No complete claim |
-| 08 | Wrong checksum | Integrity failure, source retained |
-| 09 | Encryption key not recoverable | Verification fails |
-| 10 | Restore compatibility unknown | No verified removal eligibility |
-| 11 | Closure archive verified, download window pending | Source retained |
-| 12 | Authorized non-closure tiering | Required live access preserved |
-| 13 | Hold active during provider lifecycle expiry | No protected destruction |
-| 14 | Provider migration fails | Old authoritative copy remains |
-| 15 | Retry after uncertain upload | Reconcile; no conflicting authoritative package |
-| 16 | Large archive worker restart | Resume from safe checkpoint |
-| 17 | Move verified logical content | No unauthorized duplicate billing |
-| 18 | Direct archive rewrite | Reject; linked new representation only |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | New storage provider adapter | Common contract, no business logic rewrite | R01, R02, R03 |
+| 02 | Unsupported hold/deletion capability | Disallow route where required | R03, R21 |
+| 03 | Shared connection cross-tenant listing | Deny | R04 |
+| 04 | Unqualified region or credential | No live use | R05, R06, R27 |
+| 05 | Required database record/file absent | Archive not complete | R08, R09, R13 |
+| 06 | History and Audit have distinct retention | Separate addressable sets preserved | R10 |
+| 07 | Object uploaded, manifest unverified | No complete claim | R11, R13 |
+| 08 | Wrong checksum | Integrity failure, source retained | R13, R19 |
+| 09 | Encryption key not recoverable | Verification fails | R14 |
+| 10 | Restore compatibility unknown | No verified removal eligibility | R12, R13 |
+| 11 | Closure archive verified, download window pending | Source retained | R18 |
+| 12 | Authorized non-closure tiering | Required live access preserved | R17 |
+| 13 | Hold active during provider lifecycle expiry | No protected destruction | R21 |
+| 14 | Provider migration fails | Old authoritative copy remains | R20 |
+| 15 | Retry after uncertain upload | Reconcile; no conflicting authoritative package | R23 |
+| 16 | Large archive worker restart | Resume from safe checkpoint | R22 |
+| 17 | Move verified logical content | No unauthorized duplicate billing | R25 |
+| 18 | Direct archive rewrite | Reject; linked new representation only | R15 |
+
+**Rule-specific acceptance allocation.** The primary references above use this decision's existing rule numbers; qualify each with its decision number. Verify each referenced rule in full, including applicable negative, boundary, concurrency and cross-context conditions. These derived checks address rules without a directly mapped example; they are not new numbered scenarios or a change to the approved rules.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.07.R07 | Inspect exact operation identity, authorized scope, cut-off, retention/preservation, format/adapter version, destination and immutable selection; distinguish routine and closure-related archive. |
+| 13.07.R16 | Verify archive artifact, source record, object-copy and job identities are independent; operational health/placement/verification never changes business lifecycle. |
+| 13.07.R24 | Reconcile original, replica, temporary, archive and migrated copies by scoped stable identity with retention/hold/backup/disposal; detect unregistered shadow placement. |
+| 13.07.R26 | Verify actual job outcome, audit, diagnostics and controlled retrieval; no inferred message dispatch, access restoration or reopened business record. |
+| 13.07.R28 | Verify inventory covers eligibility, source format, dependencies, partitioning, copy map, manifest, integrity, retrieval and portability; use Foundation fixtures only. |
+
+Apply GF-01D, GF-07E, GF-10A–D and affected owner packages under the existing Roadmap. Exact operation/test/evidence bindings and live qualification remain independent.
+
 
 ## 13.08 — Archived Data Access, Retrieval and Restoration
 
@@ -1154,28 +1227,43 @@ Each lifecycle must independently satisfy the project-wide 16-point standard: st
 
 ### Acceptance scenarios (20)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | Register identical type twice | Idempotent identity |
-| 02 | Conflicting identity/code | Reject |
-| 03 | Publish draft definition version | Immutable published version; no activation |
-| 04 | Activate without eligible effective version | Reject |
-| 05 | Withdraw type required by live operation | Block unsafe withdrawal; preserve governance |
-| 06 | Archive policy | No loss of Stable Core/legal protections |
-| 07 | Edit Published version | Reject |
-| 08 | Reopen Archived definition or Released hold | Reject |
-| 09 | Authorized hold release | Only that hold removed |
-| 10 | Pending governance job valid claim | Running |
-| 11 | Running job attempts direct Completed | Reject |
-| 12 | External outcome uncertain | Awaiting Verification, no blind retry |
-| 13 | Verified safe further work | Eligible return to Pending |
-| 14 | Expiry while unknown effect outstanding | Restrict new work; no false terminal closure |
-| 15 | Cancelled work has partial effects | Actual partial evidence retained |
-| 16 | Terminal job reprocessing request | Separate authorized linked work only |
-| 17 | Concurrent incompatible jobs same target | Fencing prevents conflict |
-| 18 | Archive retained after closure | Approved logical storage retained |
-| 19 | Physical replica removed | No unsupported customer usage adjustment |
-| 20 | Storage limit reached | Existing eligible growth restrictions, security/required preservation unaffected |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | Register identical type twice | Idempotent identity | R05 |
+| 02 | Conflicting identity/code | Reject | R05 |
+| 03 | Publish draft definition version | Immutable published version; no activation | R02, R03, R04, R09 |
+| 04 | Activate without eligible effective version | Reject | R06 |
+| 05 | Withdraw type required by live operation | Block unsafe withdrawal; preserve governance | R07 |
+| 06 | Archive policy | No loss of Stable Core/legal protections | R08 |
+| 07 | Edit Published version | Reject | R09 |
+| 08 | Reopen Archived definition or Released hold | Reject | R04, R10 |
+| 09 | Authorized hold release | Only that hold removed | R10 |
+| 10 | Pending governance job valid claim | Running | R12, R13 |
+| 11 | Running job attempts direct Completed | Reject | R14, R15 |
+| 12 | External outcome uncertain | Awaiting Verification, no blind retry | R13, R14 |
+| 13 | Verified safe further work | Eligible return to Pending | R14, R17 |
+| 14 | Expiry while unknown effect outstanding | Restrict new work; no false terminal closure | R16, R17 |
+| 15 | Cancelled work has partial effects | Actual partial evidence retained | R16, R19 |
+| 16 | Terminal job reprocessing request | Separate authorized linked work only | R17 |
+| 17 | Concurrent incompatible jobs same target | Fencing prevents conflict | R22 |
+| 18 | Archive retained after closure | Approved logical storage retained | R23 |
+| 19 | Physical replica removed | No unsupported customer usage adjustment | R24 |
+| 20 | Storage limit reached | Existing eligible growth restrictions, security/required preservation unaffected | R25, R26 |
+
+**Rule-specific acceptance allocation.** The primary references above use this decision's existing rule numbers; qualify each with its decision number. Verify each referenced rule in full, including applicable negative, boundary, concurrency and cross-context conditions. These derived checks address rules without a directly mapped example; they are not new numbered scenarios or a change to the approved rules.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.11.R01 | Verify independent identities, purposes and authoritative matrices for all six logical lifecycles through common registered contracts. |
+| 13.11.R11 | Exercise every registered controlled-work kind against the seven-state, thirteen-transition matrix; reject additional inferred state machines. |
+| 13.11.R18 | Verify derived health/integrity/retention/hold/progress/quota/residual/placement facts remain independent of lifecycle; deny generic state editing. |
+| 13.11.R20 | Exercise allowed and denied transitions under exact actor/context, scope, Direct Deny, delegation, clearance and approval, including bounded system principal. |
+| 13.11.R21 | Exercise current authority at each applicable request, generation, verification, disclosure, commitment and publication/download boundary, including protected diagnostics and cached access. |
+| 13.11.R27 | Verify all six matrices against the sixteen-point lifecycle standard with actual positive/negative transition, authority, race and integrity cases at delivery. |
+| 13.11.R28 | Inspect the existing common inventory for lifecycle/security/commercial/scale coverage; no additional competing inventory or unrelated permission catalogue. |
+
+Apply GF-01C–D, GF-07B/07E, GF-10A–D and affected owner packages under the existing Roadmap. Exact operation/test/evidence bindings and live qualification remain independent.
+
 
 ## 13.12 — Integrated Architecture, Cross-impact Review and Final Acceptance
 
@@ -1268,28 +1356,37 @@ All applicable fields must be determined, implemented and verified. Not Applicab
 
 ### Integrated acceptance scenarios (20)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | New Foundation record type registered | Common contracts; no duplicate engine |
-| 02 | Runtime tenant attempts to change fixed invariant | Reject |
-| 03 | Authorized supported duration changed | Versioned configuration, no source rewrite |
-| 04 | New storage provider | Registered adapter, existing domain logic unchanged |
-| 05 | Large multi-tenant archive/cleanup workload | Bounded processing, isolation and verified progress |
-| 06 | Mandatory audit and separate domain history | Both protected, independent retention/access |
-| 07 | Routine audit retention expiry while domain history remains | History unaffected |
-| 08 | Active hold during policy expiry and provider move | Preservation remains effective |
-| 09 | Closed business with required export window pending | No operational-copy removal |
-| 10 | Verified archive, expired window, eligible removal | Only approved copy removal; retained archive remains |
-| 11 | Provider migration | Original identity, data rights, history and required evidence preserved |
-| 12 | Revoked authority before archive retrieval | Deny current disclosure |
-| 13 | Restore from backup predating erasure and revocation | No unauthorized resurrection, actual reconciliation |
-| 14 | Restored old pending notification or charge | No blind replay; current eligibility and evidence |
-| 15 | Uncertain external disposal | No fabricated verified completion |
-| 16 | Shared record references another tenant | No harmful deletion or access leakage |
-| 17 | Retained archive after subscription expiry | Approved logical storage remains; no automatic deletion |
-| 18 | Configuration or performance tuning | No CPU/RAM-based customer quota creation |
-| 19 | Future-module-specific rule or permission not yet approved | Not part of Foundation development; generic contract tests only |
-| 20 | Tests pass but legal/provider/coverage or lifecycle evidence incomplete | Relevant acceptance gate remains open |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | New Foundation record type registered | Common contracts; no duplicate engine | R01, R02, R03, R06, R09 |
+| 02 | Runtime tenant attempts to change fixed invariant | Reject | R04 |
+| 03 | Authorized supported duration changed | Versioned configuration, no source rewrite | R05 |
+| 04 | New storage provider | Registered adapter, existing domain logic unchanged | R06 |
+| 05 | Large multi-tenant archive/cleanup workload | Bounded processing, isolation and verified progress | R07, R08 |
+| 06 | Mandatory audit and separate domain history | Both protected, independent retention/access | R10 |
+| 07 | Routine audit retention expiry while domain history remains | History unaffected | R10, R11 |
+| 08 | Active hold during policy expiry and provider move | Preservation remains effective | R11, R16 |
+| 09 | Closed business with required export window pending | No operational-copy removal | R13 |
+| 10 | Verified archive, expired window, eligible removal | Only approved copy removal; retained archive remains | R13 |
+| 11 | Provider migration | Original identity, data rights, history and required evidence preserved | R12 |
+| 12 | Revoked authority before archive retrieval | Deny current disclosure | R14 |
+| 13 | Restore from backup predating erasure and revocation | No unauthorized resurrection, actual reconciliation | R12, R16 |
+| 14 | Restored old pending notification or charge | No blind replay; current eligibility and evidence | R16 |
+| 15 | Uncertain external disposal | No fabricated verified completion | R15 |
+| 16 | Shared record references another tenant | No harmful deletion or access leakage | R09, R14, R15 |
+| 17 | Retained archive after subscription expiry | Approved logical storage remains; no automatic deletion | R12, R17 |
+| 18 | Configuration or performance tuning | No CPU/RAM-based customer quota creation | R17 |
+| 19 | Future-module-specific rule or permission not yet approved | Not part of Foundation development; generic contract tests only | R19 |
+| 20 | Tests pass but legal/provider/coverage or lifecycle evidence incomplete | Relevant acceptance gate remains open | R18, R20, R21, R22, R24 |
+
+**Rule-specific acceptance allocation.** The primary references above use this decision's existing rule numbers; qualify each with its decision number. Verify each referenced rule in full, including applicable negative, boundary, concurrency and cross-context conditions. These derived checks address rules without a directly mapped example; they are not new numbered scenarios or a change to the approved rules.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.12.R23 | Review the affected current SSOT and contract references, preserving approved rules and required evidence while removing genuine contradictions; confirm documentary work grants no code, deployment or agent-execution authority. |
+
+Apply all applicable packages and GF-11A–D cumulative review under the existing Roadmap. Exact operation/test/evidence bindings and live qualification remain independent.
+
 
 ### Cross-impact reconciliation matrix
 
