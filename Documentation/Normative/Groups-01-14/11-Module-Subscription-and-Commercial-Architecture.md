@@ -451,48 +451,66 @@ The approved 16-point lifecycle standard applies to each of the 11 lifecycles. T
 
 These are reconstructed semantic scenario descriptions, not a verbatim original test corpus or executed tests. All scenarios require separate development/runtime acceptance.
 
-| ID | Required observable behavior |
-|---|---|
-| G11-AC-01 | Exactly two eligible initial base Subscription Families; no third Family inferred. |
-| G11-AC-02 | Shop cannot independently purchase a separate base Subscription. |
-| G11-AC-03 | Distributor cannot independently purchase a separate base Subscription. |
-| G11-AC-04 | Any supported Distributor/Shop mixture consumes one combined Business Unit capacity per eligible unit. |
-| G11-AC-05 | Eligible new same-Organization units receive Organization-wide coverage within current purchased capacity. |
-| G11-AC-06 | Mapping to an external Organization's Shop does not transmit commercial entitlement. |
-| G11-AC-07 | Runtime module configuration cannot exceed development-defined supported applicability. |
-| G11-AC-08 | New Module/Permission registration does not grant Roles/Permissions automatically. |
-| G11-AC-09 | Base and eligible Add-on entitlement compose according to the supported typed rule, without double count. |
-| G11-AC-10 | Incompatible Add-on purchase/application is rejected. |
-| G11-AC-11 | Suspended/Deactivated eligible objects retain applicable capacity consumption. |
-| G11-AC-12 | Applicable final object state releases capacity only under approved counting rules. |
-| G11-AC-13 | Retained persistent historical storage continues to count. |
-| G11-AC-14 | Concurrent consumption cannot exceed a hard limit or double allocate capacity. |
-| G11-AC-15 | Storage-limit enforcement does not delete data or disable unrelated authorized historical reading. |
-| G11-AC-16 | Controlled downgrade handles overallocation explicitly without unauthorized deletion, termination or charge. |
-| G11-AC-17 | Trial repeat cannot be gained by changing name, owner, admin, plan or Provider without approved eligibility. |
-| G11-AC-18 | Trial-to-paid conversion preserves identity/data/usage and avoids overlapping effective terms. |
-| G11-AC-19 | Trial extension and expiry enforce actual server-time and approved eligibility. |
-| G11-AC-20 | Grace cutoff is effective even when a status worker has not yet run. |
-| G11-AC-21 | Suspension does not automatically extend a term or grace period. |
-| G11-AC-22 | Restoration requires clearance of every independently applicable restriction. |
-| G11-AC-23 | Cancelled/Expired subscription instances are not revived. |
-| G11-AC-24 | Renewal/amendment preserves historical accepted terms and prevents overlapping effective base terms. |
-| G11-AC-25 | Partial payment and outstanding invoice amounts remain accurately allocated and governed. |
-| G11-AC-26 | Duplicate payment evidence or callbacks do not produce duplicate allocation/activation. |
-| G11-AC-27 | An uncertain external outcome does not authorize blind retry, duplicate submission or false success/failure. |
-| G11-AC-28 | Commission, Wholesale 2A, Wholesale 2B and Direct Sales resolve under eligible versioned terms with distinct semantics. |
-| G11-AC-29 | Journal posting rejects unbalanced entries and respects exact commercial context. |
-| G11-AC-30 | Posted journal cannot be edited/deleted; use authorized linked balanced adjustment/reversal. |
-| G11-AC-31 | Refund and commission adjustment preserve linked history and independent obligations. |
-| G11-AC-32 | Concurrent settlement cannot allocate or pay the same obligation twice. |
-| G11-AC-33 | Service Provider migration preserves eligible business/account/data identities. |
-| G11-AC-34 | Source/target capacity transfer is coordinated atomically and failure preserves prior valid allocation. |
-| G11-AC-35 | Historical financial obligations remain in the original applicable context absent explicit authorized resolution. |
-| G11-AC-36 | Old Provider loses ineligible current access; new Provider does not acquire old confidential records. |
-| G11-AC-37 | Provider expiry/suspension/closure does not automatically cancel eligible Customer contracts. |
-| G11-AC-38 | Entitlement/payment cannot grant Permission, Scope, Clearance or override Deny/Approval. |
-| G11-AC-39 | Equivalent backend enforcement applies to all applicable clients, APIs, jobs and alternate paths. |
-| G11-AC-40 | Integrated E2E/security verification and separate backend/frontend coverage acceptance are required; concept approval is not runtime acceptance. |
+| ID | Required observable behavior | Canonical clause references |
+|---|---|---|
+| G11-AC-01 | Exactly two eligible initial base Subscription Families; no third Family inferred. | §2 |
+| G11-AC-02 | Shop cannot independently purchase a separate base Subscription. | §2–3 |
+| G11-AC-03 | Distributor cannot independently purchase a separate base Subscription. | §2–3 |
+| G11-AC-04 | Any supported Distributor/Shop mixture consumes one combined Business Unit capacity per eligible unit. | §2–3, §7.2 |
+| G11-AC-05 | Eligible new same-Organization units receive Organization-wide coverage within current purchased capacity. | §3, §7.1–7.2 |
+| G11-AC-06 | Mapping to an external Organization's Shop does not transmit commercial entitlement. | §3, §6, §19 |
+| G11-AC-07 | Runtime module configuration cannot exceed development-defined supported applicability. | §5 |
+| G11-AC-08 | New Module/Permission registration does not grant Roles/Permissions automatically. | §5; Group 06 |
+| G11-AC-09 | Base and eligible Add-on entitlement compose according to the supported typed rule, without double count. | §6–7.1 |
+| G11-AC-10 | Incompatible Add-on purchase/application is rejected. | §6 |
+| G11-AC-11 | Suspended/Deactivated eligible objects retain applicable capacity consumption. | §7.2 |
+| G11-AC-12 | Applicable final object state releases capacity only under approved counting rules. | §7.2 |
+| G11-AC-13 | Retained persistent historical storage continues to count. | §4.2, §7.2 |
+| G11-AC-14 | Concurrent consumption cannot exceed a hard limit or double allocate capacity. | §4.2, §7.2 |
+| G11-AC-15 | Storage-limit enforcement does not delete data or disable unrelated authorized historical reading. | §4.2, §7.2 |
+| G11-AC-16 | Controlled downgrade handles overallocation explicitly without unauthorized deletion, termination or charge. | §7.2, §10 |
+| G11-AC-17 | Trial repeat cannot be gained by changing name, owner, admin, plan or Provider without approved eligibility. | §8 |
+| G11-AC-18 | Trial-to-paid conversion preserves identity/data/usage and avoids overlapping effective terms. | §8, §9.1, §15.1 |
+| G11-AC-19 | Trial extension and expiry enforce actual server-time and approved eligibility. | §8 |
+| G11-AC-20 | Grace cutoff is effective even when a status worker has not yet run. | §9.1, §16.3 |
+| G11-AC-21 | Suspension does not automatically extend a term or grace period. | §9.1 |
+| G11-AC-22 | Restoration requires clearance of every independently applicable restriction. | §9.1, §16.3–16.4 |
+| G11-AC-23 | Cancelled/Expired subscription instances are not revived. | §9.1, §16.3 |
+| G11-AC-24 | Renewal/amendment preserves historical accepted terms and prevents overlapping effective base terms. | §9.1, §10, §15.1 |
+| G11-AC-25 | Partial payment and outstanding invoice amounts remain accurately allocated and governed. | §11.1, §11.3, §16.6 |
+| G11-AC-26 | Duplicate payment evidence or callbacks do not produce duplicate allocation/activation. | §11.2–11.3 |
+| G11-AC-27 | An uncertain external outcome does not authorize blind retry, duplicate submission or false success/failure. | §11.2–11.3, §13.2, §15.1 |
+| G11-AC-28 | Commission, Wholesale 2A, Wholesale 2B and Direct Sales resolve under eligible versioned terms with distinct semantics. | §12 |
+| G11-AC-29 | Journal posting rejects unbalanced entries and respects exact commercial context. | §13.1, §15.2 |
+| G11-AC-30 | Posted journal cannot be edited/deleted; use authorized linked balanced adjustment/reversal. | §13.1, §15.2, §16.8 |
+| G11-AC-31 | Refund and commission adjustment preserve linked history and independent obligations. | §11.3, §12–13 |
+| G11-AC-32 | Concurrent settlement cannot allocate or pay the same obligation twice. | §13.2, §16.9 |
+| G11-AC-33 | Service Provider migration preserves eligible business/account/data identities. | §14 |
+| G11-AC-34 | Source/target capacity transfer is coordinated atomically and failure preserves prior valid allocation. | §14 |
+| G11-AC-35 | Historical financial obligations remain in the original applicable context absent explicit authorized resolution. | §14 |
+| G11-AC-36 | Old Provider loses ineligible current access; new Provider does not acquire old confidential records. | §14; Group 15 |
+| G11-AC-37 | Provider expiry/suspension/closure does not automatically cancel eligible Customer contracts. | §14 |
+| G11-AC-38 | Entitlement/payment cannot grant Permission, Scope, Clearance or override Deny/Approval. | §5, §7.1, §19 |
+| G11-AC-39 | Equivalent backend enforcement applies to all applicable clients, APIs, jobs and alternate paths. | §7.2, §15.1, §19 |
+| G11-AC-40 | Integrated E2E/security verification and separate backend/frontend coverage acceptance are required; concept approval is not runtime acceptance. | §17, §19; Group 14 |
+
+### 18.1 Existing commercial contract coverage and Roadmap allocation
+
+Scenario references above identify current canonical clauses; the forty integrated scenarios are not an exhaustive replacement for the independently mandatory lifecycle and operation checks. Apply the following allocation to the complete existing clauses, including aspects not captured by a single integrated scenario. These are verification boundaries derived from current approved requirements, not additional commercial policies or newly approved numbered scenarios.
+
+| Canonical source | Required verification boundary | Package |
+|---|---|---|
+| §§2–3 (11.01–11.02) | Exact commercial subject, purchaser/payer/beneficiary distinctions; two families, combined eligible units and current independent coverage; no third base family or unrelated entitlement. | GF-07A–B, GF-08B–C |
+| §4 (11.03) | Product/price/policy/version identities; exact accepted immutable terms, new-sale versus renewal eligibility, restricted catalogue writes, prospective changes, no destructive historical edits; independent attributable logical database/file storage, reservations and exclusions. | GF-07A–B, GF-07E |
+| §§5–7 (11.04–11.06) | All registered applicability and independent availability/entitlement controls, four add-on types, supported typed composition, incompatible and duplicate grants, exact counting for units/users/devices/storage, hard-limit and concurrent enforcement. | GF-07A–B, GF-07E, GF-08C, GF-09D |
+| §§8–10 (11.07–11.09) | Trial eligibility and actual cutoff; independent subscription/add-on state, restoration and validity; accepted renewal, amendment, upgrade/downgrade, cancellation timing, proration and incompatible add-on handling; no overlapping terms or inferred deletion. | GF-07B, GF-07E, GF-08B–C |
+| §11 (11.10) | Exact issuer/currency/tax context, independent order/invoice/payment/allocations, all invoice state guards and truthful evidence; verified payment is not activation; zero-payable, partial, excess, refund/reversal and uncertain outcomes without duplicate effects. | GF-07C–D, GF-07E |
+| §12 (11.11) | Four distinct models, exact invoice-line applicable agreement/version and accepted commercial terms; seller/issuer/collector/beneficiary responsibilities and no overlapping commission/margin; no test-fixture values as live terms. | GF-07B, GF-07D |
+| §§13,15.2 (11.12,11.14-A) | Balanced context-specific immutable ledger, eligible settlement allocation and payout/refund attempts, independent obligations and adjustments; every Financial Period operation and both transitions, concurrent posting/closing/reopening and no historical journal mutation. | GF-07C–D |
+| §14 (11.13) | Exact migration authority, independently accepted terms, atomic source/target capacity, historical obligations, current access fencing, no provider-related automatic cancellation or transfer. | GF-10B, GF-11A–B |
+| §§15–19 (11.14 and integrated acceptance) | All eleven lifecycle matrices, 52 states, 88 allowed transitions and 176 lifecycle verification points; all forbidden edges, actual actor and operation-state combinations, independent authority, commercial and data-protection gates; current evidence and independent verification. | GF-07A–F, GF-08B–E, GF-10B–C, GF-11A–B |
+
+Exact actual operation and test/evidence bindings remain mandatory at authorized delivery. Apply Group 12 for commercial communications, Group 13 for financial evidence/retention and Group 15 for support entitlements. No new pricing, legal/accounting interpretation, live financial execution or development is authorized.
 
 ## 19. Cross-group and development acceptance boundaries
 

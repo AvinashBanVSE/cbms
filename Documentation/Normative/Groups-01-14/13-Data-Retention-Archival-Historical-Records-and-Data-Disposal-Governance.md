@@ -1298,7 +1298,7 @@ Domain history remains the authoritative responsibility of its originating domai
 
 Additional independent acceptance obligations: six logical lifecycle definitions, 23 states, 30 non-self transitions and 96 mandatory lifecycle-standard checks. These are specifications to verify, not proof of execution. Counts of scenarios do not double-count the 96 lifecycle standard requirements as scenarios. The twenty logical record categories, twelve previously approved History domains and one common Module Data Governance Inventory remain as specified; future domain rules are deferred. The eleven Group 12 module inventories remain independent.
 
-**Acceptance boundary:** All twelve current conceptual decisions apply, including the delegated finalization authority identified in §2. Engineering defaults and operational activation conditions are binding as specified. Verify all applicable rules, lifecycle matrices, scenarios, retention and legal requirements independently; no implementation or deployment acceptance is implied.
+**Acceptance boundary:** All twelve current conceptual decisions listed in §2 apply. Engineering defaults and operational activation conditions are binding as specified. Verify all applicable rules, lifecycle matrices, scenarios, retention and legal requirements independently; no implementation or deployment acceptance is implied.
 
 ### Domain and White Label integration
 

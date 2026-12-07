@@ -119,7 +119,7 @@ The following operation checks specialize the existing Master §12.1–12.13 and
 | Document exchange (§12.12) | Receiver acceptance and independent posting eligibility; blocked through Deactivated/Terminated; reactivation of same mapping subject to all current gates. |
 | History and concurrency (§12.13) | Verify all eight allowed transitions, all forbidden transitions and actor/state combinations; duplicate, acceptance/expiry, withdrawal/acceptance, closure/termination and restoration races preserve actual outcome and independent history. |
 
-Allocation: GF-02A–B, GF-03C–D, GF-04D, GF-08A–C and GF-10A–B as applicable under the Roadmap; no future business document module is authorized by Mapping acceptance. Actual test/source bindings remain separate.
+Allocation: GF-02A–B, GF-03C–D, GF-04D, GF-08A, GF-08C–D and GF-10A–C as applicable under the Roadmap; no future business document module is authorized by Mapping acceptance. Actual test/source bindings remain separate.
 
 
 Verify each actor, state, permitted transition, deadline, duplicate check, receiver posting restriction, restoration and closure effect on all applicable paths. A Mapping must not grant ownership, account binding, roles, scope, delegation, clearance or cross-Organization commercial entitlements. Direct Deny, record-level binding and applicable approval remain independent. Application/runtime acceptance is separate.

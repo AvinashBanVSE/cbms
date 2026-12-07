@@ -33,7 +33,7 @@ Fixed and Dynamic selectors are independently governed. A fixed selection does n
 
 - Protection applies across applicable clients, APIs, background jobs, exports/downloads, logs, caches, queries and other alternate access paths.
 - Prevent disclosure through derived values, inference and other indirect access when that would reveal protected information outside approved boundaries.
-- Do not treat a cached result, generated export or delayed job as permanent authority to disclose information. Revalidate authorization at report/export initiation, generation, disclosure and subsequent download; current User or approved bounded System Authority governs background work. Review Authority and frozen approval payload do not confer Clearance: use only independently eligible sufficient safe summary/masked projection; where insufficient, reject the Review Decision. Previously lawfully delivered external copies are not assumed recallable (Master §11.21).
+- Do not treat a cached result, generated export or delayed job as permanent authority to disclose information. Revalidate authorization at report/export initiation, generation, disclosure and subsequent download; current User or approved bounded System Authority governs background work. Review Authority and frozen approval payload do not confer Clearance: use only independently eligible sufficient safe summary/masked projection; where insufficient, the Review Decision cannot be accepted. Previously lawfully delivered external copies are not assumed recallable (Master §11.21).
 - Preserve appropriate security audit without turning logs or error output into unauthorized data disclosures.
 
 ### Error disclosure boundary
