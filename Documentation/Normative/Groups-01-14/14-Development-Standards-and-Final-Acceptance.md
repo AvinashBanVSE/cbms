@@ -2,7 +2,7 @@
 
 **Centralized Business Management System (CBMS)**  
 **Current English normative specification**  
-**Documentary status: unresolved mandatory definitions and traceability are tracked under the final completeness section and current status register.**
+**Documentary authority:** Current normative baseline. The single Status Register records actual acceptance and specifically identified blockers; this document defines the applicable requirements and verification obligations.
 
 ## Authority, scope and use
 
@@ -43,7 +43,7 @@ Maintain only current final project rules; no obsolete proposals or implementati
 
 ## Decision 14.01 — Foundation Scope and Core Principles
 
-**Approved architecture:** Option C; Foundation-first and governed Stability, Configurability, Extensibility and Scalability. Required coverage includes 40 rules and 25 scenarios and the complete classification matrix; unresolved mandatory definitions and mappings are G0/affected-package blockers.
+**Approved architecture:** Option C; Foundation-first and governed Stability, Configurability, Extensibility and Scalability. The historical approval inventory reported 40 rules and 25 scenarios. Apply the current clause-level verification and classification matrices below; resolve any specifically identified substantive missing definition or mapping before affected work under Decision 14.02.
 
 The present scope is the common foundation for an India-only multi-tenant B2B SaaS, not the implementation of individual business models. The Foundation shall supply reusable business hierarchy and context, account identity, authentication, authorization, roles and permissions, scope and delegation, approvals, commercial entitlement, communication, audit/history, data governance, UI, validation and reliability services. Product catalogues, inventory, warehousing, accounting and HR business rules, workflows, data models and permissions shall be separately decided after Foundation Final Acceptance. Approved common commercial ledger capability is not authorization to implement a general accounting module.
 
@@ -51,7 +51,7 @@ Stable Core safeguards and semantics remain invariant; stable does not imply har
 
 ## Decision 14.02 — SSOT and Requirements Traceability
 
-**Approved architecture:** Option C; federated SSOT, common documentation index, verified Agent Contracts and requirements traceability. Required coverage includes 40 rules and 25 scenarios; complete the outstanding normative mapping before affected implementation.
+**Approved architecture:** Option C; federated SSOT, common documentation index, verified Agent Contracts and requirements traceability. The historical approval inventory reported 40 rules and 25 scenarios. Apply the current SSOT artifact/verification contract and clause-level checks below; the documentary acceptance procedure is defined in this decision.
 
 There shall be one authoritative source per kind of information, not necessarily one physical file for everything. Final approved requirements govern concepts. Current source-linked contracts describe verified implementation behavior, not authority to change a concept. Implementation backlog and verification evidence describe actual status, dependencies, failures and blockers. A common index shall route readers and agents to the authoritative source and avoid duplicate normative or volatile content. Stable references shall connect requirements, definitions, applicable operations, implementation locations, tests, actual evidence and acceptance status. Agent Contracts shall contain non-obvious cross-cutting facts and be checked against current source; stale contracts shall be reconciled, not blindly trusted. The developer changing a contract or behavior is responsible for maintaining affected authoritative references and checks. Task-specific context and targeted inspection shall reduce repetitive exploration without weakening verification. Recover the original approval source for absent or conflicting requirements wherever available; guesses are prohibited. Where it is unavailable, use the current authoritative corpus to identify and resolve specific substantive gaps and conflicts, independently verify complete current implementation-independent coverage, and obtain explicit Owner acceptance of the verified replacement before closing the unresolved source-coverage obligation. Historical numbering and counts are evidence of prior coverage, not a mandate to manufacture identical counts. No known binding rule or required acceptance outcome may be waived; any substantive concept change requires separate explicit approval. Current normative documents shall not retain rejected or obsolete rules; required historical and verification evidence remains preserved.
 
@@ -402,24 +402,24 @@ PostgreSQL-specific integrity must be verified using real PostgreSQL. Preserve i
 
 Apply the following implementation-independent checks together with all applicable Master, Group, BA, ED, CS and DWL contracts. These checks elaborate the currently specified requirements; they neither assert recovery of the missing numbered requirements nor waive the exact applicable definition and acceptance mapping required at package entry. For each check record the requirement reference, package, concrete operation or artifact, positive/negative tests, actual evidence and independent acceptance. No physical technology or tool is approved merely by its use in an example.
 
-| Decision / package | Verification target | Required evidence |
-|---|---|---|
-| 14.01 / G0, GF-01A, GF-11A | Foundation scope and independent modules | Every work package maps to a common Foundation responsibility; no premature independent business-module implementation; preserve all applicable business concepts, including the boundary between commercial ledger and general accounting. |
-| 14.01 / GF-01B, GF-04A | Stable Core vs governed configuration | Enumerate immutable invariants separately from bounded configurable defaults; invalid override, arbitrary executable configuration and unauthorized extension are denied; registered extension does not automatically grant access. |
-| 14.01 / GF-01A–D, GF-11A | Dependency order, non-serving boundaries and cumulative acceptance | Each package has verified prerequisites; unavailable downstream contract cannot be bypassed with an allow-all stub; no independent next stage before acceptance. |
-| 14.02 / G0, GF-11A | Federated SSOT and authoritative references | Every applicable rule has a unique canonical reference and links to its operation, package and required acceptance evidence; verify links and detect contradictory/duplicated authority. Unresolved requirement blocks affected delivery. |
-| 14.02 / G0, each package | Agent/API/source-derived contracts | Actual paths, schema, symbols, behavior and integrity checks match the authorized revision; changed contracts and their verification update together; source cannot override normative authority. |
-| 14.02 / each package | Scope, status and independent review | Single current status register; no invented success, outdated evidence, unexplained N/A or waived test; independent verification against current revision and environment. |
-| 14.03 / GF-01A–C | Technology and modular architecture | Qualify actual Laravel 13 API-only, PostgreSQL, Next.js/TypeScript and AdminCN/shadcn manifests/lockfiles; prove native discovery, allowed dependency directions, data owners and absence of unauthorized cross-domain writes. |
-| 14.03 / GF-01A–D | Dependencies and external adapters | Assess need, exact version, license, maintenance, compatibility, vulnerability and reproducibility; no package or template feature grants business authority; adapter failure does not bypass common controls. |
-| 14.03 / GF-01B–C, GF-03C | Trusted execution entry points | HTTP, CLI, queues, schedules and integrations reuse authoritative operation/context contracts; test exact targets, untrusted context substitution and default-deny behavior for absent authority. |
-| 14.03-A / G0, GF-01A | Original template feature inventory | Inspect the actual licensed selected template and record retained applicable layouts, navigation, theme, tables, forms, dialogs, responsiveness, keyboard/accessibility and loading/empty/error behavior. No invented template feature list. |
-| 14.03-A / GF-01A, each UI package | Template adaptation | Preserve useful applicable features; remove only unnecessary demos after dependency review; verify English UI, required branding, real API integration, accessibility and security without redesign for developer convenience. |
-| 14.04 / GF-01C, GF-02A–D | Database identity and relationships | On real PostgreSQL verify unique, foreign-key and applicable check constraints, valid context and identity, exclusive bindings, correct temporal representation and atomic rejection of invalid records. |
-| 14.04 / GF-01C, GF-02A–D | Cross-row and concurrent invariants | Use appropriate database constraints and transactional coordination for invariants spanning records; test both conflict orders with independent connections and inspect final records, audit and side effects. Do not rely on an application-only precheck or a cross-row CHECK expression. |
-| 14.04 / GF-01C, GF-11B | Table-wise isolation and RLS | Classify each table by data owner, actual context and applicability; verify SELECT/INSERT/UPDATE/DELETE for the actual runtime role where RLS applies, including owner/bypass privileges and context leakage across reused connections; RLS never replaces central authorization. |
-| 14.04 / GF-01A, GF-10B, GF-11B | Migration and preservation | Verify fresh and populated schema, applicable supported upgrades, constraint enforcement, controlled backfill, rollback/recovery and preservation of current legitimate records. No destructive reset or unrelated compatibility shims. |
-| 14.04 / GF-01A–C | Database identities, test isolation and secrets | Qualify actual runtime, migration and test roles and authorized database targets; real PostgreSQL, isolated test data, no credentials in Git, logs or client responses; evidence records configuration identity without exposing secrets. |
+| Check ID | Decision / package | Verification target | Required evidence |
+|---|---|---|---|
+| G14.E001 | 14.01 / G0, GF-01A, GF-11A | Foundation scope and independent modules | Every work package maps to a common Foundation responsibility; no premature independent business-module implementation; preserve all applicable business concepts, including the boundary between commercial ledger and general accounting. |
+| G14.E002 | 14.01 / GF-01B, GF-04A | Stable Core vs governed configuration | Enumerate immutable invariants separately from bounded configurable defaults; invalid override, arbitrary executable configuration and unauthorized extension are denied; registered extension does not automatically grant access. |
+| G14.E003 | 14.01 / GF-01A–D, GF-11A | Dependency order, non-serving boundaries and cumulative acceptance | Each package has verified prerequisites; unavailable downstream contract cannot be bypassed with an allow-all stub; no independent next stage before acceptance. |
+| G14.E004 | 14.02 / G0, GF-11A | Federated SSOT and authoritative references | Every applicable rule has a unique canonical reference and links to its operation, package and required acceptance evidence; verify links and detect contradictory/duplicated authority. Unresolved requirement blocks affected delivery. |
+| G14.E005 | 14.02 / G0, each package | Agent/API/source-derived contracts | Actual paths, schema, symbols, behavior and integrity checks match the authorized revision; changed contracts and their verification update together; source cannot override normative authority. |
+| G14.E006 | 14.02 / each package | Scope, status and independent review | Single current status register; no invented success, outdated evidence, unexplained N/A or waived test; independent verification against current revision and environment. |
+| G14.E007 | 14.03 / GF-01A–C | Technology and modular architecture | Qualify actual Laravel 13 API-only, PostgreSQL, Next.js/TypeScript and AdminCN/shadcn manifests/lockfiles; prove native discovery, allowed dependency directions, data owners and absence of unauthorized cross-domain writes. |
+| G14.E008 | 14.03 / GF-01A–D | Dependencies and external adapters | Assess need, exact version, license, maintenance, compatibility, vulnerability and reproducibility; no package or template feature grants business authority; adapter failure does not bypass common controls. |
+| G14.E009 | 14.03 / GF-01B–C, GF-03C | Trusted execution entry points | HTTP, CLI, queues, schedules and integrations reuse authoritative operation/context contracts; test exact targets, untrusted context substitution and default-deny behavior for absent authority. |
+| G14.E010 | 14.03-A / G0, GF-01A | Original template feature inventory | Inspect the actual licensed selected template and record retained applicable layouts, navigation, theme, tables, forms, dialogs, responsiveness, keyboard/accessibility and loading/empty/error behavior. No invented template feature list. |
+| G14.E011 | 14.03-A / GF-01A, each UI package | Template adaptation | Preserve useful applicable features; remove only unnecessary demos after dependency review; verify English UI, required branding, real API integration, accessibility and security without redesign for developer convenience. |
+| G14.E012 | 14.04 / GF-01C, GF-02A–D | Database identity and relationships | On real PostgreSQL verify unique, foreign-key and applicable check constraints, valid context and identity, exclusive bindings, correct temporal representation and atomic rejection of invalid records. |
+| G14.E013 | 14.04 / GF-01C, GF-02A–D | Cross-row and concurrent invariants | Use appropriate database constraints and transactional coordination for invariants spanning records; test both conflict orders with independent connections and inspect final records, audit and side effects. Do not rely on an application-only precheck or a cross-row CHECK expression. |
+| G14.E014 | 14.04 / GF-01C, GF-11B | Table-wise isolation and RLS | Classify each table by data owner, actual context and applicability; verify SELECT/INSERT/UPDATE/DELETE for the actual runtime role where RLS applies, including owner/bypass privileges and context leakage across reused connections; RLS never replaces central authorization. |
+| G14.E015 | 14.04 / GF-01A, GF-10B, GF-11B | Migration and preservation | Verify fresh and populated schema, applicable supported upgrades, constraint enforcement, controlled backfill, rollback/recovery and preservation of current legitimate records. No destructive reset or unrelated compatibility shims. |
+| G14.E016 | 14.04 / GF-01A–C | Database identities, test isolation and secrets | Qualify actual runtime, migration and test roles and authorized database targets; real PostgreSQL, isolated test data, no credentials in Git, logs or client responses; evidence records configuration identity without exposing secrets. |
 
 Technical implementation guidance for these checks: [Laravel 13 database transactions](https://laravel.com/docs/13.x/database), [Laravel 13 migrations](https://laravel.com/docs/13.x/migrations), [PostgreSQL 18 constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), [PostgreSQL 18 row security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html), [PostgreSQL 18 transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html) and [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html). Qualify the actual installed versions; these references support engineering decisions and do not replace approved requirements.
 
@@ -427,52 +427,52 @@ Technical implementation guidance for these checks: [Laravel 13 database transac
 
 Apply these checks to the current normative clauses and the existing engineering matrix above. This is a refinement of verification traceability, not new business rules or a substitute for missing original approvals. Complete documentary checks without claiming source/runtime evidence; the listed actual delivery checks remain independent requirements.
 
-| Canonical clause | Documentary artifact / acceptance check | Actual delivery obligation | Package |
-|---|---|---|---|
-| 14.01 Foundation scope | Classify each existing work package against common Foundation scope and named normative source; distinguish commercial ledger from general accounting and independent business modules. | Reject premature independent module operations. | G0, GF-01A, GF-11A |
-| 14.01 Stable Core and configuration | Map each registered capability to invariant, bounded setting or controlled extension; identify exact governing source and prohibited bypass. | Reject invalid override, unregistered executable behavior and authority changes. | GF-01B, GF-04A |
-| 14.01 extensibility, scalability and sequencing | Preserve approved stack/architecture, dependencies, non-serving boundaries, all 22 gates and explicit execution authority; no new infrastructure mandate. | Verify actual dependency integrity, load/operational tests and cumulative stage acceptance. | G0, GF-01A–D, GF-11A–D |
-| 14.02 authority and index | Verify each document's role, unique canonical reference, internal links, no contradictory authority and a single current sequencing/status source. | Reconcile contract changes and current source-linked references. | G0, GF-11A |
-| 14.02 traceability | Link each available canonical clause to logical operation, owner, lifecycle/guard, package and acceptance criterion; explicitly identify unresolved normative coverage, without inventing implementation paths or test IDs. | Bind actual source, tests, evidence and independent outcome to the same references. | G0, each package, GF-11A |
-| 14.02 Agent Contracts and history | Separate current logical requirements from source-derived facts; preserve mandatory history/audit/evidence; remove only superseded normative proposals and obsolete implementation references. | Verify source-derived contract freshness and current integrity manifest; no stale evidence acceptance. | G0, each package |
-| 14.03 stack and architecture | Verify approved stack, modular monolith, logical owners and applicable BA contract; do not make conditional physical topology mandatory. | Qualify actual manifests, lockfiles, dependency directions and domain write isolation. | GF-01A–C |
-| 14.03 dependency governance | Record required dependency qualification criteria and explicit approval boundary; package capability is not business authority. | Assess exact versions, security, maintenance, license, compatibility, reproducibility and alternatives. | GF-01A–D |
-| 14.03 backend authority | Map HTTP, CLI, job, scheduler and integration paths to existing trusted context and owner operation contracts; no alternate authority. | Verify direct-path negative, context substitution and failure tests. | GF-01B–C, GF-03C, GF-04D |
-| 14.03-A / TPL.R01–R12 | Retain applicable feature preservation and authorized adaptation criteria; identify required actual template inventory and separate remediation decision; no invented source features. | Verify licensed actual baseline and before/after behavior, accessibility/security and integration. | G0, GF-01A, each UI package |
-| 14.04 / BA.R28–R34 | Map identity, scope, ownership, binding, relationship, state, temporal, atomicity, concurrency, migration, isolation and retention constraints to existing owning contracts and applicable database matrix. | Verify real PostgreSQL fresh/populated schemas, constraints, transaction races, RLS applicability and runtime/migration/test identities. | GF-01A–C, GF-02A–D, GF-10B, GF-11B |
-| 14.04 migration and preservation | Define authorized preservation, compatible change and recovery acceptance conditions; no obsolete shim requirement, unauthorized reset or invented data cardinality. | Verify actual fresh/install and applicable supported upgrade, backfill, recovery and preservation evidence. | GF-01A, GF-10B, GF-11B |
+| Check ID | Canonical clause | Documentary artifact / acceptance check | Actual delivery obligation | Package |
+|---|---|---|---|---|
+| G14.C001 | 14.01 Foundation scope | Classify each existing work package against common Foundation scope and named normative source; distinguish commercial ledger from general accounting and independent business modules. | Reject premature independent module operations. | G0, GF-01A, GF-11A |
+| G14.C002 | 14.01 Stable Core and configuration | Map each registered capability to invariant, bounded setting or controlled extension; identify exact governing source and prohibited bypass. | Reject invalid override, unregistered executable behavior and authority changes. | GF-01B, GF-04A |
+| G14.C003 | 14.01 extensibility, scalability and sequencing | Preserve approved stack/architecture, dependencies, non-serving boundaries, all 22 gates and explicit execution authority; no new infrastructure mandate. | Verify actual dependency integrity, load/operational tests and cumulative stage acceptance. | G0, GF-01A–D, GF-11A–D |
+| G14.C004 | 14.02 authority and index | Verify each document's role, unique canonical reference, internal links, no contradictory authority and a single current sequencing/status source. | Reconcile contract changes and current source-linked references. | G0, GF-11A |
+| G14.C005 | 14.02 traceability | Link each available canonical clause to logical operation, owner, lifecycle/guard, package and acceptance criterion; explicitly identify unresolved normative coverage, without inventing implementation paths or test IDs. | Bind actual source, tests, evidence and independent outcome to the same references. | G0, each package, GF-11A |
+| G14.C006 | 14.02 Agent Contracts and history | Separate current logical requirements from source-derived facts; preserve mandatory history/audit/evidence; remove only superseded normative proposals and obsolete implementation references. | Verify source-derived contract freshness and current integrity manifest; no stale evidence acceptance. | G0, each package |
+| G14.C007 | 14.03 stack and architecture | Verify approved stack, modular monolith, logical owners and applicable BA contract; do not make conditional physical topology mandatory. | Qualify actual manifests, lockfiles, dependency directions and domain write isolation. | GF-01A–C |
+| G14.C008 | 14.03 dependency governance | Record required dependency qualification criteria and explicit approval boundary; package capability is not business authority. | Assess exact versions, security, maintenance, license, compatibility, reproducibility and alternatives. | GF-01A–D |
+| G14.C009 | 14.03 backend authority | Map HTTP, CLI, job, scheduler and integration paths to existing trusted context and owner operation contracts; no alternate authority. | Verify direct-path negative, context substitution and failure tests. | GF-01B–C, GF-03C, GF-04D |
+| G14.C010 | 14.03-A / TPL.R01–R12 | Retain applicable feature preservation and authorized adaptation criteria; identify required actual template inventory and separate remediation decision; no invented source features. | Verify licensed actual baseline and before/after behavior, accessibility/security and integration. | G0, GF-01A, each UI package |
+| G14.C011 | 14.04 / BA.R28–R34 | Map identity, scope, ownership, binding, relationship, state, temporal, atomicity, concurrency, migration, isolation and retention constraints to existing owning contracts and applicable database matrix. | Verify real PostgreSQL fresh/populated schemas, constraints, transaction races, RLS applicability and runtime/migration/test identities. | GF-01A–C, GF-02A–D, GF-10B, GF-11B |
+| G14.C012 | 14.04 migration and preservation | Define authorized preservation, compatible change and recovery acceptance conditions; no obsolete shim requirement, unauthorized reset or invented data cardinality. | Verify actual fresh/install and applicable supported upgrade, backfill, recovery and preservation evidence. | GF-01A, GF-10B, GF-11B |
 
-The sole current Status Register retains the genuine original-source coverage blockers. No runtime qualification or approved development work is asserted by this allocation.
+Use the stable Check IDs in the engineering, clause-level, classification, SSOT and database matrices below and above as current-derived acceptance locators. For each row enumerate the applicable canonical rule, operation or artifact, positive/negative/boundary checks, package, applicable authority and expected result; where a row combines several checks, use the row ID plus a two-digit ordinal in listed order. Bind actual source, execution evidence and independent results only at the applicable authorized delivery gate. Historical numbering is not reconstructed. The Status Register records documentary acceptance and specific unresolved mandatory requirements under Decision 14.02. No runtime qualification or development authorization is asserted by this allocation.
 
 ### Current engineering classification and authority matrices
 
 The following is an implementation-independent elaboration of the binding requirements, not a physical topology or a grant of new business behavior. Classify every actual capability against these boundaries before package entry.
 
-| Responsibility | Stable Core | Configurable within authority | Controlled extension | Canonical source / delivery |
-|---|---|---|---|---|
-| Account/context identity and ownership | Exact exclusive bindings, hierarchy, independent ownership | Registered identifiers, eligible presentation | No runtime new account context or authority | 03,02,04,05; GF-02 |
-| Authentication/security | Proof purpose, terminal finality, isolation, current revoke | Bounded approved policy defaults and stricter overrides | Qualified client/adapters | 04,05,SES; GF-03 |
-| Authorization | Default deny, central RBAC+ABAC, independent scope/deny/approval | Eligible versions, registered role and template choices | Registered Resource/Action/Permission only | 06–10; GF-03/04 |
-| Commercial | Two base families, entitlement distinct, balanced ledger, immutable history | Registered catalogue/prices/eligible plan terms | Registered add-on capability, qualified payment adapters | 11; GF-07 |
-| Communication | No URL, exact purpose/context, outcome truth, isolation | Eligible policies, selectors/channels, approved defaults | Registered event, channel and provider adapters | 12; GF-05/06 |
-| Data governance | Retention/hold/disposal separation, audit integrity | Eligible policy values, actual legal/contract bounds | Qualified archive/storage adapters | 13; GF-01/10 |
-| Support | Provider-isolated responsibility, IAR separate, no authority bypass | Eligible queues, SLA targets, categories and policies | Registered support operations/types and forms | 15; GF-06/07/08 |
-| White Label | Host binding, identity separation, lawful truth, no cross-brand fallback | Authorized brand/domain settings within entitlements | Qualified DNS/TLS and sender adapters | DWL; GF-09 |
-| Engineering | Approved stack, explicit stages, acceptance and coverage gates | Tool/config values within approved bounds | Evidence-qualified compatible dependencies | 14/BA/ED/CS; all packages |
+| Check ID | Responsibility | Stable Core | Configurable within authority | Controlled extension | Canonical source / delivery |
+|---|---|---|---|---|---|
+| G14.K001 | Account/context identity and ownership | Exact exclusive bindings, hierarchy, independent ownership | Registered identifiers, eligible presentation | No runtime new account context or authority | 03,02,04,05; GF-02 |
+| G14.K002 | Authentication/security | Proof purpose, terminal finality, isolation, current revoke | Bounded approved policy defaults and stricter overrides | Qualified client/adapters | 04,05,SES; GF-03 |
+| G14.K003 | Authorization | Default deny, central RBAC+ABAC, independent scope/deny/approval | Eligible versions, registered role and template choices | Registered Resource/Action/Permission only | 06–10; GF-03/04 |
+| G14.K004 | Commercial | Two base families, entitlement distinct, balanced ledger, immutable history | Registered catalogue/prices/eligible plan terms | Registered add-on capability, qualified payment adapters | 11; GF-07 |
+| G14.K005 | Communication | No URL, exact purpose/context, outcome truth, isolation | Eligible policies, selectors/channels, approved defaults | Registered event, channel and provider adapters | 12; GF-05/06 |
+| G14.K006 | Data governance | Retention/hold/disposal separation, audit integrity | Eligible policy values, actual legal/contract bounds | Qualified archive/storage adapters | 13; GF-01/10 |
+| G14.K007 | Support | Provider-isolated responsibility, IAR separate, no authority bypass | Eligible queues, SLA targets, categories and policies | Registered support operations/types and forms | 15; GF-06/07/08 |
+| G14.K008 | White Label | Host binding, identity separation, lawful truth, no cross-brand fallback | Authorized brand/domain settings within entitlements | Qualified DNS/TLS and sender adapters | DWL; GF-09 |
+| G14.K009 | Engineering | Approved stack, explicit stages, acceptance and coverage gates | Tool/config values within approved bounds | Evidence-qualified compatible dependencies | 14/BA/ED/CS; all packages |
 
 ### SSOT artifact and verification contract
 
-| Information | Sole governing artifact or owner | Verification |
-|---|---|---|
-| Normative business decisions | Master + designated Group or supplementary contract | Exact section/ID, no date-based precedence; resolve conflicts before implementation |
-| Lifecycle | Owning normative contract | State set, initial/final states, edges and operation applicability; no duplicate authority |
-| Scope and operation | Registered owner contract, central authorization rules | Exact logical operation, actor, targets, effects, guards, independent approval |
-| Development order | Greenfield Roadmap | Package, prerequisites, non-serving boundaries; no parallel sequencing document |
-| Current readiness | Single Status Register | Actual scope, current revision, blocker and evidence; do not put status in normative prose |
-| Logical design | Architecture reference and governing normative contracts | Data owner, context, cardinality, dependency, invariants; not physical schema |
-| API/Agent contract | Existing Development contract files | Logical specification distinct from verified physical source facts |
-| Verification | Current acceptance mapping and actual evidence | Requirement/operation/test/evidence identity, revision/configuration, actual results, independent reviewer |
-| Source-derived integrity | Actual approved source and generated manifest | Current exact paths/checksums; no speculative physical facts |
+| Check ID | Information | Sole governing artifact or owner | Verification |
+|---|---|---|---|
+| G14.S001 | Normative business decisions | Master + designated Group or supplementary contract | Exact section/ID, no date-based precedence; resolve conflicts before implementation |
+| G14.S002 | Lifecycle | Owning normative contract | State set, initial/final states, edges and operation applicability; no duplicate authority |
+| G14.S003 | Scope and operation | Registered owner contract, central authorization rules | Exact logical operation, actor, targets, effects, guards, independent approval |
+| G14.S004 | Development order | Greenfield Roadmap | Package, prerequisites, non-serving boundaries; no parallel sequencing document |
+| G14.S005 | Current readiness | Single Status Register | Actual scope, current revision, blocker and evidence; do not put status in normative prose |
+| G14.S006 | Logical design | Architecture reference and governing normative contracts | Data owner, context, cardinality, dependency, invariants; not physical schema |
+| G14.S007 | API/Agent contract | Existing Development contract files | Logical specification distinct from verified physical source facts |
+| G14.S008 | Verification | Current acceptance mapping and actual evidence | Requirement/operation/test/evidence identity, revision/configuration, actual results, independent reviewer |
+| G14.S009 | Source-derived integrity | Actual approved source and generated manifest | Current exact paths/checksums; no speculative physical facts |
 
 Every applicable requirement has an exact source locator; every logical operation has one owning service, explicit caller and target authority, input/output and error semantics, transaction and event effects, lifecycle applicability and test obligations. Record requirement → operation → package → scenario now; bind to physical source/test IDs and actual evidence only when delivered. A missing normative definition remains a blocker, not a developer default. Same-topic references route to the canonical owner, and never override a stricter applicable independent control. No acceptance based on counting references alone.
 
@@ -524,23 +524,23 @@ Verify each TPL requirement against actual source, including allowed and prohibi
 
 ### Database integrity and migration acceptance matrix (14.04)
 
-| Boundary | Required contract | Mandatory acceptance checks |
-|---|---|---|
-| Identity | UUID v7 logical ID; unique immutable identity; separate opaque credentials | Duplicate, invalid target, reused ID and secret disclosure rejected |
-| Exact account binding | Exclusive context and designated cardinality; FK and context consistency | Cross-context, orphan, duplicate owner/binding, concurrent last slot |
-| Business relationships | Exact approved parent, ownership and mapping independence; endpoint/cardinality checks | Wrong hierarchy, cross-tenant endpoint, ownership mismatch not invented authority |
-| State integrity | Registered legal values and transition guard at owner service; valid time intervals; no terminal revival | All forbidden transitions, exact cutoff and stale version |
-| Referential integrity | Appropriate FK/delete behavior; no destructive cascade across independent governed history | Parent close/delete, preservation, invalid references |
-| Cross-row invariants | Use unique/exclusion constraints where appropriate, or qualified locking/serializable coordination; not cross-row CHECK | Independent concurrent transactions in both orders; inspect durable outcome |
-| Temporal and monetary | TIMESTAMPTZ/DATE and UTC/IST contract; exact numeric money/approved precision | Timezone cutoff, date-only, amount and currency precision |
-| Atomic operation | Business mutation, required evidence and durable events per approved transaction boundary | Rollback, partial failure, lost response, no fictitious success |
-| Idempotency | Exact operation/context/key/payload, durable result and safe replay | Duplicate same/different payload and race |
-| RLS decision | Classify each table; decide actual applicability, SELECT/INSERT/UPDATE/DELETE policies and runtime role; no universal bypass or substitute for evaluator | Missing context, tenant substitution, owner/BYPASSRLS and pool reuse |
-| Connection context | Trusted scoped transaction context, fail closed and reset on reused connection | Alternating tenants and missing context in same worker/connection |
-| Privilege separation | Separate actual runtime, migration and test privileges; least privilege; protect credentials | Runtime DDL denied where required, real isolated tests, no secret in logs |
-| Migration | Fresh install, populated upgrade, constraint/backfill verification; compatible expand/migrate/contract where necessary | Bad data, interruption, recovery and retained legitimate records |
-| Destructive change | Explicit authorization, preservation and dependency checks; no reset as shortcut | Unauthorized drop/erase blocked, recovery evidence |
-| Operational resilience | Backup/restore and reconciliation follow Group 13, validate actual recovery and provenance | Restored data not active until authorized; no lost/duplicate ledger or audit |
+| Check ID | Boundary | Required contract | Mandatory acceptance checks |
+|---|---|---|---|
+| G14.D001 | Identity | UUID v7 logical ID; unique immutable identity; separate opaque credentials | Duplicate, invalid target, reused ID and secret disclosure rejected |
+| G14.D002 | Exact account binding | Exclusive context and designated cardinality; FK and context consistency | Cross-context, orphan, duplicate owner/binding, concurrent last slot |
+| G14.D003 | Business relationships | Exact approved parent, ownership and mapping independence; endpoint/cardinality checks | Wrong hierarchy, cross-tenant endpoint, ownership mismatch not invented authority |
+| G14.D004 | State integrity | Registered legal values and transition guard at owner service; valid time intervals; no terminal revival | All forbidden transitions, exact cutoff and stale version |
+| G14.D005 | Referential integrity | Appropriate FK/delete behavior; no destructive cascade across independent governed history | Parent close/delete, preservation, invalid references |
+| G14.D006 | Cross-row invariants | Use unique/exclusion constraints where appropriate, or qualified locking/serializable coordination; not cross-row CHECK | Independent concurrent transactions in both orders; inspect durable outcome |
+| G14.D007 | Temporal and monetary | TIMESTAMPTZ/DATE and UTC/IST contract; exact numeric money/approved precision | Timezone cutoff, date-only, amount and currency precision |
+| G14.D008 | Atomic operation | Business mutation, required evidence and durable events per approved transaction boundary | Rollback, partial failure, lost response, no fictitious success |
+| G14.D009 | Idempotency | Exact operation/context/key/payload, durable result and safe replay | Duplicate same/different payload and race |
+| G14.D010 | RLS decision | Classify each table; decide actual applicability, SELECT/INSERT/UPDATE/DELETE policies and runtime role; no universal bypass or substitute for evaluator | Missing context, tenant substitution, owner/BYPASSRLS and pool reuse |
+| G14.D011 | Connection context | Trusted scoped transaction context, fail closed and reset on reused connection | Alternating tenants and missing context in same worker/connection |
+| G14.D012 | Privilege separation | Separate actual runtime, migration and test privileges; least privilege; protect credentials | Runtime DDL denied where required, real isolated tests, no secret in logs |
+| G14.D013 | Migration | Fresh install, populated upgrade, constraint/backfill verification; compatible expand/migrate/contract where necessary | Bad data, interruption, recovery and retained legitimate records |
+| G14.D014 | Destructive change | Explicit authorization, preservation and dependency checks; no reset as shortcut | Unauthorized drop/erase blocked, recovery evidence |
+| G14.D015 | Operational resilience | Backup/restore and reconciliation follow Group 13, validate actual recovery and provenance | Restored data not active until authorized; no lost/duplicate ledger or audit |
 
 Use version-qualified PostgreSQL guidance: [constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), [row security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html), [transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html). Actual installed-version qualification, RLS decisions and concurrency proof remain mandatory. No database standard authorizes new business cardinality or physical migrations.
 
@@ -2843,7 +2843,7 @@ Domain and White Label capability must satisfy the current Backend Architecture,
 
 ## Documentary completeness and source-coverage statement
 
-Current enumerated Group 14 requirements comprise 532 numbered rules and 365 scenarios, plus independent BA and ED requirements. For 14.01–14.04 and 14.03-A, the current semantic requirements apply, but full individually enumerated requirements and exact classification, SSOT, dependency/template and database matrices remain to be verified or explicitly completed before affected packages start. The reported overall inventory is 720 rules and 475 scenarios; the unenumerated 188 rules and 110 scenarios cannot be treated as implemented, waived or invented. All twenty-two mandatory final acceptance gates are specified above.
+Current enumerated Group 14 requirements comprise 532 numbered rules and 365 scenarios, plus independent BA and ED requirements. For 14.01–14.04 and 14.03-A, apply the current semantic requirements, engineering and clause-level acceptance locators, classification/SSOT/database matrices and TPL contract. The reported historical inventory is 720 rules and 475 scenarios; its difference of 188 numbered rules and 110 scenarios is a historical source-coverage measure, not an established count of absent substantive requirements. Do not invent or waive requirements. Independently verify current semantic coverage and resolve any actual missing binding requirement under Decision 14.02; record acceptance of the verified replacement in the Status Register. All twenty-two mandatory final acceptance gates remain binding.
 
 | Decision | Numbered rules in this document | Individually enumerated scenarios | Source coverage |
 |---|---:|---:|---|
