@@ -94,3 +94,5 @@ Group 15 support scope is purpose-bound and current to the exact customer/provid
 ## Session management integration
 
 Session administration must cover the entire possible effect of the exact session/account, including all applicable Business Unit scope. Distributor or Shop association alone cannot authorize account-wide revocation; actual independently enforced restriction is required for unit-limited action. No new unit session mode or cross-context delegation. Default nondelegatable until explicit eligible registration. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
+
+Apply [Master §15.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R004,R013–R014 to approved initial Organization full scope covering eligible current/future direct children, unit-specific association and grant authority. No automatic future-child authority for other Users, Provider-derived Customer access or mapping-derived cross-tenant scope.

@@ -164,3 +164,5 @@ Business Relationships owns mapping operations and their data mutations; other d
 ## Support integration
 
 Mapping does not grant counterparty support ticket, conversation, attachment or diagnostic access. Distributor and Shop may submit only within their authorized Organization Account Context and affected Business Entity; route to the Organization's current Primary Service Provider. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+Apply [Master §15.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013,R018 and [Master §5.4](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#54-organization-network-configurations) to Organization-first provisioning and existing structural/mapping lifecycle integration. An exact valid Parent Organization already exists before child creation; no automatic child or mapping creation, new network type or foreign endpoint state cascade. Existing mapping transitions, expiry, acceptance, termination and restoration remain unchanged.

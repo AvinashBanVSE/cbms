@@ -115,3 +115,5 @@ Legal Ownership, common ownership or Owner Master linkage does not grant Support
 ## First installation ownership boundary
 
 Apply [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation) for atomic creation of the required Main Portal ownership links and protected administrative identity. Legal Ownership remains independent of the authorized console operator, account designation and initial governing authority. Ordinary authorized ownership changes remain governed by this Group.
+
+Apply [Master §15.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R002–R005,R013 to coordinated Organization/child provisioning. Main Portal retains exclusive Ownership writes; existing valid independent Owner Sets and required links are established within the IAP atomic creation boundary. No ownership-derived authority, inherited Owner Set or subordinate registry write.
