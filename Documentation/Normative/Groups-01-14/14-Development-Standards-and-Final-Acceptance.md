@@ -276,9 +276,9 @@ Stable Core is invariant; configurable settings are bounded, validated, authoriz
 
 **BA.R40.** Register resources, actions, permissions, events, operations, modules and provider capabilities through the approved development-controlled process.
 
-**BA.R41.** Keep catalogue registration and runtime assignment separate. New capability registration must not automatically extend existing authority.
+**BA.R41.** Keep catalogue registration and runtime assignment separate. New capability registration must not automatically extend ordinary existing authority; the sole protected Super Administrator authority is governed by Master §15.13.
 
-**BA.R42.** Govern catalogue synchronization, configuration changes and extension registration consistently and idempotently where applicable. Avoid uncontrolled boot-time database writes.
+**BA.R42.** Govern catalogue synchronization, configuration changes and extension registration consistently and idempotently where applicable. Avoid uncontrolled boot-time database writes. Apply [Master §15.14](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R008 to initial record allocation, source-linked defaults, preserved authorized values, setup overview and operation readiness; no new data owner or lifecycle.
 
 **BA.R43.** Support horizontal scaling, shared state, worker isolation and future controlled service extraction. Select additional infrastructure according to actual evidence.
 
@@ -339,7 +339,7 @@ Map these scenarios to existing tests where they fully establish the required be
 | BA.S35 | Safe UI message but raw API contains SQL error | Security test fails. | BA.R27 |
 | BA.S36 | Error reveals protected record existence | Security test fails. | BA.R24, BA.R27 |
 | BA.S37 | Runtime setting attempts to bypass Stable Core | Prohibited. | BA.R38, BA.R39 |
-| BA.S38 | New permission registered | Existing authority does not automatically expand. | BA.R40, BA.R41 |
+| BA.S38 | New permission registered | Ordinary existing authority does not automatically expand; the protected Super Administrator uses the registered authority under Master §15.13. | BA.R40, BA.R41 |
 | BA.S39 | Static checks pass but runtime security bypass exists | Final acceptance incomplete. | BA.R45, BA.R47, BA.R48 |
 | BA.S40 | Approved Foundation capability omitted for pilot scope | Foundation acceptance incomplete. | BA.R02, BA.R48, BA.R50 |
 
@@ -2877,3 +2877,5 @@ Apply OWASP ASVS 5.0 Level 2 application security baseline and applicable additi
 ## Provider and protected installation acceptance
 
 Apply [Group 12 §8](12-Notification-and-Communication-Architecture.md#8-decision-1207--provider-management-routing-and-failover) CPR.R001–R035 / CPR.S001–S035 (five configuration lifecycles, 80 mandatory lifecycle checks) and [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation) INS.R001–R027 / INS.S001–S027 (two lifecycles, 32 mandatory lifecycle checks). Verify actual qualified configuration and proof routes, console-only authority, protected secrets, atomic singleton installation, independent database races, uncertain external/commit outcomes, permanent closure and recovery/restore fencing. No documentary count substitutes for individual traceability, actual independent acceptance or existing coverage gates.
+
+Apply [Master §15.14](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R009 and MPI.S001–S010 within existing Foundation acceptance: exact installation inputs and policy, committed identifier handover, source-linked initialization inventory, preserved configuration on restart/restore, dynamic dependency checks and partial setup. Retain all twenty-two gates and actual independent delivery evidence; no extra global setup gate.

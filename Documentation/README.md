@@ -105,5 +105,6 @@ For documentation acceptance, independently verify complete current implementati
 
 ## Protected installation and communication configuration
 
-- [Protected First Installation — Group 04 §11](Normative/Groups-01-14/04-Authentication-and-Security.md#11-decision-0410--protected-first-installation): INS rules, lifecycle, console authority and acceptance.
+- [Protected First Installation — Group 04 §11](Normative/Groups-01-14/04-Authentication-and-Security.md#11-decision-0410--protected-first-installation): INS rules, lifecycle, console authority and committed User Code handover.
+- [Main Portal Initialization and Operational Configuration — Master §15.14](Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved): MPI inputs, source-linked initial record/configuration inventory, first-login overview, dependency/readiness and integrated acceptance; domain defaults remain in their canonical source clauses.
 - [Communication Provider Configuration — Group 12 §8](Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md#8-decision-1207--provider-management-routing-and-failover): CPR rules, independent lifecycles, qualification and acceptance.

@@ -27,7 +27,7 @@
 - Distinguish self-service recovery from authorized administrative recovery and from initial credential establishment (Group 04).
 - Existing-account recovery is limited to the exact eligible account and context, with applicable authorization, proof and security requirements. It must not provide access to a different account or business context.
 - Administrative recovery may use the approved temporary-password delivery mechanism (one-time display to the authorized Administrator for secure delivery), rather than treating Group 04's initial setup email-only delivery requirement as a universal prohibition. Permanent passwords are not disclosed.
-- Protected Owner recovery applies only to the existing installed account, cannot create a replacement or reopen bootstrap, and remains independent of emergency session revocation. Recovery is not itself MFA bypass, role assignment, designation replacement, device activation or an account-state restoration operation.
+- Protected Owner recovery applies only to the existing installed account, cannot create a replacement or reopen bootstrap, and remains independent of emergency session revocation. Recovery is not itself MFA bypass, role assignment, designation replacement, device activation or an account-state restoration operation. Apply the locked protected Owner credential requirements of Master §§15.11.2,15.11.5 on all applicable recovery paths; forgotten-code retrieval is the separate non-mutating INS.R023 console operation, not a new recovery mode.
 - Do not use a recovery operation to grant unrelated account privileges, expand scope, or create authority by virtue of ownership.
 
 ### Recovery jurisdiction and state eligibility
