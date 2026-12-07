@@ -34,6 +34,19 @@ Apply all fourteen approved decision areas (12.01–12.14). Complete the outstan
 - Authentication proofs, credentials, verification and recovery are independent from optional notifications. A message cannot grant permission, scope, delegation, clearance or approval authority. Apply separate business/tenant/account/service context boundaries, central authorization, entitlement, consent and data protection. No human-facing URL/link Stable Core applies to all channels.
 - Event records, business records, intents, messages, deliveries, attempts, audit and commercial records have distinct semantics. Use reliable asynchronous processing, durable persistence, idempotency and transactional integrity. Do not infer unknown external outcomes. No module bypass of common integration rules.
 
+### Service scope and responsibility boundary
+
+Apply Master §§6A.2–6A.6 to both shared services. The following supported Service Scopes express the already approved §4.1 configuration jurisdiction and §§8, 14 operational boundaries; a scope is not an authorization grant.
+
+| Service Scope | Notification and Communication applicability |
+|---|---|
+| Ecosystem-wide | Main Portal governs registered common capabilities and Stable Core restrictions, eligible platform purposes, and its own authorized configuration and operation. No unrestricted access to tenant data or authority by shared infrastructure. |
+| Service Provider-scoped | Exact Main Portal or Sub-Portal provider context for its eligible events, policies, sender/connection configuration and delivery; customer-internal access and peer-provider access require their own independent authority. |
+| Tenant-scoped | Exact Organization tenant context, eligible account/recipient, applicable configuration and lawful disclosure; independently authorized shared provider connections do not merge tenant data or grant customer authority. |
+| Business-context-scoped | Exact authorized business entity/unit, record, relationship or operating context registered for the event and purpose. No implied rights from ownership, Mapping, hierarchy or provider association. |
+
+Register the actual supported scopes and dependencies of each capability; do not assume that every capability supports every scope. Use A1–A4 for identity/authentication, authorization, security and configuration; B4–B5 for external interface and internal event contracts; applicable B2/B6 and C1–C3 capabilities for protected content/storage, regionalization, audit, observability and scheduled work. The domain owns business data and mutation; the common services consume only authorized purpose-bound fields. Preserve the independent entitlement, consent, approval, history, retention and reliability requirements below. No new physical service or authority is created by this allocation.
+
 ## 3. Decision 12.02 — Common Event Catalogue (Option B)
 
 ### 3.1 Catalogue and registration
@@ -138,8 +151,8 @@ Mandatory semantic acceptance coverage includes unconditional with independent g
 
 - One common database-driven, extensible Channel Catalogue independent of Provider definitions, sender identities, provider connections and business modules. Each channel has registered capabilities, supported content formats, destination types, evidence, compatibility and security restrictions. New executable channel support requires controlled extension; catalogue registration is not activation or provider qualification.
 - Common architecture covers Email, SMS, WhatsApp, In-app, Mobile Push and Desktop Push. Web Push, RCS, Truecaller and other future technologies may be added through appropriate contracts and qualification; no automatic activation. Internal In-app delivery need not use an external provider. Push delivery and authenticated In-app content access are distinct.
-- Channel choice must satisfy purpose, recipient, preferences, consent, endpoint, content, provider and commercial eligibility. Availability is not permission. Stable Core No-URL/No-Link and protected authentication delivery restrictions apply regardless of channel; future channel features cannot override them.
-- Channel-specific templates, content types, encoding, formatting, length, media, provider external registration, actual delivery evidence and device exposure must be validated independently. Provider-independent business code and common channel integration contracts are mandatory. New channel capability must not require rewriting unrelated modules.
+- Channel choice must satisfy purpose, recipient, applicable preferences/consent, endpoint, content and commercial eligibility; provider eligibility applies where the channel uses an external provider, as specified in §§12.6–12.8 and 16.6–16.7. Availability is not permission. Stable Core No-URL/No-Link and protected authentication delivery restrictions apply regardless of channel; future channel features cannot override them.
+- Channel-specific templates, content types, encoding, formatting, length, media, applicable provider external registration, actual delivery evidence and device exposure must be validated independently. Provider-independent business code and common channel integration contracts are mandatory. New channel capability must not require rewriting unrelated modules.
 - Distinguish Channel Catalogue and Channel Contract Version lifecycles. Immutable versioned contracts, independent activation, current compatibility and retained history remain mandatory.
 
 ### 7.1 Channel Catalogue lifecycle
@@ -1306,7 +1319,7 @@ The following implementation-independent verification map is derived from the cu
 | 12.06 / GF-05A, GF-06D | Channel/content/destination selection | Require actual purpose, applicable consent, endpoint, compatible template and entitlement; require provider registration only for applicable external provider-backed dispatch. Enforce Stable Core No-URL, protected-purpose restrictions and safe content. |
 | 12.06 / GF-06D | Internal inbox, push and external adapters | Authenticated inbox access is distinct from push delivery; no mandatory external provider for internal in-app delivery; actual evidence is channel-specific. |
 | 12.07 / GF-05A, GF-06D | Provider, connection, sender, external registration and route qualification | Validate independently registered compatible capabilities, exact authorized context, sender rights, protected credentials and actual evidence; no unapproved shared access. |
-| 12.07 / GF-05A, GF-06D | Route resolution and provider health | Deterministic resolution only from an authoritative eligible route contract; absence or ambiguity blocks; operational failure does not automatically change catalogue state. |
+| 12.07 / GF-05A, GF-06D | Route resolution and provider health | For provider-backed dispatch, deterministic resolution only from an authoritative eligible route contract; absence or ambiguity blocks affected external serving; operational failure does not automatically change catalogue state. Internal In-app follows its own execution contract. |
 | 12.07 / GF-06D | Retry, provider failover and channel fallback | Defaults disabled for automatic failover/fallback; no blind alternate dispatch while outcome is uncertain; preserve recipient and separate logical Delivery/Attempt/Message identities per §§8,13. |
 | 12.07 / GF-06D | External callback and reconciliation | Verify authenticity and exact context, deduplicate and preserve authoritative outcome; provider acceptance is not delivery; unknown remains unknown. |
 | 12.07 / GF-06D, GF-07D | Usage and charges | Distinguish attempt, provider usage/charge, reservation and customer billable usage; no inferred charge or zero cost; reconcile under current commercial rules. |
@@ -1324,6 +1337,7 @@ The clause locators below refer to the existing canonical paragraphs, in their c
 | §2 bullet 4 | Register capability / configure integration | Reuse registered common interfaces; reject arbitrary executable text and unsupported capability; isolate credentials; registration alone does not activate. | GF-05A, GF-06C–D |
 | §2 bullet 5 | Protected proof / optional notification / disclosure | No URL across channels; no authority grant by message; separate credential purpose from notification preferences; reject foreign context and denied disclosure. | GF-05A, GF-06C–D |
 | §2 bullet 6 | Persist event, intent, message, delivery, attempt and actual evidence | Distinct identifiers and semantics; durable idempotent processing; rollback and uncertain outcomes never reported as successful. | GF-01C, GF-06C–D |
+| §2 Service scope and responsibility boundary | Registered service applicability and owner contracts | Verify each supported scope, exact context and independent authority; reject peer-provider/tenant access and inferred authority; preserve domain-owned mutation and registered dependent-service contracts. | GF-05A, GF-06C–D |
 | §3.1 bullet 1 | Event catalogue and consumer registration | One catalogue independent of permissions; multiple eligible events/consumers; registered event may have no notification; external exposure separately authorized. | GF-06C |
 | §3.1 bullet 2 | Event identity and definition | Reject duplicate/conflicting code or ID repurpose; preserve independent occurrence and definition; verify exact supported context and English metadata. | GF-06C |
 | §3.1 bullet 3 | Register/update contract | Idempotent repeat, reject conflicting or fabricated producer/schema; semantic change creates new identity; preserve version/history and pending-work compatibility. | GF-06C |
@@ -1357,7 +1371,7 @@ Use the current Master and this Group together. Complete missing mandatory norma
 
 ### 16.3 Closure gate
 
-Documentary completeness is not yet certified. Resolve all applicable mandatory gaps using current authoritative requirements or explicit Owner decisions; independently verify consistency, operation/requirement/scenario traceability and acceptance. Keep affected operations non-serving until required contracts and actual runtime verification pass. No implementation, provider purchase or deployment is authorized by this specification.
+Documentary completeness is not yet certified. Resolve all applicable mandatory gaps using current authoritative requirements or explicit Owner decisions; independently verify consistency, operation/requirement/scenario traceability and acceptance. Keep affected operations non-serving until required contracts and actual runtime verification pass. No implementation, provider purchase or deployment is authorized by this specification. Apply the Group 14 Decision 14.02 original-source closure procedure: unavailable historical numbering/counts do not establish substantive defects. Independently verify the current authoritative replacement across all fourteen decisions, resolve any identified missing binding requirement and obtain explicit Owner acceptance before closing original-source coverage. This review is distinct from source-derived tests and operational qualification; do not claim historical text recovery or waive any known requirement.
 
 ### 16.4 Implementation-independent condition operation contract (12.04)
 
@@ -1416,7 +1430,7 @@ Each selector family is usable only through an explicitly registered event capab
 
 ### 16.6 Channel operation applicability (12.06)
 
-The state matrices in §§7.1–7.2 are exhaustive; an operation not explicitly authorized cannot introduce a transition. The following matrix supplies the operational contract. All mutations require exact governing authority, applicable approval, expected version, audit and actual qualification. Test every permitted and forbidden source state, including terminal finality and retries.
+The state matrices in §§7.1–7.2 are exhaustive; an operation not explicitly authorized cannot introduce a transition. The following matrix supplies the operational contract. All mutations require exact governing authority, applicable approval, expected version where applicable, integrity and audit. Draft registration, editing and discard do not require prior live provider qualification; validate registered capabilities before publication, and enforce current applicable qualification before effective selection, activation/reactivation or serving as specified by each row. Loss of qualification cannot prevent an independently authorized restriction, deactivation or archive. Test every permitted and forbidden source state, including terminal finality and retries.
 
 | Operation | Source | Result | Mandatory guard |
 |---|---|---|---|
