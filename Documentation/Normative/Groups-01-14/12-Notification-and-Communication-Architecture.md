@@ -1,6 +1,6 @@
 # CBMS — Group 12: Notification and Communication Architecture
 
-**Status:** Current approved communication architecture; documentary completeness remains OPEN for required missing definitions and matrices. Resolve affected gaps before implementation.
+**Status:** Current approved communication architecture. Documentary final acceptance remains OPEN under §16.3; original-source coverage is unverified. Resolve any identified substantive mandatory gap before implementation. Historical count differences are not themselves evidence of missing definitions or matrices.
 
 **Authority:** [Master §§4.11,6A,15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md) and the current Group 12 contract. English is the permanent default and preferred language.
 
@@ -125,7 +125,7 @@ All operations are subject to independent authorization, applicability, approval
 
 ## 5. Decision 12.04 — Conditional and Unconditional Notification Architecture (Option B)
 
-**Final owner requirement:** Both Conditional and Unconditional notifications must be configurable. A notification may be required for a valid event even when no additional business condition is configured. During module development identify all known applicable operations, potential events, possible conditions and rules. Do not impose a mandatory extra condition for every notification. Unconditional is the approved default, without automatic policy activation. There is no independent condition lifecycle. The required 60-rule and 35-scenario coverage and configuration/operation matrices remain subject to §16.
+**Final owner requirement:** Both Conditional and Unconditional notifications must be configurable. A notification may be required for a valid event even when no additional business condition is configured. During module development identify all known applicable operations, potential events, possible conditions and rules. Do not impose a mandatory extra condition for every notification. Unconditional is the approved default, without automatic policy activation. There is no independent condition lifecycle. The historical approval recorded 60 rules and 35 scenarios; verify substantive coverage of the current configuration/operation contract under §§16.2–16.4 without reconstructing unavailable numbering.
 
 - Common metadata-driven typed condition builder and evaluation service. No hardcoded customer-specific conditions or arbitrary executable PHP/JS/SQL/shell/runtime queries. Development registers authorized field references, types, supported operators, classification, permitted sources and applicability. Existence of a field is not usage authority. Extend only via controlled registration.
 - Explicit Unconditional mode: no additional business predicate; independent event, policy, purpose, business eligibility, authorization, consent, preference, validity and entitlement requirements remain. Conditional mode: nonempty valid registered expression; invalid/missing expression never silently becomes unconditional.
@@ -145,7 +145,7 @@ Mandatory semantic acceptance coverage includes unconditional with independent g
 - Apply deterministic deduplication for the same legitimate delivery purpose; preserve distinct policies, purposes and expressly selected channels. Recipient identity and channel destination are separate; do not merge separate accounts merely because they represent the same person. Missing or ambiguous identity/destination does not authorize arbitrary replacement.
 - New independent occurrences may resolve a new eligible recipient set; technical retry or same-purpose fallback cannot silently add recipients to the finalized plan. Current recipient and endpoint authority must be revalidated before delivery. Preview, candidate lists, diagnostics and counts must not leak unauthorized data.
 
-**Required completeness:** Apply the Option C contract, mandatory Recipient Capability Inventory, and required 65-rule/40-scenario coverage. Exact supported selector enumeration, precedence and complete operation/scenario matrices require resolution under §16. Do not infer executable selector capability or recipient authority from a similar model.
+**Required completeness:** Apply the Option C contract, mandatory Recipient Capability Inventory and the current selector families and operation/authority contract in §16.5. The historical approval recorded 65 rules and 40 scenarios; resolve any substantive missing mandatory behavior under §16.3. Register the actual supported event-specific selector capabilities during authorized delivery. Do not infer executable selector capability or recipient authority from a similar model.
 
 ## 7. Decision 12.06 — Channel Catalogue and Extensibility (Option B)
 
@@ -178,7 +178,7 @@ Initial Draft; Published and Discarded are terminal. Three states and two non-se
 
 All transitions remain subject to current registered capability, governing authority, applicability, required impact review, compatibility, independent qualification, security and audit. Only an eligible Active Channel and compatible applicable published contract may serve; historical contract references remain intact. Inactive or Archived does not authorize automatic replacement, historical rewriting or deletion. Verify all sixteen lifecycle checks for each definition. Together these definitions comprise seven states and eight non-self transitions.
 
-**Required completeness:** Apply both lifecycle transition matrices and complete the required 60-rule/40-scenario mapping and exact operation/authority matrices under §16 before affected channel operations are exposed.
+**Required completeness:** Apply both lifecycle transition matrices and the current operation/authority contract in §16.6. The historical approval recorded 60 rules and 40 scenarios; resolve any substantive missing mandatory behavior under §16.3, and bind the exact applicable registered operations and qualification evidence before affected channel operations are exposed.
 
 ## 8. Decision 12.07 — Provider Management, Routing and Failover
 
@@ -1361,9 +1361,9 @@ Use the current Master and this Group together. Complete missing mandatory norma
 | Required completeness area | Current requirement |
 |---|---|
 | 12.01–12.03 | Complete exact requirement/scenario mapping against current semantics. |
-| 12.04 | Apply §16.4; verify complete mandatory coverage against the 60-rule/35-scenario obligation. Any remaining substantive gap blocks affected delivery. |
-| 12.05 | Apply §§6 and 16.5 for family/operation boundaries; exact registered capabilities and 65-rule/40-scenario coverage must be established. Unresolved selector behavior blocks affected delivery. |
-| 12.06 | Apply §§7.1–7.2 and 16.6 (two definitions, seven states, eight transitions); verify required 60-rule/40-scenario coverage, exact registered operation bindings and all lifecycle checks. |
+| 12.04 | Apply §16.4; verify substantive mandatory condition coverage. Historical approval reported 60 rules/35 scenarios; original-source closure follows §16.3. Any remaining substantive gap blocks affected delivery. |
+| 12.05 | Apply §§6 and 16.5 for family/operation boundaries; establish actual applicable registered capabilities at delivery. Historical approval reported 65 rules/40 scenarios; original-source closure follows §16.3. Unresolved mandatory selector behavior blocks affected delivery. |
+| 12.06 | Apply §§7.1–7.2 and 16.6 (two definitions, seven states, eight transitions); verify all applicable logical operation and lifecycle checks and bind actual registered operations at delivery. Historical approval reported 60 rules/40 scenarios; original-source closure follows §16.3. |
 | 12.07 | Apply §16.7 selection and recovery invariants; apply §§8.1–8.3 for the five defined lifecycles, activation authority and CPR acceptance; actual provider and exact operation/test binding remain mandatory. |
 | 12.08–12.14 | Apply the enumerated 330 acceptance scenarios with their canonical clause locators and §15.6 namespace/package allocation. Apply the reverse clause-group allocation in §16.9; complete exact operation-level bindings and independently verify full semantic coverage at the appropriate documentary and delivery boundaries. No assertion that missing original rules have been recovered. |
 | Lifecycle completeness | Seventeen defined lifecycle transition matrices contain 75 states and 104 non-self transitions, including the five independent provider configuration definitions. Apply the lifecycle inventory in §16.8, corresponding operation matrices and all sixteen lifecycle verification points (272 checks); do not infer additional states or transitions. |
@@ -1492,7 +1492,7 @@ The following cross-check links the current approved semantic clauses to their d
 | §8 bullets 3–4 | CPR.R021–R029, §16.7 route/attempt rows, §§12.6–12.8, 13.2 | Current eligibility before deterministic ordering; same-channel failover versus separate linked fallback; no new send during unknown outcome; accepted is not delivered. |
 | §8 bullets 5–6 | CPR.R011–R018, R023–R035, §16.7 billing/change rows; Group 11/13 | Separate actual cost, entitlement reservation, customer billing and evidence; revocation fences current work without rewriting history or silently activating alternate routes. |
 
-Apply all 35 existing CPR scenarios and the five configuration lifecycles with their exact operation and authority matrix. For 12.04–12.06 the current contracts and derived verification rows are binding within the approved semantics, but the original 60/35, 65/40 and 60/40 coverage remains independently unresolved. No numerical completion claim is made.
+Apply all 35 existing CPR scenarios and the five configuration lifecycles with their exact operation and authority matrix. For 12.04–12.06 the current contracts and derived verification rows are binding within approved semantics; historical approval coverage (60/35, 65/40 and 60/40) remains unverified and must be closed under §16.3, not by recreating numeric totals. No historical recovery or independent documentary acceptance is asserted.
 
 ### 16.8 Lifecycle inventory and acceptance allocation
 
