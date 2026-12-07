@@ -41,6 +41,27 @@ Role state inventory: Active, Inactive, Archived. A Role's Inactive state is dis
 
 Main Portal exclusively governs global Permission Active/Inactive. Role reactivation requires review of current Permissions, assignments, Account States, Contexts, Scope and security requirements; no restoration of ineligible authority. Global freeze cannot be bypassed through Role lifecycle or modification, templates, delegation, bulk or alternate writers. Independent authorized Account Suspension and Session/Token Revocation remain available. Administrative Lockout Protection applies to Role changes. Preserve distinct history, version and applicable approval. Verify each independent control and combinations, particularly an Inactive Role containing an Active Permission versus an Active Role containing a globally Inactive Permission.
 
+### Catalogue, Template and Role operation acceptance
+
+Apply Master §§9.5.1–9.5.2 and authorization policy invariants D1–D4. These are verification boundaries for the existing independently governed objects; they do not introduce a new Template lifecycle, Role state, approval floor or grant.
+
+| Operation family | Required authority and acceptance boundary |
+|---|---|
+| Register or change Resource/Action/Permission semantics | Development-controlled; reject overlapping/invalid definitions, Cartesian generation and runtime executable changes; preserve semantic identity and history according to the authoritative contract |
+| Friendly label, global status, assignability | Authorized Main Portal governance; labels do not change identity; status and assignability are independent; existing grant and removal behavior follows §4 and Master §9.5.1 |
+| Reclassify Permission | Authorized development change only; preserve identity and stored grants; review affected Roles, Users, Templates and pending operations; current category governs execution |
+| Create independent Global, Local Override or Local Template | Exact owner and eligible selections; Local Override retains source ID/version, no live inheritance, independent Local variants; no cross-provider or tenant authority |
+| Select preferred Local Override or Global Default | One eligible choice per corresponding Global Template, for future explicit Role creation only; unavailable selection requires explicit eligible replacement; no silent substitution or grant |
+| Create Role, Template from Role, or combined Role-and-Template | Validate eligible selections and independent authority for each resulting object; combined creation atomic; copy selections/provenance, never Users, assignments, Scope, Delegation, Deny, Clearance or other independent authority |
+| Refresh Local Override | Explicit authorized three-way comparison of original Global Version, current Local Override and latest eligible Global Version; preserve deliberate valid changes; resolve conflicts and actual access expansion; no silent change to Roles |
+| Refresh or modify actual Role | Separate versioned operation, including assigned Role; review affected assignments, actual metadata/expansion/restriction/mixed effects, Grant Authority and applicable approval; reject stale proposal; prior effective version remains subject to current controls while approval pending |
+| Archive Template | No new Role/Template derivation or refresh from archived source; independently eligible Local Overrides and existing Roles remain independent; retain provenance and history |
+| Assign/revoke Role membership or direct Permission | Exact owner, current eligible actor and target, scope and grant/management authority; no new inactive or nonassignable Permission grant; global freeze prohibits both specified addition and removal including membership change where Role contains frozen Permission |
+| Role deactivate/reactivate/archive | Apply exact Active/Inactive/Archived rules and independent freeze/lockout; no effective grant while Inactive; no terminal revival; archival ends assignments only if applicable guards allow |
+| Reuse name or restore prior Role version | Active/Inactive name unique within owner; archived name may belong to independently identified new Role; restoring old configuration requires new authorized versioned change, not historical rollback |
+
+For each family verify current authority, wrong owner/context, version and concurrent mutation, grant/assignment impact, applicable configured approval, secure errors and actual retained history. Verify distinct permission status/assignability combinations across direct grants, assigned and unassigned Roles, Template-derived changes and alternate writers. Do not copy Master rules into separate competing normative catalogues.
+
 ## 5. Cross-group boundaries
 
 A Module's commercial availability is independent of Permission definition and assignment. Entitlement is not a Permission grant. Mapping and Ownership provide no role or permission authority. Scope, Delegation, Deny, Approval and field clearance remain independent applicable constraints. Any new Module/Resource/Action integration must follow the common development-controlled catalogue contract, including identity, applicability, authorization and cross-impact verification.

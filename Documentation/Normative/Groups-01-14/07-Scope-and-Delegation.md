@@ -19,7 +19,7 @@
 - Delegated authority must stay within the source authority ceiling, applicable scope, supported permissions, validity and duration. It cannot exceed current eligible authority or create an authority that the delegator does not possess.
 - No re-delegation or multi-level chain. Eligible same-Entity User-to-User and explicitly authorized Parent–Child management jurisdiction are supported, without crossing approved Account/Tenant Context boundaries. A recipient may issue a new Delegation only from genuinely independent eligible authority and valid delegation/grant authority; no combination of independent and delegated sources to amplify the ceiling or indirect grant laundering (Master §8.6).
 - Apply the approved freeze/assignment governance of Group 06 independently. Direct Deny, record-level restrictions, Approval and data protection continue to apply.
-- Every Delegation requires an explicit Start and End Time; no unlimited grant or pause/extension. Main Portal may establish central defaults and maxima, with explicitly eligible stricter local limits. No numeric default is assumed; an absent optional default does not waive explicit dates, and an absent mandatory bound blocks the affected operation. Scope/delegation operations are server-authoritative, auditable, time-bound where applicable and subject to current eligibility and concurrency/integrity controls.
+- Every Delegation requires an explicit Start and End Time; no unlimited grant, automatic pause or automatic extension. Suspension, temporary ineffectiveness and Resume do not extend validity. An explicitly authorized nonterminal End Time extension is a separate versioned access expansion under Master §8.7, subject to current authority, applicable configured approval, finite duration bounds and all other independent controls; it cannot revive an effectively expired or otherwise terminal Delegation. Main Portal may establish central defaults and maxima, with explicitly eligible stricter local limits. No numeric default is assumed; an absent optional default does not waive explicit dates, and an absent mandatory bound blocks the affected operation. Scope/delegation operations are server-authoritative, auditable, time-bound where applicable and subject to current eligibility and concurrency/integrity controls.
 
 ## 3. Delegation lifecycle
 
@@ -42,6 +42,26 @@ The six states have exactly 14 permitted non-self transitions. Apply the exact t
 - Fixed target selectors do not silently become Dynamic. Changes in eligibility do not automatically extend a fixed grant.
 - Restoration must not overwrite a subsequent independent state or broaden the original grant. Preserve applicable history and audit. Any independent account restriction remains effective. Active Delegation state is distinct from effective authority: a lost source/target/limit combination is fenced immediately while unrelated eligible combinations can remain effective. Apply Master §8.7 restoration matrix: temporary target or ordinary contextual restrictions may resolve upon current eligibility; global Permission freeze follows its independent reactivation rules; issuer/recipient lock or suspension, lost source Permission/Grant Authority, reduced Scope or removed eligibility require explicit Restoration Review for affected authority. Explicit Delegation suspension requires authorized Resume; Expired/Revoked/Terminated never restore. A reviewed alternative source must be independently held and eligible, with original provenance preserved.
 - Business relationships, subscription changes and restoration of an unrelated object do not automatically restore delegated authority.
+
+### Delegation operation and lifecycle acceptance
+
+Master §§8.4–8.8 remain the sole exact transition/restoration matrices. At creation, future Start Time yields Scheduled and a currently valid interval yields Active after required authority/approval; approval pending is not a Delegation state. For each of the fourteen permitted edges and all omitted edges, verify the exact automatic/manual cause, current authority, effective time and atomicity.
+
+| Operation or event | Required result and acceptance |
+|---|---|
+| Create eligible Operational or Administrative Delegation | Explicit source/eligibility, actor, recipient, account/context, Permission or eligible management capability, target, limits and finite interval; reject unregistered capability, authority amplification and exhausted interval |
+| Start Time reached | Scheduled → Active independent of temporary effectiveness; no manual early start; explicit suspension not undone |
+| Use delegated authority | Active only with complete current source and target combination; Administrative capability not personal use; partial source loss fences only affected combinations |
+| Modify nonterminal Delegation | Scheduled/Active/Suspended only; versioned restriction or access expansion with exact current authority/approval; no change of immutable type, issuer or recipient; duration remains within authorized finite bounds |
+| Suspend and Resume | Authorized issuer/governing authority; Suspend Scheduled/Active, Resume Suspended before start to Scheduled or during interval to Active; no automatic resume, early use or automatic extension |
+| Expire | Effective End Time irrespective of delayed worker; no revival |
+| Revoke or recipient relinquish | Nonterminal only, exact authorized actor/reason; Revoked final; recipient relinquishment does not grant administrative revoke authority |
+| Terminate | Essential Account or underlying authorized relationship permanently ends; terminal; unrelated combinations or independent grants remain governed separately |
+| Restoration Review | Apply §8.7 cause-specific matrix; affected source/target scope, current eligibility and remaining duration; no silently substituted source, no clearing durable review by login/refresh |
+| Ordinary grant issued through eligible Administrative Delegation | Independent completed grant retains own lifecycle; pending delegated operation revalidates its source and cannot transfer silently |
+| Details/history | All states only with independently authorized projection; no ordinary hard delete or terminal modification |
+
+Use the authoritative 16-point lifecycle standard; compare concurrent revoke/expiry/resume and source-restriction/operation races in both relevant orders. No invented precedence when authoritative event order is uncertain.
 
 ## 5. Acceptance focus
 

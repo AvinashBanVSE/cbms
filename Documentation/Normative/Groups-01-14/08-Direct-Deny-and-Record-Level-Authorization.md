@@ -32,6 +32,27 @@ Deny Exception states: Scheduled, Active, Suspended, Expired, Revoked, Terminate
 - Resolve the exact participating entities, target record and applicable operation using trusted server-side context. The applicable independent role/permission, scope, delegation, deny and approval checks remain mandatory.
 - Record binding must not be replaced by caller-supplied arbitrary record claims, broad tenant scope alone, or a commercial entitlement check.
 
+### Direct Deny, Exception and target-binding acceptance
+
+Use the canonical Master §§8.10–8.16 matrices; do not duplicate or derive a new state graph. Direct Deny has seven allowed transitions and no suspension; Exception has fourteen transitions with independently governed suspension and Resume. These checks specialize the current restriction governance and record-target contracts.
+
+| Logical operation | Acceptance boundary |
+|---|---|
+| Create / manage Direct Deny | Exact Subject User, Permission, governing entity/context and target; positive grant need not exist; current Restriction Management Authority required; no provider/customer or creator-derived authority |
+| Modify Direct Deny | Nonterminal and versioned; evaluate target/validity reduction as potential access expansion; Active cannot return to Scheduled; immutable governing identity changes require new Deny; preserve other matching Denies |
+| Resolve entity target | Self, Selected, fixed Snapshot or separately authorized Dynamic for Deny only; registered fixed anchor and supported predicates; no implied structural children, new Permission definitions or unauthorized relationships |
+| Create / modify Exception | Exactly one eligible Parent, narrower fixed/selected permitted target; no Dynamic Exception; aggregate coverage cannot fully neutralize Parent; independent Exception Management Authority and applicable impact/approval |
+| Effective authorization | Every matching unwaived Deny applies to direct, Role and Operational sources; Exception affects only its Parent; require independently complete positive authority and all guards |
+| Start, expiry, revoke or dependency termination | Exact applicable graph, automatic effective-time boundaries; no subject self-relinquishment of own Deny; no terminal revival or reuse |
+| Exception suspend / Resume / Restoration Review | Apply Master §8.15 cause-specific conditions; no carve-out without active applicable Parent; no automatic Resume, duration expansion or stale review clearance |
+| Parent terminal or changed applicability | Related nonterminal Exceptions terminate at Parent terminal; preserve existing terminal outcomes; narrower coverage and expiry remain independent; no automatic expansion or transfer |
+| Account/role/scope/provider change | Entity-governed restrictions remain independent; temporary loss does not remove Deny; permanent Subject termination ends related nonterminal records; no migration rewrite of Customer-owned restrictions |
+| Mandatory Target Validation | Every applicable operation resolves exact server-owned target, context and relationship; no caller-supplied substitution or assumption that absence of independent binding permits invalid target |
+| Selective Independent Record Binding | Only registered Mapping, Support and Session families and their actual eligible operations; initiation without existing record uses its applicable operation/target contract; reject unrelated ID, wrong parent/child, full-affected-scope failure or foreign context |
+| Read, list, report and history | Authorized safe target projection and concealed existence; no inferred access from restriction creator or protected record identifier |
+
+Verify every canonical transition and operation cell, independent actor/context and version, exact expiry, concurrent parent/exception and grant/restriction changes, affected-only restoration, valid audit and safe output. Explicitly test two overlapping Denies where an Exception to one does not waive the other.
+
 ## 5. Cross-group boundaries and acceptance
 
 Group 01 Mapping remains a relationship rather than an authority grant. Group 07 Delegation cannot bypass Deny; a Deny Exception does not create a positive grant. Group 09 Approval does not override restriction or record-target validation. Group 10 field protection and Group 11 entitlements remain independent. Verify exact record targeting, cross-entity isolation, parent/exception validity, no terminal revival and current effective authorization, including alternate paths. Runtime acceptance is not established here.

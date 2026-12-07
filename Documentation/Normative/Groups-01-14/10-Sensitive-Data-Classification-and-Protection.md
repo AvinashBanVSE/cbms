@@ -48,7 +48,31 @@ The single detailed engineering and verification contract is [Group 14 — Secur
 
 Clearance has five states: Active, Suspended, Expired, Revoked, Terminated; exactly eight non-self transitions. Apply [Master §11.20](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1120-clearance-lifecycle-and-restoration-1005) and its restoration matrix.
 
-Restoration must require the approved Restoration Review, independent of whether a human approval workflow is configured. A review is not automatically a universal mandatory human approval. Evaluate only affected boundaries, current eligible authority and applicable safeguards; do not restore unrelated or terminal grants by implication.
+Restoration must satisfy the cause-specific Restoration Review requirements in Master §11.20.1, independent of whether a human approval workflow is configured. Ordinary temporary Business Entity ineligibility may resolve when all current conditions permit, provided any separate durable Restoration Review is satisfied. A review is not automatically a universal mandatory human approval. Evaluate only affected boundaries, current eligible authority and applicable safeguards; do not restore unrelated or terminal grants by implication.
+
+### Classification and clearance acceptance contract
+
+Apply Master §§11.16–11.23 and the approved Common Resource and Field Integration Contract. This verification allocation supplements, but does not claim to reconstruct, the reported historical 50-scenario sequence. It does not add classification categories, clearance grant types or new lifecycles.
+
+| Operation or boundary | Required acceptance |
+|---|---|
+| Register Data Element | Stable semantic Resource/Field identity, exactly Normal/Sensitive, explicit baseline, source/use and customization applicability; unknown/invalid not a third category or eligible disclosure |
+| Change baseline or Customer protection | Baseline development-controlled; eligible Customer may strengthen Normal to Sensitive or remove only own authorized additional protection; strongest applicable boundary remains; no runtime baseline weakening |
+| Resolve effective classification | Resource/Record/Field and authorized configuration compose by strongest applicable protection; missing/invalid configuration cannot create lower inferred protection; technical rename preserves semantic identity |
+| Resolve effective Clearance | Normal for eligible context without a Normal Grant; Sensitive union of complete applicable direct User or Role positive Grants; no negative Normal override, no partial-dimension joins; no authority for ineligible context |
+| Grant or modify Clearance | Exact governing entity, target User/Role, context, Grant Ceiling, purpose and validity; independent management authority; no self-amplification, affected beneficiaries reviewed; configured approval applies without universal floor |
+| Assign/copy Role or refresh Template | Role with Clearance requires actual expansion/management checks; copy/Template derivation does not automatically transfer Clearance; removal suppresses only affected source; disclose remaining sources only to authorized administrator |
+| Select target boundaries | Explicit Selected, fixed Current Eligible Snapshot, or expressly authorized bounded Dynamic; no arbitrary filters or new fields automatically included in fixed scope; revalidate current eligibility |
+| Manage lifecycle | Initial Active; Active/Suspended only nonterminal; verify all eight permitted edges and forbidden transitions under §11.20; time-limited or open-ended allowed under approved governance; no mandatory invented duration |
+| Restore affected access | Exact §11.20.1 cause-specific durable review where required; no automatic revival of previously restricted Role/account/scope; temporary ordinary ineligibility may resolve subject to current guards; terminal state never restores |
+| Read or write | Independent base operation/target, permission, scope, classification and applicable Clearance; optional unauthorized read fields omitted, required fail closed; reject unknown/unauthorized atomic writes; write-only does not reveal values; partial success only explicit contract |
+| Query/aggregate/related/historical data | Explicit classified safe projections; no unauthorized search/filter/sort/count or inference; lower derived classification only with approved safe semantics |
+| Export, cache, job and download | Revalidate initiation, generation, disclosure and subsequent access; current authority and classification, no cache bypass or guaranteed recall of external copies |
+| Approval review and execution | Review authority not Clearance; only sufficient lawful restricted summary, masked evidence or authorized data; otherwise decision denied; final current checks and 09.08-A |
+| Security material and secondary output | Non-disclosable boundary remains independent; no ordinary Clearance override; approved protected proof protocol separate; enforce safe logs/errors/notification and all channels |
+| Future Resource/Field change | Common registered integration, affected grants/configuration and pending requests impact reviewed; no unregistered disclosure or inherited access through semantic ID reuse |
+
+Verify current and negative actor/target combinations, actual strongest classification, independent valid positive sources, lifecycle and restoration matrix, all affected alternate paths, concurrency and protected audit. Use GF-03/04/09/10/11 applicable allocations and independent Group 14 acceptance requirements.
 
 ## 7. Cross-group acceptance focus
 

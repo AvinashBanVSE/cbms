@@ -32,6 +32,28 @@ The supplementary approval concerns execution uncertainty and reconciliation, no
 - An unauthorized mutation is an incident requiring the appropriate governed response, not permission to falsify state or perform an unapproved compensating rollback.
 - Preserve actual evidence, event times, audit, reconciliation and idempotency; protect against duplicate effects and concurrent execution.
 
+### Detailed policy and request acceptance
+
+Apply the existing Master §§11.7–11.15 contracts; the following cases clarify the current acceptance boundaries and do not register new review models.
+
+| Operation or decision | Required result |
+|---|---|
+| Resolve policy | User-specific → composed Role policies → Local Business Default → Authorized Inherited Default; explicit No Approval differs from absence; source precedence before target specificity; invalid/ambiguous fails closed |
+| Compose Role requirements | All independent applicable requirements pass; a No Approval Role cannot cancel another Role's requirement; no merged reviewer pools or reduced quorum |
+| Register approval-capable operation | Common Operation Integration Contract and operation-specific Reviewer Authority Binding; no generic writer or separate resolver; no approval automatically imposed by registration |
+| Configure conditions and policy | Registered typed parameters and server-owned values; missing/ambiguous required values fail closed; no arbitrary executable condition; proposed policy cannot authorize its own mutation |
+| Create request | Applicable approval required, exact operation/target/payload, current authority, frozen applicable requirements and feasible stages/candidates; no request for an eligible No Approval operation |
+| Review | Exact current eligible individual, one decision per stage, current stage only, no requester or affected beneficiary self-review; duplicate votes, premature stage and unregistered reviewer denied |
+| Recorded reviewer loses eligibility | Preserve historical decision, invalidate affected request; do not replace or recalculate recorded approval merely to reach numerical quorum |
+| Unvoted candidate loses eligibility | Exclude from existing frozen pool; continue only if all remaining requirements and quorum feasible, otherwise invalidate; no automatic restoration or new Role member substitution |
+| Reject or reach quorum | Rejection ends pending request; no response is no vote; quorum completion yields Approved, not Completed; every independent policy stage passes |
+| Withdraw, expire or invalidate | Apply exact nonterminal graph, effective time, evidence and §11.13-A cutoff; uncertainty blocks new execution, not fabricated terminal result |
+| Execute or reconcile | Approved only for new execution after final revalidation; exact idempotent operation; authoritative completion evidence; no blind retry, new equivalent request or unapproved compensation |
+| Policy/request history and retirement | Apply every Master §11.12–11.13 operation and transition cell; terminal Request never revived; archived Policy may be copied to a new eligible identity under the canonical contract; no ordinary hard delete |
+| Emergency restriction / Post-event Review | Authorized immediate restriction remains independent; configured review records outcome, never repeats or reverses committed effect automatically |
+
+Verify legitimate unrelated changes do not invalidate otherwise eligible requests; relevant frozen requirements and live authority changes do. Cover both current eligibility and actor substitution, concurrent review/quorum/rejection, execution/cutoff races, rollback and uncertainty, authorized safe history and independent security controls.
+
 ## 4. Cross-group integration
 
 Group 01 Mapping operations still require applicable approval but do not acquire universal approval merely by being Mappings. Group 06 Permission Category is separate from applicable approval. Group 07 Scope/Delegation and Group 08 Deny/record binding remain independent. Group 10 Clearance is not supplied by approval. Group 11 commercial operations apply the same exact-target authorization, frozen applicable approval and uncertain-outcome safeguards; payment confirmation is not a substitute for approval or current authorization.
