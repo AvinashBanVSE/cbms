@@ -549,23 +549,32 @@ An effective hold is not automatically an investigation workflow. No future lega
 
 ### Acceptance scenarios (15)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | Verified authorized hold | Protection effective for exact scope |
-| 02 | Unauthorized cross-tenant hold | Reject |
-| 03 | Urgent lawful preservation | Protective contract and audit, no false approval |
-| 04 | Dynamic registered scope | Newly matching records protected |
-| 05 | Two overlapping holds; one released | Other hold still protects |
-| 06 | Review deadline passes | Escalate; no unauthorized release |
-| 07 | Hold active, archive requested | Only preservation-safe movement |
-| 08 | Hold active, key destruction requested | Block |
-| 09 | Hold commits before irreversible delete | No covered new deletion |
-| 10 | Provider delete already in flight | Stop new work; reconcile and preserve remaining data |
-| 11 | Hold actor tries to view protected content without access | Deny |
-| 12 | Hold release | Re-evaluate; no automatic purge |
-| 13 | Released hold reopening | Reject; separate new record if eligible |
-| 14 | Evidence export | Chain of custody and separate authority |
-| 15 | Uncertain coverage | Block destruction; investigate |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | Verified authorized hold | Protection effective for exact scope | R01, R02, R03, R05, R09 |
+| 02 | Unauthorized cross-tenant hold | Reject | R03, R05 |
+| 03 | Urgent lawful preservation | Protective contract and audit, no false approval | R04, R23 |
+| 04 | Dynamic registered scope | Newly matching records protected | R05, R06 |
+| 05 | Two overlapping holds; one released | Other hold still protects | R08, R20 |
+| 06 | Review deadline passes | Escalate; no unauthorized release | R12 |
+| 07 | Hold active, archive requested | Only preservation-safe movement | R07, R10 |
+| 08 | Hold active, key destruction requested | Block | R10, R15 |
+| 09 | Hold commits before irreversible delete | No covered new deletion | R16 |
+| 10 | Provider delete already in flight | Stop new work; reconcile and preserve remaining data | R16, R17 |
+| 11 | Hold actor tries to view protected content without access | Deny | R11, R14 |
+| 12 | Hold release | Re-evaluate; no automatic purge | R13, R20, R21 |
+| 13 | Released hold reopening | Reject; separate new record if eligible | R09, R13 |
+| 14 | Evidence export | Chain of custody and separate authority | R18, R19 |
+| 15 | Uncertain coverage | Block destruction; investigate | R15, R22 |
+
+**Rule-specific acceptance allocation.** The primary references above use the existing rule numbers of this decision; qualify each with the decision number. Verify the full referenced rule, not only the example, including applicable negative, boundary, concurrency and cross-context conditions. The following checks cover existing rules without a directly mapped example; they are derived verification obligations, not new numbered scenarios.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.05.R24 | Inspect each applicable Module Data Governance Inventory entry for preservation/case scope, fixed/dynamic applicability, dependencies, release and verification; no independent hold engine. |
+
+Apply GF-01D, GF-10A–C and affected owner packages and cumulative GF-11A–C as applicable under the approved Roadmap. Actual operation/test/evidence bindings and live qualification remain separate.
+
 
 ## 13.06 — Business Closure, Offboarding and Data Export
 
@@ -761,23 +770,35 @@ An archive package is not proof of lawful deletion of any copy. A verified archi
 
 ### Acceptance scenarios (15)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | Authorized archive metadata search | Scoped results only |
-| 02 | Former scope revoked | Block retrieval |
-| 03 | Closed business archive | Read-only governed access, no reactivation |
-| 04 | Wrong object checksum | No authoritative disclosure |
-| 05 | Unknown schema version | Controlled compatibility review |
-| 06 | Restore to different unauthorized tenant | Reject |
-| 07 | Isolated restoration | No live side effects |
-| 08 | Existing newer record conflicts | No silent overwrite |
-| 09 | Previously erased personal data in archive | No unauthorized restoration |
-| 10 | Obsolete role/token in restored data | No authority/credential revival |
-| 11 | Restored notification data | No automatic resend |
-| 12 | Revocation before publication | Block unsafe publication |
-| 13 | Partial restoration | Not marked complete |
-| 14 | Same job after uncertain commit | Reconcile, no duplicate publication |
-| 15 | Archive restore verified | Source archive intact, actual outcome recorded |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | Authorized archive metadata search | Scoped results only | R01, R02, R04 |
+| 02 | Former scope revoked | Block retrieval | R04, R05, R08 |
+| 03 | Closed business archive | Read-only governed access, no reactivation | R03, R15 |
+| 04 | Wrong object checksum | No authoritative disclosure | R07 |
+| 05 | Unknown schema version | Controlled compatibility review | R06, R07 |
+| 06 | Restore to different unauthorized tenant | Reject | R10, R18 |
+| 07 | Isolated restoration | No live side effects | R11, R12 |
+| 08 | Existing newer record conflicts | No silent overwrite | R13, R16 |
+| 09 | Previously erased personal data in archive | No unauthorized restoration | R14 |
+| 10 | Obsolete role/token in restored data | No authority/credential revival | R14, R15 |
+| 11 | Restored notification data | No automatic resend | R15 |
+| 12 | Revocation before publication | Block unsafe publication | R20 |
+| 13 | Partial restoration | Not marked complete | R19, R21 |
+| 14 | Same job after uncertain commit | Reconcile, no duplicate publication | R19, R22 |
+| 15 | Archive restore verified | Source archive intact, actual outcome recorded | R19, R21, R22 |
+
+**Rule-specific acceptance allocation.** The primary references above use the existing rule numbers of this decision; qualify each with the decision number. Verify the full referenced rule, not only the example, including applicable negative, boundary, concurrency and cross-context conditions. The following checks cover existing rules without a directly mapped example; they are derived verification obligations, not new numbered scenarios.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.08.R09 | Verify archive export generation/download authority, temporary package protection and 13.06 no-link boundary; deny unrestricted provider presigned URLs in human communications. |
+| 13.08.R17 | Attempt ordinary business mutation or state change through restore; require the existing separately authorized authoritative operation, not restoration authority. |
+| 13.08.R23 | Reconcile actual restoration against independently applicable storage entitlement and system capacity; do not impose invented infrastructure quotas/charges or improperly block security/integrity/lawful recovery. |
+| 13.08.R24 | Verify the applicable inventory includes mode, compatibility, search/retrieval, conflict, stale-credential/authority fencing, verification and staging cleanup. |
+
+Apply GF-01C–D, GF-10A–D and affected owner packages and cumulative GF-11A–C as applicable under the approved Roadmap. Actual operation/test/evidence bindings and live qualification remain separate.
+
 
 ## 13.09 — Backup, Disaster Recovery and Historical Data Independence
 
@@ -818,31 +839,45 @@ An archive package is not proof of lawful deletion of any copy. A verified archi
 |---|---|
 | Source qualification | Verified backup chain, manifest, region, keys, scope and cut-off |
 | Isolated restore | No external side effects; successful decode and dependency recovery |
-| Safety reconciliation | Current disposal/hold markers, revocation, tenant boundaries and lifecycle/authority checks |
+| Safety reconciliation | Current disposal/hold markers, revocation, tenant boundaries and lifecycle/authority checks; permanent first-installation closure and invalidated installation secrets/proofs remain fenced under Group 04 INS |
 | External reconciliation | No blind resend/replay, duplicate charge or deletion |
 | Integrity verification | Counts/checksums or verified transformations; domain/audit/commercial continuity and identified gaps |
 | Release | Explicit authorized release, current controls effective, actual RPO/RTO and outstanding restrictions recorded |
 
 ### Acceptance scenarios (16)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | Backup exists but business archive missing | Archive not declared complete |
-| 02 | Required incremental base still referenced | Block base deletion |
-| 03 | Backup same primary failure domain only | Qualification fails |
-| 04 | Backup object exists but corrupt | No verified success |
-| 05 | Actual recovery exceeds RPO/RTO | Report actual gap; no false SLA claim |
-| 06 | Backup failure | Prior coverage preserved; escalation |
-| 07 | Restored terminated account/token | No unauthorized access |
-| 08 | Restored already-disposed record | Suppress and reconcile cleanup |
-| 09 | Backup older than legal hold | Current hold remains effective |
-| 10 | Restored pending notification | No blind dispatch |
-| 11 | Restored pending charge/reservation | Reconcile actual ledger/evidence |
-| 12 | Partial cross-tenant recovery attempt | Reject or require scoped valid contract |
-| 13 | Restore drill | Isolated, no live side effects |
-| 14 | Backup rolling expiry with active hold | Preserve applicable evidence |
-| 15 | Restore missing post-cut-off facts | Identify gap, no invented history |
-| 16 | Drill or recovery qualification incomplete | Production gate remains open |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | Backup exists but business archive missing | Archive not declared complete | R02 |
+| 02 | Required incremental base still referenced | Block base deletion | R11 |
+| 03 | Backup same primary failure domain only | Qualification fails | R07 |
+| 04 | Backup object exists but corrupt | No verified success | R08, R21 |
+| 05 | Actual recovery exceeds RPO/RTO | Report actual gap; no false SLA claim | R05, R21 |
+| 06 | Backup failure | Prior coverage preserved; escalation | R22 |
+| 07 | Restored terminated account/token | No unauthorized access | R10, R13, R15 |
+| 08 | Restored already-disposed record | Suppress and reconcile cleanup | R13, R15 |
+| 09 | Backup older than legal hold | Current hold remains effective | R12, R13, R15 |
+| 10 | Restored pending notification | No blind dispatch | R16 |
+| 11 | Restored pending charge/reservation | Reconcile actual ledger/evidence | R16, R17 |
+| 12 | Partial cross-tenant recovery attempt | Reject or require scoped valid contract | R18 |
+| 13 | Restore drill | Isolated, no live side effects | R14, R19, R21 |
+| 14 | Backup rolling expiry with active hold | Preserve applicable evidence | R06, R11, R12 |
+| 15 | Restore missing post-cut-off facts | Identify gap, no invented history | R03, R17, R25 |
+| 16 | Drill or recovery qualification incomplete | Production gate remains open | R05, R20, R21 |
+
+**Rule-specific acceptance allocation.** The primary references above use the existing rule numbers of this decision; qualify each with the decision number. Verify the full referenced rule, not only the example, including applicable negative, boundary, concurrency and cross-context conditions. The following checks cover existing rules without a directly mapped example; they are derived verification obligations, not new numbered scenarios.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.09.R01 | Inspect backup/recovery coverage of required database, files/object metadata, configuration/version references, audit integrity, key recovery and manifests. |
+| 13.09.R04 | Qualify the actual supported recovery mechanism and registered capability; no assumed product/vendor/topology. |
+| 13.09.R09 | Verify exact backup identity, scope, cut-off, dependency chain, format, key reference, integrity, location, timing and hold/evidence metadata without secret disclosure. |
+| 13.09.R23 | Exercise bounded I/O/CPU, incremental processing, fair scheduling, backpressure and resumable recovery at representative load; no customer infrastructure quota inferred. |
+| 13.09.R24 | Reconcile actual backup/replication overhead separately from approved customer logical storage measurement; no new backup charge. |
+| 13.09.R26 | Verify applicable Module Data Governance Inventory includes backup scope, consistency, recovery objectives, format/dependencies, fencing, tests and actual recovery evidence. |
+
+Apply GF-01A–D, GF-10D and GF-11C and cumulative GF-11A–C as applicable under the approved Roadmap. Actual operation/test/evidence bindings and live qualification remain separate.
+
 
 ## 13.10 — Permanent Deletion, Purging and Secure Data Disposal
 
@@ -897,30 +932,41 @@ An archive package is not proof of lawful deletion of any copy. A verified archi
 
 ### Acceptance scenarios (22)
 
-| ID | Situation | Required result |
-|---|---|---|
-| 01 | Record retention ends | Eligibility review only |
-| 02 | Ordinary administrator attempts permanent business deletion | Reject without required authority |
-| 03 | Subscription expires | No automatic disposal |
-| 04 | Routine Domain History purge | Reject |
-| 05 | Targeted verified legally required personal erasure | Narrow authorized treatment; non-affected history preserved |
-| 06 | Legal preservation conflicts with erasure | Recorded legal review, no guessed result |
-| 07 | Shared Owner record referenced elsewhere | No harmful shared deletion |
-| 08 | Required archive or download window incomplete | Block operational-copy removal |
-| 09 | Preview executed | No mutation or unauthorized count leakage |
-| 10 | Selection changes after approval | Re-evaluate; no silent expansion |
-| 11 | Hold commits before deletion boundary | Covered irreversible action blocked |
-| 12 | Hold arrives after external delete accepted | Stop further work; reconcile actual outcome |
-| 13 | Deletion method would destroy shared key | Reject |
-| 14 | Object delete API succeeds but old version remains | Not fully disposed |
-| 15 | Search index/cache retains deleted content | Block full verification; clean affected copies |
-| 16 | Immutable backup retains payload | Suppression and residual tracking; no false full-erasure claim |
-| 17 | Restore of previously disposed item | Do not expose/reinstate |
-| 18 | Timeout during delete | Reconcile before retry/closure |
-| 19 | Job cancelled after verified partial deletion | Accurate partial evidence, no false rollback |
-| 20 | Only redundant copy removed | No unauthorized logical storage release |
-| 21 | Large disposal runs alongside other tenants | Bounded, isolated processing |
-| 22 | All eligible copies verified disposed | Scope-specific completion and minimal independent evidence |
+| ID | Situation | Required result | Primary rule references |
+|---|---|---|---|
+| 01 | Record retention ends | Eligibility review only | R04, R09 |
+| 02 | Ordinary administrator attempts permanent business deletion | Reject without required authority | R05 |
+| 03 | Subscription expires | No automatic disposal | R03, R04 |
+| 04 | Routine Domain History purge | Reject | R06 |
+| 05 | Targeted verified legally required personal erasure | Narrow authorized treatment; non-affected history preserved | R07, R08 |
+| 06 | Legal preservation conflicts with erasure | Recorded legal review, no guessed result | R07, R08, R09 |
+| 07 | Shared Owner record referenced elsewhere | No harmful shared deletion | R10 |
+| 08 | Required archive or download window incomplete | Block operational-copy removal | R11, R12 |
+| 09 | Preview executed | No mutation or unauthorized count leakage | R13 |
+| 10 | Selection changes after approval | Re-evaluate; no silent expansion | R14 |
+| 11 | Hold commits before deletion boundary | Covered irreversible action blocked | R15 |
+| 12 | Hold arrives after external delete accepted | Stop further work; reconcile actual outcome | R15, R16, R24 |
+| 13 | Deletion method would destroy shared key | Reject | R18 |
+| 14 | Object delete API succeeds but old version remains | Not fully disposed | R17, R19, R21 |
+| 15 | Search index/cache retains deleted content | Block full verification; clean affected copies | R17, R21 |
+| 16 | Immutable backup retains payload | Suppression and residual tracking; no false full-erasure claim | R20, R21, R22 |
+| 17 | Restore of previously disposed item | Do not expose/reinstate | R20, R22 |
+| 18 | Timeout during delete | Reconcile before retry/closure | R23, R24 |
+| 19 | Job cancelled after verified partial deletion | Accurate partial evidence, no false rollback | R25 |
+| 20 | Only redundant copy removed | No unauthorized logical storage release | R26 |
+| 21 | Large disposal runs alongside other tenants | Bounded, isolated processing | R29 |
+| 22 | All eligible copies verified disposed | Scope-specific completion and minimal independent evidence | R21, R23, R27, R28 |
+
+**Rule-specific acceptance allocation.** The primary references above use the existing rule numbers of this decision; qualify each with the decision number. Verify the full referenced rule, not only the example, including applicable negative, boundary, concurrency and cross-context conditions. The following checks cover existing rules without a directly mapped example; they are derived verification obligations, not new numbered scenarios.
+
+| Existing rule | Required verification |
+|---|---|
+| 13.10.R01 | Inspect all applicable registered types/copy locations for the common disposal and verification contract; reject arbitrary SQL, paths, shell commands, wildcard deletion or module bypass. |
+| 13.10.R02 | Independently verify finite cleanup, redundant operational-copy removal, authorized permanent disposal and targeted legal erasure use their own scope, authority, prerequisites and actual outcome evidence; no substitution. |
+| 13.10.R30 | Verify disposal inventory covers legal exceptions, shared dependencies, copy map, method, backup suppression, actual verification and storage reconciliation; destructive live capability requires explicit operational authority. |
+
+Apply GF-01C–D, GF-07E, GF-10A–D and affected owner packages and cumulative GF-11A–C as applicable under the approved Roadmap. Actual operation/test/evidence bindings and live qualification remain separate.
+
 
 ## 13.11 — Data Governance Lifecycles, Security and Commercial Integration
 
