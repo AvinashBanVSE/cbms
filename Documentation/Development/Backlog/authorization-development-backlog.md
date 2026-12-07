@@ -48,7 +48,7 @@ On 8 December 2026 the Project Owner approved Option C, OIP.R001–R020 and OIP.
 
 ## Owner-approved targeted normative change — Distributor and Shop initialization
 
-On 8 December 2026 the Project Owner approved Option C, BUI.R001–R022 and BUI.S001–S036. Master §15.17 composes existing IAP/MPI/SPI/OIP and domain contracts for common unit provisioning, independent local readiness, existing/new Customer account selection, exact authority, configuration, capacity and Mapping/lifecycle effects. Existing exact Parent, separate ownership/identity and unit-owned role remain mandatory; no public registration, extra account context, separate subscription, automatic Mapping or new setup engine. All existing 48 work packages/dependencies, 22 gates and actual delivery evidence remain binding. This normative update does not authorize development or deployment.
+On 8 December 2026 the Project Owner approved Option C, BUI.R001–R022 and BUI.S001–S036. Master §15.17 composes existing IAP/MPI/SPI/OIP and domain contracts for common unit provisioning, independent local readiness, existing/new Customer account selection, exact authority, configuration, capacity and Mapping/lifecycle effects. Existing exact Parent, independent identity and unit-owned role remain mandatory; Ownership Registry is separate and non-blocking; no public registration, extra account context, separate subscription, automatic Mapping or new setup engine. All existing 48 work packages/dependencies, 22 gates and actual delivery evidence remain binding. This normative update does not authorize development or deployment.
 
 ## Owner-approved targeted architectural resolutions — initial Trial, credential routing, pre-activation closure and capacity
 
