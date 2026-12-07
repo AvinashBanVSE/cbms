@@ -4759,6 +4759,97 @@ Allocate OIP through existing GF-01–GF-11 packages: Organization provisioning 
 
 ---
 
+### 15.17 Business Unit Initialization and Operational Configuration Governance (approved)
+
+The Project Owner approved Option C (common governed Business Unit provisioning with independent local readiness), BUI.R001–R022 and BUI.S001–S036 on 8 December 2026. Apply §§3.5–3.10,5,6B,6D–6E,7,9–16, Groups 01–15 and Domain and White Label Governance. Business Unit is the existing commercial counting concept covering Distributor and Shop, not a third entity type, account context or Tenant. This composition reuses IAP/MPI/SPI/OIP and the owning rules below; it neither replaces their authority nor creates duplicate settings, engines, definitions, states or development stages.
+
+**BUI.R001 — Independent entity identity.** Apply §§3.9–3.10,5.1–5.2. Distributor and unified Shop remain distinct business entities with separate identity, records, operational role and applicable authority within their Organization's Customer Tenant. No independent Tenant, service-provider relationship, ownership-based Shop category or automatic common-identity data access.
+
+**BUI.R002 — Organization-first structural boundary.** Apply §§3.9–3.10,5.4 and OIP.R011,R013. The exact valid Parent Organization must already exist and be established from creation; no standalone or multiply parented unit, structural children of either unit, automatic unit creation, fourth network type or additional lifecycle state. Mapping does not alter structural membership.
+
+**BUI.R003 — Authenticated authorized provisioning.** Apply §15.4 and IAP.R010,R012–R016. Eligible authenticated Organization actor initiates authorized Distributor/Shop creation under its exact Parent; preserve existing Main Portal central jurisdiction and required ownership coordination, applicable Permission, Scope, eligibility and approval. Provider relationship alone grants no creation authority. No public/self-registration or new universal human approval floor.
+
+**BUI.R004 — Mandatory and conditional inputs.** Validate existing exact Parent, required Professional Identity/name, independent valid Owner Set, eligible administrative template/version and administrative account selection, applicable capacity, required integrity inputs and qualified credential policy/route where a new account is required. CBMS allocates system identifiers. Legal Identity is optional under §5.2; legal form, PAN/CIN/GSTIN, addresses, contacts and presentation details only where applicable legal, identity or operation contracts require them. No compulsory mapping, separate account, custom host or invented information.
+
+**BUI.R005 — Legal and Professional Identity independence.** Apply §§3.7,3.9–3.10,5.2 and owning identity/tax contracts. Professional Identity is required; own Legal Identity optional for both units. An applicable association to an eligible Legal Identity and any GST registration must be explicitly established and validated, not inferred from Parent, Owner, Provider, name or Mapping. Preserve legal/professional dimensions and independent GST assignment; no tax or legal eligibility by structure alone.
+
+**BUI.R006 — Ownership governance.** Apply §5.3 and Group 02: each unit requires its own nonempty valid Owner Set and explicit Ownership Links, established under exclusive Main Portal write jurisdiction within IAP's coordinated integrity boundary. Identical, overlapping or different Owner Sets are valid; no inheritance, delegated subordinate registry write, ownership-derived authority or ownership lifecycle. Govern read-only disclosure under existing exact scope/field restrictions.
+
+**BUI.R007 — Initial administrative Role.** Apply IAP.R007,R010,R012–R016: select eligible Distributor or Shop template/version, establish separate unit-owned initial Role, exact account assignment, association, scope and grant/management authority. Verify effective administration, not merely stored role name; no protected root, independent designation, blanket grant-all or automatic future template expansion.
+
+**BUI.R008 — Existing/new Customer account selection.** Apply IAP.R010 and OIP.R013. An eligible parent Administrator may hold the initial unit Role, another eligible existing Organization Customer account may be assigned, or an eligible new Customer account may be provisioned. One account may hold separately authorized Roles/associations for multiple units; no compulsory new account per unit, cross-Organization binding, fourth/fifth context or extra User Capacity allocation on reuse.
+
+**BUI.R009 — Atomic provisioning and failure reconciliation.** Apply IAP.R013–R016 and OIP.R005,R013 to required identity/Parent/ownership, applicable account/binding, role/assignment/association, scope/grants, allocation, applicable configuration and audit. Validate all participant authority/versions and uniqueness; reserve/commit/release applicable capacity atomically, rollback required records on failure and reconcile uncertainty before retry. External credential delivery remains separate; no partial mandatory entity records, duplicate User or fictitious activation.
+
+**BUI.R010 — Credential establishment applicability.** Apply §15.11, Groups 04–05 and OIP.R006 to any new Customer account, including committed immutable User Code, ordinary effective mode, safe authorized handover, required email/password/proof/MFA, and first normal login. Reused eligible accounts retain their existing code, credentials, authenticator and session rules; assigning a unit does not itself trigger password reset, new code, MFA enrollment or forced login. Independently required reauthentication/proof and actual account eligibility remain binding. No public account provisioning.
+
+**BUI.R011 — Exact business context selection.** After eligible Customer login, expose only authorized available business contexts, without unauthorized entity names/counts or record leakage. Context selection is an authorized working projection of existing exact account, Tenant, association and scope; not a permission grant, separate authentication, new session category or account binding. Backend validates exact target/context, current account/session, association, scope, Permission, restrictions and applicable operation prerequisites every time. Already eligible current session may use a newly assigned context subject to current checks; no forced relogin solely for creation.
+
+**BUI.R012 — Local administrative authority and security.** Apply IAP.R010,R012,R015, OIP.R014, Groups 05–10 and existing session contracts. Local unit user/role/permission/scope administration requires explicit parent-granted effective eligible authority; otherwise authorized parent administers. No automatic upward, peer, mapped-counterparty, provider, global catalogue or ownership authority. Account-wide action requires existing exact jurisdiction and authority over the entire possible affected scope; unit association alone never authorizes account suspension, whole-account session revocation or recovery. Preserve authorized Main Portal/same-Organization recovery jurisdiction, local applicable limits, proof and lockout protection; no new unit recovery or session mode.
+
+**BUI.R013 — Configuration inheritance and overrides.** Apply §§6B,10 and OIP.R008: fixed platform boundaries and approved Organization-to-direct-child setting inheritance; explicit supported local overrides only within authority, applicability and bounds. No inheritance through Mapping, sibling, ownership or Provider relationship; no duplicate defaults, global setting takeover of domain records, or unsupported user preference. Preserve canonical values, effective versions, authorized changes and audit.
+
+**BUI.R014 — Common initialization overview.** Reuse MPI.R004,R006 and OIP.R007,R009 source-linked inventory/resolver and shared English overview for the exact unit. Show registered applicable identity, parent, governed ownership, administrative readiness, settings, module, capacity, communication, support and other actual prerequisites as authorized; distinguish required, inherited, optional, missing and not applicable. No independent wizard, completion flag, new setup engine or mandatory sequence. Existing authorized actor may configure without forced new login; new account must complete existing credential admission.
+
+**BUI.R015 — Initial records and controlled synchronization.** Apply MPI.R008, OIP.R010 and IAP mandatory records. Create only required identity/parent/ownership, unit Role, eligible account association/assignment/scope/grants, applicable allocation/configuration/audit and a new account only if required by the selected authorized path. No independent Tenant/subscription/designation, automatic Mapping, sample users/stock/products/transactions or duplicate global catalogue. Preserve valid configuration, identifiers, credentials and history across retry, restart, restore and upgrade; no uncontrolled boot writes.
+
+**BUI.R016 — Subscription and independent capacity.** Apply §§14.1-A,14.4,14.5-A and Group 11/OIP.R012. Organization Customer coverage and combined unit capacity govern both eligible types, each counts as one; no separate base/add-on/trial, per-type mandatory pool or per-unit independent commercial assignment. Existing account reuse does not add User count; new account consumes applicable User Capacity. Desktop, storage and usage separately measured under existing contracts. Apply actual reservations, state-based consumption/release, concurrency and over-allocation policy; no new free allocation or artificial closure/deletion. Mapping consumes no additional Business Unit allocation.
+
+**BUI.R017 — Module applicability and domain ownership.** Apply §§6D–6E,14.4 and OIP.R015. Registered supported type, global availability, effective entitlement, local configuration, exact authority and owning-domain readiness independently govern each operation. Distributor/Shop use cases do not establish new module applicability or mandatory advanced Warehouse, POS, GST, payroll or other module. Preserve Inventory/Warehouse ownership and custody, legal/tax/financial records and source-domain contracts; overview projects readiness only. No fictional production records or early module implementation.
+
+**BUI.R018 — Independent Distributor–Shop Mapping.** Apply §12 and Group 01 without modification. Mapping is optional for unit provisioning and unrelated eligible operations; only existing eligible endpoints, authorized initiation and independent Recipient decision. No automatic Mapping or acceptance, counterparty parent disclosure, ownership/structure/scope transfer or unrestricted data access; same or different Organization endpoints under approved rules. Transaction Exchange and Receiver Acceptance follow their exact existing Mapping/operation/domain contracts; preserve all seven states, original validity, duplicate prevention, final states and history.
+
+**BUI.R019 — Lifecycle, cascade and restoration.** Apply §§12.6–12.8,13 and OIP.R018. Six existing entity states, individual unit change does not alter Parent, siblings or counterparty entity; only affected Mapping consequences under §12, Pending validity unchanged and no automatic acceptance or termination on closure. Parent-caused cascade and exact snapshot/causation/version restoration remain as approved; independent mapping reactivation only on current eligible endpoints, no revival of final records. Preserve separate account, commercial, ownership and archival lifecycle; independently validate closure, preservation and obligations. No new transition matrix.
+
+**BUI.R020 — Communication, branding, clients and Support.** Apply Group 12, Group 04, Group 15 and DWL/OIP.R016–R017. Use actual eligible local communication purposes/routes under explicit Organization-governed authority; no independent engine or unqualified fallback. Both use eligible canonical/current Provider/Organization entry in Customer context; neither has own custom hostname. Distributor retains ordinary Professional Identity; advanced Shop presentation only under approved Organization-level branding entitlement and registered applicability. Desktop activation remains Tenant-bound, mobile instance User-bound, independent of account/session; no mandatory native activation. Support uses exact authorized affected entity, current Primary Service Provider, truthful brand, existing IAR and applicable approval; no new universal parent approval or independent service-provider system.
+
+**BUI.R021 — Operation-specific readiness.** Apply MPI.R007, OIP.R019 and registered owner-domain contracts to exact unit access, settings, user/role administration, Mapping initiation/decision/exchange, module operations, communication, support and lifecycle. Evaluate current actor/context, state, proof, scope, permission, restrictions, entitlement, capacity, configuration, approval and integrity as applicable. Keep only dependent operations non-serving when prerequisite fails; missing Mapping or optional configuration does not block unrelated eligible operations. No global setup gate or bypass.
+
+**BUI.R022 — Acceptance, SSOT and delivery governance.** Trace OIP/IAP and BUI rules/scenarios to existing Requirement Map, Roadmap, owner-domain registered operations/settings, tests and actual evidence. Preserve existing 48 packages/dependencies, 22 Foundation gates and independent coverage/acceptance. No new stage, schema, application development or deployment authorization.
+
+| Scenario | Case | Required outcome |
+|---|---|---|
+| BUI.S001 | Distributor creation | Exact valid Distributor under existing Parent, all required records and authority |
+| BUI.S002 | Shop creation | Exact unified Shop under existing Parent, all required records and authority |
+| BUI.S003 | Missing Parent | Deny creation when exact valid Organization does not exist |
+| BUI.S004 | Public creation | Deny public/self-registration across hosts/clients/APIs and restricted proof |
+| BUI.S005 | Unauthorized Parent | Deny foreign or unauthorized Parent, scope and cross-Tenant creation |
+| BUI.S006 | Structural integrity | Deny standalone or multiple parents; exact Parent from creation |
+| BUI.S007 | Terminal entity | Deny structural children of Distributor or Shop |
+| BUI.S008 | Professional Identity | Required valid Professional Identity; reject missing record |
+| BUI.S009 | Legal Identity | Optional own Legal Identity; validate actual applicable association, no automatic inheritance |
+| BUI.S010 | Ownership | Independent valid Owner Set; exclusive Main Portal writes and governed disclosure |
+| BUI.S011 | Parent Administrator | Eligible parent account assigned exact unit-owned initial Role and scope |
+| BUI.S012 | Existing account reuse | Same eligible Customer account/code, no extra User allocation |
+| BUI.S013 | New account | Authorized Customer binding, actual applicable capacity and ordinary proof |
+| BUI.S014 | Atomic/concurrent creation | Required records/allocations rollback, uniqueness, idempotency and reconciliation |
+| BUI.S015 | Credentials | Failed external delivery does not recreate/activate; reuse preserves credentials and existing proof requirements |
+| BUI.S016 | Context selection | Exact eligible working context, no unauthorized discovery or data leakage |
+| BUI.S017 | Multiple unit assignments | Separately authorized roles/associations on one account, no implicit cross-unit grant |
+| BUI.S018 | Account-wide action | Reject authority insufficient for entire affected scope or recovery jurisdiction |
+| BUI.S019 | Inheritance | Resolve canonical Organization and applicable platform defaults, no duplicate records |
+| BUI.S020 | Override | Deny unauthorized or out-of-bound override, no sibling/Mapping propagation |
+| BUI.S021 | Partial readiness | Common authorized overview, eligible current session, no global gate or forced relogin solely for assignment |
+| BUI.S022 | Restart/restore | Preserve valid configuration, identity, credentials and history |
+| BUI.S023 | Unit capacity | Existing combined pool, applicable state/reservation, concurrent limit and rollback |
+| BUI.S024 | User capacity | Reuse distinct from new account and independent account lifecycle |
+| BUI.S025 | Commercial boundary | Deny independent unit subscription/add-on/trial or new per-unit entitlement |
+| BUI.S026 | Module eligibility | Registered applicability, global availability, entitlement, local setting and authority |
+| BUI.S027 | Domain ownership | No duplicated module records or invented data, correct owner and actual readiness |
+| BUI.S028 | Mapping creation | Separate eligible request/Recipient decision, no auto mapping from provisioning |
+| BUI.S029 | Cross-Organization Mapping | Preserve exact endpoint/record boundaries, no parent disclosure or scope/ownership transfer |
+| BUI.S030 | No Mapping | Unrelated eligible operations remain available; exchange requires applicable Mapping contract |
+| BUI.S031 | Individual lifecycle | Only exact unit and affected Mapping effects; no Parent/sibling/counterparty entity cascade |
+| BUI.S032 | Parent cascade | Existing snapshot, causation/version and current eligibility; preserve independent changes |
+| BUI.S033 | Closure | Independent closure and Mapping effects, Pending original validity, no automatic termination |
+| BUI.S034 | Communication/brand/client | Actual qualified purpose and entry, approved Shop presentation only, Tenant/User activation boundaries |
+| BUI.S035 | Support | Exact authorized affected entity and current Provider routing, truthful brand, no universal parent approval |
+| BUI.S036 | Regression and SSOT | Canonical sources, secret-safe audit, lockout and MPI/SPI/OIP/IAP/INS, Group 01 and Foundation gates preserved |
+
+Allocate BUI through existing GF-01–GF-11: Organization prerequisite at 08B, Distributor/Shop provisioning and administration at 08C, mapping at 08D, Support at 08E, hosts/clients at 09, closure/migration/preservation at 10 and integrated acceptance at 11. No additional package or dependency sequence.
+
+---
+
 ## 16. Sub-Portal migration and service continuity
 
 ### 16.1 Nature of migration

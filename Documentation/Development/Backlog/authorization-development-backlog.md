@@ -46,6 +46,10 @@ On 8 December 2026 the Project Owner approved Option C, SPI.R001–R018 / SPI.S0
 
 On 8 December 2026 the Project Owner approved Option C, OIP.R001–R020 and OIP.S001–S032, including the corrected Organization-first provisioning rule and scenarios. Master §§5.4,15.16 are authoritative; §15.4 retains the universal no-public-registration boundary. An existing exact Parent Organization is mandatory before unit creation; Organization creation requires no child and creates none automatically. The three network arrangements remain unchanged; no fourth type, separate initialization model or new lifecycle. Reuse common MPI/SPI readiness and existing IAP, capacity, Customer scope/cascade and migration contracts. This update is normative only; all existing 48 packages/dependencies, 22 gates and actual delivery evidence remain binding, with no authorization to develop/deploy.
 
+## Owner-approved targeted normative change — Distributor and Shop initialization
+
+On 8 December 2026 the Project Owner approved Option C, BUI.R001–R022 and BUI.S001–S036. Master §15.17 composes existing IAP/MPI/SPI/OIP and domain contracts for common unit provisioning, independent local readiness, existing/new Customer account selection, exact authority, configuration, capacity and Mapping/lifecycle effects. Existing exact Parent, separate ownership/identity and unit-owned role remain mandatory; no public registration, extra account context, separate subscription, automatic Mapping or new setup engine. All existing 48 work packages/dependencies, 22 gates and actual delivery evidence remain binding. This normative update does not authorize development or deployment.
+
 ## Execution readiness and delivery obligations (not documentary defects)
 
 Actual qualified environment, source-derived contracts, executed tests, provider evidence, legal/commercial qualification, implementation acceptance and separate Owner authorization remain mandatory at the existing gates. Their absence before development does not itself establish a documentary gap. G0 and the stage gates remain unchanged; no application development or deployment is authorized by the documentation finalization process.
