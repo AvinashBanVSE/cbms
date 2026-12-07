@@ -108,21 +108,21 @@ Catalogue Version states: Draft, Published, Discarded. Initial Draft; Publish or
 
 | Item | Required count boundary |
 |---|---|
-| Business Unit | Eligible Active, Suspended and Deactivated units retain capacity consumption; Closed releases the relevant unit allocation |
+| Business Entity capacity (Provider Customer and Customer Business Unit, independently applicable) | Apply [Master §14.5-A](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#145-a-capacity-lifecycle-and-over-allocation-1106): committed valid Draft, Pending Verification, Active, Suspended and Deactivated consume; Closed releases the applicable entity allocation; uncommitted preparation is not consumption |
 | User Account | Pending Verification, Active, Locked, Suspended and Deactivated accounts count under the applicable capacity rule; Terminated releases account capacity |
 | Desktop | Count successful eligible activation only; failed attempts do not consume capacity |
 | Storage | Retained attributable persistent logical data/files continue to count |
 
 - Apply hard/soft or explicitly authorized overage policy as supported. No implicit entitlement to exceed a hard limit and no unaccepted overage charges.
 - For downgrade/changes resulting in overallocation, reject or apply an expressly supported controlled transition. Overallocation is derived, not a new lifecycle state. Prevent unauthorized further growth and preserve existing data/objects; do not delete records, terminate arbitrary users or choose arbitrary objects to fit the limit.
-- Enforce on backend across normal and alternate paths. Reserve/release atomically with concurrency-safe capacity checks, failure handling and reconciliation. Maintain actual usage across migration and renewal.
+- Enforce on backend across normal and alternate paths. Reserve/release atomically with concurrency-safe capacity checks, failure handling and reconciliation. Maintain actual usage across migration and renewal. Apply [Master §14.5-A](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#145-a-capacity-lifecycle-and-over-allocation-1106) for finite operation-specific reservations, conversion on verified commit, uncertain-outcome fencing, no double-counting and independent release boundaries (AR-04).
 - Future capacity integrations use the same measurable, attributable, enforceable and understandable contract; infrastructure metrics remain separate.
 
 ## 8. Decision 11.07 — Trial governance
 
-- Trial is optional for eligible products of either Family; configurable duration and full/subset entitlements within approved terms. No independent Distributor/Shop trial.
+- Trial support is configurable for eligible products of either Family; configurable duration and full/subset entitlements within approved terms. New Sub-Portal/Organization provisioning without a valid selected regular Base Plan requires the applicable configured initial Trial offering under [Master §14.8](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#148-trial-and-initial-commercial-activation-1107) (AR-01 revised). No independent Distributor/Shop trial.
 - Trial eligibility is associated with the relevant entity and Family; generally once, except an explicitly authorized eligible repeat. Changing owner, administrator, user, name, plan or Provider does not reset eligibility. Distinct eligible Organizations are not denied merely because the same owner exists.
-- Trial activation is an explicit commercial operation, not automatic on entity creation or login. Use authoritative server time and enforce actual cutoff regardless of worker timing.
+- Trial activation is an explicit commercial operation. The sole automatic initial selection/activation is the authorized initial onboarding rule in [Master §14.8](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#148-trial-and-initial-commercial-activation-1107): establish the selected real Trial before allocating the first required User, inside the IAP atomic boundary. No automatic activation on login or other identity/account changes. Use authoritative server time and enforce actual cutoff regardless of worker timing. Administrator Plan choice and conversion follow existing accepted terms, payment/activation conditions and independent eligibility; no indefinite Trial or separate administrative allowance.
 - Eligible paid Add-ons may coexist where the approved terms permit; purchasing an Add-on does not by itself convert the base trial to paid.
 - Trial extension is an authorized operation before expiry, subject to applicable eligibility, permitted duration/count, reason and audit. No indefinite automatic trial or revival of an expired trial.
 - Trial-to-paid conversion may be immediate or scheduled under approved terms, without overlap; preserve identity, data, actual usage and trial history. Evaluate capacity/overallocation, Add-on compatibility and applicable accepted terms.
