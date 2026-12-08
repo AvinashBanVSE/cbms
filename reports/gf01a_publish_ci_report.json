@@ -1,34 +1,41 @@
 {
-  "execution_marker": "PM_GF01A_CI2_70554D716ED44C12",
-  "candidate_revision": "2ee5d2733aaa0d25a34e54be963c1632713b700e",
+  "execution_marker": "PM_GF01A_FINAL_F4D3550779B94D5A",
+  "candidate_revision": "ec1b7e8aa934bb55a34d161256acd38b58a31707",
   "ancestor_ok": true,
   "credential": {
     "store_populated": true,
     "dry_run_push": true,
-    "redacted_error": "GitHub rejected publication because the Personal Access Token lacks workflow scope"
+    "redacted_error": null
   },
   "publication": {
     "branch": "development/backend",
-    "created": false,
-    "pushed_sha": null,
+    "created": true,
+    "pushed_sha": "6c062b323856e28ec64a3e6d71cc3e4f8a0c7d3c",
     "main_or_docs_modified": false,
     "force_push": false
   },
   "remote_ci": {
-    "run_id": null,
-    "run_commit_sha": null,
-    "jobs": [],
-    "overall_result": null,
-    "test_results": null,
-    "coverage_from_ci": null,
-    "independently_verified": false
+    "run_id": 48070340478,
+    "run_commit_sha": "6c062b323856e28ec64a3e6d71cc3e4f8a0c7d3c",
+    "jobs": [
+      {
+        "name": "quality",
+        "job_id": 147491184787,
+        "result": "success"
+      }
+    ],
+    "overall_result": "success",
+    "test_results": "3 tests passed, 6 assertions",
+    "coverage_from_ci": "4/4 lines (100.00%), 2 files",
+    "independently_verified": true
   },
   "status_register_updated": true,
-  "accepted_revision": null,
-  "defects_resolved": [],
-  "unresolved_blockers": [
-    "Initial push rejected: refusing to allow a Personal Access Token to create or update workflow .github/workflows/backend.yml without workflow scope."
+  "accepted_revision": "6c062b323856e28ec64a3e6d71cc3e4f8a0c7d3c",
+  "defects_resolved": [
+    "testing password setup corrected in d3d46b07f6e5f96c5f5e03d92dc11eb0427762cc",
+    "PHPUnit suite paths corrected in 6c062b323856e28ec64a3e6d71cc3e4f8a0c7d3c"
   ],
+  "unresolved_blockers": [],
   "token_exposed_in_report": false,
-  "gf01a_acceptance": "BLOCKED"
+  "gf01a_acceptance": "PASS"
 }
