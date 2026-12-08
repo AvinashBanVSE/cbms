@@ -1,0 +1,77 @@
+{
+  "execution_marker": "PM_GF01A_MARKER_BF310EFA757B467E",
+  "authoritative_revision": "1e48c05bec846122e2df3913f191bd7141103abd",
+  "package": "GF-01A",
+  "deliverables": [],
+  "acceptance": [
+    {
+      "criterion": "Greenfield Laravel API baseline and dependency qualification",
+      "evidence": "Approved revision root contains Documentation only; no tracked backend composer.json or Laravel source.",
+      "verdict": "BLOCKED"
+    },
+    {
+      "criterion": "API/versioning conventions",
+      "evidence": "No backend routes or source exist at the approved revision.",
+      "verdict": "BLOCKED"
+    },
+    {
+      "criterion": "Real PostgreSQL and migrations",
+      "evidence": "pg_isready returned /var/run/postgresql:5432 - no response; no approved migrations exist.",
+      "verdict": "BLOCKED"
+    },
+    {
+      "criterion": "Application-wide backend line coverage >=90%",
+      "evidence": "No authoritative source/test denominator; coverage command not run.",
+      "verdict": "BLOCKED"
+    },
+    {
+      "criterion": "Lint/static checks and Backend CI",
+      "evidence": "No approved backend toolchain or CI configuration exists.",
+      "verdict": "BLOCKED"
+    },
+    {
+      "criterion": "Backend-only clean-slate boundary",
+      "evidence": "No frontend, native client, later package, deployment, provider activation, or unauthorized infrastructure change; obsolete local backend not reused.",
+      "verdict": "PASS"
+    },
+    {
+      "criterion": "Status Register updated",
+      "evidence": "GF-01A row in Documentation/Development/Backlog/authorization-development-backlog.md records blocked execution and PostgreSQL evidence.",
+      "verdict": "PASS"
+    }
+  ],
+  "tests": {
+    "executed": 0,
+    "passed": 0,
+    "failed": 0,
+    "commands": [],
+    "status": "BLOCKED"
+  },
+  "coverage": {
+    "line_percent": null,
+    "threshold": 90,
+    "met": false,
+    "denominator": null,
+    "status": "NOT_MEASURED"
+  },
+  "quality_gates": {
+    "composer_check_platform_reqs": {"status": "BLOCKED", "evidence": "No approved-revision backend composer.json."},
+    "composer_validate": {"status": "BLOCKED", "evidence": "No approved-revision backend composer.json."},
+    "tests": {"status": "BLOCKED", "evidence": "No approved-revision Laravel application/test harness."},
+    "coverage": {"status": "BLOCKED", "evidence": "No authoritative source/test denominator and PostgreSQL unavailable."},
+    "pint": {"status": "BLOCKED", "evidence": "No approved-revision vendor/tooling tree."},
+    "phpstan": {"status": "BLOCKED", "evidence": "No approved-revision vendor/tooling tree."},
+    "ci": {"status": "BLOCKED", "evidence": "No CI configuration in approved revision."}
+  },
+  "commit": {
+    "sha": null,
+    "message": "GF-01A backend foundation: record blocked execution evidence",
+    "files_changed": 3
+  },
+  "workspace_status": null,
+  "blockers": [
+    "Approved revision has no backend source, composer manifest, test harness, or CI configuration.",
+    "PostgreSQL service is unavailable: pg_isready returned /var/run/postgresql:5432 - no response."
+  ],
+  "g0_still_applicable": true
+}
