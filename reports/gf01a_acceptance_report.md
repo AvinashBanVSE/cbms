@@ -40,7 +40,7 @@ The authorized target was `development/backend`. `git ls-remote --heads origin d
 
 ## A6 — Evidence commit
 
-The register correction and these reports are authorized local evidence changes. The final local evidence commit SHA is recorded in the JSON after commit completion; no push is authorized or performed from this environment.
+The register correction and these reports are authorized local evidence changes. The local evidence commit introducing the register correction and these reports is `210765ff05e553b5685b0ead8ee6697f6face535`; no push is authorized or performed from this environment.
 
 ## Blockers and verdict
 

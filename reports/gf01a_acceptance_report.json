@@ -146,7 +146,7 @@
   },
   "defects_resolved": [],
   "evidence_commit": {
-    "sha": null
+    "sha": "210765ff05e553b5685b0ead8ee6697f6face535"
   },
   "unresolved_blockers": [
     "Mandatory remote CI publication/execution and independent acceptance are blocked because the authorized isolated branch is absent and no GitHub authentication is available."
