@@ -1,5 +1,7 @@
 # CBMS Agent Contracts — greenfield baseline
 
+Apply the execution passes in [Roadmap §3](../Architecture/CBMS-Greenfield-Development-Roadmap.md#3-dependency-and-exposure-contract). Bind actual Backend contracts during Backend delivery; defer only genuine Client implementation and actual Client evidence to the Client pass after Backend acceptance. No template adoption or Frontend/native-client code before that boundary. All source-derived and integrated acceptance obligations remain binding.
+
 **Status:** Actual greenfield source-derived contracts and their integrity manifest have not yet been established or verified. At G0 and during each authorized delivery, maintain this reference from actual source under Group 14. Verify exact physical paths, migrations, symbols, APIs and behavior; generate and verify the applicable current checksum manifest.
 
 Use the [approved Greenfield Roadmap](../Architecture/CBMS-Greenfield-Development-Roadmap.md), [Master Decisions](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md), [Group 14](../../Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md), and [current status register](../Backlog/authorization-development-backlog.md). Approved normative requirements, including D1–D4 where applicable, remain binding; source-linked facts do not create authority.

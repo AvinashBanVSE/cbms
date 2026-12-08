@@ -6,7 +6,9 @@ This is the sole current implementation, verification and acceptance status regi
 
 ## Current readiness and authority
 
-- G0: OPEN — current readiness evidence incomplete. Remote documentation and package sequencing verified; local baseline, current environment/Management-to-Development connectivity, actual template and CI qualification, exact logical traceability/ASVS applicability and pre-installation prerequisite qualification remain to be evidenced under Roadmap §2. Previously qualified environment evidence may be reused where applicable and unchanged. Stage 01 requires separate explicit execution authorization after readiness acceptance; the Owner requested G0 closure, not application development.
+- G0: CLOSED — Backend readiness accepted on the Owner-supplied independently verified Management Server reports (8 December 2026, permanent automation generations 16 and 17) and Owner-approved Backend-first sequencing. No remaining reported Backend readiness blocker. Before GF-01A execution, safely synchronize the current approved documentation revision, reconcile the existing local Status Register edits, and confirm the previously verified evidence remains applicable; if material drift or a mandatory unmet Backend prerequisite is found, stop and reopen only the affected readiness item. This closure is report-based, not a new direct server inspection.
+- Client entry: NOT READY / not authorized. The exact selected original `shadcn-nextjs-admincn-admin-template-1.0.0.zip` is absent according to the verified report; obtain and qualify it at Client entry after independent Backend acceptance. Do not substitute a template or require it at G0. All actual Client evidence remains pending, not waived.
+- Backend implementation: NOT STARTED under this roadmap. Separate explicit Owner authorization is required for GF-01A Backend execution; no automatic advancement.
 - No application development is authorized. No package implementation or acceptance is established by documentation publication.
 
 ## Documentary closure and frozen baseline
@@ -30,7 +32,7 @@ The Owner's acceptance is recorded with the actual bounded review evidence and i
 
 ## Owner-approved targeted normative change — initial administrative authority
 
-The Project Owner explicitly approved the complete five-level initial administrative authority, default role and provisioning proposal on 7 December 2026, including the sole protected Main Portal Super Administrator. The prior accepted baseline remains the historical closure reference; the current normative baseline incorporates this approved targeted change under Master §15.13 (IAP.R001–R016 / IAP.S001–S014). Documentary Freeze continues for the rest of the corpus. The changed contract and its affected references received targeted reconciliation, including 16 consecutive IAP rule IDs, 14 consecutive IAP scenario IDs, all 48 unchanged Roadmap package identities and prerequisite relationships, 238 valid explicit Requirement Map package references, all 22 unchanged Foundation acceptance gates, and 48 unchanged status rows. The current approved change is frozen with the existing documentary corpus; future demonstrated defects follow targeted controlled change management. These are documentary checks, not exhaustive independent semantic or runtime certification. No application implementation, execution acceptance or independent runtime evidence is asserted. Preserve all other decisions, the 48 work-package IDs, stage sequence and 22 gates. G0 remains open and Stage 01 requires separate explicit execution authorization.
+The Project Owner explicitly approved the complete five-level initial administrative authority, default role and provisioning proposal on 7 December 2026, including the sole protected Main Portal Super Administrator. The prior accepted baseline remains the historical closure reference; the current normative baseline incorporates this approved targeted change under Master §15.13 (IAP.R001–R016 / IAP.S001–S014). Documentary Freeze continues for the rest of the corpus. The changed contract and its affected references received targeted reconciliation, including 16 consecutive IAP rule IDs, 14 consecutive IAP scenario IDs, all 48 unchanged Roadmap package identities and prerequisite relationships, 238 valid explicit Requirement Map package references, all 22 unchanged Foundation acceptance gates, and 48 unchanged status rows. The current approved change is frozen with the existing documentary corpus; future demonstrated defects follow targeted controlled change management. These are documentary checks, not exhaustive independent semantic or runtime certification. No application implementation, execution acceptance or independent runtime evidence is asserted. Preserve all other decisions, the 48 work-package IDs, stage sequence and 22 gates. Current G0 status is governed exclusively by the readiness statement above; Stage 01 requires separate explicit execution authorization.
 
 The retained system safety boundary distinguishes supreme administrative authority from execution of invalid/frozen business operations; the protected Owner can perform the registered unfreeze operation but cannot bypass the safety cutoff, proof, non-disclosable secret, lifecycle, commercial integrity or audit controls. No new ordinary authorization restrictions are imposed on that protected authority.
 
@@ -56,13 +58,13 @@ On 8 December 2026 the Project Owner approved AR-02, AR-03 and AR-04 Option C an
 
 ## Execution readiness and delivery obligations (not documentary defects)
 
-Current targeted G0 review (8 December 2026): both remote branches were verified at the same approved source revision; all 11 stages, 48 package IDs, 104 explicit prerequisite references, 48 status rows and 22 final gates are retained. Roadmap 07E/08B/08C and the Requirement Map clarify existing independent provisioning, separate Ownership Registry, staged actual Provider configuration and initial credential routing without a new stage or concept. Structural allocation checks do not establish individual rule-level traceability or independent acceptance. The 6 December Development Server handover records PHP 8.4.27, Laravel 13.45.0, PostgreSQL 18.7 with separated development/testing identities and PCOV 1.0.12 qualification; this is prior environment evidence, not verification of current server state. Current local HEAD/worktree and clean-slate reconciliation, Management-to-Development API connectivity, current template/license/compatibility, CI and exact G0 logical traceability/ASVS applicability have not been independently established in this review. No server action, actual implementation test, or Stage 01 execution is claimed. Keep G0 OPEN until the mandatory evidence is accepted; do not repeat already applicable verified environment checks without a material change.
+Current G0 readiness evidence (8 December 2026): the Owner provided independently verified Management Server reports for permanent automation gen 16 (marker `PM_G0_MARKER_8683905D1AB94F76`) and gen 17 (marker `PM_G0RES_MARKER_2D81D88CD95D4EDE`). At report baseline `b097742a63e5443479d11605f4da61e730f36921`, 27 tracked Documentation files byte-matched the authoritative remote; the local credential SSOT, project skills, quality gates, existing Backend source, infrastructure and Git history were preserved. Reports verified PHP 8.4.27, Composer 2.8.8, Laravel 13.45.0, PCOV, Node 24.22.3/npm 12.2.2, separate PostgreSQL dev/test identities and rejected dev-to-test access, verified-TLS Management-to-Development connectivity, logical requirement-to-package/verification traceability, ASVS 5.0 Level 2 plus applicable selected Level 3 mapping, logical architecture and protected-installation normative authority. No CI configuration or Frontend source/archive existed. B2 is resolved; B3 is not a readiness blocker because actual source/test/execution evidence is bound at authorized delivery. B1 is a Client entry prerequisite, not a Backend blocker, under the Owner-approved Roadmap §3. Existing Backend CI implementation belongs to 01A. No claim of fresh server inspection, executed application tests, actual template qualification or completed application implementation is made by this remote documentation review. The Management Server reports record local Status Register edits without a commit/push; reconcile these with the new authoritative remote before executing 01A, without discarding valid evidence or qualified configuration.
 
-Actual qualified environment, source-derived contracts, executed tests, provider evidence, legal/commercial qualification, implementation acceptance and separate Owner authorization remain mandatory at the existing gates. Their absence before development does not itself establish a documentary gap. G0 and the stage gates remain unchanged; no application development or deployment is authorized by the documentation finalization process.
+Actual qualified environment, source-derived contracts, executed tests, provider evidence, legal/commercial qualification, implementation acceptance and separate Owner authorization remain mandatory at the existing gates. Their absence before development does not itself establish a documentary gap. The approved Backend-first pass boundaries in Roadmap §3 govern readiness and delivery. All 22 integrated Foundation gates remain unchanged; documentary publication does not authorize development or deployment.
 
 | Item | Required resolution | Entry boundary |
 |---|---|---|
-| Repository and runtime baseline | Reconcile actual local and remote revisions without losing authorized scaffold/configuration; verify qualified toolchain, template, database and CI; separately verify Management environment and accepted automation/authority. | G0 |
+| Repository and runtime baseline | Preserve the reported qualified Backend baseline, runtime, database and Management connectivity; reconcile current remote revision before 01A. Qualify Backend CI during 01A; do not require the original UI template or Frontend source at Backend G0. | G0 / 01A Backend pass |
 | Protected installation qualification | Apply Group 04 §11 INS.R001–R027 / INS.S001–S027, two lifecycles and D3. Normative installation authority and deployment-secret contract defined; verify exact implementation-independent traceability, actual console/target/prerequisite qualification and independent runtime acceptance at delivery. No execution authority implied. | G0 / 02A,03A,05A–05C,10D,11 |
 | Central Session Management | Apply [Group 04 SES](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a), 33 rules, 42 scenarios, four states and three transitions; bind actual operations, proof, data, event and ASVS controls at delivery. | G0 / applicable 02C–11B packages |
 | Group 15 Support and White Label | Apply [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md), 58 rules, 64 scenarios and eight lifecycle matrices; determine independently authorized restricted purposes across all account/entity/subscription states, exact operation/permission/field/event/SLA/brand/mandate/retention bindings and actual routes. Apply DWL §10's 66 existing scenarios and derived checks covering all 64 existing DWL rules; actual operation-level bindings and qualification remain mandatory. Do not infer new support obligations. | G0 and 06E/07F/08E/09D/10B–C/11 |
@@ -70,58 +72,59 @@ Actual qualified environment, source-derived contracts, executed tests, provider
 | Commercial and data-governance traceability | Apply Group 11 §18–18.1 current scenario/clause/package allocation and §16–17: 11 definitions, 52 states, 88 non-self transitions and 176 lifecycle verification points. Apply Group 13 all twelve decisions: 380 current rules, 274 scenarios, six definitions, 23 states, 30 non-self transitions and 96 lifecycle verification points. Counts are structurally reconciled. All twelve Group 13 decisions now have rule-specific documentary acceptance allocation (380 current rules and 274 existing numbered scenarios), including protected installation closure on restore and the expressly approved narrow mandatory-law exception to ordinary History preservation. Complete independent semantic/operation-level verification and actual delivery bindings; no new normative authority or execution evidence is established. No actual financial or data-disposal execution evidence is established. | G0 / applicable GF-07, GF-10 and GF-11 packages |
 | Retention and legal/commercial qualification | Apply record-purpose map and all Group 13/11 rules; qualify actual lawful processing, retention values, agreements, commercial eligibility and relevant provider obligations; no guessed values or procurement. | Before affected package |
 | External and native qualification | Actual authorized test domains, channels/providers, payment/storage integrations and native platforms as applicable; no simulated production acceptance. | Before affected package |
-| Execution authorization | Explicit Owner approval for Stage 01 after G0 readiness. | Before GF-01 |
+| Client entry | After complete independent Backend acceptance, obtain and qualify the exact selected original licensed template, actual feature/dependency/runtime compatibility, and applicable native-client prerequisites before adoption; separate Owner authorization. Missing archive blocks Client entry only. | Roadmap §3 Client entry / 01A Client pass |
+| Execution authorization | Explicit Owner approval for GF-01A Backend after G0 readiness; subsequent package/pass authority and acceptance separately verified. | Before each authorized package/pass |
 
-| Work package | Implementation status | Verification | Independent acceptance |
+| Work package | Backend implementation / verification / acceptance | Client implementation / verification / acceptance | Integrated acceptance |
 |---|---|---|---|
-| GF-01A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-01B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-01C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-01D | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-02A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-02B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-02C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-02D | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-03A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-03B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-03C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-03D | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-03E | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-04A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-04B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-04C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-04D | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-05A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-05B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-05C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-06A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-06B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-06C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-06D | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-06E | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-07A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-07B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-07C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-07D | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-07E | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-07F | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-08A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-08B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-08C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-08D | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-08E | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-09A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-09B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-09C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-09D | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-10A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-10B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-10C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-10D | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-11A | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-11B | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-11C | Pending baseline reconciliation / not authorized | Not established | Pending |
-| GF-11D | Pending baseline reconciliation / not authorized | Not established | Pending |
+| GF-01A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-01B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-01C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-01D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-02A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-02B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-02C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-02D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-03A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-03B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-03C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-03D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-03E | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-04A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-04B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-04C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-04D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-05A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-05B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-05C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-06A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-06B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-06C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-06D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-06E | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-07A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-07B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-07C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-07D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-07E | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-07F | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-08A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-08B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-08C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-08D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-08E | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-09A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-09B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-09C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-09D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-10A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-10B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-10C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-10D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-11A | Pending / not run / not accepted | N/A — integrated verification in GF-11 | Pending |
+| GF-11B | Pending / not run / not accepted | N/A — integrated verification in GF-11 | Pending |
+| GF-11C | Pending / not run / not accepted | N/A — integrated verification in GF-11 | Pending |
+| GF-11D | N/A — integrated-only | N/A — integrated verification in GF-11 | Pending |
 
 ## Maintenance
 

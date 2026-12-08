@@ -54,7 +54,7 @@ Two approved supplementary specifications:
 
 ## Approved development roadmap
 
-The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current sequencing authority. G0 and GF-01–GF-11 (48 work packages) define dependency order, staged exposure, Foundation-first scope and all mandatory cumulative acceptance gates. Implementation requires separate authorization. The [single status register](Development/Backlog/authorization-development-backlog.md) tracks actual implementation, verification and acceptance.
+The [CBMS Greenfield Foundation Development Roadmap](Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current sequencing authority. G0 and GF-01–GF-11 (48 work packages) define dependency order, staged exposure, Foundation-first scope and all mandatory cumulative acceptance gates. Roadmap §3 controls Backend-first delivery, independent Backend acceptance, subsequent Client entry/template qualification and Client delivery, then integrated Foundation acceptance. Implementation requires separate authorization. The [single status register](Development/Backlog/authorization-development-backlog.md) tracks actual implementation, verification and acceptance.
 
 ## How to locate a requirement
 
