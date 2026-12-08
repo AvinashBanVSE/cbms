@@ -56,6 +56,7 @@ jobs:
             -e 's/^DB_HOST=.*/DB_HOST=127.0.0.1/' \
             -e 's/^DB_DATABASE=.*/DB_DATABASE=cbms_test/' \
             -e 's/^DB_USERNAME=.*/DB_USERNAME=cbms_test_runner/' \
+            -e 's/^# DB_PASSWORD=.*/DB_PASSWORD=cbms_test_runner_password/' \
             -e 's/^DB_PASSWORD=.*/DB_PASSWORD=cbms_test_runner_password/' \
             .env.testing
           php artisan key:generate --env=testing
