@@ -1,16 +1,17 @@
 # CBMS — Group 11: Module Availability, Subscription and Commercial Architecture
 
-**Status:** Reconstructed approved semantic baseline; complete original numbered-rule traceability not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026; approved Group 11 decisions through 11.14 and supplemental 11.14-A.  
-**Authority:** Recovered conversation decision memory, including explicit final acceptance and Financial Period supplementary approval. Repository documents and exports are not approval authority.
+**Status:** Current approved commercial requirements; complete requirement-level traceability before implementation. Concept approval is not implementation acceptance.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authority:** [Master §14](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#14-subscription-plans-entitlements-and-billing) and the current Group 11 contract.
+
+
+**Initial provisioning cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) and the existing Group 11 capacity rules. Initial Provider/Customer accounts and any new unit administrator account consume applicable User Capacity according to the existing account-state contract; reuse of an eligible existing Organization account does not create another account allocation. Distributor/Shop consumes the existing combined Business Unit pool. Validate applicable capacity and roll back unsuccessful creation; no new free allowance or per-unit subscription, no fabricated payment or entitlement. Commercial activation and administrative/account readiness remain independent. The protected Super Administrator may manage all eligible commercial operations without ordinary permission/scope/approval limits, not bypass commercial transaction integrity.
 
 ## 1. Approved decision inventory
 
-The Project Owner approved 14 original decision areas, comprising 710 numbered rules, and subsequently approved 12 Financial Period supplementary rules under 11.14-A: **722 total**. The original 14 decisions include a consolidated family/capacity decision integrated with the final architecture; do not double count it. The recovered approval baseline includes 11 lifecycle definitions, 52 States, 88 non-self transitions, 176 lifecycle checks and 40 integrated acceptance scenarios. Conceptual approval is separate from documentary, implementation, runtime, coverage and production acceptance.
+Apply Decisions 11.01–11.14 and 11.14-A, including the complete commercial lifecycle, financial-period and integrated acceptance requirements. The contract defines eleven lifecycle inventories; all applicable lifecycle and operation checks are mandatory.
 
-| Decision | Recovered approved subject |
+| Decision | Approved subject |
 |---|---|
 | 11.01 | Two Subscription Families and commercial subjects |
 | 11.02 | Organization-wide Coverage |
@@ -105,23 +106,23 @@ Catalogue Version states: Draft, Published, Discarded. Initial Draft; Publish or
 
 ### 7.2 Capacity count and enforcement
 
-| Item | Recovered approved count boundary |
+| Item | Required count boundary |
 |---|---|
-| Business Unit | Eligible Active, Suspended and Deactivated units retain capacity consumption; Closed releases the relevant unit allocation |
+| Business Entity capacity (Provider Customer and Customer Business Unit, independently applicable) | Apply [Master §14.5-A](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#145-a-capacity-lifecycle-and-over-allocation-1106): committed valid Draft, Pending Verification, Active, Suspended and Deactivated consume; Closed releases the applicable entity allocation; uncommitted preparation is not consumption |
 | User Account | Pending Verification, Active, Locked, Suspended and Deactivated accounts count under the applicable capacity rule; Terminated releases account capacity |
 | Desktop | Count successful eligible activation only; failed attempts do not consume capacity |
 | Storage | Retained attributable persistent logical data/files continue to count |
 
 - Apply hard/soft or explicitly authorized overage policy as supported. No implicit entitlement to exceed a hard limit and no unaccepted overage charges.
 - For downgrade/changes resulting in overallocation, reject or apply an expressly supported controlled transition. Overallocation is derived, not a new lifecycle state. Prevent unauthorized further growth and preserve existing data/objects; do not delete records, terminate arbitrary users or choose arbitrary objects to fit the limit.
-- Enforce on backend across normal and alternate paths. Reserve/release atomically with concurrency-safe capacity checks, failure handling and reconciliation. Maintain actual usage across migration and renewal.
+- Enforce on backend across normal and alternate paths. Reserve/release atomically with concurrency-safe capacity checks, failure handling and reconciliation. Maintain actual usage across migration and renewal. Apply [Master §14.5-A](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#145-a-capacity-lifecycle-and-over-allocation-1106) for finite operation-specific reservations, conversion on verified commit, uncertain-outcome fencing, no double-counting and independent release boundaries (AR-04).
 - Future capacity integrations use the same measurable, attributable, enforceable and understandable contract; infrastructure metrics remain separate.
 
 ## 8. Decision 11.07 — Trial governance
 
-- Trial is optional for eligible products of either Family; configurable duration and full/subset entitlements within approved terms. No independent Distributor/Shop trial.
+- Trial support is configurable for eligible products of either Family; configurable duration and full/subset entitlements within approved terms. New Sub-Portal/Organization provisioning without a valid selected regular Base Plan requires the applicable configured initial Trial offering under [Master §14.8](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#148-trial-and-initial-commercial-activation-1107) (AR-01 revised). No independent Distributor/Shop trial.
 - Trial eligibility is associated with the relevant entity and Family; generally once, except an explicitly authorized eligible repeat. Changing owner, administrator, user, name, plan or Provider does not reset eligibility. Distinct eligible Organizations are not denied merely because the same owner exists.
-- Trial activation is an explicit commercial operation, not automatic on entity creation or login. Use authoritative server time and enforce actual cutoff regardless of worker timing.
+- Trial activation is an explicit commercial operation. The sole automatic initial selection/activation is the authorized initial onboarding rule in [Master §14.8](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#148-trial-and-initial-commercial-activation-1107): establish the selected real Trial before allocating the first required User, inside the IAP atomic boundary. No automatic activation on login or other identity/account changes. Use authoritative server time and enforce actual cutoff regardless of worker timing. Administrator Plan choice and conversion follow existing accepted terms, payment/activation conditions and independent eligibility; no indefinite Trial or separate administrative allowance.
 - Eligible paid Add-ons may coexist where the approved terms permit; purchasing an Add-on does not by itself convert the base trial to paid.
 - Trial extension is an authorized operation before expiry, subject to applicable eligibility, permitted duration/count, reason and audit. No indefinite automatic trial or revival of an expired trial.
 - Trial-to-paid conversion may be immediate or scheduled under approved terms, without overlap; preserve identity, data, actual usage and trial history. Evaluate capacity/overallocation, Add-on compatibility and applicable accepted terms.
@@ -132,14 +133,14 @@ Catalogue Version states: Draft, Published, Discarded. Initial Draft; Publish or
 
 ### 9.1 Subscription
 
-States: Pending Activation (initial), Trial, Active, Grace Period, Suspended, Cancelled, Expired. Cancelled and Expired are final for that instance. See §16 for complete recovered transition sets.
+States: Pending Activation (initial), Trial, Active, Grace Period, Suspended, Cancelled, Expired. Cancelled and Expired are final for that instance. See §16 for complete transition sets.
 
 - View all states subject to authority. Initial activation from Pending Activation requires applicable accepted terms and verified payment or approved activation conditions. Trial extension and conversion operate on eligible Trial instances.
 - Usage is determined by actual state, applicable term validity, Trial/Grace policy and independent restrictions. Suspended is restricted according to approved rules; do not assume unrestricted use.
 - Renew eligible Active/Grace terms, with supported Suspended policy; a renewal creates a new logical term/instance with accepted immutable terms, not revival of a terminal one. A new term from Grace is not a Grace → Active transition on the old term.
 - Suspend eligible Trial/Active/Grace; restore a Suspended term only to its still eligible Trial, Active or Grace state without resetting the original validity or inventing a new grace window. Restore only after all independent restrictions are satisfied; payment alone does not clear unrelated restrictions.
 - Cancel eligible nonterminal terms immediately or on the approved effective schedule; retain current eligibility until scheduled cancellation actually takes effect. Turning off automatic renewal is not itself cancellation. Do not revive a Cancelled/Expired instance. No overlapping effective base terms or automatic deletion.
-- Grace is configurable; recovered DEV default **7 calendar days**, with explicit start/cutoff and approved full/restricted/read-only access policy. Trial grace only when expressly supported. Enforce time cutoff regardless of worker delay. Past Due is an Invoice condition, not an automatic Subscription state transition.
+- Grace is configurable; DEV default **7 calendar days**, with explicit start/cutoff and approved full/restricted/read-only access policy. Trial grace only when expressly supported. Enforce time cutoff regardless of worker delay. Past Due is an Invoice condition, not an automatic Subscription state transition.
 - Suspension does not pause or automatically extend validity. Any independent approved extension/compensation is separately governed.
 
 ### 9.2 Add-on
@@ -154,7 +155,7 @@ States: Pending Activation (initial), Active, Suspended, Cancelled, Expired. Can
 
 - Govern manual and eligible automatic renewal under the common commercial contract, stable identities, versioned accepted terms, explicit consent/mandate and effective time. Advance renewal must not truncate the current term.
 - Renewal establishes new immutable contractual terms with lineage. Apply approved renewal pricing/policy protection, promotional conditions and billing anchor separately from activation. Do not retrospectively authorize old transactions under new terms.
-- Recovered defaults: base upgrade immediate; base downgrade next billing cycle; Add-on increase immediate; Add-on decrease next renewal; cancellation end of term. Explicit supported alternative timing requires authorized applicable terms.
+- Defaults: base upgrade immediate; base downgrade next billing cycle; Add-on increase immediate; Add-on decrease next renewal; cancellation end of term. Explicit supported alternative timing requires authorized applicable terms.
 - Compare all relevant entitlements, actual usage/capacity, Add-on compatibility and restrictions. Revalidate scheduled changes at effective execution. Use the approved overallocation rules rather than deleting data or silently removing authority.
 - Preserve compatible Add-ons under accepted terms; explicitly resolve incompatible ones and avoid duplicate feature entitlement or duplicate charge when an Add-on becomes included in the base.
 - Eligible proration is supported where approved, not universally mandatory. Preview charge, credit, adjustment and rounding; never impose an unaccepted charge.
@@ -164,10 +165,10 @@ States: Pending Activation (initial), Active, Suspended, Cancelled, Expired. Can
 
 ### 11.1 Commercial records and invoice
 
-- Order, Invoice, Payment Attempt, Payment Allocation, Reconciliation and Ledger are independent records with stable identities and explicit context.
+- Commercial Order, Invoice, Payment Attempt, Payment, Payment Allocation, Refund/Reversal/Chargeback, Reconciliation and Financial Ledger are independently identifiable records with stable identities and explicit context; apply the exact Master §14.7–14.7-A definitions. A Payment Attempt is not verified Payment or allocation merely because initiated.
 - Group invoice items only under compatible seller/issuer, currency, billing and tax context. Preserve quantities, prices and applicable product/price/policy/contract snapshots. Purchaser, payer, billing party and beneficiary remain distinguishable.
 - India-only INR commercial context and common approved precision/rounding rules. Do not treat a collection route as proof of legal issuer or revenue owner.
-- Invoice lifecycle: Draft, Open, Partially Paid, Paid, Past Due, Void, Uncollectible; exact recovered transition sets in §16. Void terminal. Uncollectible can only proceed through eligible authorized reopen semantics, not directly to Paid. Past Due takes precedence over Partially Paid when applicable. Zero-payable invoice may issue and become Paid atomically with both historical events preserved. No direct Paid → Void; apply applicable legal eligibility.
+- Invoice lifecycle: Draft, Open (the Issued/Open label in Master §14.7 and §14.14-B), Partially Paid, Paid, Past Due, Void, Uncollectible; exact transition sets in §16. Open and Issued/Open denote the same state, not separate states. Void terminal. Uncollectible can only proceed through eligible authorized reopen semantics, not directly to Paid. Past Due takes precedence over Partially Paid when applicable. Zero-payable invoice may issue and become Paid atomically with both historical events preserved. No direct Paid → Void; apply applicable legal eligibility.
 - Issued invoice substantive records are immutable; corrections use separately authorized linked adjustments/credit/debit notes. Preserve historical issue, allocation and adjustment evidence.
 
 ### 11.2 Payment attempts and authoritative outcome
@@ -190,7 +191,7 @@ States: Pending Activation (initial), Active, Suspended, Cancelled, Expired. Can
 
 Use one common development-controlled Commercial Policy Engine with DB-configured supported policies and versioned Provider Agreements. No independent executable policy scripts or separate engines by model. Provider's own Subscription fee is independent of Customer commercial revenue/settlement.
 
-| Model | Approved recovered semantics |
+| Model | Approved semantics |
 |---|---|
 | Commission | Compute eligible commission on net eligible sales after discount, excluding tax, with applicable agreed rate/bounds. Calculation, payable and confirmed settlement are separate; refunds, reversals and chargebacks create linked adjustments. |
 | Wholesale 2A | Keep reference retail price and wholesale rule separate; agreement governs the actual applicable prices, discount/refund responsibility and resulting margin. |
@@ -201,7 +202,7 @@ Use one common development-controlled Commercial Policy Engine with DB-configure
 - Provider cannot unilaterally change its own model, agreement limits or retrospective terms. Apply Main Portal limits and authorized narrower restrictions. Missing/conflicting eligible policy fails; disclose accepted terms and preserve immutable Product/Price/Agreement/Policy snapshots.
 - Seller, issuer, collector, Merchant of Record, beneficiary and tax responsibility are separately established under eligible legal/business terms. Collection by Main Portal or Provider does not determine all other roles. Split collection is not an initial approved implementation requirement.
 - Payment processing fees, refunds, discount burden, tax and settlement responsibility remain separately governed by accepted agreement. No authority expansion through commercial roles.
-- Development/test values are not production terms. Recovered illustrative DEV values (not default production configuration): Commission 20%, discount cap 10%, Wholesale 2A 70% of reference, Wholesale 2B 100% of reference with 30% markup. Do not convert these into production policy; production legal, tax and accounting validation remains required.
+- Development/test values are not production terms. Illustrative development/test fixture values (not default production configuration): Commission 20%, discount cap 10%, Wholesale 2A 70% of reference, Wholesale 2B 100% of reference with 30% markup. Do not convert these into production policy; production legal, tax and accounting validation remains required.
 
 ## 13. Decision 11.12 — Double-entry Ledger, settlement, payout and recovery
 
@@ -217,7 +218,7 @@ Use one common development-controlled Commercial Policy Engine with DB-configure
 - Distinguish actual commercial obligation, payout instruction, attempt and confirmed settlement. Commission payable/receivable or wholesale receivable/settlement is not automatically equivalent to a payout.
 - Apply configurable eligible cycles, cutoff, minimum, holds and partial settlement where supported. One payout may settle multiple eligible obligations, and one obligation may be settled by multiple payouts, with exact context allocation and no double settlement.
 - Payout lifecycle: Pending, Processing, Successful, Failed, Cancelled; see §16. Failed or cancelled attempt does not extinguish valid obligation. Uncertainty is not false success or failure; maintain appropriate reservations until authoritative outcome. No blind retry.
-- Refund execution follows the same recovered five-state execution matrix, independent of payout and underlying payment lifecycle. Approval is separate from confirmed external execution.
+- Refund execution follows the same five-state execution matrix, independent of payout and underlying payment lifecycle. Approval is separate from confirmed external execution.
 - Returned payout, refund, chargeback and recovery are distinct linked events. Govern approved negative recovery by supported carry-forward, receivable, repayment or write-off terms; no arbitrary bank debit. Preserve balanced linked history.
 - Commercial credit supports eligible account allocation, refund or adjustment; it is not a general digital wallet.
 - Production accounting templates, statutory recognition, legal/tax/banking rules and terms require separate verification; examples are not production approval.
@@ -276,9 +277,9 @@ The following is a semantic consolidation of the twelve approved supplemental ru
 | Close | Authorized and validated | Not applicable as a transition |
 | Reopen | Not applicable as a transition | Independent authorized reopening |
 
-## 16. Recovered lifecycle definitions and transition sets
+## 16. Lifecycle definitions and transition sets
 
-Notation: each row lists only allowed non-self destinations recovered in decision memory; a dash denotes no outgoing transition. A transition is not a permission by itself. Apply every current applicable actor, eligibility, effective-time, business, authorization, approval, audit, atomicity and concurrency rule. Do not infer a forbidden transition from an unrelated lifecycle. The matrix counts are checked arithmetically; literal transcription (including exact State-label spelling) against all original approval messages is not certified.
+Notation: each row lists only allowed non-self destinations; a dash denotes no outgoing transition. A transition is not a permission by itself. Apply every current applicable actor, eligibility, effective-time, business, authorization, approval, audit, atomicity and concurrency rule. Do not infer a forbidden transition from an unrelated lifecycle. Apply the defined State labels and counts; unresolved mandatory semantic or coverage gaps must be resolved before the affected package starts.
 
 ### 16.1 Catalogue product — 4 States, 6 transitions
 
@@ -428,7 +429,7 @@ Initial Open. Neither terminal. See §15.2 for approved operation matrix and pre
 
 ## 17. Lifecycle verification contract — 176 checks
 
-The approved 16-point lifecycle standard applies to each of the 11 lifecycles. The resulting 176-check inventory is a requirement, not evidence of actual acceptance. Every lifecycle needs separately supported evidence for all applicable criteria. Mark justified not-applicable items explicitly, not as implicit PASS.
+The approved 16-point lifecycle standard applies to each of the 11 lifecycles. Master §14.14-C is the authoritative state-operation allowlist and §14.14-D.1–D.6 defines each lifecycle's preconditions, causes and effects. Use these exact matrices together with §16; a destination listed in the state graph is not unconditional permission to execute. Enumerate each state/operation and each permitted and forbidden edge against its canonical Master conditions rather than create a second competing operation matrix. The resulting 176-check inventory is a requirement, not evidence of actual acceptance. Every lifecycle needs separately supported evidence for all applicable criteria. Mark justified not-applicable items explicitly, not as implicit PASS.
 
 | ID | Check |
 |---|---|
@@ -449,52 +450,70 @@ The approved 16-point lifecycle standard applies to each of the 11 lifecycles. T
 | LC15 | History and audit |
 | LC16 | Atomicity, concurrency and invalid-transition handling |
 
-## 18. Recovered 40 integrated acceptance scenarios
+## 18. Integrated acceptance scenarios (40)
 
 These are reconstructed semantic scenario descriptions, not a verbatim original test corpus or executed tests. All scenarios require separate development/runtime acceptance.
 
-| ID | Required observable behavior |
-|---|---|
-| G11-AC-01 | Exactly two eligible initial base Subscription Families; no third Family inferred. |
-| G11-AC-02 | Shop cannot independently purchase a separate base Subscription. |
-| G11-AC-03 | Distributor cannot independently purchase a separate base Subscription. |
-| G11-AC-04 | Any supported Distributor/Shop mixture consumes one combined Business Unit capacity per eligible unit. |
-| G11-AC-05 | Eligible new same-Organization units receive Organization-wide coverage within current purchased capacity. |
-| G11-AC-06 | Mapping to an external Organization's Shop does not transmit commercial entitlement. |
-| G11-AC-07 | Runtime module configuration cannot exceed development-defined supported applicability. |
-| G11-AC-08 | New Module/Permission registration does not grant Roles/Permissions automatically. |
-| G11-AC-09 | Base and eligible Add-on entitlement compose according to the supported typed rule, without double count. |
-| G11-AC-10 | Incompatible Add-on purchase/application is rejected. |
-| G11-AC-11 | Suspended/Deactivated eligible objects retain applicable capacity consumption. |
-| G11-AC-12 | Applicable final object state releases capacity only under approved counting rules. |
-| G11-AC-13 | Retained persistent historical storage continues to count. |
-| G11-AC-14 | Concurrent consumption cannot exceed a hard limit or double allocate capacity. |
-| G11-AC-15 | Storage-limit enforcement does not delete data or disable unrelated authorized historical reading. |
-| G11-AC-16 | Controlled downgrade handles overallocation explicitly without unauthorized deletion, termination or charge. |
-| G11-AC-17 | Trial repeat cannot be gained by changing name, owner, admin, plan or Provider without approved eligibility. |
-| G11-AC-18 | Trial-to-paid conversion preserves identity/data/usage and avoids overlapping effective terms. |
-| G11-AC-19 | Trial extension and expiry enforce actual server-time and approved eligibility. |
-| G11-AC-20 | Grace cutoff is effective even when a status worker has not yet run. |
-| G11-AC-21 | Suspension does not automatically extend a term or grace period. |
-| G11-AC-22 | Restoration requires clearance of every independently applicable restriction. |
-| G11-AC-23 | Cancelled/Expired subscription instances are not revived. |
-| G11-AC-24 | Renewal/amendment preserves historical accepted terms and prevents overlapping effective base terms. |
-| G11-AC-25 | Partial payment and outstanding invoice amounts remain accurately allocated and governed. |
-| G11-AC-26 | Duplicate payment evidence or callbacks do not produce duplicate allocation/activation. |
-| G11-AC-27 | An uncertain external outcome does not authorize blind retry, duplicate submission or false success/failure. |
-| G11-AC-28 | Commission, Wholesale 2A, Wholesale 2B and Direct Sales resolve under eligible versioned terms with distinct semantics. |
-| G11-AC-29 | Journal posting rejects unbalanced entries and respects exact commercial context. |
-| G11-AC-30 | Posted journal cannot be edited/deleted; use authorized linked balanced adjustment/reversal. |
-| G11-AC-31 | Refund and commission adjustment preserve linked history and independent obligations. |
-| G11-AC-32 | Concurrent settlement cannot allocate or pay the same obligation twice. |
-| G11-AC-33 | Service Provider migration preserves eligible business/account/data identities. |
-| G11-AC-34 | Source/target capacity transfer is coordinated atomically and failure preserves prior valid allocation. |
-| G11-AC-35 | Historical financial obligations remain in the original applicable context absent explicit authorized resolution. |
-| G11-AC-36 | Old Provider loses ineligible current access; new Provider does not acquire old confidential records. |
-| G11-AC-37 | Provider expiry/suspension/closure does not automatically cancel eligible Customer contracts. |
-| G11-AC-38 | Entitlement/payment cannot grant Permission, Scope, Clearance or override Deny/Approval. |
-| G11-AC-39 | Equivalent backend enforcement applies to all applicable clients, APIs, jobs and alternate paths. |
-| G11-AC-40 | Integrated E2E/security verification and separate backend/frontend coverage acceptance are required; concept approval is not runtime acceptance. |
+| ID | Required observable behavior | Canonical clause references |
+|---|---|---|
+| G11-AC-01 | Exactly two eligible initial base Subscription Families; no third Family inferred. | §2 |
+| G11-AC-02 | Shop cannot independently purchase a separate base Subscription. | §2–3 |
+| G11-AC-03 | Distributor cannot independently purchase a separate base Subscription. | §2–3 |
+| G11-AC-04 | Any supported Distributor/Shop mixture consumes one combined Business Unit capacity per eligible unit. | §2–3, §7.2 |
+| G11-AC-05 | Eligible new same-Organization units receive Organization-wide coverage within current purchased capacity. | §3, §7.1–7.2 |
+| G11-AC-06 | Mapping to an external Organization's Shop does not transmit commercial entitlement. | §3, §6, §19 |
+| G11-AC-07 | Runtime module configuration cannot exceed development-defined supported applicability. | §5 |
+| G11-AC-08 | New Module/Permission registration does not grant Roles/Permissions automatically. | §5; Group 06 |
+| G11-AC-09 | Base and eligible Add-on entitlement compose according to the supported typed rule, without double count. | §6–7.1 |
+| G11-AC-10 | Incompatible Add-on purchase/application is rejected. | §6 |
+| G11-AC-11 | Suspended/Deactivated eligible objects retain applicable capacity consumption. | §7.2 |
+| G11-AC-12 | Applicable final object state releases capacity only under approved counting rules. | §7.2 |
+| G11-AC-13 | Retained persistent historical storage continues to count. | §4.2, §7.2 |
+| G11-AC-14 | Concurrent consumption cannot exceed a hard limit or double allocate capacity. | §4.2, §7.2 |
+| G11-AC-15 | Storage-limit enforcement does not delete data or disable unrelated authorized historical reading. | §4.2, §7.2 |
+| G11-AC-16 | Controlled downgrade handles overallocation explicitly without unauthorized deletion, termination or charge. | §7.2, §10 |
+| G11-AC-17 | Trial repeat cannot be gained by changing name, owner, admin, plan or Provider without approved eligibility. | §8 |
+| G11-AC-18 | Trial-to-paid conversion preserves identity/data/usage and avoids overlapping effective terms. | §8, §9.1, §15.1 |
+| G11-AC-19 | Trial extension and expiry enforce actual server-time and approved eligibility. | §8 |
+| G11-AC-20 | Grace cutoff is effective even when a status worker has not yet run. | §9.1, §16.3 |
+| G11-AC-21 | Suspension does not automatically extend a term or grace period. | §9.1 |
+| G11-AC-22 | Restoration requires clearance of every independently applicable restriction. | §9.1, §16.3–16.4 |
+| G11-AC-23 | Cancelled/Expired subscription instances are not revived. | §9.1, §16.3 |
+| G11-AC-24 | Renewal/amendment preserves historical accepted terms and prevents overlapping effective base terms. | §9.1, §10, §15.1 |
+| G11-AC-25 | Partial payment and outstanding invoice amounts remain accurately allocated and governed. | §11.1, §11.3, §16.6 |
+| G11-AC-26 | Duplicate payment evidence or callbacks do not produce duplicate allocation/activation. | §11.2–11.3 |
+| G11-AC-27 | An uncertain external outcome does not authorize blind retry, duplicate submission or false success/failure. | §11.2–11.3, §13.2, §15.1 |
+| G11-AC-28 | Commission, Wholesale 2A, Wholesale 2B and Direct Sales resolve under eligible versioned terms with distinct semantics. | §12 |
+| G11-AC-29 | Journal posting rejects unbalanced entries and respects exact commercial context. | §13.1, §15.2 |
+| G11-AC-30 | Posted journal cannot be edited/deleted; use authorized linked balanced adjustment/reversal. | §13.1, §15.2, §16.8 |
+| G11-AC-31 | Refund and commission adjustment preserve linked history and independent obligations. | §11.3, §12–13 |
+| G11-AC-32 | Concurrent settlement cannot allocate or pay the same obligation twice. | §13.2, §16.9 |
+| G11-AC-33 | Service Provider migration preserves eligible business/account/data identities. | §14 |
+| G11-AC-34 | Source/target capacity transfer is coordinated atomically and failure preserves prior valid allocation. | §14 |
+| G11-AC-35 | Historical financial obligations remain in the original applicable context absent explicit authorized resolution. | §14 |
+| G11-AC-36 | Old Provider loses ineligible current access; new Provider does not acquire old confidential records. | §14; Group 15 |
+| G11-AC-37 | Provider expiry/suspension/closure does not automatically cancel eligible Customer contracts. | §14 |
+| G11-AC-38 | Entitlement/payment cannot grant Permission, Scope, Clearance or override Deny/Approval. | §5, §7.1, §19 |
+| G11-AC-39 | Equivalent backend enforcement applies to all applicable clients, APIs, jobs and alternate paths. | §7.2, §15.1, §19 |
+| G11-AC-40 | Integrated E2E/security verification and separate backend/frontend coverage acceptance are required; concept approval is not runtime acceptance. | §17, §19; Group 14 |
+
+### 18.1 Existing commercial contract coverage and Roadmap allocation
+
+Scenario references above identify current canonical clauses; the forty integrated scenarios are not an exhaustive replacement for the independently mandatory lifecycle and operation checks. Apply the following allocation to the complete existing clauses, including aspects not captured by a single integrated scenario. These are verification boundaries derived from current approved requirements, not additional commercial policies or newly approved numbered scenarios.
+
+| Canonical source | Required verification boundary | Package |
+|---|---|---|
+| §§2–3 (11.01–11.02) | Exact commercial subject, purchaser/payer/beneficiary distinctions; two families, combined eligible units and current independent coverage; no third base family or unrelated entitlement. | GF-07A–B, GF-08B–C |
+| §4 (11.03) | Product/price/policy/version identities; exact accepted immutable terms, new-sale versus renewal eligibility, restricted catalogue writes, prospective changes, no destructive historical edits; independent attributable logical database/file storage, reservations and exclusions. | GF-07A–B, GF-07E |
+| §§5–7 (11.04–11.06) | All registered applicability and independent availability/entitlement controls, four add-on types, supported typed composition, incompatible and duplicate grants, exact counting for units/users/devices/storage, hard-limit and concurrent enforcement. | GF-07A–B, GF-07E, GF-08C, GF-09D |
+| §§8–10 (11.07–11.09) | Trial eligibility and actual cutoff; independent subscription/add-on state, restoration and validity; accepted renewal, amendment, upgrade/downgrade, cancellation timing, proration and incompatible add-on handling; no overlapping terms or inferred deletion. | GF-07B, GF-07E, GF-08B–C |
+| §11 (11.10) | Exact issuer/currency/tax context, independent order/invoice/payment/allocations, all invoice state guards and truthful evidence; verified payment is not activation; zero-payable, partial, excess, refund/reversal and uncertain outcomes without duplicate effects. | GF-07C–D, GF-07E |
+| §12 (11.11) | Four distinct models, exact invoice-line applicable agreement/version and accepted commercial terms; seller/issuer/collector/beneficiary responsibilities and no overlapping commission/margin; no test-fixture values as live terms. | GF-07B, GF-07D |
+| §§13,15.2 (11.12,11.14-A) | Balanced context-specific immutable ledger, eligible settlement allocation and payout/refund attempts, independent obligations and adjustments; every Financial Period operation and both transitions, concurrent posting/closing/reopening and no historical journal mutation. | GF-07C–D |
+| §14 (11.13) | Exact migration authority, independently accepted terms, atomic source/target capacity, historical obligations, current access fencing, no provider-related automatic cancellation or transfer. | GF-10B, GF-11A–B |
+| §§15–19 (11.14 and integrated acceptance) | All eleven lifecycle matrices, 52 states, 88 allowed transitions and 176 lifecycle verification points; all forbidden edges, actual actor and operation-state combinations, independent authority, commercial and data-protection gates; current evidence and independent verification. | GF-07A–F, GF-08B–E, GF-10B–C, GF-11A–B |
+
+For documentary allocation of all 176 lifecycle requirements, use the definition order in §16.12 as G11-L01–G11-L11 and the LC01–LC16 suffix in §17 (for example G11-L01.LC01). Bind each to the authoritative Master §14.14-B–D matrix, exact permitted/forbidden operation, actor, preconditions, effects and independent guards. The forty integrated scenario IDs remain unchanged. Exact actual operation and test/evidence bindings remain mandatory at authorized delivery. Apply Group 12 for commercial communications, Group 13 for financial evidence/retention and Group 15 for support entitlements. No new pricing, legal/accounting interpretation, live financial execution or development is authorized.
 
 ## 19. Cross-group and development acceptance boundaries
 
@@ -514,4 +533,22 @@ Commercial owns subscription, plans, entitlement, capacity and ledger responsibi
 
 
 ---
-**Source coverage note (not a normative rule):** The original conversation retrieval explicitly confirmed the final 11.14 approval (40 integrated rules and 40 scenarios) and the 11.14-A approval (12 rules), the 710 + 12 total and all lifecycle aggregate counts. The body reconstructs the extensive recovered decision memory across 11.01–11.14 and supplemental 11.14-A. The original literal 722 numbered rules, all exact actor/operation matrices, and original scenario wording were not returned as a complete authenticated transcript. The lifecycle tables and scenario register are semantic reconstructions; the 176 checks are acceptance obligations, not completed evidence. No absent rule is inferred from the repository or ZIP, and no statement of complete literal coverage or code/runtime acceptance is made.
+**Implementation entry requirement:** Apply all current Master §14 and Group 11 requirements, complete actor/operation and scenario traceability, and resolve any missing mandatory rule or acceptance case before the affected package starts. Complete all applicable mandatory rule and scenario mappings before implementation; documentary requirements are not runtime acceptance.
+
+### Domain and White Label integration
+
+Domain and branding are independent supported Boolean Feature entitlements. `domain.custom` applies only to the owning Sub-Portal or Organization. Eligible Shop presentation under the Organization's `branding.custom` does not establish a separate Shop subscription; Distributor/Shop hostnames remain unsupported. Current Central Effective Entitlement Resolver, Product/Price and lifecycle rules govern both features. No implicit plan entitlement, price, charge or accepted-contract change. See [Domain and White Label Governance, §3](../Master/CBMS-Domain-and-White-Label-Governance.md#3-registry-configuration-and-entitlement-governance).
+
+## Support integration
+
+Group 15 Basic Support is a core capability with exact restricted purposes by account/entity/subscription state; this does not restore normal business eligibility. Premium support only through registered feature/service entitlements and accepted terms in the existing two families; no independent child subscription, automatic fee, compensation or implicit premium grant. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+## Session management integration
+
+Own-session management is a core account-security capability, not a paid feature or add-on. Concurrent user session limits are independent of Desktop Activation capacity, mobile activation, commercial user counts and entitlements. Ineligible accounts/contexts cannot obtain normal access through security management. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
+
+Apply [Master §15.15 SPI.R010–R011](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) and [§13.11](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1311-sub-portal-independent-operational-lifecycle-approved) to independent Provider readiness, actual applicable initial User and Customer capacity and accepted commercial terms. No new entitlement, free allowance or universal paid-active creation requirement; Provider operational state does not cancel independent Customer subscriptions. Preserve §14.10-A migration and financial continuity.
+
+Apply [Master §15.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012–R015,R019 to independent Organization creation/account/commercial activation, applicable initial User and combined Business Unit capacity, actual eligible current/future unit coverage and independently governed module readiness. No separate unit subscription, forced per-type split, free allocation or universal paid-active creation prerequisite.
+
+Apply [Master §15.17](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 to existing combined Business Unit capacity, independent User allocation, Organization coverage and module readiness. No extra allocation on account reuse or Mapping, no separate unit subscription.

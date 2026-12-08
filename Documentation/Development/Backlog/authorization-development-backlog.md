@@ -77,7 +77,7 @@ Actual qualified environment, source-derived contracts, executed tests, provider
 
 | Work package | Backend implementation / verification / acceptance | Client implementation / verification / acceptance | Integrated acceptance |
 |---|---|---|---|
-| GF-01A | Backend built and locally qualified: Laravel 13.45.0 API baseline, versioned routes, PostgreSQL migrations, 3 tests/6 assertions, 100.00% application line coverage, Composer/Pint/PHPStan gates passed; CI workflow added and YAML-validated but not remotely executed | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-01A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
 | GF-01B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
 | GF-01C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
 | GF-01D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |

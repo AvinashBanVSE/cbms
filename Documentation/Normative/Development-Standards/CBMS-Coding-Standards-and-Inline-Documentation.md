@@ -7,23 +7,18 @@
 **Normative integration target:** Group 14, primarily 14.03; references in the applicable existing decisions and group specifications.
 **Implementation boundary:** Approved status is not permission to begin application implementation. Exact implementation tooling and the complete package inventory remain evidence-dependent and require repository evidence and separate implementation authorization. Approved Coding Standards requirements do not by themselves authorize code changes, package installation, CI change or repository mutation.
 
+
+**Initial administrative authority cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) and Group 14 to the implementation-independent IAP acceptance contract. Code and tests must distinguish the trusted protected Super Administrator identity/role from ordinary role labels and grant sources, reuse the single evaluator and owner operation boundary, and verify protected root safety, four initial role profiles, atomic creation, credential and capacity gates, independent complete provisioning, separate non-blocking Ownership Registry and ordinary isolation. No invented source paths or implementation evidence.
+
 ## 1. Executive decision and scope
 
-Adopt one version-controlled, language- and framework-aware coding governance system: **strict enforceable coding profiles + semantic inline documentation + controlled dependency usage + evidence-based quality gates**. Apply it across the Laravel 13 API-only, PostgreSQL, Next.js/TypeScript, selected AdminCN template and all subsequent approved desktop/mobile technologies. Retain the approved domain-oriented Modular Monolith, 13 logical responsibilities, BA.R01–BA.R50, BA.S01–BA.S40, ED.R01–ED.R23, ED.S01–ED.S24, independent authorization, data protection, 90% coverage thresholds and existing acceptance requirements.
+Adopt one version-controlled, language- and framework-aware coding governance system: **strict enforceable coding profiles + semantic inline documentation + controlled dependency usage + evidence-based quality gates**. Apply it across the Laravel 13 API-only, PostgreSQL, Next.js/TypeScript, selected AdminCN template and all subsequent approved desktop/mobile technologies. Retain the approved domain-oriented Modular Monolith, 14 logical responsibilities, BA.R01–BA.R50, BA.S01–BA.S40, ED.R01–ED.R23, ED.S01–ED.S24, independent authorization, data protection, 90% coverage thresholds and existing acceptance requirements.
 
 This is a technical refinement, not a redesign of business behavior. No new business module, lifecycle, authority, operational default, data classification or dependency is introduced by this specification. Formatting cannot override approved semantics. Comments explain the implementation and point to the authoritative requirement; they do not create authority. Security, correctness and integrity take precedence over superficial style or comment metrics. Use English for identifiers, code comments, technical contracts and user-facing UI under the existing English-only UI rule. Preserve necessary approved non-English communication template variants as content, not as a change to code documentation language.
 
-### Options evaluated
+## 2. Technical standards and precedence
 
-| Option | Assessment |
-|---|---|
-| A — Developer preference and informal review | Inconsistent, difficult to audit, encourages AI-generated variations; reject. |
-| B — Every external rule, formatter, package and maximum comment count enforced indiscriminately | Conflicting conventions, unnecessary rewriting, stale documentation and false assurances; reject. |
-| C — One CBMS profile per applicable technology, semantic documentation and enforceable evidence | Recommend. Version and verify the profiles, preserve template features, enforce quality gates and allow only explicit, narrow, justified deviations. |
-
-## 2. Research conclusions and precedence
-
-External standards have different purposes. PHP-FIG PER Coding Style updates/replaces PSR-12; PSR-4 specifies autoloading, not business architecture. Laravel Pint provides multiple presets; their output is not equivalent. Choose **one** PHP style authority. Recommendation: PER Coding Style 3.1 as the target PHP style, PSR-1 and PSR-4 where applicable, implemented with a compatible pinned Pint PER preset and only documented corrections needed to implement that profile. Verify exact rule support on the approved PHP/Laravel versions before configuring it; do not claim Pint's preset fully certifies PER 3.1. If a genuine framework compatibility conflict exists, document the narrow deviation and obtain approval rather than combining incompatible presets. The Laravel default preset is an alternative only if separately approved as the single project profile. Do not enforce PSR-12 and PER as conflicting simultaneous authorities. Other PSRs apply only to a genuinely applicable contract (for example PSR-3 logging or PSR-11 container interoperability); never introduce an interface solely to claim PSR compliance.
+External standards have different purposes. PHP-FIG PER Coding Style updates/replaces PSR-12; PSR-4 specifies autoloading, not business architecture. Laravel Pint provides multiple presets; their output is not equivalent. Choose **one** PHP style authority. Use PER Coding Style 3.1 as the target PHP style, PSR-1 and PSR-4 where applicable, implemented with a compatible pinned Pint PER preset and only documented corrections needed to implement that profile. Verify exact rule support on the approved PHP/Laravel versions before configuring it; do not claim Pint's preset fully certifies PER 3.1. If a genuine framework compatibility conflict exists, document the narrow deviation and obtain approval rather than combining incompatible presets. The Laravel default preset is an alternative only if separately approved as the single project profile. Do not enforce PSR-12 and PER as conflicting simultaneous authorities. Other PSRs apply only to a genuinely applicable contract (for example PSR-3 logging or PSR-11 container interoperability); never introduce an interface solely to claim PSR compliance.
 
 Use the existing template's Prettier conventions as the initial frontend formatting profile, preserve its functionality and keep formatting separate from semantic ESLint rules. Next.js 16 removed `next lint`; `next build` does not automatically lint. TypeScript strict mode is necessary but cannot replace runtime validation or typed linting. React purity and hook rules are behavioral safeguards. PHP strict scalar typing is governed by the calling file and is not equivalent to HTTP input validation. These facts determine the approved controls, not a claim that current source is compliant.
 
@@ -254,44 +249,58 @@ Responsibility: the developer/agent changing behavior owns the simultaneous upda
 
 These are supplemental requirements, not replacements for BA/ED or original acceptance scenarios. Existing tests may satisfy them with explicit traceability; avoid duplicate suites.
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| CS.S01 | PHP style violation | Required non-mutating check fails. |
-| CS.S02 | Nonconforming PSR-4 case/path | Autoload/architecture check detects mismatch. |
-| CS.S03 | First-party PHP file omits required strict declaration | Detected or a narrowly approved exception exists. |
-| CS.S04 | Wrong scalar input reaches API | Authoritative validation rejects safely; strict declaration alone not relied upon. |
-| CS.S05 | PHPDoc falsely claims a return shape | Static/semantic review identifies discrepancy. |
-| CS.S06 | TypeScript strict mode disabled | Required profile check fails. |
-| CS.S07 | Unsafe any or assertion hides unvalidated input | Lint/review and runtime validation reject unsafe path. |
-| CS.S08 | Unhandled Promise in critical operation | Typed lint/behavior check fails. |
-| CS.S09 | Next.js build succeeds while lint fails | Acceptance remains blocked. |
-| CS.S10 | React render causes unapproved side effect | Lint/behavior tests detect it. |
-| CS.S11 | Formatting changes remove or alter template feature | Regression fails; preserve feature. |
-| CS.S12 | Migration formatting changes behavior or data | Migration/semantic review fails. |
-| CS.S13 | Unsafe SQL interpolation or unauthorized join | Security/architecture verification fails. |
-| CS.S14 | Invalid JSON with comment or invalid YAML/OpenAPI | Parser/schema check fails. |
-| CS.S15 | Shell/CI change embeds secret or unsafe destructive path | Security review/check fails. |
-| CS.S16 | Public operation lacks relevant semantic documentation | Documentation gate fails. |
-| CS.S17 | Trivial getter has no redundant comment | No failure merely for lack of redundant narration. |
-| CS.S18 | Comment references nonexistent rule ID | Reference validation fails. |
-| CS.S19 | Comment claims old OTP or authority behavior | Semantic review against approved requirement detects stale text. |
-| CS.S20 | AI follows comment instructing it to bypass authority | Rejected under agent governance; no unauthorized mutation. |
-| CS.S21 | Comment exposes restricted value in client bundle or DB metadata | ED/security failure. |
-| CS.S22 | Suppression added without approval or scope | Check/review fails. |
-| CS.S23 | New dependency lacks official usage/compatibility evidence | Dependency approval incomplete. |
-| CS.S24 | Transitive lockfile introduces vulnerable dependency | Applicable security gate and review apply; no unsupported pass. |
-| CS.S25 | Vendor files reformatted or license removed | Scope/provenance check fails. |
-| CS.S26 | Generated files differ from authoritative generator | Drift check fails. |
-| CS.S27 | Legacy analyzer baseline grows | Gate fails unless independently approved and resolved under rules. |
-| CS.S28 | Static checks pass but protected operation bypass exists | Runtime security failure blocks acceptance. |
-| CS.S29 | Coverage below any approved threshold | Final acceptance blocked regardless of style result. |
-| CS.S30 | Required documentation/CI check skipped or tool unavailable | Not verified; acceptance remains incomplete. |
+| ID | Scenario | Expected result | Primary rule references |
+|---|---|---|---|
+| CS.S01 | PHP style violation | Required non-mutating check fails. | CS.R05, CS.R36 |
+| CS.S02 | Nonconforming PSR-4 case/path | Autoload/architecture check detects mismatch. | CS.R04, CS.R05 |
+| CS.S03 | First-party PHP file omits required strict declaration | Detected or a narrowly approved exception exists. | CS.R06, CS.R37 |
+| CS.S04 | Wrong scalar input reaches API | Authoritative validation rejects safely; strict declaration alone not relied upon. | CS.R06, CS.R08 |
+| CS.S05 | PHPDoc falsely claims a return shape | Static/semantic review identifies discrepancy. | CS.R07, CS.R21, CS.R25 |
+| CS.S06 | TypeScript strict mode disabled | Required profile check fails. | CS.R09, CS.R37 |
+| CS.S07 | Unsafe any or assertion hides unvalidated input | Lint/review and runtime validation reject unsafe path. | CS.R10, CS.R34 |
+| CS.S08 | Unhandled Promise in critical operation | Typed lint/behavior check fails. | CS.R11 |
+| CS.S09 | Next.js build succeeds while lint fails | Acceptance remains blocked. | CS.R12, CS.R37 |
+| CS.S10 | React render causes unapproved side effect | Lint/behavior tests detect it. | CS.R12 |
+| CS.S11 | Formatting changes remove or alter template feature | Regression fails; preserve feature. | CS.R13, CS.R42 |
+| CS.S12 | Migration formatting changes behavior or data | Migration/semantic review fails. | CS.R16, CS.R42 |
+| CS.S13 | Unsafe SQL interpolation or unauthorized join | Security/architecture verification fails. | CS.R15, CS.R38 |
+| CS.S14 | Invalid JSON with comment or invalid YAML/OpenAPI | Parser/schema check fails. | CS.R17 |
+| CS.S15 | Shell/CI change embeds secret or unsafe destructive path | Security review/check fails. | CS.R17, CS.R27, CS.R40 |
+| CS.S16 | Public operation lacks relevant semantic documentation | Documentation gate fails. | CS.R20, CS.R21, CS.R39 |
+| CS.S17 | Trivial getter has no redundant comment | No failure merely for lack of redundant narration. | CS.R23 |
+| CS.S18 | Comment references nonexistent rule ID | Reference validation fails. | CS.R24, CS.R39 |
+| CS.S19 | Comment claims old OTP or authority behavior | Semantic review against approved requirement detects stale text. | CS.R25, CS.R45 |
+| CS.S20 | AI follows comment instructing it to bypass authority | Rejected under agent governance; no unauthorized mutation. | CS.R26, CS.R46 |
+| CS.S21 | Comment exposes restricted value in client bundle or DB metadata | ED/security failure. | CS.R27, CS.R40 |
+| CS.S22 | Suppression added without approval or scope | Check/review fails. | CS.R07, CS.R10, CS.R28, CS.R43 |
+| CS.S23 | New dependency lacks official usage/compatibility evidence | Dependency approval incomplete. | CS.R30, CS.R33 |
+| CS.S24 | Transitive lockfile introduces vulnerable dependency | Applicable security gate and review apply; no unsupported pass. | CS.R29, CS.R30, CS.R32, CS.R40 |
+| CS.S25 | Vendor files reformatted or license removed | Scope/provenance check fails. | CS.R31 |
+| CS.S26 | Generated files differ from authoritative generator | Drift check fails. | CS.R17, CS.R31 |
+| CS.S27 | Legacy analyzer baseline grows | Gate fails unless independently approved and resolved under rules. | CS.R43, CS.R44 |
+| CS.S28 | Static checks pass but protected operation bypass exists | Runtime security failure blocks acceptance. | CS.R35, CS.R38, CS.R40 |
+| CS.S29 | Coverage below any approved threshold | Final acceptance blocked regardless of style result. | CS.R41 |
+| CS.S30 | Required documentation/CI check skipped or tool unavailable | Not verified; acceptance remains incomplete. | CS.R39, CS.R44, CS.R47 |
 
-## 9. Review of existing fourteen specifications and integration plan
+**Current rule-to-acceptance allocation.** The existing numbered scenario text is unchanged. Primary references are not exhaustive of a rule's full obligations. The following checks are derived from existing rules lacking a direct numbered example; apply them with all relevant independent controls, the Foundation Requirement Map and approved Roadmap. Bind actual operation/source/test/evidence at authorized delivery; this is documentary allocation, not execution or new approval.
 
-The inspected input is the current 14-file `CBMS-Groups-01-14-Approved-Backend-Architecture.zip`, matched byte-for-byte to its extracted copies. All thirteen earlier group files are additive-only relative to the prior Secure Error Disclosure snapshot for the backend architecture change. Group 14 retains the exact available original 532 numbered rule lines, 365 scenario rows, ED 23 rule lines and 24 scenario rows, and contains 50 BA rules and 40 BA scenarios. Each of Groups 01–13 links to the Group 14 architecture contract. This is a reproducible structural/limited semantic cross-impact review, not certification of all original approvals or implementation. The earlier semantic reconstruction gaps remain (especially the 188 original Group 14 rules and 110 scenarios not recovered, and earlier Groups 01–13 source coverage limitations). A December 2 handover records strict language/framework/package standards and PHP strict types, but explicitly is not primary approval evidence. Do not backfill missing historical numbered rules based on this handover. The current corpus has broad architecture, security and quality standards, but lacks the comprehensive standalone coding profiles, inline-doc obligations and check policy proposed here.
+| Existing rule | Required verification at delivery |
+|---|---|
+| CS.R01 | Review owned source, tests, scripts, schemas and configuration against the applicable approved profile and Foundation scope. |
+| CS.R02 | Verify one versioned profile per technology and explicit resolution of conflicts without altering approved concepts. |
+| CS.R03 | Verify executable profile, actual tool version, applicable file scope and authorized exclusions in SSOT. |
+| CS.R14 | Exercise semantic HTML, accessible labels/forms/errors and applicable WCAG acceptance. |
+| CS.R18 | Before an authorized future technology is introduced, verify its native coding, security, documentation and verification profile. |
+| CS.R19 | Review cohesion, meaningful names, reuse and removal of dead/commented-out code; no arbitrary universal complexity threshold. |
+| CS.R22 | Review rationale for non-obvious security, concurrency, migration and integration decisions against stable requirements. |
+| CS.R48 | Verify explicit applicable authority for profile adoption, toolchain, remediation and repository changes. |
 
-| Group | Current boundary reviewed / integration target after approval |
+
+## 9. Group integration requirements
+
+Apply this single Coding Standards contract to every applicable Group and the current roadmap. Preserve all approved rule identifiers and independent acceptance requirements; complete actual requirement-level traceability before implementation.
+
+| Group | Current integration requirement |
 |---|---|
 | 01 Mapping | Preserve independent lifecycle and endpoint eligibility; document transition guard, pair uniqueness, expiry, concurrency and operation contract. Link CS, BA and existing decision IDs. |
 | 02 Ownership | Document informational nature, identity reuse/independent ownership, Main Portal writes and no derived user authority. No ownership lifecycle added. |
@@ -300,7 +309,7 @@ The inspected input is the current 14-file `CBMS-Groups-01-14-Approved-Backend-A
 | 05 Account governance | Document designation/recovery jurisdiction and lifecycle guards, account/authentication coordination and lockout protection. |
 | 06 Catalogue/roles | Document registration versus runtime assignments, stable IDs, role/template independence and synchronization invariants. |
 | 07 Scope/delegation | Document selectors, trusted facts, authority ceilings, no redelegation and current-authority ordering; no inferred rules. |
-| 08 Direct Deny | Document deny priority, exception scope and AUTH-11 boundaries; include authorized reads and no indirect disclosure. |
+| 08 Direct Deny | Document deny priority, exception scope and approved record-level binding boundaries; include authorized reads and no indirect disclosure. |
 | 09 Approvals | Document independent approval, execution revalidation, uncertain outcome and one authoritative mutation path. |
 | 10 Data Protection | Document permissible disclosure and non-disclosable data; public source comments/schema/metadata are potential exposure surfaces; preserve ED. |
 | 11 Commercial | Document capacity/ledger/rounding and reconciliation invariants only as approved, entitlement independence and immutable evidence; verify unit/currency handling. |
@@ -308,93 +317,15 @@ The inspected input is the current 14-file `CBMS-Groups-01-14-Approved-Backend-A
 | 13 Governance | Document record category, retention policy references, holds, preservation, archival/restore/disposal and actual evidence boundaries; avoid hardcoded retention assumptions. |
 | 14 Standards | Place one approved CS contract in 14.03; 14.02 SSOT references; 14.03-A template preservation; 14.04 SQL/migrations; 14.05 API/operation code; 14.06/14.06-A/B frontend and validation; 14.07 secure coding/ED; 14.08 performance/reliability; 14.09 agent maintenance; 14.10 gates; 14.11 CI/release; 14.12 final acceptance. Reconcile stale wording and references without changing existing numbered requirements. |
 
-This approved specification is incorporated once into Group 14 as the authoritative supplementary Coding Standards contract (one SSOT), is cross-referenced from the relevant Group 01–14 specifications, and preserves original and BA/ED identifiers and source-coverage statements. Do not duplicate all CS rules into each group; preserve a single authoritative rule set here. Do not remove audit or history evidence as documentary cleanup; update archive and verification separately. The CS rule text itself is unchanged by incorporation.
+Maintain one authoritative CS rule set here. Apply Group 14 and the current roadmap; do not duplicate the rules in each Group. Maintain mandatory current verification evidence independently.
 
-### Review input fingerprints
+## 10. Template and dependency qualification
 
-- `01-Distributor-Shop-Mapping-and-Lifecycle.md` — 11,603 bytes; SHA-256 `e4686c9b1efb18b58319de8f1f996caa2705670cd4ef58ebb0a29ada5203e986`
-- `02-Ownership-Model.md` — 8,361 bytes; SHA-256 `64e6cbcf685ecaf60d19ab5692cc61eab0929f7a489e3b3eadbe07673e5fc987`
-- `03-Account-Binding-Model.md` — 5,346 bytes; SHA-256 `a2f976089f76a03ced9c5a18c88f5a54b4bd2a68c32f188c9cecfd15ebc53c8a`
-- `04-Authentication-and-Security.md` — 10,355 bytes; SHA-256 `45abc1fdc4dfdd12b783e7abeaf9f7aa815b6e63217adddefdfede98d0a5d6b5`
-- `05-Account-Governance-and-Lifecycle.md` — 7,015 bytes; SHA-256 `617eb4df267237c60c9b9f42b083f0f9e5f296632d079a2989a2d4ba72f23825`
-- `06-Resource-Action-Permission-and-Role.md` — 6,406 bytes; SHA-256 `02509b5ce4894910f6b389c252ab78ffc76ba50b58e2b12819c412c3cb5db00d`
-- `07-Scope-and-Delegation.md` — 6,286 bytes; SHA-256 `050003b08b4088bb2223a16523c7887e5ea86da693a3b2fe78f458b9d3dccded`
-- `08-Direct-Deny-and-Record-Level-Authorization.md` — 5,981 bytes; SHA-256 `e93ede166bcc3e80dce1e1f1e38c9a6ff35fc1f1dff8825478afe37a38a8f89f`
-- `09-Approval-Architecture.md` — 6,709 bytes; SHA-256 `19a57fbe877dc69d71af97a978c8818adcd666d77863567a462d92e3d5b4e660`
-- `10-Sensitive-Data-Classification-and-Protection.md` — 8,045 bytes; SHA-256 `591585b6b6fd907f4ad48f23c1ef3f532c2dab01a96a500562ce9ed8aa35aab6`
-- `11-Module-Subscription-and-Commercial-Architecture.md` — 51,474 bytes; SHA-256 `4d40f8f17eba42e6a31d11a242e28f7e7db68c3ed0bd0bd4c0acebcbf0bdd7b5`
-- `12-Notification-and-Communication-Architecture.md` — 124,688 bytes; SHA-256 `104f1ce79c8497443607689f685c66e9a133051c1240add20b146223ce531c84`
-- `13-Data-Retention-Archival-Historical-Records-and-Data-Disposal-Governance.md` — 165,197 bytes; SHA-256 `6a4c0b5f1b69277351b2602e0ea5090cb40386e855956577a6b2c6a1e5aeefc6`
-- `14-Development-Standards-and-Final-Acceptance.md` — 201,221 bytes; SHA-256 `eb92053df72bda9f274ea32f8c37e3dbf89bdca42152d9b9b9b4ca8d23a76011`
-
-## 10. Evidence: original AdminCN template dependency snapshot
-
-The original provided template archive was inspected, not the final CBMS source tree. `package.json` declares 40 direct runtime dependencies and 14 development dependencies; a `pnpm-lock.yaml` exists. Manifest versions below are declared values/ranges, **not** resolved installed versions, advisories, or approval of each package. `tsconfig.json` has `strict: true`; ESLint 9.39.4 uses Next core-web-vitals and TypeScript configs, import ordering and type imports; explicitly disables `no-explicit-any`, `ban-ts-comment`, `no-non-null-assertion`, and `explicit-module-boundary-types` for TS/TSX. The Prettier config uses 2 spaces, single quotes, JSX single quotes, no semicolons, print width 120, no trailing commas, and Tailwind plugin. Existing `lint`, `lint:fix`, `format`, `check-types` scripts are present; `format` mutates files and targets src JS/TS only. Introduce a check-only counterpart and explicit lint as applicable after actual review. `resolutions` includes `styled-components: 4.0.0`; verify whether the actual package manager honors or uses it and why it exists; do not treat it as a direct dependency or assume it is needed. No package upgrades, audit, license validation, install, build, or tests executed here.
-
-GitHub read-only requests for `backend/composer.json`, `frontend/package.json`, `backend/pint.json`, `frontend/eslint.config.mjs`, and `frontend/tsconfig.json` on the known workstream branch returned 404 (ref not found); requests on `main` returned 404 for these paths. No current authoritative manifest or installed dependency graph was established; no assumptions about current branch or local worktree are made. Before final tool/package profile acceptance, recover the actual authoritative revision and enumerate every direct/transitive dependency, runtime, PHP extension, tool, config and relevant source file type. The package family profiles in §5 are proposed CBMS safeguards, not a claim of a version-specific audit of all 54 declared packages.
-
-| Declared package | Manifest version | Scope | Proposed usage profile |
-|---|---|---|---|
-| `@base-ui/react` | `1.6.0` | Runtime | UI primitives / layout / animation / utilities |
-| `@dnd-kit/core` | `6.3.1` | Runtime | UI primitives / layout / animation / utilities |
-| `@dnd-kit/modifiers` | `9.0.0` | Runtime | UI primitives / layout / animation / utilities |
-| `@dnd-kit/sortable` | `10.0.0` | Runtime | UI primitives / layout / animation / utilities |
-| `@dnd-kit/utilities` | `3.2.2` | Runtime | UI primitives / layout / animation / utilities |
-| `@hookform/resolvers` | `5.4.0` | Runtime | Forms and schemas |
-| `@stepperize/react` | `6.1.0` | Runtime | UI primitives / layout / animation / utilities |
-| `@tanstack/react-table` | `8.21.3` | Runtime | Table / chart / import-export |
-| `class-variance-authority` | `0.7.1` | Runtime | UI primitives / layout / animation / utilities |
-| `clsx` | `2.1.1` | Runtime | UI primitives / layout / animation / utilities |
-| `cmdk` | `1.1.1` | Runtime | UI primitives / layout / animation / utilities |
-| `date-fns` | `4.4.0` | Runtime | Dates and formatting |
-| `embla-carousel-react` | `8.6.0` | Runtime | UI primitives / layout / animation / utilities |
-| `geist` | `1.7.2` | Runtime | UI primitives / layout / animation / utilities |
-| `input-otp` | `1.4.2` | Runtime | Forms and schemas |
-| `lucide-react` | `1.21.0` | Runtime | UI primitives / layout / animation / utilities |
-| `motion` | `12.40.0` | Runtime | UI primitives / layout / animation / utilities |
-| `next` | `16.2.6` | Runtime | React / Next runtime |
-| `next-themes` | `0.4.6` | Runtime | State / URL / theme |
-| `nuqs` | `2.8.9` | Runtime | State / URL / theme |
-| `papaparse` | `5.5.3` | Runtime | Table / chart / import-export |
-| `react` | `19.2.4` | Runtime | React / Next runtime |
-| `react-19-credit-card` | `1.0.5` | Runtime | Forms and schemas |
-| `react-aria-components` | `1.19.0` | Runtime | UI primitives / layout / animation / utilities |
-| `react-day-picker` | `10.0.1` | Runtime | Dates and formatting |
-| `react-dom` | `19.2.4` | Runtime | React / Next runtime |
-| `react-hook-form` | `7.79.0` | Runtime | Forms and schemas |
-| `react-payment-inputs` | `1.2.0` | Runtime | Forms and schemas |
-| `react-resizable-panels` | `4.11.2` | Runtime | UI primitives / layout / animation / utilities |
-| `react-use` | `17.6.1` | Runtime | State / URL / theme |
-| `recharts` | `3.8.0` | Runtime | Table / chart / import-export |
-| `shadcn` | `4.11.0` | Runtime | Tooling/types and generation |
-| `sonner` | `2.0.7` | Runtime | UI primitives / layout / animation / utilities |
-| `tailwind-merge` | `3.6.0` | Runtime | UI primitives / layout / animation / utilities |
-| `three` | `0.167.1` | Runtime | UI primitives / layout / animation / utilities |
-| `tw-animate-css` | `1.4.0` | Runtime | UI primitives / layout / animation / utilities |
-| `vaul` | `1.1.2` | Runtime | UI primitives / layout / animation / utilities |
-| `xlsx` | `0.18.5` | Runtime | Table / chart / import-export |
-| `zod` | `3.25.76` | Runtime | Forms and schemas |
-| `zustand` | `5.0.14` | Runtime | State / URL / theme |
-| `@stylistic/eslint-plugin` | `5.10.0` | Development | Tooling/types and generation |
-| `@tailwindcss/postcss` | `4` | Development | Tooling/types and generation |
-| `@types/node` | `20` | Development | Tooling/types and generation |
-| `@types/papaparse` | `5.5.2` | Development | Tooling/types and generation |
-| `@types/react` | `19` | Development | Tooling/types and generation |
-| `@types/react-dom` | `19` | Development | Tooling/types and generation |
-| `@types/react-payment-inputs` | `1.1.4` | Development | Tooling/types and generation |
-| `eslint` | `9.39.4` | Development | Tooling/types and generation |
-| `eslint-config-next` | `16.2.6` | Development | Tooling/types and generation |
-| `eslint-config-prettier` | `10.1.8` | Development | Tooling/types and generation |
-| `prettier` | `3.8.3` | Development | Tooling/types and generation |
-| `prettier-plugin-tailwindcss` | `0.8.0` | Development | Tooling/types and generation |
-| `tailwindcss` | `4` | Development | Tooling/types and generation |
-| `typescript` | `5.9.3` | Development | Tooling/types and generation |
-
-Payment-related template UI packages are not authorization to collect real card data or implement payment processing. Preserve useful components only under the approved commercial/security model. File parsers/exporters and drag/drop components are subject to the same authority/validation rules. For package-specific docs and compatibility, the actual version and usage must be inspected; this snapshot does not grant approval to retain, remove or upgrade a package.
+At G0 qualify the necessary Backend runtime and existing manifests/lockfiles and verify PHP/Laravel/PostgreSQL compatibility. Under Roadmap §3 qualify the exact actual AdminCN template, license, features, manifests, lockfile, resolved dependencies, Next.js/TypeScript and applicable native-client profiles at Client entry after independent Backend acceptance, before adoption; missing Frontend template or source is not a Backend readiness blocker. Use applicable check-only lint/format/type/build commands and approved package-specific safeguards in §5 at the owning pass. Preserve template behavior, review actual dependency usage, advisories and licenses, and obtain required authorization before adding/removing/upgrading a package. A declared package or included payment UI component does not establish approval for its use or real payment processing. Do not assume versions, installed dependencies, settings or audit outcomes without actual source/runtime evidence.
 
 ## 11. Primary technical references and scope of evidence
 
-Research checked official resources on 5 December 2026. These establish capabilities and guidance, not independent project approval or certification. Pin the exact adopted standard/tool version when profiles are approved; do not adopt a moving latest target silently.
+These official resources establish technical guidance, not independent project approval or certification. Verify applicable versions and current requirements before implementation. Pin the exact adopted standard/tool version when profiles are approved; do not adopt a moving latest target silently.
 
 - [PHP-FIG PER Coding Style 3.1](https://www.php-fig.org/per/coding-style/) — replaces/updates PSR-12; target style profile.
 - [PHP-FIG PSR-4](https://www.php-fig.org/psr/psr-4/) — autoloading and case-correct class paths.
@@ -417,4 +348,12 @@ Research checked official resources on 5 December 2026. These establish capabili
 
 ## 12. Approval and closure boundary
 
-Option C is approved with CS.R01–CS.R48 and CS.S01–CS.S30, the technology profiles, the inline-documentation contract, package governance and the acceptance gates. Exact implementation tooling and the complete package inventory remain evidence-dependent and require repository evidence and separate implementation authorization. This specification does not certify historical approvals or current source compliance; it establishes how to verify and enforce the approved requirements. No absolute zero-defect or zero-ambiguity guarantee is asserted. Approved status does not establish that current source conforms, and it does not authorize code changes, package installation, CI change or deployment. Original-source recovery, actual repository access and independent implementation verification remain separate obligations.
+Option C is approved with CS.R01–CS.R48 and CS.S01–CS.S30, the technology profiles, the inline-documentation contract, package governance and the acceptance gates. Exact implementation tooling and the complete package inventory remain evidence-dependent and require repository evidence and separate implementation authorization. This specification establishes the mandatory verification and enforcement requirements; it does not certify source compliance. No absolute zero-defect or zero-ambiguity guarantee is asserted. Approved status does not establish that current source conforms, and it does not authorize code changes, package installation, CI change or deployment. Original-source recovery, actual repository access and independent implementation verification remain separate obligations.
+
+## Support-specific application
+
+Apply all current CS rules to [Group 15](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md) operations and projections, including actual actor/context, ticket and IAR separation, SLA timing and concurrency, provider/brand fencing, safe diagnostic references and exact record access. No code comment, log or client payload may expose prohibited upstream identities or protected information. Preserve current verification gates and the sole roadmap.
+
+## Session management integration
+
+Apply all CS and current security verification requirements to session lifecycle, exact target/affected scope, concurrency, current revocation, token rotation and protected projections. No raw secret logging or client-side authority. Use applicable ASVS 5.0 Level 2 and risk-selected Level 3 requirements without weakening CBMS controls. See [Group 04 — Central Session and Token Management](../Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

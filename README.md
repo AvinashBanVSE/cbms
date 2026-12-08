@@ -4,34 +4,12 @@
 **Official abbreviation:** CBMS  
 **Official domain:** `cbmsys.in`
 
-CBMS is an India-only, multi-tenant B2B SaaS Foundation. Approved project requirements and architecture are indexed in [`Documentation/README.md`](Documentation/README.md). Normative documentation is authoritative; implementation and verification evidence do not replace approved requirements.
+The domain is the approved product identity; this repository publication does not configure DNS, hosting, HTTPS or deployment.
 
-## Approved architecture
+## Greenfield development
 
-- Laravel 13 API-only backend.
-- Laravel-native, domain-oriented Modular Monolith.
-- PostgreSQL as the authoritative relational database.
-- Next.js and TypeScript frontend, with the approved AdminCN/shadcn direction at its separately authorized implementation stage.
-- Centralized authorization, tenant isolation, Secure Error Disclosure, auditability, and Foundation-first delivery.
+The [Greenfield Foundation Development Roadmap](Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the approved development sequence: G0 readiness followed by 11 stages and 48 work packages. The approved stack is Laravel 13 API-only, Next.js/TypeScript web UI and PostgreSQL with approved AdminCN/shadcn conventions. Foundation precedes independent business modules. Approved [Group 15 Support and White Label Service Desk](Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) is a mandatory common Foundation capability, not an independent Service Centre Management module.
 
-## Current status: pre-development environment
+Start with the [Documentation Index](Documentation/README.md), the [Master Decisions](Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md) and the [single development-status register](Documentation/Development/Backlog/authorization-development-backlog.md). G0 baseline readiness remains open; application development and production deployment are not authorized. Verify the actual Development Server source and preserve its accepted configuration changes under separate synchronization authority.
 
-Application business development has not started. The current `backend/` directory is an initial Laravel 13 API-only scaffold, not a completed CBMS application. It currently provides framework configuration, a JSON API bootstrap, a health route, default framework migrations, and a health test. No portal installation, owner-account workflow, browser sign-in, service catalogue, subscription workflow, or other business feature is claimed by this README.
-
-The seven qualified project skills are preserved under `.agents/skills/`. Their qualification, provenance, integrity, and recovery evidence is recorded under `Documentation/Verification/`. Optional MCP, plugin, hook, and sub-agent integrations remain deferred.
-
-## Local prerequisites
-
-- PHP 8.3 or later; the verified local runtime is PHP 8.4.27.
-- Composer; the verified local version is 2.8.8.
-- Laravel Framework 13.45.0 is installed in the current backend lockfile/vendor environment.
-- Larastan 3.16.0 and PHPStan 2.4.0 are installed as development-only dependencies and qualified with the canonical `backend/phpstan.neon.dist` configuration.
-- PHPUnit 12.5.47 and Pint 1.32.3 are installed. PCOV 1.0.12 is available in the PHP 8.4.27 runtime for explicit coverage collection.
-- PostgreSQL 18.7 is the approved database technology. The approved development endpoint is `cbms-postgres:5432` with `cbms_dev`/`cbms_dev_owner`; testing uses `cbms_test`/`cbms_test_runner`. Credentials remain in protected local files and are never tracked.
-- Node.js is available locally for future frontend work, but no frontend has been initialized in this phase.
-
-Use `backend/.env.example` as the safe configuration template. Keep actual environment files and credentials local and never commit them. Preserve `backend/composer.lock` for reproducibility. Do not run setup, migration, seeding, dependency installation, or application development commands without the applicable authorized task.
-
-## Verification boundary
-
-The current scaffold-level health test is not CBMS Foundation acceptance. Future acceptance must use the approved PostgreSQL, security, concurrency, coverage, traceability, frontend, browser, accessibility, recovery, and integrated gates documented in the normative requirements.
+Establish current installation and verification commands from actual source and authorized runtime evidence. Documentation approval is not implementation, runtime or coverage acceptance.

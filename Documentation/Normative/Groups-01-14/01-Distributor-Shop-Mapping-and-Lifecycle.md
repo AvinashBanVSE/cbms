@@ -1,10 +1,11 @@
 # CBMS — Group 01: Distributor–Shop Mapping and Lifecycle
 
-**Document status:** Reconstructed approved semantic baseline; completeness against the original approval transcript is not certified.  
-**Scope:** Formal Group-wise Concept Review beginning 2 December 2026, 16:33:35 IST, including the subsequently approved Decision 01.02-A.  
-**Authority:** Project Owner approvals and recovered conversation memory. This is an independent review reference, not a replacement repository SSOT.
+**Status:** Current normative requirements. Apply with the authoritative Master and complete applicable requirement and scenario coverage before implementation.
 
-**Handoff status (5 December 2026):** Approved concepts are represented to the extent supported by the source-coverage statement in this file. For the status and limits of this 15-document review package, see [Group 14 — Documentary handoff boundary](14-Development-Standards-and-Final-Acceptance.md#documentary-handoff-boundary). This reference does not replace the existing repository SSOT or authorize new concepts or application development.
+**Authoritative reference:** [Master §12](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#12-distributorshop-business-relationships-and-mapping) — Exact mapping states, transitions, expiry, uniqueness, recipient-only acceptance and exchange restrictions.
+
+
+**Initial administrator cross-impact.** Apply [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) to Distributor/Shop initial roles and eligible Organization holders. Mapping remains independent of structural scope and grants; even the protected Super Administrator must invoke an eligible registered exact-target operation without fabricating recipient consent, bypassing recipient-only acceptance semantics, changing terminal history or impersonating another party. No new Mapping authority follows from an administrative role label.
 
 ## 1. Relationship model
 
@@ -103,9 +104,47 @@ Organization closure does not itself operate on a Distributor–Shop Mapping as 
 | Deactivated | Temporarily inactive relationship | Not allowed |
 | Terminated | Final ended relationship | Eligible new request allowed |
 
-Initial request state: Pending. Recovered transition semantics: Pending → Active (authorized recipient acceptance), Rejected (recipient rejection), Withdrawn (initiator withdrawal), Expired (deadline); Active → Deactivated (endpoint lifecycle), Terminated (independent authorized termination); Deactivated → Active (automatic current eligibility), Terminated (independent authorized termination). Final states are not revived. Pair integrity is enforced on the server, transactionally and concurrency-safely. Domain history, entity history and system audit remain distinct.
+Initial request state: Pending. Authorized transition semantics: Pending → Active (authorized recipient acceptance), Rejected (recipient rejection), Withdrawn (initiator withdrawal), Expired (deadline); Active → Deactivated (endpoint lifecycle), Terminated (independent authorized termination); Deactivated → Active (automatic current eligibility), Terminated (independent authorized termination). Final states are not revived. Pair integrity is enforced on the server, transactionally and concurrency-safely. Domain history, entity history and system audit remain distinct.
+
+### State-operation applicability matrix
+
+The following matrix expresses the existing §9 lifecycle and Master §§12.2–12.12, not a new lifecycle or grant. "Eligible" means the exact registered operation satisfies all independent actor, record, state, approval, endpoint and effective-time checks. Pending means effectively unexpired Pending; at the expiry instant the Expired boundary controls even if stored status lags. The initial operation has no existing mapping record. All omitted state-changing operations are prohibited.
+
+| Operation | Pending | Active | Deactivated | Rejected / Withdrawn / Expired / Terminated |
+|---|---|---|---|---|
+| Initiate another request for same pair | No | No | No | Eligible, new identity |
+| Accept (Recipient only) | Eligible; both endpoints Active | No | No | No |
+| Reject (Recipient only) | Eligible | No | No | No |
+| Withdraw (Initiator only) | Eligible | No | No | No |
+| Materialize effective expiry (System) | At deadline | No | No | No |
+| Automatic deactivate (System) | No | Affected endpoint lifecycle | No | No |
+| Automatic reactivate (System) | No | No | Both endpoints Active and currently eligible | No |
+| Terminate (Either authorized related party) | No | Eligible | Eligible | No |
+| New mapping-dependent exchange | No | Eligible | No | No |
+| Accept mapping-dependent pending document | No | Eligible under same mapping and independent document rules | No | No |
+| View existing record/history | Independently authorized | Independently authorized | Independently authorized | Independently authorized |
+| Reopen final record or reuse identity | No | No | No | No |
+
+A newly initiated request does not use a terminal mapping ID as its own identity or bypass any other live same-pair record. Materialized expiry is not an optional human decision. System deactivation/reactivation does not act as a human permission grant. No other state or postcondition is implied by a successful operation. For every cell verify the allowed effect or rejection, no unauthorized state/identity change, and applicable audit; exercise conflicting actor actions and actual effective-time boundary in both orders.
 
 ## 10. Verification and cross-group boundaries
+
+The following operation checks specialize the existing Master §12.1–12.13 and Group 01 lifecycle. Apply current independent authorization, exact target/pair validation, configured approval, history, atomicity and concurrency to each. Independent Record Binding applies only to registered existing-record operations under Master §8.16; initiation has no existing Mapping ID and no Independent Record Binding. They do not add states or approval requirements.
+
+| Operation / source | Required acceptance |
+|---|---|
+| Initiate (§12.1–12.2, 12.10–12.11) | Either eligible existing Distributor or Shop; reject external-only identity, wrong entity type, and duplicate same-pair Pending/Active/Deactivated, including opposite-direction concurrent initiation. No requirement to select/disclose counterparty Parent Organization. |
+| Accept / reject (§12.2–12.4, 12.7, 12.9, 12.11) | Authorized Recipient only; acceptance requires both Active, current eligibility and pre-expiry request; no additional initiator confirmation or code exchange. Rejected final; distinct new request allowed. |
+| Withdraw (§12.5, 12.11) | Authorized Initiator only while Pending; Withdrawn final, independent eligible new request permitted. |
+| Expire / configure (§12.7, 12.9, 12.11) | Main Portal-only uniform policy; no business override; prospective configuration only. System expiry at exact deadline, even if worker delayed; no acceptance at or after cutoff. |
+| Automatic deactivate/reactivate (§12.6, 12.11) | Verify both endpoints independently, affected mappings only; system restoration requires current eligibility and no later independent termination; preserve historical causation. |
+| Closure (Decision 01.02-A; §12.6) | Apply seven-state closure matrix, independent child closure, pending validity and obligation preservation; no automatic termination or counterparty state change. |
+| Terminate (§12.8, 12.11) | Either authorized related party; Active/Deactivated only; no counterparty consent; final; new request cannot revive previous documents or relationship. |
+| Document exchange (§12.12) | Receiver acceptance and independent posting eligibility; blocked through Deactivated/Terminated; reactivation of same mapping subject to all current gates. |
+| History and concurrency (§12.13; §8.16) | Verify all eight allowed transitions, all forbidden transitions and actor/state combinations; duplicate, acceptance/expiry, withdrawal/acceptance, closure/termination and restoration races preserve actual outcome and independent history. Mapping History View requires existing exact record binding and authorized participation; list/search/count cannot disclose unrelated records. |
+
+Allocation: GF-02A–B, GF-03C–D, GF-04D, GF-08A, GF-08C–D and GF-10A–C as applicable under the Roadmap; no future business document module is authorized by Mapping acceptance. Actual test/source bindings remain separate.
+
 
 Verify each actor, state, permitted transition, deadline, duplicate check, receiver posting restriction, restoration and closure effect on all applicable paths. A Mapping must not grant ownership, account binding, roles, scope, delegation, clearance or cross-Organization commercial entitlements. Direct Deny, record-level binding and applicable approval remain independent. Application/runtime acceptance is separate.
 
@@ -120,4 +159,14 @@ Business Relationships owns mapping operations and their data mutations; other d
 
 
 ---
-**Source coverage note (not a business rule):** Decisions 01.01–01.06 are reconstructed from the formal-review decision memory; 01.02-A is supported by the recovered explicit approval record. The complete original numbered wording of 01.06, and complete transcript for every original rule, could not be retrieved. The eight-transition representation is the recovered integrated lifecycle, not a claim of literal original-rule traceability. No repository/ZIP text was used to supply missing approvals.
+**Implementation entry requirement:** Complete requirement/scenario traceability remains to be established; the Master defines the lifecycle and operating rules. Resolve any mandatory gap not defined in the current corpus before the affected package starts. No implementation acceptance is implied.
+
+## Support integration
+
+Mapping does not grant counterparty support ticket, conversation, attachment or diagnostic access. Distributor and Shop may submit only within their authorized Organization Account Context and affected Business Entity; route to the Organization's current Primary Service Provider. Apply the canonical [Group 15 Support contract](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md).
+
+Apply [Master §15.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013,R018 and [Master §5.4](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#54-organization-network-configurations) to Organization-first provisioning and existing structural/mapping lifecycle integration. An exact valid Parent Organization already exists before child creation; no automatic child or mapping creation, new network type or foreign endpoint state cascade. Existing mapping transitions, expiry, acceptance, termination and restoration remain unchanged.
+
+Apply [Master §15.17](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R018–R019,R021 to independent unit provisioning and readiness. Existing Group 01 Mapping rules, states, expiry, recipient acceptance, termination and restoration remain authoritative; no automatic Mapping or unrelated global setup gate.
+
+Apply [Master §13.9](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#139-closure-preconditions) pre-activation closure (AR-03) without altering Group 01 Mapping transitions or expiry. No automatic acceptance, termination or foreign entity-state cascade; apply existing exact endpoint effects and preserve history.

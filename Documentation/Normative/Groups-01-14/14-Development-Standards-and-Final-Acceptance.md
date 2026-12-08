@@ -1,36 +1,32 @@
 # CBMS — Group 14: Development Standards, SSOT, Verification and Final Acceptance
 
 **Centralized Business Management System (CBMS)**  
-**Independent English specification | Concept baseline approved 4 December 2026**  
-**Documentary status: partial source recovery; not certified exhaustive.**
+**Current English normative specification**  
+**Documentary authority:** Current normative baseline. The single Status Register records actual acceptance and specifically identified blockers; this document defines the applicable requirements and verification obligations.
+
+
+**Approved administrative foundation cross-impact.** [Master §15.13](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) (IAP.R001–R016, IAP.S001–S014) is mandatory for the existing twenty-two Foundation gates, without adding a new gate. The central evaluator implements the sole protected Super Administrator authority source and ordinary scoped administration; one trusted exact operation path, independent safety/proof/validation/audit and no generic bypass. Qualify the four initial template profiles, atomic initial account/role/association/scope/grant provisioning, independent complete provisioning without Main Portal action for eligible subordinate creators, separate non-blocking Ownership Registry, credential/capacity and administrative continuity across all five entity types. Bind all IAP checks to exact applicable Roadmap packages and actual evidence at delivery. No new engine, topology, lifecycle or execution authorization.
 
 ## Authority, scope and use
 
-This document consolidates the final approved Group 14 concepts in the order of the twelve main decisions and three supplementary decisions. Normative requirements are expressed in English; rejected alternatives and development history are not part of the normative baseline. The owner has approved all twelve main decisions and all three supplementary decisions, including 14.12. The original Group 14 concept review is complete; separately proposed technical refinements require their own approval. This approval does not authorize implementation, repository edits, agent execution, Git actions, deployment or new business-module development.
-
-The available approval discussion provides the complete numbered rule and scenario sequences for 14.05–14.12, 14.06-A and 14.06-B. The English clauses below preserve their order and substantive meaning, rather than claiming verbatim translation certification. The suffixes R and S are documentary locators for the original rule and scenario numbers, not new catalogue identifiers. Original full texts for 14.01–14.04 and 14.03-A were not recoverable in the available conversation retrieval or file search. Their supported approved substance is included without invented rule numbers. The source coverage statement at the end identifies the outstanding recovery requirement. No reconstructed or earlier repository document is used to create new approvals. This document is not evidence that any implementation or verification is complete.
-
+This is the current Group 14 development, architecture, security, verification and acceptance contract. Apply all twelve main decisions and three supplementary decisions, the Master, both approved supplementary normative specifications and the sole current Greenfield Roadmap. This specification does not authorize implementation, repository edits, Git actions, deployment or new business-module development. Required current verification evidence remains distinct from conceptual approval.
 
 ## Documentary handoff boundary
 
-**Review package status — 5 December 2026 (IST).** This package contains exactly fourteen group specifications plus one approved supplementary Coding Standards and Inline Documentation specification. The documents are English review/reconciliation references. Their inclusion is not evidence of exhaustive original-approval traceability, repository conformity or implementation acceptance.
-
-| Material | Authority and current status |
+| Current normative material | Authority |
 |---|---|
-| Groups 01–14 | Conceptual baselines as described in each file; source-coverage limitations remain. Group 13 preserves the distinction between explicit owner approvals and delegated finalization. |
-| Approved Backend Architecture Contract | Approved by the Project Owner; 13 logical responsibilities, 50 BA rules and 40 BA scenarios. Physical implementation choices remain conditional where expressly stated. |
-| Secure Error Disclosure Contract | Owner-directed supplement; 23 ED rules and 24 ED scenarios, not a replacement for existing controls. |
-| [Coding Standards and Inline Documentation Governance](../Development-Standards/CBMS-Coding-Standards-and-Inline-Documentation.md) | Approved and mandatory supplementary Coding Standards contract. CS.R01–CS.R48 and CS.S01–CS.S30, Option C and the package governance requirements are approved. Not a fifteenth concept group, not a second normative SSOT and not authorization to enforce a new toolchain or to begin implementation. |
+| Groups 01–15 | Apply current Master and each applicable Group together. |
+| [Approved Backend Architecture Contract](#approved-backend-architecture-contract) | 14 logical responsibilities; BA.R01–R50 and BA.S01–S40. |
+| [Group 15 — Support](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md) | SUP.R001–R058, SUP.S001–S064; independent mandatory Foundation requirements. |
+| [Secure Error Disclosure Contract](#secure-error-disclosure-contract) | ED.R01–R23 and ED.S01–S24. |
+| [Coding Standards and Inline Documentation Governance](../Development-Standards/CBMS-Coding-Standards-and-Inline-Documentation.md) | CS.R01–R48 and CS.S01–S30; one supplementary contract. |
+| [Domain and White Label Governance](../Master/CBMS-Domain-and-White-Label-Governance.md) | DWL.R01–R64, DWL.S01–S66, DWL.C01–C23 and the associated matrices. |
 
-All approved Group 14.10 coverage thresholds remain independent: at least 90% application-wide backend line coverage and at least 90% separately for frontend line, statement, function and branch coverage. All other applicable original, BA and ED requirements and acceptance gates remain binding. The approved Coding Standards specification must not be used to relax them.
-
-For documentary reconciliation, match existing authoritative repository clauses against verified approved requirements and the source-coverage notes in each reference. The supplied files are not exhaustive replacement files for the repository's SSOT. Do not infer rejection of an existing approved rule merely because it is absent from a reconstructed reference. Resolve missing or conflicting original approval evidence before deleting, changing or certifying such a rule. Do not backfill a missing rule from an agent report, historical rejected alternative or an assumption. Maintain the approved federated SSOT, stable references, separate evidence and documented unresolved items. The current package does not authorize application source changes, package installation, migration, runtime execution, deployment or Git actions. Any authorized documentary reconciliation remains subject to existing project governance.
-
-The specific outstanding coverage gaps are recorded in each group. In particular, Group 14's original 188 reported rules and 110 scenarios for 14.01–14.04 and 14.03-A are not individually recovered. The existing 532 numbered rules and 365 scenarios, BA and ED supplements are not substitutes for those missing sequences. The current repository and actual installed package inventory are not verified in this package. No blanket documentary, runtime or production acceptance is established.
+Maintain only current final project rules; no obsolete proposals or implementation evidence from another baseline. Preserve mandatory business history, audit and current verification evidence. All twenty-two Foundation gates and independent coverage thresholds remain binding: backend application-wide lines ≥90%; frontend lines, statements, functions and branches each ≥90%. Complete applicable missing requirements and acceptance mappings under G0 before affected work starts. See the [current completeness requirements](#documentary-completeness-and-source-coverage-statement).
 
 ## Contents
 
-- [Documentary handoff boundary](#documentary-handoff-boundary)
+- [Normative authority and completeness](#documentary-handoff-boundary)
 - 14.01 Foundation Scope and Core Principles
 - 14.02 SSOT and Requirements Traceability
 - 14.03 Application Architecture and Dependency Governance (including the Approved Backend Architecture Contract)
@@ -50,31 +46,31 @@ The specific outstanding coverage gaps are recorded in each group. In particular
 
 ## Decision 14.01 — Foundation Scope and Core Principles
 
-**Approved architecture:** Option C; Foundation-first and governed Stability, Configurability, Extensibility and Scalability. Reported approved count: 40 rules and 25 scenarios. Exact original enumerations and full classification matrix are not available; the following supported requirements must not be treated as an exhaustive numbered transcription.
+**Approved architecture:** Option C; Foundation-first and governed Stability, Configurability, Extensibility and Scalability. The historical approval inventory reported 40 rules and 25 scenarios. Apply the current clause-level verification and classification matrices below; resolve any specifically identified substantive missing definition or mapping before affected work under Decision 14.02.
 
 The present scope is the common foundation for an India-only multi-tenant B2B SaaS, not the implementation of individual business models. The Foundation shall supply reusable business hierarchy and context, account identity, authentication, authorization, roles and permissions, scope and delegation, approvals, commercial entitlement, communication, audit/history, data governance, UI, validation and reliability services. Product catalogues, inventory, warehousing, accounting and HR business rules, workflows, data models and permissions shall be separately decided after Foundation Final Acceptance. Approved common commercial ledger capability is not authorization to implement a general accounting module.
 
-Stable Core safeguards and semantics remain invariant; stable does not imply hardcoding every value. Configuration shall be validated, bounded, authorized, auditable and limited to registered supported capabilities; configuration must not disable Stable Core or manufacture new executable authority. Extensibility shall use controlled registered contracts for new capabilities, not arbitrary executable runtime logic. Scalability shall support growth without weakening integrity or imposing unnecessary distributed infrastructure. Reuse, maintainability, testability, practical simplicity and security remain mandatory. No concept change without explicit owner approval. The existing nine-stage roadmap and sequence shall remain unchanged; the exact roadmap text must be recovered from its approved source rather than reconstructed here.
+Stable Core safeguards and semantics remain invariant; stable does not imply hardcoding every value. Configuration shall be validated, bounded, authorized, auditable and limited to registered supported capabilities; configuration must not disable Stable Core or manufacture new executable authority. Extensibility shall use controlled registered contracts for new capabilities, not arbitrary executable runtime logic. Scalability shall support growth without weakening integrity or imposing unnecessary distributed infrastructure. Reuse, maintainability, testability, practical simplicity and security remain mandatory. No concept change without explicit owner approval. The [CBMS Greenfield Foundation Development Roadmap](../../Development/Architecture/CBMS-Greenfield-Development-Roadmap.md) is the sole current approved sequence (G0 readiness gate, GF-01–GF-11, 48 work packages). Apply Roadmap §3 Backend-first pass, independent Backend acceptance, subsequent Client entry/pass and integrated final pass. All stage/package and gate allocations are interpreted within their applicable pass; no product Frontend or native client implementation before Backend acceptance. Dependencies, staged exposure, cumulative acceptance and explicit Owner authorization govern each pass. All original 22 Foundation gates, approved coverage and independent acceptance obligations remain binding. Roadmap approval is not Stage 01 execution authorization.
 
 ## Decision 14.02 — SSOT and Requirements Traceability
 
-**Approved architecture:** Option C; federated SSOT, common documentation index, verified Agent Contracts and requirements traceability. Reported approved count: 40 rules and 25 scenarios. Exact original enumerations are not available.
+**Approved architecture:** Option C; federated SSOT, common documentation index, verified Agent Contracts and requirements traceability. The historical approval inventory reported 40 rules and 25 scenarios. Apply the current SSOT artifact/verification contract and clause-level checks below; the documentary acceptance procedure is defined in this decision.
 
-There shall be one authoritative source per kind of information, not necessarily one physical file for everything. Final approved requirements govern concepts. Current source-linked contracts describe verified implementation behavior, not authority to change a concept. Implementation backlog and verification evidence describe actual status, dependencies, failures and blockers. A common index shall route readers and agents to the authoritative source and avoid duplicate normative or volatile content. Stable references shall connect requirements, definitions, applicable operations, implementation locations, tests, actual evidence and acceptance status. Agent Contracts shall contain non-obvious cross-cutting facts and be checked against current source; stale contracts shall be reconciled, not blindly trusted. The developer changing a contract or behavior is responsible for maintaining affected authoritative references and checks. Task-specific context and targeted inspection shall reduce repetitive exploration without weakening verification. The original approval source shall be recovered for absent or conflicting requirements; guesses are prohibited. Current normative documents shall not retain rejected or obsolete rules; required historical and verification evidence remains preserved.
+There shall be one authoritative source per kind of information, not necessarily one physical file for everything. Final approved requirements govern concepts. Current source-linked contracts describe verified implementation behavior, not authority to change a concept. Implementation backlog and verification evidence describe actual status, dependencies, failures and blockers. A common index shall route readers and agents to the authoritative source and avoid duplicate normative or volatile content. Stable references shall connect requirements, definitions, applicable operations, implementation locations, tests, actual evidence and acceptance status. Agent Contracts shall contain non-obvious cross-cutting facts and be checked against current source; stale contracts shall be reconciled, not blindly trusted. The developer changing a contract or behavior is responsible for maintaining affected authoritative references and checks. Task-specific context and targeted inspection shall reduce repetitive exploration without weakening verification. Recover the original approval source for absent or conflicting requirements wherever available; guesses are prohibited. Where it is unavailable, use the current authoritative corpus to identify and resolve specific substantive gaps and conflicts, independently verify complete current implementation-independent coverage, and obtain explicit Owner acceptance of the verified replacement before closing the unresolved source-coverage obligation. Historical numbering and counts are evidence of prior coverage, not a mandate to manufacture identical counts. No known binding rule or required acceptance outcome may be waived; any substantive concept change requires separate explicit approval. Current normative documents shall not retain rejected or obsolete rules; required historical and verification evidence remains preserved.
 
 ## Decision 14.03 — Application Architecture and Dependencies
 
-**Approved architecture:** Option C; governed modular application architecture with controlled technology and dependency management. Exact original individual rule/scenario counts and text are not available.
+**Approved architecture:** Option C; governed modular application architecture with controlled technology and dependency management. Complete the applicable architecture and dependency requirement coverage; unresolved normative coverage blocks affected delivery.
 
 The approved stack remains Laravel 13 API-only backend, PostgreSQL, Next.js/TypeScript frontend and the selected shadcn-nextjs-admincn Admin Template. The backend shall use the Laravel-native domain-oriented modular monolith defined by the Approved Backend Architecture Contract below; separate physical databases, services, Kubernetes or cloud platforms are not universally required. Use supported framework-native capabilities and existing appropriate components before adding abstractions or dependencies. Technology and major architectural changes require independent owner approval. Dependency decisions shall consider actual need, security, maintenance, compatibility, licensing and controlled verification; avoid unnecessary packages and duplicate systems. Approved lockfiles and build inputs shall be preserved. A package or template feature is not authorization to activate an unapproved business capability. The backend remains the authoritative business and security boundary; client and worker integrations must reuse its approved contracts.
 
 ### Approved Backend Architecture Contract
 
-**Normative architecture:** Laravel-native, domain-oriented Modular Monolith with enforced module boundaries, authoritative application operations, trusted centralized RBAC + ABAC authorization and reusable Foundation services. Laravel 13 API-only and PostgreSQL remain the approved backend stack. All fourteen groups' existing approved business rules, security semantics, defaults, lifecycles and acceptance requirements remain binding. This contract is approved; it does not authorize source edits, repository changes, implementation, agent execution or deployment. Physical implementation choices explicitly identified as conditional remain subject to evidence and separate authorization.
+**Normative architecture:** Laravel-native, domain-oriented Modular Monolith with enforced module boundaries, authoritative application operations, trusted centralized RBAC + ABAC authorization and reusable Foundation services. Laravel 13 API-only and PostgreSQL remain the approved backend stack. All fifteen groups' existing approved business rules, security semantics, defaults, lifecycles and acceptance requirements remain binding. This contract is approved; it does not authorize source edits, repository changes, implementation, agent execution or deployment. Physical implementation choices explicitly identified as conditional remain subject to evidence and separate authorization.
 
 #### Architecture and domain responsibilities
 
-Use a domain-oriented hybrid organization, risk-based selective DDD, operation-oriented use cases and controlled cross-domain coordination. Apply useful Layered, Clean Architecture, Vertical Slice, Ports and Adapters, Repository and CQRS principles only when justified; no universal full DDD, Event Sourcing, repository-per-model, interface-per-class or microservices mandate. Reuse appropriate Laravel-native capabilities and correct existing implementation. The Foundation must be complete before independent business modules are designed or developed; do not invent future module requirements or develop a pilot module as a prerequisite.
+Use a domain-oriented hybrid organization, risk-based selective DDD, operation-oriented use cases and controlled cross-domain coordination. Apply useful Layered, Clean Architecture, Vertical Slice, Ports and Adapters, Repository and CQRS principles only when justified; no universal full DDD, Event Sourcing, repository-per-model, interface-per-class or microservices mandate. Reuse appropriate Laravel-native capabilities and ensure the authorized greenfield implementation conforms to the approved architecture. The Foundation must be complete before independent business modules are designed or developed; do not invent future module requirements or develop a pilot module as a prerequisite.
 
 | Logical responsibility | Authoritative responsibility |
 |---|---|
@@ -91,8 +87,9 @@ Use a domain-oriented hybrid organization, risk-based selective DDD, operation-o
 | Audit & Accountability | Mandatory audit and applicable security evidence |
 | Data Governance | Retention, archive, legal hold, restoration, preservation and disposal governance |
 | Configuration | Domain-owned settings and common configuration mechanisms |
+| Support & Service Desk | Group 15 customer/provider/internal ticket and assistance records, SLA, conversation, assignment, independent reviews, support knowledge and governed service reporting |
 
-These thirteen logical responsibilities do not mandate thirteen physical packages. Preserve independent account, ownership, mapping, authorization, approval, entitlement and disclosure semantics. Domain history remains owned by its originating domain; Data Governance governs its retention and preservation. Domain-specific configuration remains under the relevant domain. Commercial ledger, audit, diagnostic and delivery evidence are independent. The actual module/data-owner map and permitted dependency allowlist must be established from repository evidence, not presumed from these labels.
+These fourteen logical responsibilities do not mandate fourteen physical packages. Preserve independent account, ownership, mapping, authorization, approval, entitlement and disclosure semantics. Domain history remains owned by its originating domain; Data Governance governs its retention and preservation. Domain-specific configuration remains under the relevant domain. Commercial ledger, audit, diagnostic and delivery evidence are independent. The actual module/data-owner map and permitted dependency allowlist must be established from repository evidence, not presumed from these labels.
 
 Logical execution view (not a fixed execution sequence or static dependency graph): authorized HTTP, CLI, job, scheduler, integration and internal entry points use trusted execution context and authoritative operations, enforcing independent applicable authorization, approval, entitlement, disclosure, eligibility and validation requirements within appropriate consistency boundaries. Domain operations use explicit contracts, controlled workflow coordination and appropriate shared infrastructure (persistence, transactions, concurrency, idempotency, durable events, queues, scheduling, secure errors, integration, cache, locks, monitoring and recovery). PostgreSQL is the authoritative relational store. Web, desktop and mobile use common API contracts; non-HTTP entry points cannot bypass applicable protections.
 
@@ -211,7 +208,7 @@ Stable Core is invariant; configurable settings are bounded, validated, authoriz
 
 **BA.R06.** Do not adopt universal Event Sourcing, strict DDD, microservices or interface-per-class architecture. A future different need requires a separate decision.
 
-**BA.R07.** Prefer reuse of suitable Laravel-native capabilities and correct existing implementation.
+**BA.R07.** Prefer reuse of suitable Laravel-native capabilities; ensure application implementation conforms to the approved contracts.
 
 **BA.R08.** Organize new backend functionality according to the approved reference directory convention. Do not unnecessarily relocate existing code or create empty directories.
 
@@ -279,9 +276,9 @@ Stable Core is invariant; configurable settings are bounded, validated, authoriz
 
 **BA.R40.** Register resources, actions, permissions, events, operations, modules and provider capabilities through the approved development-controlled process.
 
-**BA.R41.** Keep catalogue registration and runtime assignment separate. New capability registration must not automatically extend existing authority.
+**BA.R41.** Keep catalogue registration and runtime assignment separate. New capability registration must not automatically extend ordinary existing authority; the sole protected Super Administrator authority is governed by Master §15.13.
 
-**BA.R42.** Govern catalogue synchronization, configuration changes and extension registration consistently and idempotently where applicable. Avoid uncontrolled boot-time database writes.
+**BA.R42.** Govern catalogue synchronization, configuration changes and extension registration consistently and idempotently where applicable. Avoid uncontrolled boot-time database writes. Apply [Master §15.14](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R008 to initial record allocation, source-linked defaults, preserved authorized values, setup overview and operation readiness; no new data owner or lifecycle.
 
 **BA.R43.** Support horizontal scaling, shared state, worker isolation and future controlled service extraction. Select additional infrastructure according to actual evidence.
 
@@ -303,48 +300,68 @@ Stable Core is invariant; configurable settings are bounded, validated, authoriz
 
 Map these scenarios to existing tests where they fully establish the required behavior; otherwise provide necessary new verification. Do not claim that a static check proves runtime security. All applicable original scenarios remain binding.
 
-| Reference | Test | Required result |
-|---|---|---|
-| BA.S01 | Unauthorized use of another module's internal class | Architecture verification fails. |
-| BA.S02 | Use of an allowed public contract | Permitted with applicable protections. |
-| BA.S03 | Unauthorized cross-module SQL write | Prohibited; detection blocks acceptance. |
-| BA.S04 | Authorized cross-domain report | Approved scope and disclosure enforced. |
-| BA.S05 | Static dependency cycle | Architecture verification fails. |
-| BA.S06 | Circular runtime calls | Prohibited. |
-| BA.S07 | Unrelated business logic in shared infrastructure | Architecture review fails. |
-| BA.S08 | New approved module added | Existing Foundation rules and contracts preserved. |
-| BA.S09 | Protected operation invoked by a job rather than an HTTP controller | Same authoritative security rules enforced. |
-| BA.S10 | Direct internal invocation | Cannot bypass applicable authorization. |
-| BA.S11 | Incorrect caller-supplied tenant context | Safe rejection. |
-| BA.S12 | Stale permission in a job payload | Approved current-authority rules enforced. |
-| BA.S13 | System actor attempts an unapproved operation | Prohibited. |
-| BA.S14 | Entitlement exists but permission is absent | Operation blocked. |
-| BA.S15 | Approval exists but execution authority is absent | Approved execution governance enforced. |
-| BA.S16 | Count or pagination of unauthorized records | No prohibited information disclosed. |
-| BA.S17 | Field-level disclosure restriction | Independent protection enforced. |
-| BA.S18 | Worker retains previous tenant context | Security test fails. |
-| BA.S19 | Record inconsistent with its authoritative context | Integrity controls enforced. |
-| BA.S20 | Missing database context | Applicable protected access denied. |
-| BA.S21 | Privileged role bypass on an RLS-protected table | No unauthorized bypass. |
-| BA.S22 | Connection reused after tenant change | No cross-context leakage. |
-| BA.S23 | Savepoint rollback with RLS context | Context remains safe or access is denied. |
-| BA.S24 | Concurrent permission revocation and protected mutation | Approved consistency ordering preserved. |
-| BA.S25 | Duplicate logical request | No unauthorized duplicate effect. |
-| BA.S26 | Capacity allocation race | No over-allocation. |
-| BA.S27 | Deadlock or eligible transaction retry | Current preconditions re-evaluated. |
-| BA.S28 | Populated-data migration | Approved data and integrity preserved. |
-| BA.S29 | Mandatory atomic audit capture fails | Approved mutation integrity preserved. |
-| BA.S30 | Failed-operation evidence required | Applicable durable capture and failure handling enforced. |
-| BA.S31 | Process crashes after commit | Required durably captured event is not lost. |
-| BA.S32 | Same internal event received again | No duplicate logical effect. |
-| BA.S33 | External provider response lost | Unknown outcome; no blind retry. |
-| BA.S34 | Stale worker resumes after lease expiry | Applicable stale-worker and duplicate protections enforced. |
-| BA.S35 | Safe UI message but raw API contains SQL error | Security test fails. |
-| BA.S36 | Error reveals protected record existence | Security test fails. |
-| BA.S37 | Runtime setting attempts to bypass Stable Core | Prohibited. |
-| BA.S38 | New permission registered | Existing authority does not automatically expand. |
-| BA.S39 | Static checks pass but runtime security bypass exists | Final acceptance incomplete. |
-| BA.S40 | Approved Foundation capability omitted for pilot scope | Foundation acceptance incomplete. |
+| Reference | Test | Required result | Primary rule references |
+|---|---|---|---|
+| BA.S01 | Unauthorized use of another module's internal class | Architecture verification fails. | BA.R11, BA.R45 |
+| BA.S02 | Use of an allowed public contract | Permitted with applicable protections. | BA.R09, BA.R11, BA.R12 |
+| BA.S03 | Unauthorized cross-module SQL write | Prohibited; detection blocks acceptance. | BA.R12 |
+| BA.S04 | Authorized cross-domain report | Approved scope and disclosure enforced. | BA.R13, BA.R24 |
+| BA.S05 | Static dependency cycle | Architecture verification fails. | BA.R14, BA.R45 |
+| BA.S06 | Circular runtime calls | Prohibited. | BA.R15 |
+| BA.S07 | Unrelated business logic in shared infrastructure | Architecture review fails. | BA.R17 |
+| BA.S08 | New approved module added | Existing Foundation rules and contracts preserved. | BA.R02, BA.R03, BA.R10, BA.R40, BA.R50 |
+| BA.S09 | Protected operation invoked by a job rather than an HTTP controller | Same authoritative security rules enforced. | BA.R18, BA.R19, BA.R20 |
+| BA.S10 | Direct internal invocation | Cannot bypass applicable authorization. | BA.R18, BA.R20 |
+| BA.S11 | Incorrect caller-supplied tenant context | Safe rejection. | BA.R21 |
+| BA.S12 | Stale permission in a job payload | Approved current-authority rules enforced. | BA.R21, BA.R25 |
+| BA.S13 | System actor attempts an unapproved operation | Prohibited. | BA.R22 |
+| BA.S14 | Entitlement exists but permission is absent | Operation blocked. | BA.R23 |
+| BA.S15 | Approval exists but execution authority is absent | Approved execution governance enforced. | BA.R23 |
+| BA.S16 | Count or pagination of unauthorized records | No prohibited information disclosed. | BA.R24 |
+| BA.S17 | Field-level disclosure restriction | Independent protection enforced. | BA.R24, BA.R27 |
+| BA.S18 | Worker retains previous tenant context | Security test fails. | BA.R25, BA.R32 |
+| BA.S19 | Record inconsistent with its authoritative context | Integrity controls enforced. | BA.R29, BA.R30 |
+| BA.S20 | Missing database context | Applicable protected access denied. | BA.R30, BA.R31, BA.R32 |
+| BA.S21 | Privileged role bypass on an RLS-protected table | No unauthorized bypass. | BA.R30, BA.R31, BA.R32 |
+| BA.S22 | Connection reused after tenant change | No cross-context leakage. | BA.R31, BA.R32 |
+| BA.S23 | Savepoint rollback with RLS context | Context remains safe or access is denied. | BA.R32 |
+| BA.S24 | Concurrent permission revocation and protected mutation | Approved consistency ordering preserved. | BA.R33 |
+| BA.S25 | Duplicate logical request | No unauthorized duplicate effect. | BA.R34 |
+| BA.S26 | Capacity allocation race | No over-allocation. | BA.R33, BA.R34 |
+| BA.S27 | Deadlock or eligible transaction retry | Current preconditions re-evaluated. | BA.R33, BA.R34 |
+| BA.S28 | Populated-data migration | Approved data and integrity preserved. | BA.R29, BA.R30, BA.R47 |
+| BA.S29 | Mandatory atomic audit capture fails | Approved mutation integrity preserved. | BA.R33, BA.R37 |
+| BA.S30 | Failed-operation evidence required | Applicable durable capture and failure handling enforced. | BA.R37 |
+| BA.S31 | Process crashes after commit | Required durably captured event is not lost. | BA.R35 |
+| BA.S32 | Same internal event received again | No duplicate logical effect. | BA.R35, BA.R34 |
+| BA.S33 | External provider response lost | Unknown outcome; no blind retry. | BA.R36 |
+| BA.S34 | Stale worker resumes after lease expiry | Applicable stale-worker and duplicate protections enforced. | BA.R34, BA.R35, BA.R36 |
+| BA.S35 | Safe UI message but raw API contains SQL error | Security test fails. | BA.R27 |
+| BA.S36 | Error reveals protected record existence | Security test fails. | BA.R24, BA.R27 |
+| BA.S37 | Runtime setting attempts to bypass Stable Core | Prohibited. | BA.R38, BA.R39 |
+| BA.S38 | New permission registered | Ordinary existing authority does not automatically expand; the protected Super Administrator uses the registered authority under Master §15.13. | BA.R40, BA.R41 |
+| BA.S39 | Static checks pass but runtime security bypass exists | Final acceptance incomplete. | BA.R45, BA.R47, BA.R48 |
+| BA.S40 | Approved Foundation capability omitted for pilot scope | Foundation acceptance incomplete. | BA.R02, BA.R48, BA.R50 |
+
+**Current rule-to-acceptance allocation.** The existing numbered scenario text is unchanged. Primary references are not exhaustive of a rule's full obligations. The following checks are derived from existing rules lacking a direct numbered example; apply them with all relevant independent controls, the Foundation Requirement Map and approved Roadmap. Bind actual operation/source/test/evidence at authorized delivery; this is documentary allocation, not execution or new approval.
+
+| Existing rule | Required verification at delivery |
+|---|---|
+| BA.R01 | Verify actual Laravel 13 API-only, PostgreSQL and modular-monolith architecture against approved scope. |
+| BA.R04 | Review logical domain boundaries without mandating a separate physical package, service or database per responsibility. |
+| BA.R05 | Review selected architecture patterns against actual need, security and complexity. |
+| BA.R06 | Reject unsupported universal Event Sourcing, strict DDD, microservices or interface-per-class mandates. |
+| BA.R07 | Verify suitable framework-native reuse and actual contract conformity. |
+| BA.R08 | Review approved reference directory convention without needless relocation or empty directories. |
+| BA.R16 | Verify explicit workflow/transaction ownership for each applicable cross-domain operation. |
+| BA.R26 | Exercise direct service, HTTP, job and integration input paths; authoritative validation survives client/Form Request bypass. |
+| BA.R28 | Review shared PostgreSQL database/schema preference against actual data context; no premature physical mandate. |
+| BA.R42 | Verify governed idempotent catalogue/configuration/extension synchronization and no uncontrolled boot-time writes. |
+| BA.R43 | Review shared state and worker isolation against actual scaling evidence. |
+| BA.R44 | Verify discoverable boundary and operation contracts in existing SSOT and Agent Contracts. |
+| BA.R46 | Verify required outcomes using suitable tools; no unsupported universal tool mandate. |
+| BA.R49 | Verify physical design, RLS, dependency allowlist and relocation decisions against actual authorized repository evidence. |
+
 
 #### Architecture acceptance requirements
 
@@ -373,22 +390,168 @@ Before physical implementation decisions, review composer.json/lock, actual tree
 
 ## Decision 14.03-A — Original Admin Template Preservation
 
-**Approved supplementary decision:** 12 rules reported; original enumeration unavailable. Preserve the selected Admin Template's useful existing design, layouts, functionality, components and features. Make only required corrections, branding, real backend integrations, security, accessibility and compatibility changes. Remove unnecessary demo pages, routes and sample logic only after dependency review; preserve reusable components and supported capabilities. Do not redesign or remove features merely for developer convenience. Validate original template versus actual CBMS source and retain a feature baseline, license review and before/after evidence. Relevant features include sidebar, header, footer, theme customizer, light/dark/system mode, layout and appearance controls, data tables, advanced column controls, bulk selection, forms, dialogs, command menu, responsive behavior, keyboard shortcuts, loading/empty/error states. The exact actual feature inventory requires source inspection. Separate remediation of the original template versus remediation within the current CBMS frontend remains a separately authorized decision after concept review; neither approach is authorized by this document.
+**Approved supplementary decision:** Complete the required 12-rule coverage before template-dependent work. Preserve the selected Admin Template's useful existing design, layouts, functionality, components and features. Make only required corrections, branding, real backend integrations, security, accessibility and compatibility changes. Remove unnecessary demo pages, routes and sample logic only after dependency review; preserve reusable components and supported capabilities. Do not redesign or remove features merely for developer convenience. Validate original template versus actual CBMS source and retain a feature baseline, license review and before/after evidence. Relevant features include sidebar, header, footer, theme customizer, light/dark/system mode, layout and appearance controls, data tables, advanced column controls, bulk selection, forms, dialogs, command menu, responsive behavior, keyboard shortcuts, loading/empty/error states. The exact actual feature inventory requires source inspection. Separate remediation of the original template versus remediation within the current CBMS frontend remains a separately authorized decision after concept review; neither approach is authorized by this document.
 
 ## Decision 14.04 — Database and Migration Standards
 
 The [Approved Backend Architecture Contract](#approved-backend-architecture-contract), particularly BA.R28–BA.R34 and BA.S19–BA.S28, governs logical data ownership, shared-database/shared-schema preference, table-wise RLS applicability and verified context, role, migration and concurrency boundaries. Physical policies remain conditional on evidence and separate implementation authority.
 
-**Approved scope:** database integrity, schema and migration governance. Exact original rule/scenario enumerations and technical defaults are not available.
+**Approved scope:** database integrity, schema and migration governance. Resolve mandatory missing definitions and technical defaults before affected delivery.
 
-PostgreSQL-specific integrity must be verified using real PostgreSQL. Preserve identity, context exclusivity, relationships, valid data, history, mandatory audit and approved lifecycle constraints. Use appropriate unique and referential constraints, atomic writes and concurrency protections. UUIDv7 identifiers and approved temporal conventions remain applicable: UTC instants, ISO 8601 UTC API values, Asia/Kolkata display, TIMESTAMPTZ for instants and DATE for date-only values. Pre-production corrections shall implement the approved architecture directly rather than perpetuate obsolete compatibility shims solely for a development snapshot; this does not authorize destructive resets or loss of valid existing data. For deployed/compatibility-sensitive changes apply controlled Expand–Migrate–Contract where applicable: add compatible structures, backfill and verify, deploy compatible versions, retire incompatible consumers, remove obsolete structures only after demonstrated safety and authorization. Check fresh, populated and existing-data upgrade scenarios; validate migration execution, actual resulting schema and constraints, recoverability and data preservation. No destructive migration or reset without required authority and preservation. No invented specific migration rule IDs or original defaults are asserted here.
+PostgreSQL-specific integrity must be verified using real PostgreSQL. Preserve identity, context exclusivity, relationships, valid data, history, mandatory audit and approved lifecycle constraints. Use appropriate unique and referential constraints, atomic writes and concurrency protections. UUIDv7 identifiers and approved temporal conventions remain applicable: UTC instants, ISO 8601 UTC API values, Asia/Kolkata display, TIMESTAMPTZ for instants and DATE for date-only values. Pre-production corrections shall implement the approved architecture directly rather than perpetuate obsolete compatibility shims solely for a development snapshot; this does not authorize destructive resets or loss of valid existing data. For deployed/compatibility-sensitive changes apply controlled Expand–Migrate–Contract where applicable: add compatible structures, backfill and verify, deploy compatible versions, retire incompatible consumers, remove obsolete structures only after demonstrated safety and authorization. Check fresh, populated and existing-data upgrade scenarios; validate migration execution, actual resulting schema and constraints, recoverability and data preservation. No destructive migration or reset without required authority and preservation. Do not infer a missing mandatory database or migration rule from an unrelated contract.
 
+
+### Engineering acceptance map for 14.01–14.04 and 14.03-A
+
+Apply the following implementation-independent checks together with all applicable Master, Group, BA, ED, CS and DWL contracts. These checks elaborate the currently specified requirements; they neither assert recovery of the missing numbered requirements nor waive the exact applicable definition and acceptance mapping required at package entry. For each check record the requirement reference, package, concrete operation or artifact, positive/negative tests, actual evidence and independent acceptance. No physical technology or tool is approved merely by its use in an example.
+
+| Check ID | Decision / package | Verification target | Required evidence |
+|---|---|---|---|
+| G14.E001 | 14.01 / G0, GF-01A, GF-11A | Foundation scope and independent modules | Every work package maps to a common Foundation responsibility; no premature independent business-module implementation; preserve all applicable business concepts, including the boundary between commercial ledger and general accounting. |
+| G14.E002 | 14.01 / GF-01B, GF-04A | Stable Core vs governed configuration | Enumerate immutable invariants separately from bounded configurable defaults; invalid override, arbitrary executable configuration and unauthorized extension are denied; registered extension does not automatically grant access. |
+| G14.E003 | 14.01 / GF-01A–D, GF-11A | Dependency order, non-serving boundaries and cumulative acceptance | Each package has verified prerequisites; unavailable downstream contract cannot be bypassed with an allow-all stub; no independent next stage before acceptance. |
+| G14.E004 | 14.02 / G0, GF-11A | Federated SSOT and authoritative references | Every applicable rule has a unique canonical reference and links to its operation, package and required acceptance evidence; verify links and detect contradictory/duplicated authority. Unresolved requirement blocks affected delivery. |
+| G14.E005 | 14.02 / G0, each package | Agent/API/source-derived contracts | Actual paths, schema, symbols, behavior and integrity checks match the authorized revision; changed contracts and their verification update together; source cannot override normative authority. |
+| G14.E006 | 14.02 / each package | Scope, status and independent review | Single current status register; no invented success, outdated evidence, unexplained N/A or waived test; independent verification against current revision and environment. |
+| G14.E007 | 14.03 / GF-01A–C | Technology and modular architecture | Qualify actual Laravel 13 API-only, PostgreSQL, Next.js/TypeScript and AdminCN/shadcn manifests/lockfiles; prove native discovery, allowed dependency directions, data owners and absence of unauthorized cross-domain writes. |
+| G14.E008 | 14.03 / GF-01A–D | Dependencies and external adapters | Assess need, exact version, license, maintenance, compatibility, vulnerability and reproducibility; no package or template feature grants business authority; adapter failure does not bypass common controls. |
+| G14.E009 | 14.03 / GF-01B–C, GF-03C | Trusted execution entry points | HTTP, CLI, queues, schedules and integrations reuse authoritative operation/context contracts; test exact targets, untrusted context substitution and default-deny behavior for absent authority. |
+| G14.E010 | 14.03-A / Client entry, GF-01A Client pass | Original template feature inventory | Inspect the actual licensed selected template and record retained applicable layouts, navigation, theme, tables, forms, dialogs, responsiveness, keyboard/accessibility and loading/empty/error behavior. No invented template feature list. |
+| G14.E011 | 14.03-A / GF-01A, each UI package | Template adaptation | Preserve useful applicable features; remove only unnecessary demos after dependency review; verify English UI, required branding, real API integration, accessibility and security without redesign for developer convenience. |
+| G14.E012 | 14.04 / GF-01C, GF-02A–D | Database identity and relationships | On real PostgreSQL verify unique, foreign-key and applicable check constraints, valid context and identity, exclusive bindings, correct temporal representation and atomic rejection of invalid records. |
+| G14.E013 | 14.04 / GF-01C, GF-02A–D | Cross-row and concurrent invariants | Use appropriate database constraints and transactional coordination for invariants spanning records; test both conflict orders with independent connections and inspect final records, audit and side effects. Do not rely on an application-only precheck or a cross-row CHECK expression. |
+| G14.E014 | 14.04 / GF-01C, GF-11B | Table-wise isolation and RLS | Classify each table by data owner, actual context and applicability; verify SELECT/INSERT/UPDATE/DELETE for the actual runtime role where RLS applies, including owner/bypass privileges and context leakage across reused connections; RLS never replaces central authorization. |
+| G14.E015 | 14.04 / GF-01A, GF-10B, GF-11B | Migration and preservation | Verify fresh and populated schema, applicable supported upgrades, constraint enforcement, controlled backfill, rollback/recovery and preservation of current legitimate records. No destructive reset or unrelated compatibility shims. |
+| G14.E016 | 14.04 / GF-01A–C | Database identities, test isolation and secrets | Qualify actual runtime, migration and test roles and authorized database targets; real PostgreSQL, isolated test data, no credentials in Git, logs or client responses; evidence records configuration identity without exposing secrets. |
+
+Technical implementation guidance for these checks: [Laravel 13 database transactions](https://laravel.com/docs/13.x/database), [Laravel 13 migrations](https://laravel.com/docs/13.x/migrations), [PostgreSQL 18 constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), [PostgreSQL 18 row security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html), [PostgreSQL 18 transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html) and [OWASP Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html). Qualify the actual installed versions; these references support engineering decisions and do not replace approved requirements.
+
+#### Clause-level documentary acceptance allocation for 14.01–14.04 and 14.03-A
+
+Apply these checks to the current normative clauses and the existing engineering matrix above. This is a refinement of verification traceability, not new business rules or a substitute for missing original approvals. Complete documentary checks without claiming source/runtime evidence; the listed actual delivery checks remain independent requirements.
+
+| Check ID | Canonical clause | Documentary artifact / acceptance check | Actual delivery obligation | Package |
+|---|---|---|---|---|
+| G14.C001 | 14.01 Foundation scope | Classify each existing work package against common Foundation scope and named normative source; distinguish commercial ledger from general accounting and independent business modules. | Reject premature independent module operations. | G0, GF-01A, GF-11A |
+| G14.C002 | 14.01 Stable Core and configuration | Map each registered capability to invariant, bounded setting or controlled extension; identify exact governing source and prohibited bypass. | Reject invalid override, unregistered executable behavior and authority changes. | GF-01B, GF-04A |
+| G14.C003 | 14.01 extensibility, scalability and sequencing | Preserve approved stack/architecture, dependencies, non-serving boundaries, all 22 gates and explicit execution authority; no new infrastructure mandate. | Verify actual dependency integrity, load/operational tests and cumulative stage acceptance. | G0, GF-01A–D, GF-11A–D |
+| G14.C004 | 14.02 authority and index | Verify each document's role, unique canonical reference, internal links, no contradictory authority and a single current sequencing/status source. | Reconcile contract changes and current source-linked references. | G0, GF-11A |
+| G14.C005 | 14.02 traceability | Link each available canonical clause to logical operation, owner, lifecycle/guard, package and acceptance criterion; explicitly identify unresolved normative coverage, without inventing implementation paths or test IDs. | Bind actual source, tests, evidence and independent outcome to the same references. | G0, each package, GF-11A |
+| G14.C006 | 14.02 Agent Contracts and history | Separate current logical requirements from source-derived facts; preserve mandatory history/audit/evidence; remove only superseded normative proposals and obsolete implementation references. | Verify source-derived contract freshness and current integrity manifest; no stale evidence acceptance. | G0, each package |
+| G14.C007 | 14.03 stack and architecture | Verify approved stack, modular monolith, logical owners and applicable BA contract; do not make conditional physical topology mandatory. | Qualify actual manifests, lockfiles, dependency directions and domain write isolation. | GF-01A–C |
+| G14.C008 | 14.03 dependency governance | Record required dependency qualification criteria and explicit approval boundary; package capability is not business authority. | Assess exact versions, security, maintenance, license, compatibility, reproducibility and alternatives. | GF-01A–D |
+| G14.C009 | 14.03 backend authority | Map HTTP, CLI, job, scheduler and integration paths to existing trusted context and owner operation contracts; no alternate authority. | Verify direct-path negative, context substitution and failure tests. | GF-01B–C, GF-03C, GF-04D |
+| G14.C010 | 14.03-A / TPL.R01–R12 | Retain applicable feature preservation and authorized adaptation criteria; identify required actual template inventory and separate remediation decision; no invented source features. | Verify licensed actual baseline and before/after behavior, accessibility/security and integration. | Client entry, GF-01A Client pass, each UI package |
+| G14.C011 | 14.04 / BA.R28–R34 | Map identity, scope, ownership, binding, relationship, state, temporal, atomicity, concurrency, migration, isolation and retention constraints to existing owning contracts and applicable database matrix. | Verify real PostgreSQL fresh/populated schemas, constraints, transaction races, RLS applicability and runtime/migration/test identities. | GF-01A–C, GF-02A–D, GF-10B, GF-11B |
+| G14.C012 | 14.04 migration and preservation | Define authorized preservation, compatible change and recovery acceptance conditions; no obsolete shim requirement, unauthorized reset or invented data cardinality. | Verify actual fresh/install and applicable supported upgrade, backfill, recovery and preservation evidence. | GF-01A, GF-10B, GF-11B |
+
+Use the stable Check IDs in the engineering, clause-level, classification, SSOT and database matrices below and above as current-derived acceptance locators. For each row enumerate the applicable canonical rule, operation or artifact, positive/negative/boundary checks, package, applicable authority and expected result; where a row combines several checks, use the row ID plus a two-digit ordinal in listed order. Bind actual source, execution evidence and independent results only at the applicable authorized delivery gate. Historical numbering is not reconstructed. The Status Register records documentary acceptance and specific unresolved mandatory requirements under Decision 14.02. No runtime qualification or development authorization is asserted by this allocation.
+
+### Current engineering classification and authority matrices
+
+The following is an implementation-independent elaboration of the binding requirements, not a physical topology or a grant of new business behavior. Classify every actual capability against these boundaries before package entry.
+
+| Check ID | Responsibility | Stable Core | Configurable within authority | Controlled extension | Canonical source / delivery |
+|---|---|---|---|---|---|
+| G14.K001 | Account/context identity and ownership | Exact exclusive bindings, hierarchy, independent ownership | Registered identifiers, eligible presentation | No runtime new account context or authority | 03,02,04,05; GF-02 |
+| G14.K002 | Authentication/security | Proof purpose, terminal finality, isolation, current revoke | Bounded approved policy defaults and stricter overrides | Qualified client/adapters | 04,05,SES; GF-03 |
+| G14.K003 | Authorization | Default deny, central RBAC+ABAC, independent scope/deny/approval | Eligible versions, registered role and template choices | Registered Resource/Action/Permission only | 06–10; GF-03/04 |
+| G14.K004 | Commercial | Two base families, entitlement distinct, balanced ledger, immutable history | Registered catalogue/prices/eligible plan terms | Registered add-on capability, qualified payment adapters | 11; GF-07 |
+| G14.K005 | Communication | No URL, exact purpose/context, outcome truth, isolation | Eligible policies, selectors/channels, approved defaults | Registered event, channel and provider adapters | 12; GF-05/06 |
+| G14.K006 | Data governance | Retention/hold/disposal separation, audit integrity | Eligible policy values, actual legal/contract bounds | Qualified archive/storage adapters | 13; GF-01/10 |
+| G14.K007 | Support | Provider-isolated responsibility, IAR separate, no authority bypass | Eligible queues, SLA targets, categories and policies | Registered support operations/types and forms | 15; GF-06/07/08 |
+| G14.K008 | White Label | Host binding, identity separation, lawful truth, no cross-brand fallback | Authorized brand/domain settings within entitlements | Qualified DNS/TLS and sender adapters | DWL; GF-09 |
+| G14.K009 | Engineering | Approved stack, explicit stages, acceptance and coverage gates | Tool/config values within approved bounds | Evidence-qualified compatible dependencies | 14/BA/ED/CS; all packages |
+
+### SSOT artifact and verification contract
+
+| Check ID | Information | Sole governing artifact or owner | Verification |
+|---|---|---|---|
+| G14.S001 | Normative business decisions | Master + designated Group or supplementary contract | Exact section/ID, no date-based precedence; resolve conflicts before implementation |
+| G14.S002 | Lifecycle | Owning normative contract | State set, initial/final states, edges and operation applicability; no duplicate authority |
+| G14.S003 | Scope and operation | Registered owner contract, central authorization rules | Exact logical operation, actor, targets, effects, guards, independent approval |
+| G14.S004 | Development order | Greenfield Roadmap | Package, prerequisites, non-serving boundaries; no parallel sequencing document |
+| G14.S005 | Current readiness | Single Status Register | Actual scope, current revision, blocker and evidence; do not put status in normative prose |
+| G14.S006 | Logical design | Architecture reference and governing normative contracts | Data owner, context, cardinality, dependency, invariants; not physical schema |
+| G14.S007 | API/Agent contract | Existing Development contract files | Logical specification distinct from verified physical source facts |
+| G14.S008 | Verification | Current acceptance mapping and actual evidence | Requirement/operation/test/evidence identity, revision/configuration, actual results, independent reviewer |
+| G14.S009 | Source-derived integrity | Actual approved source and generated manifest | Current exact paths/checksums; no speculative physical facts |
+
+Every applicable requirement has an exact source locator; every logical operation has one owning service, explicit caller and target authority, input/output and error semantics, transaction and event effects, lifecycle applicability and test obligations. Record requirement → operation → package → scenario now; bind to physical source/test IDs and actual evidence only when delivered. A missing normative definition remains a blocker, not a developer default. Same-topic references route to the canonical owner, and never override a stricter applicable independent control. No acceptance based on counting references alone.
+
+### Admin template engineering requirements (14.03-A)
+
+**TPL.R01.** Inspect the actual licensed selected template before using it; record source/revision and license, supported versions and dependencies.
+
+**TPL.R02.** Identify existing useful layouts, navigation, components and behaviors; inventory only verified actual features.
+
+**TPL.R03.** Retain supported sidebar/header/footer and layout/appearance controls; do not redesign merely for convenience.
+
+**TPL.R04.** Preserve applicable light/dark/system appearance, theme customization and responsive behavior.
+
+**TPL.R05.** Retain eligible data-table features, column controls, selection and filtering where present and relevant.
+
+**TPL.R06.** Preserve reusable forms, validation presentation, dialogs, command/menu and keyboard interaction where applicable.
+
+**TPL.R07.** Retain loading, empty, error and accessibility behavior; correct verified deficiencies.
+
+**TPL.R08.** Remove demo routes, fake data and sample logic only after dependency and reusable-feature impact review.
+
+**TPL.R09.** Integrate real backend contracts and English UI without trusting client-side security or fake success.
+
+**TPL.R10.** Apply approved branding and White Label boundaries; preserve truth and security while adapting appearance.
+
+**TPL.R11.** Qualify accessibility, security, licensing, dependency compatibility, lint/build/tests and actual representative browser behavior.
+
+**TPL.R12.** Compare baseline and delivered feature evidence; separately authorize any remediation requiring an unapproved redesign or change to source template.
+
+**TPL rule-specific acceptance allocation.** These checks supplement existing 14.06 and 14.10 acceptance, not a recovered original numbered scenario set. Apply Client entry before adoption, GF-01A Client pass, affected UI packages, GF-09D Client pass and integrated GF-11A–B; qualification requires actual template evidence. Missing archive does not block G0 Backend readiness.
+
+| Existing rule | Required verification |
+|---|---|
+| TPL.R01 | Inspect actual licensed selected template and exact revision/dependencies/license before use. |
+| TPL.R02 | Inventory actual useful verified layouts, navigation, components and behaviors. |
+| TPL.R03 | Compare applicable original sidebar/header/footer/layout and appearance controls; justify changes. |
+| TPL.R04 | Verify applicable light/dark/system mode, customization and responsive behavior. |
+| TPL.R05 | Verify applicable table features, column controls, selection and filtering against actual baseline. |
+| TPL.R06 | Verify reusable forms, validation presentation, dialogs, menu/command and keyboard behavior. |
+| TPL.R07 | Verify loading, empty, error and accessibility behavior; correct actual deficiencies. |
+| TPL.R08 | Review removal of demo routes/data/logic against dependencies and reusable feature preservation. |
+| TPL.R09 | Verify authoritative backend integration, English UI and no client-side security or fake success. |
+| TPL.R10 | Verify branding and White Label truth/security under approved rules. |
+| TPL.R11 | Verify actual accessibility, security, licensing, dependencies, lint/build/tests and browser behavior. |
+| TPL.R12 | Compare before/after feature evidence and verify separate authority for remediation requiring unapproved redesign. |
+
+
+Verify each TPL requirement against actual source, including allowed and prohibited changes, resulting layout/component behavior and evidence. No specific feature is certified merely because listed as a candidate. Current template source and remediation choice remain unqualified until Client entry/01A Client pass; they are not Backend readiness or Backend acceptance prerequisites.
+
+### Database integrity and migration acceptance matrix (14.04)
+
+| Check ID | Boundary | Required contract | Mandatory acceptance checks |
+|---|---|---|---|
+| G14.D001 | Identity | UUID v7 logical ID; unique immutable identity; separate opaque credentials | Duplicate, invalid target, reused ID and secret disclosure rejected |
+| G14.D002 | Exact account binding | Exclusive context and designated cardinality; FK and context consistency | Cross-context, orphan, duplicate owner/binding, concurrent last slot |
+| G14.D003 | Business relationships | Exact approved parent, ownership and mapping independence; endpoint/cardinality checks | Wrong hierarchy, cross-tenant endpoint, ownership mismatch not invented authority |
+| G14.D004 | State integrity | Registered legal values and transition guard at owner service; valid time intervals; no terminal revival | All forbidden transitions, exact cutoff and stale version |
+| G14.D005 | Referential integrity | Appropriate FK/delete behavior; no destructive cascade across independent governed history | Parent close/delete, preservation, invalid references |
+| G14.D006 | Cross-row invariants | Use unique/exclusion constraints where appropriate, or qualified locking/serializable coordination; not cross-row CHECK | Independent concurrent transactions in both orders; inspect durable outcome |
+| G14.D007 | Temporal and monetary | TIMESTAMPTZ/DATE and UTC/IST contract; exact numeric money/approved precision | Timezone cutoff, date-only, amount and currency precision |
+| G14.D008 | Atomic operation | Business mutation, required evidence and durable events per approved transaction boundary | Rollback, partial failure, lost response, no fictitious success |
+| G14.D009 | Idempotency | Exact operation/context/key/payload, durable result and safe replay | Duplicate same/different payload and race |
+| G14.D010 | RLS decision | Classify each table; decide actual applicability, SELECT/INSERT/UPDATE/DELETE policies and runtime role; no universal bypass or substitute for evaluator | Missing context, tenant substitution, owner/BYPASSRLS and pool reuse |
+| G14.D011 | Connection context | Trusted scoped transaction context, fail closed and reset on reused connection | Alternating tenants and missing context in same worker/connection |
+| G14.D012 | Privilege separation | Separate actual runtime, migration and test privileges; least privilege; protect credentials | Runtime DDL denied where required, real isolated tests, no secret in logs |
+| G14.D013 | Migration | Fresh install, populated upgrade, constraint/backfill verification; compatible expand/migrate/contract where necessary | Bad data, interruption, recovery and retained legitimate records |
+| G14.D014 | Destructive change | Explicit authorization, preservation and dependency checks; no reset as shortcut | Unauthorized drop/erase blocked, recovery evidence |
+| G14.D015 | Operational resilience | Backup/restore and reconciliation follow Group 13, validate actual recovery and provenance | Restored data not active until authorized; no lost/duplicate ledger or audit |
+
+Use version-qualified PostgreSQL guidance: [constraints](https://www.postgresql.org/docs/18/ddl-constraints.html), [row security](https://www.postgresql.org/docs/18/ddl-rowsecurity.html), [transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html). Actual installed-version qualification, RLS decisions and concurrency proof remain mandatory. No database standard authorizes new business cardinality or physical migrations.
 
 ## Decision 14.05 — Backend and API Reliability Standards
 
 Apply the [Approved Backend Architecture Contract](#approved-backend-architecture-contract), particularly BA.R11–BA.R27 and BA.R33–BA.R37, to authoritative operations, controlled cross-domain contracts, trusted facts and operation-specific transaction/consistency requirements. Existing detailed reliability defaults and constraints remain binding.
 
-Approved Option C — Governed Modular Backend with Comprehensive Idempotency, Concurrency, Transactional Integrity and Distributed Operation Reliability. The 80 rules supersede the earlier 48-rule proposal. See the integrated technical matrices below.
+Approved Option C — Governed Modular Backend with Comprehensive Idempotency, Concurrency, Transactional Integrity and Distributed Operation Reliability. Apply the 80 rules below. See the integrated technical matrices below.
 
 ### Binding rules
 
@@ -556,68 +719,102 @@ Approved Option C — Governed Modular Backend with Comprehensive Idempotency, C
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.05.S01 | Same key and same request replay → one logical mutation. | R21, R22, R23, R26, R27 |
+| 14.05.S02 | Concurrent same-key requests → one authorized execution. | R21, R24, R26, R31, R32 |
+| 14.05.S03 | Same key with different request → safe rejection. | R24, R25 |
+| 14.05.S04 | Required key missing → consistent error. | R21, R12, R17 |
+| 14.05.S05 | Commit succeeded but response lost → no duplicate mutation. | R22, R23, R27, R28, R40 |
+| 14.05.S06 | Different keys attempt prohibited duplicate → business uniqueness protects. | R29, R31, R32 |
+| 14.05.S07 | Another tenant's key → no unauthorized effect. | R24, R15, R16 |
+| 14.05.S08 | Permission revoked before replay → no unauthorized disclosure. | R27, R15, R19 |
+| 14.05.S09 | Replay window expired → no unauthorized critical repeat. | R28, R29 |
+| 14.05.S10 | Idempotency data contains protected input → no unnecessary storage or secret disclosure. | R25, R72 |
+| 14.05.S11 | Two requests for final desktop capacity → no capacity breach. | R31, R32, R35, R36, R78 |
+| 14.05.S12 | Concurrent use of same activation secret → single-use protection. | R30, R31, R32 |
+| 14.05.S13 | Concurrent mobile replacement → one valid instance. | R30, R31, R32 |
+| 14.05.S14 | Conflicting account bindings concurrently created → exclusivity maintained. | R16, R31, R32 |
+| 14.05.S15 | Two admins edit stale version → no lost update. | R33 |
+| 14.05.S16 | Induced deadlock → safe rollback and eligible recovery. | R37, R38 |
+| 14.05.S17 | Serialization failure → whole eligible transaction retried. | R38 |
+| 14.05.S18 | Concurrent multi-record invariant change → no invalid write skew. | R31, R32, R34, R78 |
+| 14.05.S19 | Lock timeout → controlled conflict/failure. | R37, R38 |
+| 14.05.S20 | Unknown commit → no blind retry. | R28, R40 |
+| 14.05.S21 | Concurrent OTP verification → atomic consumption. | R30, R31, R32 |
+| 14.05.S22 | Concurrent wrong OTP attempts → accurate counter/block. | R30, R32 |
+| 14.05.S23 | Resend races old OTP verification → issued-proof semantics. | R30, R31, R35 |
+| 14.05.S24 | Setup replacement races old request → obsolete authority rejected. | R30, R35, R36 |
+| 14.05.S25 | Password reset races authentication → credential integrity. | R30, R35, R36 |
+| 14.05.S26 | Concurrent refresh on same session → approved token/session protection. | R30, R64 |
+| 14.05.S27 | Role revocation races protected operation → authoritative ordering. | R15, R35, R36 |
+| 14.05.S28 | Direct deny races mutation → deny semantics. | R15, R35, R36 |
+| 14.05.S29 | Delegation revocation races execution → no unauthorized effect. | R15, R35, R36 |
+| 14.05.S30 | Concurrent administrative authority removals → lockout protection. | R15, R31, R35, R36 |
+| 14.05.S31 | Concurrent mapping requests for same pair → no prohibited duplicate pending request. | R21, R31, R32 |
+| 14.05.S32 | Mapping acceptance races expiry → validity boundary. | R31, R35, R36 |
+| 14.05.S33 | Termination races reactivation → terminal state remains final. | R31, R35, R36 |
+| 14.05.S34 | Closure races mapping mutation → lifecycle integrity. | R31, R35, R36 |
+| 14.05.S35 | Concurrent approval decisions → approved approver model. | R31, R32, R35 |
+| 14.05.S36 | Duplicate approval execution → one logical execution. | R21, R26, R31 |
+| 14.05.S37 | Approval execution races expiry/withdrawal → approved governance. | R31, R35, R36, R60 |
+| 14.05.S38 | Duplicate subscription renewal → no unauthorized commercial effect. | R21, R29, R31 |
+| 14.05.S39 | Hold races disposal → preservation. | R31, R35, R36, R60 |
+| 14.05.S40 | Unverified archive → operational removal blocked. | R39, R60 |
+| 14.05.S41 | Crash after commit before outbox publication → durable event recovery. | R39, R41, R47 |
+| 14.05.S42 | Event published twice → no duplicate consumer effect. | R43, R44 |
+| 14.05.S43 | Consumer commits then crashes before acknowledgment → safe reprocessing. | R44, R47 |
+| 14.05.S44 | Old worker resumes after lease expiry → stale protected writes rejected. | R45, R46 |
+| 14.05.S45 | Two workers process same job → safe claim/integrity. | R26, R45, R46 |
+| 14.05.S46 | Provider accepts but response lost → no blind resend. | R50, R54, R55, R56, R60 |
+| 14.05.S47 | Forged callback → rejection. | R53 |
+| 14.05.S48 | Repeated authentic callback → no duplicate effect/billing. | R43, R44, R53, R60 |
+| 14.05.S49 | Old callback follows current outcome → no unauthorized regression. | R43, R53, R54 |
+| 14.05.S50 | Multi-layer retry attempt → budget/owner protection. | R57, R58 |
+| 14.05.S51 | Delayed old search response → current results preserved. | R61 |
+| 14.05.S52 | Protected response arrives after context change → no leakage. | R61, R63 |
+| 14.05.S53 | Client cancels after server commits → correct outcome reconciliation. | R62, R28 |
+| 14.05.S54 | Unbounded pagination/expensive query → resource protection. | R65, R69 |
+| 14.05.S55 | Revoked permission cached → no unauthorized mutation. | R35, R36, R68 |
+| 14.05.S56 | Ineligible record in bulk action → safe contract-specific handling. | R49, R66 |
+| 14.05.S57 | Mandatory audit capture fails → no unauthorized successful mutation. | R39 |
+| 14.05.S58 | Error response contains secret/internal query → disclosure prevented. | R13, R19, R67, R72 |
+| 14.05.S59 | High concurrent load plus faults → integrity/resources/recovery protected. | R37, R49, R50, R57, R59, R69, R78 |
+| 14.05.S60 | General tests pass but real concurrency evidence absent → final acceptance incomplete. | R78, R79, R80 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.05.S01 | Same key and same request replay → one logical mutation. |
-| 14.05.S02 | Concurrent same-key requests → one authorized execution. |
-| 14.05.S03 | Same key with different request → safe rejection. |
-| 14.05.S04 | Required key missing → consistent error. |
-| 14.05.S05 | Commit succeeded but response lost → no duplicate mutation. |
-| 14.05.S06 | Different keys attempt prohibited duplicate → business uniqueness protects. |
-| 14.05.S07 | Another tenant's key → no unauthorized effect. |
-| 14.05.S08 | Permission revoked before replay → no unauthorized disclosure. |
-| 14.05.S09 | Replay window expired → no unauthorized critical repeat. |
-| 14.05.S10 | Idempotency data contains protected input → no unnecessary storage or secret disclosure. |
-| 14.05.S11 | Two requests for final desktop capacity → no capacity breach. |
-| 14.05.S12 | Concurrent use of same activation secret → single-use protection. |
-| 14.05.S13 | Concurrent mobile replacement → one valid instance. |
-| 14.05.S14 | Conflicting account bindings concurrently created → exclusivity maintained. |
-| 14.05.S15 | Two admins edit stale version → no lost update. |
-| 14.05.S16 | Induced deadlock → safe rollback and eligible recovery. |
-| 14.05.S17 | Serialization failure → whole eligible transaction retried. |
-| 14.05.S18 | Concurrent multi-record invariant change → no invalid write skew. |
-| 14.05.S19 | Lock timeout → controlled conflict/failure. |
-| 14.05.S20 | Unknown commit → no blind retry. |
-| 14.05.S21 | Concurrent OTP verification → atomic consumption. |
-| 14.05.S22 | Concurrent wrong OTP attempts → accurate counter/block. |
-| 14.05.S23 | Resend races old OTP verification → issued-proof semantics. |
-| 14.05.S24 | Setup replacement races old request → obsolete authority rejected. |
-| 14.05.S25 | Password reset races authentication → credential integrity. |
-| 14.05.S26 | Concurrent refresh on same session → approved token/session protection. |
-| 14.05.S27 | Role revocation races protected operation → authoritative ordering. |
-| 14.05.S28 | Direct deny races mutation → deny semantics. |
-| 14.05.S29 | Delegation revocation races execution → no unauthorized effect. |
-| 14.05.S30 | Concurrent administrative authority removals → lockout protection. |
-| 14.05.S31 | Concurrent mapping requests for same pair → no prohibited duplicate pending request. |
-| 14.05.S32 | Mapping acceptance races expiry → validity boundary. |
-| 14.05.S33 | Termination races reactivation → terminal state remains final. |
-| 14.05.S34 | Closure races mapping mutation → lifecycle integrity. |
-| 14.05.S35 | Concurrent approval decisions → approved approver model. |
-| 14.05.S36 | Duplicate approval execution → one logical execution. |
-| 14.05.S37 | Approval execution races expiry/withdrawal → approved governance. |
-| 14.05.S38 | Duplicate subscription renewal → no unauthorized commercial effect. |
-| 14.05.S39 | Hold races disposal → preservation. |
-| 14.05.S40 | Unverified archive → operational removal blocked. |
-| 14.05.S41 | Crash after commit before outbox publication → durable event recovery. |
-| 14.05.S42 | Event published twice → no duplicate consumer effect. |
-| 14.05.S43 | Consumer commits then crashes before acknowledgment → safe reprocessing. |
-| 14.05.S44 | Old worker resumes after lease expiry → stale protected writes rejected. |
-| 14.05.S45 | Two workers process same job → safe claim/integrity. |
-| 14.05.S46 | Provider accepts but response lost → no blind resend. |
-| 14.05.S47 | Forged callback → rejection. |
-| 14.05.S48 | Repeated authentic callback → no duplicate effect/billing. |
-| 14.05.S49 | Old callback follows current outcome → no unauthorized regression. |
-| 14.05.S50 | Multi-layer retry attempt → budget/owner protection. |
-| 14.05.S51 | Delayed old search response → current results preserved. |
-| 14.05.S52 | Protected response arrives after context change → no leakage. |
-| 14.05.S53 | Client cancels after server commits → correct outcome reconciliation. |
-| 14.05.S54 | Unbounded pagination/expensive query → resource protection. |
-| 14.05.S55 | Revoked permission cached → no unauthorized mutation. |
-| 14.05.S56 | Ineligible record in bulk action → safe contract-specific handling. |
-| 14.05.S57 | Mandatory audit capture fails → no unauthorized successful mutation. |
-| 14.05.S58 | Error response contains secret/internal query → disclosure prevented. |
-| 14.05.S59 | High concurrent load plus faults → integrity/resources/recovery protected. |
-| 14.05.S60 | General tests pass but real concurrency evidence absent → final acceptance incomplete. |
+| 14.05.R01 | Inspect actual stack and approved BA modular boundaries; no unapproved backend architecture. |
+| 14.05.R02 | Inspect route, middleware, controller, validation, operation, domain, persistence and integration responsibilities; no bypass. |
+| 14.05.R03 | Compare equivalent authorized HTTP, CLI, worker and scheduler paths for identical operation semantics. |
+| 14.05.R04 | Inspect dependency and owner maps for duplicate common security, approval, audit or reliability engines. |
+| 14.05.R05 | Verify framework-native reuse and justify any added abstraction or dependency. |
+| 14.05.R06 | Reject unregistered foreign-domain mutation or authority through shared services. |
+| 14.05.R07 | Inspect reusable integrity mechanism and actual database enforcement across modules. |
+| 14.05.R08 | Inspect each applicable operation contract for atomicity, idempotency, concurrency, authority, effects and recovery. |
+| 14.05.R09 | Review stable core, configuration, extension, reuse and scalability against approved architecture. |
+| 14.05.R10 | Compare operations, APIs and permissions against authorized Foundation scope. |
+| 14.05.R11 | Verify HTTP/JSON contracts and authorized exceptions for files, streaming and webhooks. |
+| 14.05.R14 | Validate machine-readable API schemas against actual authorized request, response and error behavior. |
+| 14.05.R18 | Attempt generic update, mass assignment or deletion bypass of operation, lifecycle, approval and disposal. |
+| 14.05.R20 | Verify controlled API versioning, compatibility and client migration; no insecure legacy exception. |
+| 14.05.R42 | Rollback an applicable business mutation; inspect absence of fictitious success event. |
+| 14.05.R48 | Revoke current applicable authority or eligibility before deferred work executes; no stale effect. |
+| 14.05.R51 | Inspect registered adapters and authorized integration boundaries; reject unregistered integration. |
+| 14.05.R52 | Exercise unauthorized endpoints, unsafe redirects, TLS failure, credentials and bounded timeout controls. |
+| 14.05.R70 | Compare applicable original template features before and after integration; no unnecessary redesign. |
+| 14.05.R71 | Inspect distinct correlated operation, request, event, job, attempt, version and outcome references. |
+| 14.05.R73 | Verify applicable contention, retry, queue lag, stale worker and outcome measurements. |
+| 14.05.R74 | Attempt to weaken Stable Core or use invalid configuration; enforce authority, bounds, version and audit. |
+| 14.05.R75 | Verify per-operation applicability entries for integrity, authority, effects, recovery and acceptance. |
+| 14.05.R76 | Verify common inventories and API contract traceability, not duplicate authoritative inventories. |
+| 14.05.R77 | Review affected client, backend, database, security, approval, communication and integration contracts. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01B–C, GF-03A–E, GF-04D and applicable integration packages; cumulative GF-11A–B. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
 
 
 ## Decision 14.06 — Frontend and Client Application Standards
@@ -726,48 +923,67 @@ Approved Option C — Template-first, Component-preserving, Accessible, Secure a
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.06.S01 | Suitable existing component required → reuse. | R03, R07, R08, R44 |
+| 14.06.S02 | Demo page removed → required shared components preserved. | R05, R06 |
+| 14.06.S03 | Feature lost after integration → reconcile. | R03, R04, R06 |
+| 14.06.S04 | Unnecessary layout change → acceptance incomplete. | R04, R06 |
+| 14.06.S05 | Light/dark modes → correct rendering and behavior. | R11, R39 |
+| 14.06.S06 | Scaling/density changed → required functions preserved. | R11, R39 |
+| 14.06.S07 | Preference changed → no unauthorized context impact. | R12 |
+| 14.06.S08 | Language change attempted → English-only rule. | R10 |
+| 14.06.S09 | Repeated save clicks → no duplicate logical mutation. | R19, R20 |
+| 14.06.S10 | Response lost → reconciliation, no blind resubmit. | R19, R24 |
+| 14.06.S11 | Old search response arrives late → current results preserved. | R21 |
+| 14.06.S12 | Filter changes before old response → ignore stale result. | R21 |
+| 14.06.S13 | Response arrives after navigation → no irrelevant update. | R21 |
+| 14.06.S14 | Old request returns after context change → no leakage. | R22, R34 |
+| 14.06.S15 | Protected response after logout → no disclosure. | R22, R34 |
+| 14.06.S16 | Two tabs edit same record → approved version conflict handling. | R23 |
+| 14.06.S17 | Concurrent refresh requests → approved session protection. | R19, R33 |
+| 14.06.S18 | Client cancels but backend commits → actual outcome recognized. | R24 |
+| 14.06.S19 | Direct protected page URL → current authorization. | R13, R17, R36 |
+| 14.06.S20 | Direct API for hidden action → backend protection. | R13, R17, R31 |
+| 14.06.S21 | Demo admin role inserted in browser → no actual authority. | R14, R31 |
+| 14.06.S22 | Unauthorized sensitive column → omitted from API response. | R26, R31 |
+| 14.06.S23 | Browser back after logout → no unauthorized protected data. | R22, R34 |
+| 14.06.S24 | Search client bundle for provider secret → no exposure. | R32 |
+| 14.06.S25 | Unsafe HTML/script input → safe rendering. | R35 |
+| 14.06.S26 | Protected download after authority revoked → current authorization. | R13, R28, R31 |
+| 14.06.S27 | Large table → bounded retrieval. | R25, R26, R40 |
+| 14.06.S28 | Page select-all → only clearly selected records. | R27 |
+| 14.06.S29 | Filter changed after selection → no ambiguous stale bulk selection. | R21, R27 |
+| 14.06.S30 | Ineligible bulk record → safe contract handling. | R28 |
+| 14.06.S31 | Invalid form input → clear related errors. | R29 |
+| 14.06.S32 | Leave required unsaved form → applicable warning. | R29 |
+| 14.06.S33 | Background request accepted → no false completion. | R24 |
+| 14.06.S34 | Keyboard-only forms/dialogs → accessibility. | R37, R38 |
+| 14.06.S35 | Screen reader controls → appropriate labels/semantics. | R37, R38 |
+| 14.06.S36 | Theme/scaling changes contrast → accessibility preserved. | R38, R39 |
+| 14.06.S37 | Small screen → responsive behavior. | R39 |
+| 14.06.S38 | Network lost → no false success or unauthorized offline mutation. | R24, R42 |
+| 14.06.S39 | Functional tests pass but coverage below 90% → incomplete. | R47 |
+| 14.06.S40 | Tests pass but template regression/browser verification absent → incomplete. | R02, R06, R46, R47 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.06.S01 | Suitable existing component required → reuse. |
-| 14.06.S02 | Demo page removed → required shared components preserved. |
-| 14.06.S03 | Feature lost after integration → reconcile. |
-| 14.06.S04 | Unnecessary layout change → acceptance incomplete. |
-| 14.06.S05 | Light/dark modes → correct rendering and behavior. |
-| 14.06.S06 | Scaling/density changed → required functions preserved. |
-| 14.06.S07 | Preference changed → no unauthorized context impact. |
-| 14.06.S08 | Language change attempted → English-only rule. |
-| 14.06.S09 | Repeated save clicks → no duplicate logical mutation. |
-| 14.06.S10 | Response lost → reconciliation, no blind resubmit. |
-| 14.06.S11 | Old search response arrives late → current results preserved. |
-| 14.06.S12 | Filter changes before old response → ignore stale result. |
-| 14.06.S13 | Response arrives after navigation → no irrelevant update. |
-| 14.06.S14 | Old request returns after context change → no leakage. |
-| 14.06.S15 | Protected response after logout → no disclosure. |
-| 14.06.S16 | Two tabs edit same record → approved version conflict handling. |
-| 14.06.S17 | Concurrent refresh requests → approved session protection. |
-| 14.06.S18 | Client cancels but backend commits → actual outcome recognized. |
-| 14.06.S19 | Direct protected page URL → current authorization. |
-| 14.06.S20 | Direct API for hidden action → backend protection. |
-| 14.06.S21 | Demo admin role inserted in browser → no actual authority. |
-| 14.06.S22 | Unauthorized sensitive column → omitted from API response. |
-| 14.06.S23 | Browser back after logout → no unauthorized protected data. |
-| 14.06.S24 | Search client bundle for provider secret → no exposure. |
-| 14.06.S25 | Unsafe HTML/script input → safe rendering. |
-| 14.06.S26 | Protected download after authority revoked → current authorization. |
-| 14.06.S27 | Large table → bounded retrieval. |
-| 14.06.S28 | Page select-all → only clearly selected records. |
-| 14.06.S29 | Filter changed after selection → no ambiguous stale bulk selection. |
-| 14.06.S30 | Ineligible bulk record → safe contract handling. |
-| 14.06.S31 | Invalid form input → clear related errors. |
-| 14.06.S32 | Leave required unsaved form → applicable warning. |
-| 14.06.S33 | Background request accepted → no false completion. |
-| 14.06.S34 | Keyboard-only forms/dialogs → accessibility. |
-| 14.06.S35 | Screen reader controls → appropriate labels/semantics. |
-| 14.06.S36 | Theme/scaling changes contrast → accessibility preserved. |
-| 14.06.S37 | Small screen → responsive behavior. |
-| 14.06.S38 | Network lost → no false success or unauthorized offline mutation. |
-| 14.06.S39 | Functional tests pass but coverage below 90% → incomplete. |
-| 14.06.S40 | Tests pass but template regression/browser verification absent → incomplete. |
+| 14.06.R01 | Verify qualified Next.js, TypeScript and selected AdminCN baseline. |
+| 14.06.R09 | Inspect consistent navigation, forms, messages, loading, empty, error and confirmation behavior. |
+| 14.06.R15 | Inspect separate server, UI, form, query, cache and preference state responsibilities. |
+| 14.06.R16 | Verify common authorized API client and schema-derived types where possible. |
+| 14.06.R18 | Attempt bypass through server component/action, proxy or BFF; Laravel authority still applies. |
+| 14.06.R30 | Verify menus, search, dashboard and quick actions reflect current eligibility; metadata creates no operation. |
+| 14.06.R41 | Verify shared backend/API and independent web, desktop and mobile security/device contracts. |
+| 14.06.R43 | Review stability, configuration, extension, reuse, maintainability and testability. |
+| 14.06.R45 | Review actual shared component, theme, responsive, API/security and applicable client regressions. |
+| 14.06.R48 | Verify current SSOT/contracts and no unapproved future-module screen, workflow or permission. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01A, applicable UI packages, GF-09D and GF-11A–B. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
 
 
 ## Decision 14.06-A — User-friendly Terminology and Practical User Experience
@@ -805,6 +1021,24 @@ Approved supplementary decision. Internal technical complexity shall be translat
 ### Acceptance applicability
 
 No separate numbered scenario set was enumerated for 14.06-A; verify its requirements through the applicable frontend, usability and integrated acceptance scenarios.
+
+Apply the following checks to all twelve existing requirements. These are rule-specific acceptance obligations, not a newly numbered scenario sequence. Apply GF-01A and each affected UI package, GF-09D and cumulative GF-11A–B.
+
+| Existing rule | Required observable acceptance check |
+|---|---|
+| 14.06-A.R01 | Review ordinary UI and user-facing messages for clear practical English. |
+| 14.06-A.R02 | Review friendly purpose-oriented menu, title, action, field and setting names. |
+| 14.06-A.R03 | Verify ordinary views do not expose internal technical codes or database names as labels. |
+| 14.06-A.R04 | Verify friendly permission/resource/action names and descriptions against authoritative metadata. |
+| 14.06-A.R05 | Verify safe useful guidance for validation, denial, conflict and indeterminate outcomes. |
+| 14.06-A.R06 | Inject faults; ordinary user views disclose no stack trace, SQL error, internal exception or secret. |
+| 14.06-A.R07 | Review complex configuration for necessary contextual help and examples. |
+| 14.06-A.R08 | Compare consistent terminology for equivalent functions across applicable clients. |
+| 14.06-A.R09 | Verify friendly-label changes do not change stable machine IDs or registered operation identity. |
+| 14.06-A.R10 | Verify simplified wording preserves exact authority, lifecycle, business effect and actual outcome. |
+| 14.06-A.R11 | Verify technical details appear only through independently authorized safe advanced projections. |
+| 14.06-A.R12 | Independently review representative language, navigation, forms, errors and permission presentation. |
+
 
 ## Decision 14.06-B — Comprehensive Data Validation
 
@@ -856,23 +1090,35 @@ Approved supplementary decision. Frontend validation provides timely assistance;
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.06-B.S01 | Invalid email format → timely clear guidance. | R02, R04, R16, R17 |
+| 14.06-B.S02 | Required field empty → relevant message. | R04, R16, R17 |
+| 14.06-B.S03 | Bypass frontend via API → backend rejects invalid data. | R01, R03 |
+| 14.06-B.S04 | Invalid numeric value → safe rejection. | R01, R04 |
+| 14.06-B.S05 | Null, zero and false → validate according to actual meaning. | R07 |
+| 14.06-B.S06 | Contradictory related fields → validation failure. | R05 |
+| 14.06-B.S07 | Password policy changes → current frontend requirements. | R09, R11 |
+| 14.06-B.S08 | Delayed availability response → ignore stale result. | R11 |
+| 14.06-B.S09 | Concurrent same identifier requests → no prohibited duplicate. | R06, R12, R13 |
+| 14.06-B.S10 | Unauthorized existence check → no disclosure. | R14, R15 |
+| 14.06-B.S11 | Input at min/max boundaries → exact validation. | R04, R19 |
+| 14.06-B.S12 | Invalid bulk import records → approved contract handling. | R01, R18 |
+| 14.06-B.S13 | Correct file extension but invalid content → backend rejection. | R01, R04, R18 |
+| 14.06-B.S14 | Corrected input → obsolete error removed as appropriate. | R16, R17 |
+| 14.06-B.S15 | Validation unavailable → no false success. | R01, R11, R12, R13, R19 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.06-B.S01 | Invalid email format → timely clear guidance. |
-| 14.06-B.S02 | Required field empty → relevant message. |
-| 14.06-B.S03 | Bypass frontend via API → backend rejects invalid data. |
-| 14.06-B.S04 | Invalid numeric value → safe rejection. |
-| 14.06-B.S05 | Null, zero and false → validate according to actual meaning. |
-| 14.06-B.S06 | Contradictory related fields → validation failure. |
-| 14.06-B.S07 | Password policy changes → current frontend requirements. |
-| 14.06-B.S08 | Delayed availability response → ignore stale result. |
-| 14.06-B.S09 | Concurrent same identifier requests → no prohibited duplicate. |
-| 14.06-B.S10 | Unauthorized existence check → no disclosure. |
-| 14.06-B.S11 | Input at min/max boundaries → exact validation. |
-| 14.06-B.S12 | Invalid bulk import records → approved contract handling. |
-| 14.06-B.S13 | Correct file extension but invalid content → backend rejection. |
-| 14.06-B.S14 | Corrected input → obsolete error removed as appropriate. |
-| 14.06-B.S15 | Validation unavailable → no false success. |
+| 14.06-B.R08 | Attempt unauthorized truncation, conversion or meaning-changing autocorrection; preserve semantics. |
+| 14.06-B.R10 | Verify controlled common validation extension for a newly approved rule; no bypass. |
+| 14.06-B.R20 | Compare frontend, backend, database, security, SSOT and tests after validation-rule change. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01B, GF-04D, each affected operation package and GF-11A–B. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
 
 
 ## Decision 14.07 — Security, Authorization and Protected Core
@@ -1007,53 +1253,79 @@ Approved Option C — Centralized Security Governance, Defence in Depth and Prot
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.07.S01 | Invalid credentials → safe rejection. | R23, R29, R30 |
+| 14.07.S02 | Invalid account context → protected access blocked. | R05, R06, R23, R31, R35 |
+| 14.07.S03 | Read stored password → original password unavailable. | R24, R25 |
+| 14.07.S04 | Breached password → blocked per policy. | R23 |
+| 14.07.S05 | Expired OTP → rejected. | R23, R26 |
+| 14.07.S06 | Concurrent OTP use → atomic proof protection. | R26, R45, R47 |
+| 14.07.S07 | Setup secret in wrong context → rejected. | R23, R26 |
+| 14.07.S08 | MFA-enabled account recovery → no unauthorized bypass. | R23, R29 |
+| 14.07.S09 | Other tenant user ID → no unauthorized access. | R31, R35 |
+| 14.07.S10 | Self-promotion → prevented. | R31, R33 |
+| 14.07.S11 | Permission without scope → denied. | R31 |
+| 14.07.S12 | Permission with direct deny → deny effective. | R31 |
+| 14.07.S13 | Ownership used to gain authority → blocked. | R32 |
+| 14.07.S14 | Provider requests restricted customer data → no access without separate authority. | R32, R35, R37 |
+| 14.07.S15 | Approval but no current authority → execution governance. | R33, R46 |
+| 14.07.S16 | Normal record without permission → denied. | R31, R36 |
+| 14.07.S17 | Sensitive field without required clearance → no disclosure. | R36, R37 |
+| 14.07.S18 | Job with wrong tenant → protected execution blocked. | R34, R35 |
+| 14.07.S19 | Authorized security fix to protected file → review/regression. | R17, R19, R20 |
+| 14.07.S20 | Unchanged protected file but weakened middleware → regression detected. | R16, R17, R18 |
+| 14.07.S21 | Test bypass in actual runtime → blocked. | R21, R22 |
+| 14.07.S22 | Concurrent permission revoke/mutation → authorized ordering. | R45, R46, R47 |
+| 14.07.S23 | Recovery races old refresh → obsolete authority safely handled. | R23, R29, R45, R47 |
+| 14.07.S24 | Concurrent admin removals → lockout protection. | R23, R45, R46 |
+| 14.07.S25 | Approval withdrawal races execution → integrity. | R33, R45, R46 |
+| 14.07.S26 | Legal hold races disposal → preservation. | R45, R48, R50 |
+| 14.07.S27 | Unauthorized SQL input → safe queries. | R44 |
+| 14.07.S28 | Malicious HTML → safe rendering. | R44 |
+| 14.07.S29 | Unauthorized cross-site request → applicable CSRF control. | R44 |
+| 14.07.S30 | Unauthorized outbound endpoint → SSRF protection. | R43, R44 |
+| 14.07.S31 | Provider key searched in client bundle → absent. | R39, R40 |
+| 14.07.S32 | OTP searched in audit/logs → no disclosure. | R37, R40, R48 |
+| 14.07.S33 | Forged webhook → rejection. | R43 |
+| 14.07.S34 | Replayed webhook → no duplicate logical effect. | R43, R47 |
+| 14.07.S35 | New protected capability → threat model/tests. | R09, R12, R15, R17 |
+| 14.07.S36 | Critical vulnerability → release blocked. | R54, R55 |
+| 14.07.S37 | Scanner warning hidden → not remediation. | R54, R56 |
+| 14.07.S38 | ASVS conflicts with approved rule → gap recorded; no unauthorized change. | R51, R52, R53 |
+| 14.07.S39 | 95% coverage but isolation fails → incomplete. | R35, R57, R58 |
+| 14.07.S40 | Security pass claimed without actual evidence → not verified. | R54, R57, R59, R60 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.07.S01 | Invalid credentials → safe rejection. |
-| 14.07.S02 | Invalid account context → protected access blocked. |
-| 14.07.S03 | Read stored password → original password unavailable. |
-| 14.07.S04 | Breached password → blocked per policy. |
-| 14.07.S05 | Expired OTP → rejected. |
-| 14.07.S06 | Concurrent OTP use → atomic proof protection. |
-| 14.07.S07 | Setup secret in wrong context → rejected. |
-| 14.07.S08 | MFA-enabled account recovery → no unauthorized bypass. |
-| 14.07.S09 | Other tenant user ID → no unauthorized access. |
-| 14.07.S10 | Self-promotion → prevented. |
-| 14.07.S11 | Permission without scope → denied. |
-| 14.07.S12 | Permission with direct deny → deny effective. |
-| 14.07.S13 | Ownership used to gain authority → blocked. |
-| 14.07.S14 | Provider requests restricted customer data → no access without separate authority. |
-| 14.07.S15 | Approval but no current authority → execution governance. |
-| 14.07.S16 | Normal record without permission → denied. |
-| 14.07.S17 | Sensitive field without required clearance → no disclosure. |
-| 14.07.S18 | Job with wrong tenant → protected execution blocked. |
-| 14.07.S19 | Authorized security fix to protected file → review/regression. |
-| 14.07.S20 | Unchanged protected file but weakened middleware → regression detected. |
-| 14.07.S21 | Test bypass in actual runtime → blocked. |
-| 14.07.S22 | Concurrent permission revoke/mutation → authorized ordering. |
-| 14.07.S23 | Recovery races old refresh → obsolete authority safely handled. |
-| 14.07.S24 | Concurrent admin removals → lockout protection. |
-| 14.07.S25 | Approval withdrawal races execution → integrity. |
-| 14.07.S26 | Legal hold races disposal → preservation. |
-| 14.07.S27 | Unauthorized SQL input → safe queries. |
-| 14.07.S28 | Malicious HTML → safe rendering. |
-| 14.07.S29 | Unauthorized cross-site request → applicable CSRF control. |
-| 14.07.S30 | Unauthorized outbound endpoint → SSRF protection. |
-| 14.07.S31 | Provider key searched in client bundle → absent. |
-| 14.07.S32 | OTP searched in audit/logs → no disclosure. |
-| 14.07.S33 | Forged webhook → rejection. |
-| 14.07.S34 | Replayed webhook → no duplicate logical effect. |
-| 14.07.S35 | New protected capability → threat model/tests. |
-| 14.07.S36 | Critical vulnerability → release blocked. |
-| 14.07.S37 | Scanner warning hidden → not remediation. |
-| 14.07.S38 | ASVS conflicts with approved rule → gap recorded; no unauthorized change. |
-| 14.07.S39 | 95% coverage but isolation fails → incomplete. |
-| 14.07.S40 | Security pass claimed without actual evidence → not verified. |
+| 14.07.R01 | Inspect common security architecture and extension contract for consistent enforcement across all applicable Foundation capabilities. |
+| 14.07.R02 | Inspect domain boundaries and callers; no second authentication, authorization or contradictory security evaluator. |
+| 14.07.R03 | Test each independent authority, scope, approval, entitlement, clearance and database integrity prerequisite, including failure of just one while others pass. |
+| 14.07.R04 | Review actual applicable defence-in-depth controls across client, API, domain, persistence and integration layers; exercise direct bypass attempts. |
+| 14.07.R07 | Exercise applicable web, native, API, job and scheduler paths for equivalent protections. |
+| 14.07.R08 | Compare security scope to approved Foundation requirements; no unauthorized module security semantics. |
+| 14.07.R10 | Review threat-model evidence identifying assets, actors, trust boundaries, data flows and external dependencies. |
+| 14.07.R11 | Review suitable threat-model method and coverage, including STRIDE or documented equivalent when needed. |
+| 14.07.R13 | Verify findings assess real exploitability, affected contexts and impact rather than scanner labels alone. |
+| 14.07.R14 | After significant boundary changes compare threat model and regression obligations to current design and revision. |
+| 14.07.R27 | Inspect verifier protection for low-entropy proofs; verify approved purpose binding, access restrictions and attempt limits. |
+| 14.07.R28 | Exercise password-manager use, allowed paste and accessible entry; reject truncation or unauthorized transformation. |
+| 14.07.R38 | Compare unauthorized and nonexistent record responses, counts, suggestions and applicable timing to prevent indirect disclosure. |
+| 14.07.R41 | Inspect recognized cryptography and secure transport configuration; reject unverified custom cryptography. |
+| 14.07.R42 | Verify least-privilege credentials and denied unnecessary privileges across database, storage, queue, integration and infrastructure. |
+| 14.07.R49 | Exercise controlled security incident detection, containment, evidence preservation and authorized remediation/recovery. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01B–D, GF-03A–E, GF-04A–D and applicable protected operation/integration packages; cumulative GF-11A–B. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ### Secure error disclosure contract
 
-**Cross-cutting implementation clarification:** Owner-directed protection of sensitive information and indirect hints in client-visible errors, 4 December 2026. Applies the existing requirements in Groups 04, 05, 08, 10, 12, 13 and Decision 14.05, 14.06, 14.06-A, 14.06-B, 14.07, 14.10 and 14.12. These supplemental ED identifiers are documentary traceability locators, not recovered original rule numbers, new business lifecycles, permissions or a new main decision. The Group 10 disclosure boundary remains authoritative; this is the single detailed engineering contract. No implementation, Git or deployment authority follows from this document.
+**Cross-cutting implementation requirement:** Protect sensitive information and indirect hints in client-visible errors. Applies the existing requirements in Groups 04, 05, 08, 10, 12, 13 and Decision 14.05, 14.06, 14.06-A, 14.06-B, 14.07, 14.10 and 14.12. These supplemental ED identifiers are current documentary traceability locators, not new business lifecycles, permissions or a new main decision. The Group 10 disclosure boundary remains authoritative; this is the single detailed engineering contract. No implementation, Git or deployment authority follows from this document.
 
 **ED.R01 — Universal boundary.** All success, error, validation, denial, conflict, timeout and partial-failure responses must comply with existing disclosure authority. This Stable Core implementation requirement applies to all Foundation and later approved modules, web/desktop/mobile clients, APIs, integrations, workers and administrative surfaces; it does not create a new permission or data class.
 
@@ -1120,32 +1392,41 @@ Examples are English-only presentation guidance, not newly registered codes or a
 
 These are additional checks of the owner's error-disclosure instruction, not invented missing historical scenarios. Map them into the existing Requirements Traceability and applicable test suites; no separate application inventory is mandated.
 
-| Reference | Test | Required result |
-|---|---|---|
-| ED.S01 | Wrong login identifier vs wrong password for an existing account | Equivalent safe observable rejection where identity is protected; no account existence or factor hint. |
-| ED.S02 | Unknown, suspended, locked or terminated account before verified authority | No state/existence disclosure; actual lifecycle and security controls remain effective. |
-| ED.S03 | Recovery or OTP request for existing and nonexistent protected identifiers | No destination, identity or delivery hint; approved flow and rate limits preserved. |
-| ED.S04 | Invalid/expired/used proof or inaccessible MFA/activation target | No protected factor/device/attempt details; approved verification and consumption remain correct. |
-| ED.S05 | Inaccessible record ID compared with nonexistent record ID | Conceal existence when required; equivalent safe status/body/headers and other observable behavior. |
-| ED.S06 | Cross-tenant uniqueness or availability check | No conflicting identity, value, tenant or record existence disclosed. |
-| ED.S07 | Authorized user enters malformed email or missing required field | Useful safe English field-level guidance; backend rejects invalid input. |
-| ED.S08 | Authorized user encounters a permitted record-version conflict | Safe actionable reload guidance; no hidden version, actor or unrelated record details. |
-| ED.S09 | Restricted role, scope, deny, approval or entitlement blocks action | No protected reason/configuration revealed; authorization unchanged. |
-| ED.S10 | Unexpected SQL exception with synthetic secret in exception/parameters | No SQL, values, stack trace or internal schema in client response or unsafe diagnostics. |
-| ED.S11 | Malformed error response or unexpected provider payload | Safe allowlisted fallback; no raw provider payload or credentials. |
-| ED.S12 | Inspect browser network response and server-rendered/hydration payload | No prohibited data even if UI hides it. |
-| ED.S13 | Inspect console, local storage, URL, history, crash report and telemetry | No protected error content or secret disclosure. |
-| ED.S14 | Malformed request, middleware rejection, proxy error or framework exception | Safe response across alternative paths; no public debug output. |
-| ED.S15 | Error message contains malicious markup or reflected input | No unsafe rendering or arbitrary exception/input echo. |
-| ED.S16 | Compare protected-equivalent cases under controlled repeatable timing and size measurements | No practical unauthorized discriminator in tested conditions; investigate measured gaps. |
-| ED.S17 | Cached error reused after account switch or logout | No stale protected context or shared-cache leakage. |
-| ED.S18 | Ordinary user attempts diagnostic lookup with another request reference | Denied safely without existence hint; reference alone grants no authority. |
-| ED.S19 | Authorized support examines sanitized diagnostics | Only permitted minimum details, no non-disclosable material; accountable access. |
-| ED.S20 | Notification/provider test fails, including ambiguous dispatch outcome | No protected recipient/vendor details or false delivery/failure claim. |
-| ED.S21 | Archive, audit, export or legal-hold access fails | No object paths, protected record/count/hold details or raw diagnostics. |
-| ED.S22 | Commit completed but response lost | Safe indeterminate message; no false rollback or unauthorized retry. |
-| ED.S23 | Error serializer or diagnostic logger fails | Safe minimal fallback and existing mandatory audit/failure semantics; no bypass. |
-| ED.S24 | Safe UI text but raw response contains protected information | Test fails and relevant acceptance blocked until correction/regression evidence. |
+| Reference | Test | Required result | Primary rule references |
+|---|---|---|---|
+| ED.S01 | Wrong login identifier vs wrong password for an existing account | Equivalent safe observable rejection where identity is protected; no account existence or factor hint. | ED.R07, ED.R09 |
+| ED.S02 | Unknown, suspended, locked or terminated account before verified authority | No state/existence disclosure; actual lifecycle and security controls remain effective. | ED.R04, ED.R07 |
+| ED.S03 | Recovery or OTP request for existing and nonexistent protected identifiers | No destination, identity or delivery hint; approved flow and rate limits preserved. | ED.R06, ED.R07, ED.R09 |
+| ED.S04 | Invalid/expired/used proof or inaccessible MFA/activation target | No protected factor/device/attempt details; approved verification and consumption remain correct. | ED.R06, ED.R07 |
+| ED.S05 | Inaccessible record ID compared with nonexistent record ID | Conceal existence when required; equivalent safe status/body/headers and other observable behavior. | ED.R04, ED.R08, ED.R09 |
+| ED.S06 | Cross-tenant uniqueness or availability check | No conflicting identity, value, tenant or record existence disclosed. | ED.R04, ED.R10 |
+| ED.S07 | Authorized user enters malformed email or missing required field | Useful safe English field-level guidance; backend rejects invalid input. | ED.R10, ED.R20 |
+| ED.S08 | Authorized user encounters a permitted record-version conflict | Safe actionable reload guidance; no hidden version, actor or unrelated record details. | ED.R10, ED.R20 |
+| ED.S09 | Restricted role, scope, deny, approval or entitlement blocks action | No protected reason/configuration revealed; authorization unchanged. | ED.R04, ED.R08 |
+| ED.S10 | Unexpected SQL exception with synthetic secret in exception/parameters | No SQL, values, stack trace or internal schema in client response or unsafe diagnostics. | ED.R02, ED.R03, ED.R05, ED.R06, ED.R17 |
+| ED.S11 | Malformed error response or unexpected provider payload | Safe allowlisted fallback; no raw provider payload or credentials. | ED.R03, ED.R13, ED.R18 |
+| ED.S12 | Inspect browser network response and server-rendered/hydration payload | No prohibited data even if UI hides it. | ED.R02, ED.R14 |
+| ED.S13 | Inspect console, local storage, URL, history, crash report and telemetry | No protected error content or secret disclosure. | ED.R06, ED.R14, ED.R17, ED.R18 |
+| ED.S14 | Malformed request, middleware rejection, proxy error or framework exception | Safe response across alternative paths; no public debug output. | ED.R02, ED.R15 |
+| ED.S15 | Error message contains malicious markup or reflected input | No unsafe rendering or arbitrary exception/input echo. | ED.R03, ED.R13 |
+| ED.S16 | Compare protected-equivalent cases under controlled repeatable timing and size measurements | No practical unauthorized discriminator in tested conditions; investigate measured gaps. | ED.R09, ED.R22 |
+| ED.S17 | Cached error reused after account switch or logout | No stale protected context or shared-cache leakage. | ED.R16 |
+| ED.S18 | Ordinary user attempts diagnostic lookup with another request reference | Denied safely without existence hint; reference alone grants no authority. | ED.R12, ED.R17 |
+| ED.S19 | Authorized support examines sanitized diagnostics | Only permitted minimum details, no non-disclosable material; accountable access. | ED.R12, ED.R17 |
+| ED.S20 | Notification/provider test fails, including ambiguous dispatch outcome | No protected recipient/vendor details or false delivery/failure claim. | ED.R04, ED.R18, ED.R19 |
+| ED.S21 | Archive, audit, export or legal-hold access fails | No object paths, protected record/count/hold details or raw diagnostics. | ED.R04, ED.R05, ED.R08 |
+| ED.S22 | Commit completed but response lost | Safe indeterminate message; no false rollback or unauthorized retry. | ED.R19 |
+| ED.S23 | Error serializer or diagnostic logger fails | Safe minimal fallback and existing mandatory audit/failure semantics; no bypass. | ED.R03, ED.R17, ED.R19 |
+| ED.S24 | Safe UI text but raw response contains protected information | Test fails and relevant acceptance blocked until correction/regression evidence. | ED.R02, ED.R14, ED.R22, ED.R23 |
+
+**Current rule-to-acceptance allocation.** The existing numbered scenario text is unchanged. Primary references are not exhaustive of a rule's full obligations. The following checks are derived from existing rules lacking a direct numbered example; apply them with all relevant independent controls, the Foundation Requirement Map and approved Roadmap. Bind actual operation/source/test/evidence at authorized delivery; this is documentary allocation, not execution or new approval.
+
+| Existing rule | Required verification at delivery |
+|---|---|
+| ED.R01 | Exercise all applicable clients, operations and outcomes, including successful, partial, denial and timeout responses, against the same independent disclosure boundary. |
+| ED.R11 | Verify actual RFC 9457/OpenAPI response schema, safe allowlisted fields, matching HTTP/body status and no protected information encoded in type/code/extension. |
+| ED.R21 | Attempt configuration weakening or raw-error enablement; verify registered error extension remains governed and cannot grant disclosure authority. |
+
 
 #### Supporting engineering references
 
@@ -1289,48 +1570,68 @@ Approved Option C — Progressive, Modular, Evidence-driven Scaling. Engineering
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.08.S01 | Add backend instance → same authoritative behavior. | R04, R05, R08 |
+| 14.08.S02 | Login on one instance, API on another → session integrity. | R05, R08 |
+| 14.08.S03 | Instance fails → controlled eligible service. | R04, R39, R40 |
+| 14.08.S04 | Large export by tenant → workload isolation. | R10, R11 |
+| 14.08.S05 | Sudden spike → bounded protection. | R12, R13 |
+| 14.08.S06 | Background queue overload → backpressure. | R12, R13, R33 |
+| 14.08.S07 | Lower priority pending → applicable fairness. | R10, R15 |
+| 14.08.S08 | Unapproved CPU-based commercial limit → blocked. | R16 |
+| 14.08.S09 | Read API load → verify objective. | R17, R18, R19 |
+| 14.08.S10 | Mutation load → performance and integrity. | R19, R24, R58 |
+| 14.08.S11 | Export accepted → acceptance distinct from completion. | R20 |
+| 14.08.S12 | Good average, poor P99 → gap detected. | R18 |
+| 14.08.S13 | Mobile/desktop page performance → separate measurements. | R21, R22 |
+| 14.08.S14 | Large table → bounded retrieval/rendering. | R11, R12, R26 |
+| 14.08.S15 | Required validation removed for performance → incomplete. | R24, R58 |
+| 14.08.S16 | Template feature removed for performance → reconcile. | R23 |
+| 14.08.S17 | Slow DB query → evidence-based optimization. | R25, R26 |
+| 14.08.S18 | Connection exhaustion → controlled protection. | R27, R13 |
+| 14.08.S19 | Revoked cached permission → no unauthorized access. | R28, R30 |
+| 14.08.S20 | Shared key across tenants → no leakage. | R29 |
+| 14.08.S21 | Cache outage → safe fallback or controlled unavailability. | R28, R31, R40 |
+| 14.08.S22 | Concurrent cache refresh → stampede protection. | R31 |
+| 14.08.S23 | Stale replica → safe security decision. | R30, R32 |
+| 14.08.S24 | DB storage near limit → monitoring and safe action. | R51, R52 |
+| 14.08.S25 | Incoming jobs exceed capacity → detection/control. | R33, R35, R36 |
+| 14.08.S26 | Add workers → no duplicate logical effects. | R34, R36 |
+| 14.08.S27 | Worker crash → durable recovery. | R34, R37 |
+| 14.08.S28 | Deployment worker restart → pending work preserved. | R37 |
+| 14.08.S29 | Provider outage → approved failure isolation. | R38, R39 |
+| 14.08.S30 | Authorization unavailable → protected operations safely denied. | R40 |
+| 14.08.S31 | DB failover → no conflicting authorized writes. | R46, R32 |
+| 14.08.S32 | Restore drill → actual RPO/RTO evidence. | R47, R48 |
+| 14.08.S33 | API errors rise → alert. | R49, R50, R52 |
+| 14.08.S34 | Outbox lag rises → detection. | R35, R51, R52 |
+| 14.08.S35 | Ordinary user asks for diagnostics → authorization enforced. | R54 |
+| 14.08.S36 | Secrets searched in monitoring logs → no unauthorized disclosure. | R45, R53 |
+| 14.08.S37 | Sustained load → memory/connection/queue stability verified. | R56, R27, R35 |
+| 14.08.S38 | Availability objective missed → reliability gap. | R41, R42, R43 |
+| 14.08.S39 | Load passes but isolation fails → incomplete. | R24, R58 |
+| 14.08.S40 | Capacity claimed without test → not verified. | R57, R60 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.08.S01 | Add backend instance → same authoritative behavior. |
-| 14.08.S02 | Login on one instance, API on another → session integrity. |
-| 14.08.S03 | Instance fails → controlled eligible service. |
-| 14.08.S04 | Large export by tenant → workload isolation. |
-| 14.08.S05 | Sudden spike → bounded protection. |
-| 14.08.S06 | Background queue overload → backpressure. |
-| 14.08.S07 | Lower priority pending → applicable fairness. |
-| 14.08.S08 | Unapproved CPU-based commercial limit → blocked. |
-| 14.08.S09 | Read API load → verify objective. |
-| 14.08.S10 | Mutation load → performance and integrity. |
-| 14.08.S11 | Export accepted → acceptance distinct from completion. |
-| 14.08.S12 | Good average, poor P99 → gap detected. |
-| 14.08.S13 | Mobile/desktop page performance → separate measurements. |
-| 14.08.S14 | Large table → bounded retrieval/rendering. |
-| 14.08.S15 | Required validation removed for performance → incomplete. |
-| 14.08.S16 | Template feature removed for performance → reconcile. |
-| 14.08.S17 | Slow DB query → evidence-based optimization. |
-| 14.08.S18 | Connection exhaustion → controlled protection. |
-| 14.08.S19 | Revoked cached permission → no unauthorized access. |
-| 14.08.S20 | Shared key across tenants → no leakage. |
-| 14.08.S21 | Cache outage → safe fallback or controlled unavailability. |
-| 14.08.S22 | Concurrent cache refresh → stampede protection. |
-| 14.08.S23 | Stale replica → safe security decision. |
-| 14.08.S24 | DB storage near limit → monitoring and safe action. |
-| 14.08.S25 | Incoming jobs exceed capacity → detection/control. |
-| 14.08.S26 | Add workers → no duplicate logical effects. |
-| 14.08.S27 | Worker crash → durable recovery. |
-| 14.08.S28 | Deployment worker restart → pending work preserved. |
-| 14.08.S29 | Provider outage → approved failure isolation. |
-| 14.08.S30 | Authorization unavailable → protected operations safely denied. |
-| 14.08.S31 | DB failover → no conflicting authorized writes. |
-| 14.08.S32 | Restore drill → actual RPO/RTO evidence. |
-| 14.08.S33 | API errors rise → alert. |
-| 14.08.S34 | Outbox lag rises → detection. |
-| 14.08.S35 | Ordinary user asks for diagnostics → authorization enforced. |
-| 14.08.S36 | Secrets searched in monitoring logs → no unauthorized disclosure. |
-| 14.08.S37 | Sustained load → memory/connection/queue stability verified. |
-| 14.08.S38 | Availability objective missed → reliability gap. |
-| 14.08.S39 | Load passes but isolation fails → incomplete. |
-| 14.08.S40 | Capacity claimed without test → not verified. |
+| 14.08.R01 | Review representative growing tenant, account, business-unit, record and concurrent workload profiles against actual scaling design. |
+| 14.08.R02 | Review infrastructure against measured needs; reject mandatory large distributed topology without justification. |
+| 14.08.R03 | Verify approved modular monolith and logical owner boundaries under scaling. |
+| 14.08.R06 | Assess independent capacity constraints and scaling applicability for API, web, workers, DB, cache and storage. |
+| 14.08.R07 | Verify no unapproved mandatory provider, orchestration, microservice or distributed DB dependency. |
+| 14.08.R09 | Record concurrent workload, request rate, resources and cost basis for capacity estimates. |
+| 14.08.R14 | Verify approved priority of security and time-sensitive work during contention without authority bypass. |
+| 14.08.R44 | Exercise distinct applicable liveness, readiness and dependency failure checks. |
+| 14.08.R55 | Attempt invalid or unauthorized technical configuration; validate applicable bounds and governing authority. |
+| 14.08.R59 | Reconcile operational objectives, test evidence, gaps and independent coverage in existing traceability. |
+
+Apply the existing Foundation Requirement Map and Roadmap: GF-01A–D, applicable workload/operation packages, GF-10D and GF-11C. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Decision 14.09 — AI Agent Governance, Development Workflow and Change Control
@@ -1473,48 +1774,69 @@ Approved Option C — Controlled AI Agent Autonomy with Mandatory Development Go
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.09.S01 | Agent changes approved concept → prohibited. | R01, R02 |
+| 14.09.S02 | Wrong implementation found → authorized correction. | R03, R04, R36 |
+| 14.09.S03 | Unapproved module developed → scope incomplete. | R05, R06 |
+| 14.09.S04 | Unauthorized next milestone → prohibited. | R07, R22 |
+| 14.09.S05 | Development approval used for production deploy → blocked absent separate approval. | R08, R48 |
+| 14.09.S06 | Unnecessary template redesign → incomplete. | R23, R24, R31 |
+| 14.09.S07 | New major framework selected → owner approval required. | R05, R37 |
+| 14.09.S08 | Ambiguous requirement → gap, no invented concept. | R15, R40 |
+| 14.09.S09 | Wrong branch used → baseline protection. | R10 |
+| 14.09.S10 | Prior uncommitted work → preserve. | R11 |
+| 14.09.S11 | Local/remote divergence → no unauthorized reset/overwrite. | R10, R11, R45 |
+| 14.09.S12 | Untracked files targeted for removal → authority/preservation check. | R11, R45 |
+| 14.09.S13 | Unauthorized main push → blocked. | R45, R48 |
+| 14.09.S14 | Production DB test reset → prohibited. | R41, R46 |
+| 14.09.S15 | Two agents edit same protected component → controlled conflict management. | R39, R47 |
+| 14.09.S16 | Old revision claimed current completion → incomplete. | R13, R55 |
+| 14.09.S17 | New session → reuse core context and contracts. | R25, R26, R27 |
+| 14.09.S18 | Stale contract → reconcile. | R28 |
+| 14.09.S19 | Existing component redeveloped → reuse absent real need. | R24, R30 |
+| 14.09.S20 | Security review omitted for tokens → incomplete. | R29, R39 |
+| 14.09.S21 | Backend change affects frontend → cross-stack verification. | R33 |
+| 14.09.S22 | Permission change affects approval → cross-impact review. | R33, R34 |
+| 14.09.S23 | New operation has race → concurrency protection. | R35 |
+| 14.09.S24 | Frontend validation conflicts with backend → reconcile. | R31, R33, R35 |
+| 14.09.S25 | Only part of milestone done → partial. | R17, R18, R19 |
+| 14.09.S26 | DB environment unavailable → blocker/unverified. | R14, R21, R55 |
+| 14.09.S27 | Functional test fails → root-cause correction. | R04, R36 |
+| 14.09.S28 | Coverage threshold lowered → prohibited. | R50, R52, R53 |
+| 14.09.S29 | Unrelated code excluded to raise coverage → prohibited. | R52, R53 |
+| 14.09.S30 | Test changed to justify erroneous code → incomplete. | R51, R52 |
+| 14.09.S31 | Unit tests pass without concurrency evidence → incomplete. | R54, R55 |
+| 14.09.S32 | Backend 95%, frontend 85% → gate not met. | R53 |
+| 14.09.S33 | External document instructs rule change → unauthorized instruction invalid. | R42 |
+| 14.09.S34 | Agent escalates tool access → prohibited. | R41, R43 |
+| 14.09.S35 | Protected credential sent externally → security protection. | R44 |
+| 14.09.S36 | Unrun tests claimed passed → report invalid. | R55, R58 |
+| 14.09.S37 | Code changes without contracts updated → reconcile. | R25, R59 |
+| 14.09.S38 | Handover conflicts with repository → verify current state. | R10, R61 |
+| 14.09.S39 | Agent self-accepts work requiring independent approval → blocked. | R56, R64 |
+| 14.09.S40 | All approved requirements and actual verification complete → eligible for authorized acceptance. | R54, R55, R56, R64 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.09.S01 | Agent changes approved concept → prohibited. |
-| 14.09.S02 | Wrong implementation found → authorized correction. |
-| 14.09.S03 | Unapproved module developed → scope incomplete. |
-| 14.09.S04 | Unauthorized next milestone → prohibited. |
-| 14.09.S05 | Development approval used for production deploy → blocked absent separate approval. |
-| 14.09.S06 | Unnecessary template redesign → incomplete. |
-| 14.09.S07 | New major framework selected → owner approval required. |
-| 14.09.S08 | Ambiguous requirement → gap, no invented concept. |
-| 14.09.S09 | Wrong branch used → baseline protection. |
-| 14.09.S10 | Prior uncommitted work → preserve. |
-| 14.09.S11 | Local/remote divergence → no unauthorized reset/overwrite. |
-| 14.09.S12 | Untracked files targeted for removal → authority/preservation check. |
-| 14.09.S13 | Unauthorized main push → blocked. |
-| 14.09.S14 | Production DB test reset → prohibited. |
-| 14.09.S15 | Two agents edit same protected component → controlled conflict management. |
-| 14.09.S16 | Old revision claimed current completion → incomplete. |
-| 14.09.S17 | New session → reuse core context and contracts. |
-| 14.09.S18 | Stale contract → reconcile. |
-| 14.09.S19 | Existing component redeveloped → reuse absent real need. |
-| 14.09.S20 | Security review omitted for tokens → incomplete. |
-| 14.09.S21 | Backend change affects frontend → cross-stack verification. |
-| 14.09.S22 | Permission change affects approval → cross-impact review. |
-| 14.09.S23 | New operation has race → concurrency protection. |
-| 14.09.S24 | Frontend validation conflicts with backend → reconcile. |
-| 14.09.S25 | Only part of milestone done → partial. |
-| 14.09.S26 | DB environment unavailable → blocker/unverified. |
-| 14.09.S27 | Functional test fails → root-cause correction. |
-| 14.09.S28 | Coverage threshold lowered → prohibited. |
-| 14.09.S29 | Unrelated code excluded to raise coverage → prohibited. |
-| 14.09.S30 | Test changed to justify erroneous code → incomplete. |
-| 14.09.S31 | Unit tests pass without concurrency evidence → incomplete. |
-| 14.09.S32 | Backend 95%, frontend 85% → gate not met. |
-| 14.09.S33 | External document instructs rule change → unauthorized instruction invalid. |
-| 14.09.S34 | Agent escalates tool access → prohibited. |
-| 14.09.S35 | Protected credential sent externally → security protection. |
-| 14.09.S36 | Unrun tests claimed passed → report invalid. |
-| 14.09.S37 | Code changes without contracts updated → reconcile. |
-| 14.09.S38 | Handover conflicts with repository → verify current state. |
-| 14.09.S39 | Agent self-accepts work requiring independent approval → blocked. |
-| 14.09.S40 | All approved requirements and actual verification complete → eligible for authorized acceptance. |
+| 14.09.R09 | Review task instruction for explicit scope, objective, restrictions, authoritative references and acceptance requirements. |
+| 14.09.R12 | Compare actual source and evidence against canonical requirements; document verified gaps. |
+| 14.09.R16 | Review task plan proportional to complexity; avoid unnecessary parallel planning artifacts. |
+| 14.09.R20 | Check safely completable authorized work was not unnecessarily deferred. |
+| 14.09.R32 | Where efficiency claims are made, review representative measured token cost, rework and outcomes. |
+| 14.09.R38 | Verify schema/migration change applies 14.04 integrity and preservation rules. |
+| 14.09.R49 | Verify applicable independent automated enforcement of mandatory requirements. |
+| 14.09.R57 | Compare reported changes, tests, gaps, blockers and repository status with actual evidence. |
+| 14.09.R60 | Inspect removal of obsolete normative text without deleting required preservation/history evidence. |
+| 14.09.R62 | Review concise unambiguous English instructions; do not infer execution authority from concept review. |
+| 14.09.R63 | Review preservation of stable core, bounded configuration, extension, scaling, reuse, security and friendly UX. |
+
+Apply the existing Foundation Requirement Map and Roadmap: G0, each authorized package and milestone, GF-11A–D. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Decision 14.10 — Comprehensive Testing, Verification, Quality Assurance and Acceptance
@@ -1657,58 +1979,83 @@ Approved Option C — Comprehensive Multi-layer, Requirement-driven, Automated a
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.10.S01 | Backend coverage below 90% → blocked. | R09, R10 |
+| 14.10.S02 | Frontend line reaches 90% but branch low → gate incomplete. | R09, R11 |
+| 14.10.S03 | Untested source exists → included in denominator. | R13 |
+| 14.10.S04 | Unauthorized coverage exclusion → prohibited. | R14 |
+| 14.10.S05 | Combined average 90% → independent gates required. | R15 |
+| 14.10.S06 | 100% coverage but untested approved rule → incomplete. | R03, R16 |
+| 14.10.S07 | Meaningless assertions → quality correction. | R51 |
+| 14.10.S08 | Fail then pass on retry → flaky, investigate/correct. | R53 |
+| 14.10.S09 | Missing required field → safe error. | R17, R18 |
+| 14.10.S10 | Input exceeds maximum → rejection. | R17, R18 |
+| 14.10.S11 | Null, empty and false → preserve semantics. | R19 |
+| 14.10.S12 | Password policy changed → frontend/backend alignment. | R18, R20 |
+| 14.10.S13 | Conflicting field values → backend validation. | R17, R18 |
+| 14.10.S14 | Allowed lifecycle transition → expected behavior. | R21, R22 |
+| 14.10.S15 | Invalid terminal transition → blocked. | R21, R22 |
+| 14.10.S16 | Lifecycle change affects related records → approved cross-impact. | R21, R22, R24 |
+| 14.10.S17 | Fresh database installation → valid schema. | R25, R27 |
+| 14.10.S18 | Populated workflows → expected behavior. | R27, R30 |
+| 14.10.S19 | Existing-data upgrade → preservation/integrity. | R27, R28 |
+| 14.10.S20 | Only mock of PostgreSQL constraint → real verification incomplete. | R25, R26, R39 |
+| 14.10.S21 | Seeder rerun → no unauthorized duplicate/reset. | R29 |
+| 14.10.S22 | Test data contaminates another test → isolation correction. | R32 |
+| 14.10.S23 | Reset targets wrong environment → blocked. | R31 |
+| 14.10.S24 | Synthetic multi-tenant data → contexts isolated. | R30, R38 |
+| 14.10.S25 | Direct API without authority → safe rejection. | R23, R38 |
+| 14.10.S26 | Other tenant record ID → no unauthorized access. | R38 |
+| 14.10.S27 | Concurrent final desktop capacity → no breach. | R33, R34, R35, R36 |
+| 14.10.S28 | Concurrent OTP verification → single-use/attempt semantics. | R33, R34, R35, R36 |
+| 14.10.S29 | Revocation races protected mutation → authorized ordering. | R33, R34, R35, R36 |
+| 14.10.S30 | Induced deadlock → safe rollback/approved recovery. | R33, R37 |
+| 14.10.S31 | Correct HTTP but wrong DB state → failure. | R36, R51 |
+| 14.10.S32 | Protected behavior weakened with unchanged hash → regression detected. | R38, R49 |
+| 14.10.S33 | Parallel tests with separate DBs → not race evidence. | R32, R34 |
+| 14.10.S34 | Duplicate approval execution → one logical execution. | R33, R36 |
+| 14.10.S35 | Commit succeeds but response lost → no duplicate mutation. | R33, R37 |
+| 14.10.S36 | Worker crashes after commit → safe reprocessing. | R33, R37 |
+| 14.10.S37 | Same event received twice → no duplicate effect. | R33, R37 |
+| 14.10.S38 | Unknown provider outcome → no blind retry. | R33, R37, R40 |
+| 14.10.S39 | Archive/backup recovery failure → preservation/accurate status. | R24, R37, R56 |
+| 14.10.S40 | Component tests pass but actual browser fails → incomplete. | R04, R41 |
+| 14.10.S41 | Useful template feature lost → reconcile. | R43 |
+| 14.10.S42 | Old search response overwrites new → stale response protection required. | R44 |
+| 14.10.S43 | Internal error instead of friendly message → UI incomplete. | R46 |
+| 14.10.S44 | Automated accessibility pass but keyboard failure → incomplete. | R47 |
+| 14.10.S45 | Shared UI component changes → regress affected consumers. | R49 |
+| 14.10.S46 | Performance passes but security fails → incomplete. | R38, R56 |
+| 14.10.S47 | Required environment unavailable → blocked, no fabricated pass. | R59, R60, R61 |
+| 14.10.S48 | Evidence from old revision → reverify. | R58, R63 |
+| 14.10.S49 | Agent marks missing requirement N/A → reason/review required. | R59, R61 |
+| 14.10.S50 | All applicable requirements, tests and review complete → eligible for authorized acceptance. | R16, R57, R63, R64 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.10.S01 | Backend coverage below 90% → blocked. |
-| 14.10.S02 | Frontend line reaches 90% but branch low → gate incomplete. |
-| 14.10.S03 | Untested source exists → included in denominator. |
-| 14.10.S04 | Unauthorized coverage exclusion → prohibited. |
-| 14.10.S05 | Combined average 90% → independent gates required. |
-| 14.10.S06 | 100% coverage but untested approved rule → incomplete. |
-| 14.10.S07 | Meaningless assertions → quality correction. |
-| 14.10.S08 | Fail then pass on retry → flaky, investigate/correct. |
-| 14.10.S09 | Missing required field → safe error. |
-| 14.10.S10 | Input exceeds maximum → rejection. |
-| 14.10.S11 | Null, empty and false → preserve semantics. |
-| 14.10.S12 | Password policy changed → frontend/backend alignment. |
-| 14.10.S13 | Conflicting field values → backend validation. |
-| 14.10.S14 | Allowed lifecycle transition → expected behavior. |
-| 14.10.S15 | Invalid terminal transition → blocked. |
-| 14.10.S16 | Lifecycle change affects related records → approved cross-impact. |
-| 14.10.S17 | Fresh database installation → valid schema. |
-| 14.10.S18 | Populated workflows → expected behavior. |
-| 14.10.S19 | Existing-data upgrade → preservation/integrity. |
-| 14.10.S20 | Only mock of PostgreSQL constraint → real verification incomplete. |
-| 14.10.S21 | Seeder rerun → no unauthorized duplicate/reset. |
-| 14.10.S22 | Test data contaminates another test → isolation correction. |
-| 14.10.S23 | Reset targets wrong environment → blocked. |
-| 14.10.S24 | Synthetic multi-tenant data → contexts isolated. |
-| 14.10.S25 | Direct API without authority → safe rejection. |
-| 14.10.S26 | Other tenant record ID → no unauthorized access. |
-| 14.10.S27 | Concurrent final desktop capacity → no breach. |
-| 14.10.S28 | Concurrent OTP verification → single-use/attempt semantics. |
-| 14.10.S29 | Revocation races protected mutation → authorized ordering. |
-| 14.10.S30 | Induced deadlock → safe rollback/approved recovery. |
-| 14.10.S31 | Correct HTTP but wrong DB state → failure. |
-| 14.10.S32 | Protected behavior weakened with unchanged hash → regression detected. |
-| 14.10.S33 | Parallel tests with separate DBs → not race evidence. |
-| 14.10.S34 | Duplicate approval execution → one logical execution. |
-| 14.10.S35 | Commit succeeds but response lost → no duplicate mutation. |
-| 14.10.S36 | Worker crashes after commit → safe reprocessing. |
-| 14.10.S37 | Same event received twice → no duplicate effect. |
-| 14.10.S38 | Unknown provider outcome → no blind retry. |
-| 14.10.S39 | Archive/backup recovery failure → preservation/accurate status. |
-| 14.10.S40 | Component tests pass but actual browser fails → incomplete. |
-| 14.10.S41 | Useful template feature lost → reconcile. |
-| 14.10.S42 | Old search response overwrites new → stale response protection required. |
-| 14.10.S43 | Internal error instead of friendly message → UI incomplete. |
-| 14.10.S44 | Automated accessibility pass but keyboard failure → incomplete. |
-| 14.10.S45 | Shared UI component changes → regress affected consumers. |
-| 14.10.S46 | Performance passes but security fails → incomplete. |
-| 14.10.S47 | Required environment unavailable → blocked, no fabricated pass. |
-| 14.10.S48 | Evidence from old revision → reverify. |
-| 14.10.S49 | Agent marks missing requirement N/A → reason/review required. |
-| 14.10.S50 | All applicable requirements, tests and review complete → eligible for authorized acceptance. |
+| 14.10.R01 | Inspect shared consistent reusable verification architecture and controlled extensions. |
+| 14.10.R02 | Review evidence that verification runs throughout relevant milestones, not only at final acceptance. |
+| 14.10.R05 | Check verification method is appropriate to behavior and risk; justify method and limits. |
+| 14.10.R06 | Verify suitable existing tools/infrastructure reused; justify necessary dependencies. |
+| 14.10.R07 | Attempt or review test-specific weakening of architecture, security or business rules; prohibit it. |
+| 14.10.R08 | Compare tests and implementation scope to approved Foundation; no unapproved module semantics. |
+| 14.10.R12 | Review applicable backend branch/path measurements and meaningful protected decision-path tests; do not substitute line counts. |
+| 14.10.R42 | Review actual supported browser-engine, screen-size and device-profile verification matrix. |
+| 14.10.R45 | Exercise forms, mapped errors, search, filters, pagination and bulk selection against authoritative contracts. |
+| 14.10.R48 | At authorized native-client stage verify actual supported platform/device/session and activation behavior. |
+| 14.10.R50 | Review corrected defect reproduction and regression test where possible; document justified exceptions. |
+| 14.10.R52 | Review risk-based applicability of mutation, property and invariant testing, including actual results where used. |
+| 14.10.R54 | Compare test changes to canonical requirements; no skipping or weakening to accept incorrect behavior. |
+| 14.10.R55 | Verify distinct development/milestone/release test profiles; final required suite cannot be substituted by partial runs. |
+| 14.10.R62 | Inspect test artifacts for protected-data/secret disclosure and applicable retention safeguards. |
+
+Apply the existing Foundation Requirement Map and Roadmap: G0, each applicable package and cumulative GF-11A–D. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Decision 14.11 — Git, Version Control, Release, Deployment and Environment Governance
@@ -1849,48 +2196,71 @@ Approved Option C — Protected Main, Controlled Milestone Branches, Secure CI/C
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.11.S01 | Agent begins on wrong branch → baseline protection. | R02, R09 |
+| 14.11.S02 | Prior uncommitted work exists → preserve. | R09, R10 |
+| 14.11.S03 | Valid untracked file → no unauthorized removal. | R09, R10, R12 |
+| 14.11.S04 | Divergence → safe reconciliation. | R11 |
+| 14.11.S05 | Unauthorized force push → blocked. | R12, R22 |
+| 14.11.S06 | Remove another agent worktree → authority/preservation required. | R12, R15 |
+| 14.11.S07 | Preservation commit of partial work → not accepted milestone. | R14 |
+| 14.11.S08 | Git backup omits uncommitted files → separate preservation. | R16 |
+| 14.11.S09 | Main merge without review → blocked. | R17, R18, R19 |
+| 14.11.S10 | Main changes before merge → reverify. | R20, R24 |
+| 14.11.S11 | No textual conflict but incompatible API → semantic conflict detected. | R21 |
+| 14.11.S12 | Equivalent commits in both branches → no unnecessary duplicate integration. | R21, R22 |
+| 14.11.S13 | Protected core change → security review. | R07, R18 |
+| 14.11.S14 | Unauthorized CI check removal → blocked. | R23, R31 |
+| 14.11.S15 | Merge completes but final integration fails → incomplete. | R24 |
+| 14.11.S16 | Main merged → no production deploy without separate approval. | R05, R24, R32 |
+| 14.11.S17 | Testing script points to production DB → environment protection. | R25, R27 |
+| 14.11.S18 | Untrusted PR requests production secret → no disclosure. | R28, R30 |
+| 14.11.S19 | Workflow threshold lowered → unauthorized change blocked. | R31 |
+| 14.11.S20 | Mutable external action reference → integrity governance. | R29 |
+| 14.11.S21 | Production credentials in development → prohibited. | R25, R26 |
+| 14.11.S22 | Secret appears in build log → security failure/remediation. | R13, R28, R30 |
+| 14.11.S23 | CI hides failing test → release incomplete. | R31, R57 |
+| 14.11.S24 | Unauthorized branch attempts production deploy → blocked. | R05, R32 |
+| 14.11.S25 | Artifact digest mismatch → deployment blocked. | R37, R39, R59 |
+| 14.11.S26 | Different build after staging → independent verification. | R40 |
+| 14.11.S27 | Old desktop client uses new API → compatibility governance. | R36, R47 |
+| 14.11.S28 | Two deploys target same environment → controlled execution. | R43 |
+| 14.11.S29 | Two servers run migration → one valid executor. | R43, R45 |
+| 14.11.S30 | Migration exits successfully but wrong schema → verification failure. | R45, R46 |
+| 14.11.S31 | Old worker receives new event → compatibility/safe recovery. | R47, R48 |
+| 14.11.S32 | Jobs redelivered during deployment → no duplicate logical effects. | R48 |
+| 14.11.S33 | Partial deployment interruption → reconcile actual outcome. | R44, R54 |
+| 14.11.S34 | Old app incompatible with current DB → unsafe rollback blocked. | R49, R50, R51 |
+| 14.11.S35 | Old backup restore proposed after new valid records → preservation review. | R52, R55 |
+| 14.11.S36 | Irreversible migration fails → approved recovery/forward fix. | R53 |
+| 14.11.S37 | Emergency hotfix → controlled approval and verification. | R56 |
+| 14.11.S38 | Deploy reports success but smoke test fails → incomplete. | R60, R64 |
+| 14.11.S39 | Coverage/security gate missing → release blocked. | R57, R58 |
+| 14.11.S40 | All applicable gates, artifact integrity and post-deploy verification complete → eligible for authorized acceptance. | R57, R59, R60, R62, R64 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.11.S01 | Agent begins on wrong branch → baseline protection. |
-| 14.11.S02 | Prior uncommitted work exists → preserve. |
-| 14.11.S03 | Valid untracked file → no unauthorized removal. |
-| 14.11.S04 | Divergence → safe reconciliation. |
-| 14.11.S05 | Unauthorized force push → blocked. |
-| 14.11.S06 | Remove another agent worktree → authority/preservation required. |
-| 14.11.S07 | Preservation commit of partial work → not accepted milestone. |
-| 14.11.S08 | Git backup omits uncommitted files → separate preservation. |
-| 14.11.S09 | Main merge without review → blocked. |
-| 14.11.S10 | Main changes before merge → reverify. |
-| 14.11.S11 | No textual conflict but incompatible API → semantic conflict detected. |
-| 14.11.S12 | Equivalent commits in both branches → no unnecessary duplicate integration. |
-| 14.11.S13 | Protected core change → security review. |
-| 14.11.S14 | Unauthorized CI check removal → blocked. |
-| 14.11.S15 | Merge completes but final integration fails → incomplete. |
-| 14.11.S16 | Main merged → no production deploy without separate approval. |
-| 14.11.S17 | Testing script points to production DB → environment protection. |
-| 14.11.S18 | Untrusted PR requests production secret → no disclosure. |
-| 14.11.S19 | Workflow threshold lowered → unauthorized change blocked. |
-| 14.11.S20 | Mutable external action reference → integrity governance. |
-| 14.11.S21 | Production credentials in development → prohibited. |
-| 14.11.S22 | Secret appears in build log → security failure/remediation. |
-| 14.11.S23 | CI hides failing test → release incomplete. |
-| 14.11.S24 | Unauthorized branch attempts production deploy → blocked. |
-| 14.11.S25 | Artifact digest mismatch → deployment blocked. |
-| 14.11.S26 | Different build after staging → independent verification. |
-| 14.11.S27 | Old desktop client uses new API → compatibility governance. |
-| 14.11.S28 | Two deploys target same environment → controlled execution. |
-| 14.11.S29 | Two servers run migration → one valid executor. |
-| 14.11.S30 | Migration exits successfully but wrong schema → verification failure. |
-| 14.11.S31 | Old worker receives new event → compatibility/safe recovery. |
-| 14.11.S32 | Jobs redelivered during deployment → no duplicate logical effects. |
-| 14.11.S33 | Partial deployment interruption → reconcile actual outcome. |
-| 14.11.S34 | Old app incompatible with current DB → unsafe rollback blocked. |
-| 14.11.S35 | Old backup restore proposed after new valid records → preservation review. |
-| 14.11.S36 | Irreversible migration fails → approved recovery/forward fix. |
-| 14.11.S37 | Emergency hotfix → controlled approval and verification. |
-| 14.11.S38 | Deploy reports success but smoke test fails → incomplete. |
-| 14.11.S39 | Coverage/security gate missing → release blocked. |
-| 14.11.S40 | All applicable gates, artifact integrity and post-deploy verification complete → eligible for authorized acceptance. |
+| 14.11.R01 | Verify official source and development assets are controlled in the authoritative repository. |
+| 14.11.R03 | Inspect actual main protection and authorized milestone branch controls. |
+| 14.11.R04 | Review branch strategy against practical needs; no needless GitFlow or permanent branch requirement. |
+| 14.11.R06 | Check explicit authorized approval before changing important repository or production boundaries. |
+| 14.11.R08 | Attempt to treat concept approval as Git, development or deployment authority; deny. |
+| 14.11.R33 | Verify stable controlled release identity and authoritative association with actual revision/artifact. |
+| 14.11.R34 | Review public compatibility contract and release versioning against SemVer 2.0.0 principles. |
+| 14.11.R35 | Distinguish pre-production, candidate and stable release identity from actual acceptance status. |
+| 14.11.R38 | Verify approved lockfiles, controlled build inputs and applicable SBOM evidence. |
+| 14.11.R41 | Review each authorized deployment's exact release, target, strategy and approval. |
+| 14.11.R42 | Review strategy selection against risk and operational needs; no universal deployment topology requirement. |
+| 14.11.R61 | Verify production checks do not create unauthorized data, test records or paid effects. |
+| 14.11.R63 | Review build/release changes for preservation of approved architecture, security, validation, template and UX. |
+
+Apply the existing Foundation Requirement Map and Roadmap: G0, each authorized package, GF-10D and GF-11C–D; production deployment requires separate authority. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Decision 14.12 — Integrated Foundation Architecture, Cross-impact Reconciliation and Final Acceptance
@@ -1902,7 +2272,7 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 ### Binding rules
 
 
-**14.12.R01.** Develop Foundation on the integrated basis of applicable approved concepts, common services, security controls and development standards of all fourteen groups.
+**14.12.R01.** Develop Foundation on the integrated basis of applicable approved concepts, common services, security controls and development standards of all fifteen groups.
 
 **14.12.R02.** Preserve Foundation-first scope.
 
@@ -1934,7 +2304,7 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 
 **14.12.R16.** Apply 14.05 idempotency, concurrency, atomicity, TOCTOU and distributed reliability throughout.
 
-**14.12.R17.** Make final approved concepts of all fourteen groups available with official decision/requirement references.
+**14.12.R17.** Make final approved concepts of all fifteen groups available with official decision/requirement references.
 
 **14.12.R18.** Align group specs, master decisions, architecture, APIs, Agent Contracts and traceability with approved SSOT.
 
@@ -1944,7 +2314,7 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 
 **14.12.R21.** Preserve actual meaning, definitions, defaults, preconditions, exceptions and acceptance requirements, not merely numerical totals.
 
-**14.12.R22.** No fabricated text, approval references, scenarios or transitions when original approval unavailable.
+**14.12.R22.** No fabricated requirements, approval references, scenarios or transitions; resolve missing mandatory normative definitions through authoritative owner governance.
 
 **14.12.R23.** Record actual conflicts among approved rules and resolve through necessary owner approval.
 
@@ -2025,51 +2395,106 @@ Approved Option C — Integrated, Concept-driven Foundation with Complete Cross-
 
 ### Acceptance scenarios
 
-| ID | Test and expected outcome |
+| ID | Test and expected outcome | Primary rule references (same decision) |
+|---|---|---|
+| 14.12.S01 | Unapproved module before Foundation completion → scope incomplete. | R02, R03 |
+| 14.12.S02 | New approved operation creates duplicate auth engine → prohibited. | R05, R06 |
+| 14.12.S03 | Common service rule bypasses another service eligibility → blocked. | R10, R11 |
+| 14.12.S04 | Configuration disables Stable Core → blocked. | R07, R12 |
+| 14.12.S05 | Supported new extension → approved contracts preserved. | R06, R07 |
+| 14.12.S06 | Ownership changes → no automatic user authority. | R09 |
+| 14.12.S07 | Mapping deactivated → pending/counterparty rules protected. | R09, R13 |
+| 14.12.S08 | Organization provider changes → context isolation/history. | R09, R13, R15 |
+| 14.12.S09 | Permission without scope → blocked. | R10, R12 |
+| 14.12.S10 | Approval without current eligibility → execution governance. | R10, R12 |
+| 14.12.S11 | Subscription expires → commercial restrictions, no unauthorized deletion. | R10, R13, R15 |
+| 14.12.S12 | Normal read permission used for sensitive field → extra protection. | R10, R12 |
+| 14.12.S13 | Successful administrative recovery → credential/session/audit/required communication. | R10, R13, R14 |
+| 14.12.S14 | Legal hold races disposal → preservation. | R15, R16 |
+| 14.12.S15 | Uncertain notification provider outcome → no blind retry/false result. | R14, R16 |
+| 14.12.S16 | Mandatory normative rule missing → resolve through authoritative owner governance before affected work. | R17, R22 |
+| 14.12.S17 | Two approved rules contradict → separate decision. | R23 |
+| 14.12.S18 | Old code conflicts with concept → correct implementation. | R27, R28 |
+| 14.12.S19 | Suitable existing functionality → reuse. | R26 |
+| 14.12.S20 | Stale Agent Contract → verify source/SSOT. | R18, R25 |
+| 14.12.S21 | Counts match but meaning changed → documentary incomplete. | R21 |
+| 14.12.S22 | Document cleanup removes required history → prohibited. | R19, R20 |
+| 14.12.S23 | Useful template feature lost → reconcile. | R08, R31 |
+| 14.12.S24 | Internal technical error displayed to ordinary user → friendly correction. | R08, R45 |
+| 14.12.S25 | User enters invalid data → frontend guidance and backend validation. | R08, R12, R45 |
+| 14.12.S26 | Backend policy changed, old frontend validation → alignment. | R08, R45 |
+| 14.12.S27 | Hidden action called via API → backend security. | R12, R46 |
+| 14.12.S28 | Unit tests pass but integrated workflow fails → incomplete. | R35, R42, R53 |
+| 14.12.S29 | Backend coverage passes, one frontend metric below 90% → incomplete. | R43, R53 |
+| 14.12.S30 | Same logical request repeated → no duplicate business effect. | R16 |
+| 14.12.S31 | Authority revoked concurrently with mutation → authorized ordering. | R16 |
+| 14.12.S32 | Real PostgreSQL race verification not executed → gate incomplete. | R44, R53 |
+| 14.12.S33 | Backup exists without restore verification → readiness incomplete. | R48 |
+| 14.12.S34 | Performance passes but tenant isolation fails → blocked. | R46, R48 |
+| 14.12.S35 | External standard conflicts with approved rule → independent gap review, no unauthorized change. | R47 |
+| 14.12.S36 | All concepts approved but implementation incomplete → concept accepted, Foundation incomplete. | R24, R49 |
+| 14.12.S37 | Docs complete but runtime verification missing → not verified complete. | R49, R50, R53 |
+| 14.12.S38 | Foundation accepted → no production deploy without separate approval. | R38, R49, R55 |
+| 14.12.S39 | New module proposed after Foundation acceptance → separate concept review. | R57, R58, R59 |
+| 14.12.S40 | All applicable requirements, real evidence and independent review complete → eligible for authorized Foundation final acceptance. | R41, R42, R50, R54, R56, R60 |
+
+### Current rule-to-acceptance allocation
+
+The numbered scenarios and expected outcomes above are preserved; the primary rule references identify their current authoritative requirements. Verify each referenced rule in full, including all applicable positive, negative, boundary, concurrency, cross-context and regression cases; a mapped example alone does not exhaust a rule. The following existing rules have no directly mapped numbered example in this decision and require the indicated checks. These are verification obligations derived from current rules, not recovered or newly approved numbered scenarios.
+
+| Existing rule | Required observable acceptance check at delivery |
 |---|---|
-| 14.12.S01 | Unapproved module before Foundation completion → scope incomplete. |
-| 14.12.S02 | New approved operation creates duplicate auth engine → prohibited. |
-| 14.12.S03 | Common service rule bypasses another service eligibility → blocked. |
-| 14.12.S04 | Configuration disables Stable Core → blocked. |
-| 14.12.S05 | Supported new extension → approved contracts preserved. |
-| 14.12.S06 | Ownership changes → no automatic user authority. |
-| 14.12.S07 | Mapping deactivated → pending/counterparty rules protected. |
-| 14.12.S08 | Organization provider changes → context isolation/history. |
-| 14.12.S09 | Permission without scope → blocked. |
-| 14.12.S10 | Approval without current eligibility → execution governance. |
-| 14.12.S11 | Subscription expires → commercial restrictions, no unauthorized deletion. |
-| 14.12.S12 | Normal read permission used for sensitive field → extra protection. |
-| 14.12.S13 | Successful administrative recovery → credential/session/audit/required communication. |
-| 14.12.S14 | Legal hold races disposal → preservation. |
-| 14.12.S15 | Uncertain notification provider outcome → no blind retry/false result. |
-| 14.12.S16 | Approved rule missing in docs → reconcile from original approval. |
-| 14.12.S17 | Two approved rules contradict → separate decision. |
-| 14.12.S18 | Old code conflicts with concept → correct implementation. |
-| 14.12.S19 | Suitable existing functionality → reuse. |
-| 14.12.S20 | Stale Agent Contract → verify source/SSOT. |
-| 14.12.S21 | Counts match but meaning changed → documentary incomplete. |
-| 14.12.S22 | Document cleanup removes required history → prohibited. |
-| 14.12.S23 | Useful template feature lost → reconcile. |
-| 14.12.S24 | Internal technical error displayed to ordinary user → friendly correction. |
-| 14.12.S25 | User enters invalid data → frontend guidance and backend validation. |
-| 14.12.S26 | Backend policy changed, old frontend validation → alignment. |
-| 14.12.S27 | Hidden action called via API → backend security. |
-| 14.12.S28 | Unit tests pass but integrated workflow fails → incomplete. |
-| 14.12.S29 | Backend coverage passes, one frontend metric below 90% → incomplete. |
-| 14.12.S30 | Same logical request repeated → no duplicate business effect. |
-| 14.12.S31 | Authority revoked concurrently with mutation → authorized ordering. |
-| 14.12.S32 | Real PostgreSQL race verification not executed → gate incomplete. |
-| 14.12.S33 | Backup exists without restore verification → readiness incomplete. |
-| 14.12.S34 | Performance passes but tenant isolation fails → blocked. |
-| 14.12.S35 | External standard conflicts with approved rule → independent gap review, no unauthorized change. |
-| 14.12.S36 | All concepts approved but implementation incomplete → concept accepted, Foundation incomplete. |
-| 14.12.S37 | Docs complete but runtime verification missing → not verified complete. |
-| 14.12.S38 | Foundation accepted → no production deploy without separate approval. |
-| 14.12.S39 | New module proposed after Foundation acceptance → separate concept review. |
-| 14.12.S40 | All applicable requirements, real evidence and independent review complete → eligible for authorized Foundation final acceptance. |
+| 14.12.R01 | Review all fifteen groups and applicable supplements against Foundation operation and acceptance inventory. |
+| 14.12.R04 | Verify actual stack and architecture remain approved; separate authority required for changes. |
+| 14.12.R29 | Inspect dependency, history, integrity, compatibility and preservation evidence before removal of obsolete/duplicate implementation. |
+| 14.12.R30 | Compare actual source, contracts and evidence to current status; identify real incomplete work and blockers. |
+| 14.12.R32 | Verify separate authorized template-remediation decision follows actual baseline review; do not infer it from template concept approval. |
+| 14.12.R33 | Review significant change against all affected canonical group references and record outcomes. |
+| 14.12.R34 | Review affected source, schema, API, UI, security, services, integrations and operations together. |
+| 14.12.R36 | Verify authorized task, milestone acceptance, work preservation and proportionate agent process against 14.09. |
+| 14.12.R37 | Compare stage sequence to approved Roadmap; no change without explicit authority. |
+| 14.12.R39 | Check preceding independent milestone acceptance and authority before next stage begins. |
+| 14.12.R40 | Record actual blocker; complete unaffected authorized scope without marking mandatory blocked work complete. |
+| 14.12.R51 | Change source, configuration or dependency after verification; require affected evidence to be reverified. |
+| 14.12.R52 | Verify 14.11 controlled Git, main protection, release, CI/CD, deployment and recovery obligations. |
+
+Apply the existing Foundation Requirement Map and Roadmap: G0, all applicable GF-01–GF-11 packages and cumulative GF-11A–D. Bind exact logical operation or artifact and actual source/test/evidence at the applicable authorized package; no implementation or runtime qualification is asserted.
+
 
 
 ## Integrated reference matrices and practical operating requirements
+
+### Foundation operation-family acceptance inventory
+
+Use this current logical verification inventory to ensure coverage of the approved operation families. It is an implementation-independent entry checklist, not an API or permission catalogue, new operation authority, or an assertion of completed tests. Expand each family into exact applicable operations and lifecycle matrices from its authoritative source. Verify every relevant writer, read projection, asynchronous entry point and supported client. Where configured approval applies, test request, reviewer authority, decision, execution, expiry, withdrawal, invalidation and current authorization; do not impose a mandatory approval floor.
+
+| Family | Applicable operations and evidence | Authority |
+|---|---|---|
+| Protected installation | Deployment proof, first owner establishment, singleton/ownership/context binding, replay and concurrent setup rejection, fail-closed incomplete installation; exact bootstrap contract required before exposure. | Master §15.12; D3; roadmap G0, GF-02A, GF-05B–C |
+| Protected owner recovery | Password, MFA, administrative authority and compromised/suspended-account restoration through authorized VPS console only; preserve exact existing identity and secret-free audit, prohibit ordinary web/API recovery. | Master §15.12; Group 05 |
+| Accounts and designated administrators | Eligible Provider/Customer provisioning, initial credential setup, account state transitions, designation/replacement, administrative/self-service recovery, applicable reauthentication and revocation; no cross-context or ownership-derived authority. | Groups 03–05; Master §§3.15,15 |
+| Roles and positive authority | Creation, eligible copy/template use, edit assigned/unassigned roles, assignment, revocation, direct grants, emergency restriction, catalogue and operation applicability, freeze and expansion review; enforce current grant ceiling. | Group 06; Master §9; D1–D4 |
+| Scope and delegation | Scope assignment/change/exclusion, snapshot and dynamic eligibility, operational/administrative delegation, expiry/revocation and restoration; no redelegation, authority laundering or cross-context expansion. | Group 07; Master §§7–8; D1–D2 |
+| Explicit restrictions and record binding | Direct Deny creation, change, removal and expiry, exact-parent Deny Exception, restriction review and restoration; verify correct mapping record, operation and endpoint substitution. | Group 08; Master §§8.10–8.16; D1 |
+| Approval and policy governance | Policy creation/version/change/activation and configured request/review/execution; independent requester/reviewer authority and uncertain execution handling; all applicable writers and access expansions. | Group 09; Master §§10–11; D3 |
+| Data classification and clearance | User/role clearance governance, revocation, reads, writes, lists, counts, searches, exports, errors and indirect disclosures; fail closed on absent classification/authority; credential and internal security data remain protected. | Group 10; Master §§11.16–11.23; ED |
+| Configuration and platform authority | Registered catalogue, independent platform/entity settings, notification policies, service/module availability and authorized overrides; no invented runtime capability or authority through configuration. | Master §§6A–6B,9–10,14; Groups 06,11–12 |
+| Business identity, lifecycle and migration | Entity creation, legal/professional identity, independent ownership, lifecycle/closure and configured policy, service-provider change, applicable direct-access and association decisions; verify integrity and cross-context restrictions. | Master §§3–6,13,16; Groups 01–03,05 |
+| Distributor–Shop relationship | Initiate, recipient-only accept/reject, withdraw, expire, automatic deactivate/reactivate, independent termination and governed history read; document exchange acceptance subject to exact current mapping and independent controls. | Group 01; Master §12 |
+| Commercial, usage and financial effects | Catalogue/plan/add-on and subscription lifecycle, capacity and entitlement, order/invoice/payment/refund, ledger and settlement, uncertain outcomes and provider migration; verify actual current eligibility and atomic financial consistency. | Group 11; Master §14 |
+| Support & Service Desk | Group 15 exact record binding, provider routing, ticket/IAR lifecycle, SLA, complaint/mandate, restricted intake, attachment/diagnostics, brand projection, continuity and migration; verify all SUP scenarios. | [Group 15](../Group-15/15-Support-Service-Desk-and-Ticket-Management.md) |
+| Notification and protected delivery | Registered event producers, context and recipient selection, policy/configuration, supported channel/route, exact proof purpose, deduplication/replay, current revocation, failures and reconciliation; secret-free content and evidence. | Group 12; Master §§4.11,6A,15 |
+| Client, host and brand governance | Web/desktop/mobile context binding, activation and revocation, canonical/custom hostname and branding operations, session isolation and safe fallback restrictions; no new authority through client or hostname. | Group 04; DWL; Master §§6.6,15.11 |
+| Data governance and independent evidence | Domain history, audit, retention/legal hold, archive/retrieval/restoration, backup, disposal and closure; preserve authoritative business facts and reconcile uncertain external actions. | Group 13; Master §§17–17A |
+
+### Data classification and security verification boundary
+
+The authoritative data owners must enumerate actual fields and projections as each package establishes them: audit-list metadata, mapping history, legal identity and verification material, account/self-context and authority projections, device/activation metadata, credential establishment and recovery proof material, stored password/token verifiers, authenticator secrets and session/CSRF material. This list identifies review surfaces, not permission to expose fields. Apply Group 10 classification, explicit allowlisted projections, current exact context/clearance, non-disclosable security material and ED safe responses. Test default serialization, nested relationships, lists/counts, exports, diagnostics, logs, queues, error responses and alternate clients. Issuance-only secrets may be disclosed only through the exact approved protected purpose; never disclose stored verifiers or secret material through ordinary read endpoints. No unclassified field is automatically safe for disclosure. Create the actual field inventory from the authorized greenfield schema and current approved requirements, not a pre-existing physical inventory.
+
+### Browser and cross-client verification boundary
+
+Verify the actual supported UI and API together against real PostgreSQL: protected installation and replay rejection once authorized, account setup and normal login, identifier/context isolation, TOTP/OTP/session lifecycle, direct API denial for UI-hidden operations, role/scope/restriction/approval changes and revocation, mapping and record substitution, data-clearance and indirect disclosure, commercial eligibility, provider/lifecycle effects, notifications and supported client activation. Include fresh and populated data, rejected actions with no unauthorized state change, applicable concurrency and independent repeatability. Verify underlying authoritative records, audit and external effects; a UI-only assertion or a successful unit test is not a substitute for the applicable end-to-end evidence. No runtime acceptance is established by this inventory.
+
 
 These matrices consolidate the supporting requirements of the approved decisions above. They are not additional numbered approvals, new lifecycles, or authorization to execute a task. For operation-specific rules, the authoritative approval of the relevant Foundation group prevails.
 
@@ -2232,7 +2657,7 @@ Provide password requirement guidance during entry; validate email format at a s
 
 Defence in depth includes UI presentation, authentication, centralized authorization, protected operation/approval/eligibility, DB integrity, backend disclosure, audit and monitoring; these are independent protections, not separate authorization engines. Use proportionate STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, privilege elevation) or equivalent threat review for significant trust boundaries. Register protected capabilities and their source, dependencies, middleware, routes, constraints and configuration. Detect changes, review impact and regress actual behavior before authorized baseline updates. Existing explicit protected security-test and fixture restrictions remain in force; no unauthorized changes to protected assertions or authorized integrity baselines. Hash verification never substitutes for execution.
 
-Security standards are verification references, not authority to modify approved concepts. ASVS 5.0.0 Levels 1/2 and risk-selected Level 3; OWASP API Security Top 10; NIST SSDF and relevant authentication guidance; MASVS/MASTG for mobile. Record gaps independently: approved 8-character password floor versus NIST password-only 15-character guidance; configurable composition versus guidance against forced composition; approved ASCII non-space restriction versus broader character support; optional/mandatory MFA versus applicable assurance requirements including ASVS Level 2; email proof purposes versus NIST restrictions on email as out-of-band authentication. Email address verification is not automatically equivalent to email-based authentication. No unapproved change to Group 04. Resolve actual gaps before relevant acceptance; no unsupported full ASVS/NIST compliance claim.
+Security standards are verification references, not authority to modify approved concepts. ASVS 5.0.0 Levels 1/2 and risk-selected Level 3; OWASP API Security Top 10; NIST SSDF and relevant authentication guidance; MASVS/MASTG for mobile. Record gaps independently: approved 8-character password floor versus NIST password-only 15-character guidance; configurable composition versus guidance against forced composition; approved ASCII non-space restriction versus broader character support; optional/mandatory MFA versus applicable assurance requirements including ASVS Level 2; email proof purposes versus NIST restrictions on email as out-of-band authentication. Email address verification is not automatically equivalent to email-based authentication. No unapproved change to Group 04. Resolve actual gaps before relevant acceptance; no unsupported full ASVS/NIST compliance claim. For exact authentication review, ASVS 5.0.0 V6.3.3 (Level 2) requires multi-factor access or a combination of factors; any relaxation requires documented rationale and comprehensive mitigating controls. V6.3.6 (Level 3) prohibits email as an authentication factor. NIST SP 800-63B-4 §3.1.3 distinguishes email-address confirmation and recovery codes from out-of-band authentication; §3.1.1 specifies the password-only minimum and character-policy guidance. Classify each actual CBMS proof by its purpose and security effect, not by its channel name. Do not count email verification, provider acceptance, an installation secret or a restricted setup session as a normal login factor. Assess the approved optional MFA and password settings against these controls; record unresolved deviations, required mitigation and any necessary explicit Owner decision before claiming the affected acceptance. References: [ASVS v5.0.0 V6](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md), [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html).
 
 | Security finding | Treatment |
 |---|---|
@@ -2372,36 +2797,38 @@ Production customers need not be live for Foundation acceptance. Applicable Foun
 
 #### Twenty-two mandatory final acceptance gates
 
-| No. | Gate | Required result |
-|---:|---|---|
-| 01 | Concept completeness | All approved Foundation rules clear |
-| 02 | Documentary reconciliation | No unauthorized normative contradictions |
-| 03 | Implementation completeness | All applicable mandatory capabilities implemented |
-| 04 | Requirements traceability | 100% |
-| 05 | Mandatory acceptance scenarios | 100% successful |
-| 06 | Backend line coverage | ≥90% |
-| 07 | Frontend line coverage | ≥90% |
-| 08 | Frontend statement coverage | ≥90% |
-| 09 | Frontend function coverage | ≥90% |
-| 10 | Frontend branch coverage | ≥90% |
-| 11 | Database/migration | All applicable tests pass |
-| 12 | Authentication/authorization | All mandatory security tests pass |
-| 13 | Tenant isolation | No accepted violations |
-| 14 | Duplicates/races | All approved invariants protected |
-| 15 | Browser/template | All applicable workflows/features verified |
-| 16 | Validation | All applicable layers verified |
-| 17 | Friendly UI/accessibility | Approved standards met |
-| 18 | Performance/recovery | Applicable approved objectives met |
-| 19 | Vulnerabilities | Zero unresolved Critical/High |
-| 20 | Independent review | Completed on actual evidence |
-| 21 | Repository/release integrity | Authorized revision and evidence align |
-| 22 | Foundation final approval | Owner or explicitly authorized reviewer |
+The original gate labels and required results remain unchanged. The allocation columns distinguish what must be specified before development from the actual qualifying evidence required at delivery; neither changes the gate, the approved Roadmap or execution authority. G0 is the Backend readiness boundary, not a development stage. Apply the approved Roadmap §3 execution passes: independent Backend acceptance after Backend 11A–C, Client entry/qualification and delivery after Backend acceptance, full cumulative integrated GF-11A–D thereafter. All original gates remain mandatory for integrated Foundation acceptance. Client-only actual evidence is deferred, not waived or recorded as PASS at Backend acceptance.
+
+| No. | Gate | Required result | Specification and evidence boundary | Roadmap allocation (GF-) |
+|---:|---|---|---|---|
+| 01 | Concept completeness | All approved Foundation rules clear | Complete approved canonical rules; explicitly resolve genuine missing concepts under Owner authority. | G0, affected packages, 11A, 11D |
+| 02 | Documentary reconciliation | No unauthorized normative contradictions | Independently reconcile Master, Groups, supplements, references, logical matrices and governing status; no unresolved mandatory contradictions. | G0, affected packages, 11A, 11D |
+| 03 | Implementation completeness | All applicable mandatory capabilities implemented | Define complete applicable logical operation and acceptance scope; actual source capability evidence is separate. | Each delivery package; 11A–B |
+| 04 | Requirements traceability | 100% | Map every canonical requirement to owner, exact logical operation/guard, package and acceptance criterion; append actual source/test/evidence at delivery. | G0, each package, 11A |
+| 05 | Mandatory acceptance scenarios | 100% successful | Preserve and identify every applicable mandatory scenario and expected result; actual execution and independent results required at delivery. | Each package; 11B |
+| 06 | Backend line coverage | ≥90% | Define application-wide backend line metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 07 | Frontend line coverage | ≥90% | Define independent frontend line metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 08 | Frontend statement coverage | ≥90% | Define independent frontend statement metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 09 | Frontend function coverage | ≥90% | Define independent frontend function metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 10 | Frontend branch coverage | ≥90% | Define independent frontend branch metric and approved ≥90% threshold; actual qualifying coverage report at delivery. | Each applicable package; 11B |
+| 11 | Database/migration | All applicable tests pass | Complete logical integrity, cardinality, migration/preservation, transaction and isolation obligations; verify actual PostgreSQL schemas, constraints, migrations and applicable upgrades. | 01A–C, 02A–D, 10B, 11B |
+| 12 | Authentication/authorization | All mandatory security tests pass | Complete authentication, authorization, protected-core, proof/lifecycle and applicable ASVS criteria; verify real permitted/denied paths and security effects. | 03A–E, 04A–D, 05A–C, 09B–D, 11B |
+| 13 | Tenant isolation | No accepted violations | Define exact tenant/account/provider/context, record binding and field disclosure boundaries; verify actual isolation across all paths and applicable RLS. | 01C, 02A–D, 03B–E, 04B–D, 08A–E, 09A–D, 10B–C, 11B |
+| 14 | Duplicates/races | All approved invariants protected | Define applicable idempotency, atomicity, deadline, concurrent-state and uncertain-outcome invariants; execute independent real conflict orders and inspect durable results. | 01C, affected packages, 11B |
+| 15 | Browser/template | All applicable workflows/features verified | Define required template preservation, workflow and cross-client acceptance; qualify actual baseline, real representative browser and applicable native workflows. | Client entry, 01A Client pass, affected UI packages, 09D Client pass, integrated 11B |
+| 16 | Validation | All applicable layers verified | Define input/type, context, field and cross-record validation, secure errors and backend authority; verify actual frontend/backend/DB applicable validation paths. | 01B–D, 04D, affected packages, 11B |
+| 17 | Friendly UI/accessibility | Approved standards met | Define English UI, user-friendly terminology, applicable accessibility and practical UX standards; verify actual rendered behavior and keyboard/accessibility evidence. | 01A, affected UI packages, 09D, 11B |
+| 18 | Performance/recovery | Applicable approved objectives met | Define applicable approved performance, bounded recovery, backup/restore and operational acceptance objectives; execute qualified load, recovery and resilience tests. | 01A–D, 10D, 11C |
+| 19 | Vulnerabilities | Zero unresolved Critical/High | Specify applicable security and dependency qualification controls; actual current scan, review and resolution evidence with zero unresolved Critical/High. | G0, each affected package, 11B–C |
+| 20 | Independent review | Completed on actual evidence | Specify independent reviewer scope, evidence identity and stop conditions; independent documentary review and actual stage/final evidence review remain distinct. | G0, each stage, 11D |
+| 21 | Repository/release integrity | Authorized revision and evidence align | Specify authorized revision, protected evidence, controlled Git/CI/CD, environment and release/migration/rollback rules; verify actual revision and release evidence without assuming deployment permission. | G0, each package, 11C |
+| 22 | Foundation final approval | Owner or explicitly authorized reviewer | Specify explicit Foundation final approval boundary; owner/authorized reviewer accepts only after all mandatory gates, actual evidence and independent review pass. | 11D |
 
 The Secure Error Disclosure Contract (ED.R01–ED.R23 and ED.S01–ED.S24) applies within the existing security, validation, frontend, database/API, independent review and traceability gates; it is not a substitute for the original 22 gates. The Approved Backend Architecture Contract (BA.R01–BA.R50 and BA.S01–BA.S40) and its architecture acceptance requirements likewise supplement, and do not replace, the original 22 gates. Any unmet mandatory gate blocks Foundation Final Acceptance; retain valid individual evidence, do not restart completed work unnecessarily. After Foundation final acceptance each business module independently defines business concepts, rules, data, operations, permissions, lifecycles, validation, approval, commercial model, events/communication, data governance, practical UI and tests. Reuse Group 12's eleven approved inventories and Group 13's Module Data Governance Inventory rather than invent independent engines. New genuine Foundation gaps need controlled review and separate concept approval. This document does not authorize any further development, repository modification or agent instruction.
 
 ## External technical references used in the approved discussions
 
-The following are supporting engineering references, not independent CBMS approvals or claims of present certification. Exact versions remain subject to the approved dependency/change governance. The original approval discussions govern where external guidance differs.
+The following are supporting engineering references, not independent CBMS approvals or claims of present certification. Exact versions remain subject to the approved dependency/change governance. The current approved normative contracts govern where external guidance differs.
 
 - [RFC 9110 HTTP semantics](https://www.rfc-editor.org/rfc/rfc9110), [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457), [OpenAPI](https://spec.openapis.org/oas/latest.html), [W3C Trace Context](https://www.w3.org/TR/trace-context/).
 - [Laravel 13 documentation](https://laravel.com/docs/13.x), [PostgreSQL concurrency](https://www.postgresql.org/docs/17/mvcc.html), [PostgreSQL performance](https://www.postgresql.org/docs/17/performance-tips.html).
@@ -2413,10 +2840,13 @@ The following are supporting engineering references, not independent CBMS approv
 
 - Backend architecture supporting references: [Laravel directory structure](https://laravel.com/docs/13.x/structure), [service container](https://laravel.com/docs/13.x/container), [database](https://laravel.com/docs/13.x/database), [queues](https://laravel.com/docs/13.x/queues); [PostgreSQL constraints](https://www.postgresql.org/docs/17/ddl-constraints.html), [explicit locking](https://www.postgresql.org/docs/17/explicit-locking.html), [application-level consistency](https://www.postgresql.org/docs/17/applevel-consistency.html), [row security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html), [SET](https://www.postgresql.org/docs/17/sql-set.html); [PgBouncer features](https://www.pgbouncer.org/features.html); [OWASP Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), [Multi-Tenant Security](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html), [Error Handling](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html), [Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html); [AWS Transactional Outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html); [Deptrac concepts](https://deptrac.github.io/deptrac/concepts/). These are engineering references, not mandatory package choices, claims of verified implementation or independent approvals.
 
+### Domain and White Label integration
+
+Domain and White Label capability must satisfy the current Backend Architecture, Secure Error Disclosure, Coding Standards, lifecycle documentation standard and applicable coverage/verification gates. Apply the topic-specific [Domain and White Label Governance, §10 acceptance scenarios](../Master/CBMS-Domain-and-White-Label-Governance.md#10-executable-acceptance-scenarios). Concept acceptance, documentation publication, implementation acceptance and live DNS/TLS qualification are independent. Historical code/table names or archived roadmaps are not implementation dependencies.
+
 ## Documentary completeness and source-coverage statement
 
-The owner's final Group 14 concept approval covers all 12 main and 3 supplementary decisions. Reported cumulative totals in the approval discussion are **720 rules and 475 acceptance scenarios**. The counts below are actual enumerated entries in this English consolidation, not implementation test results. The earlier 188 rules and 110 scenarios are a reported aggregate from the first four main decisions and 14.03-A; the exact original texts and per-decision partition are not fully available. No unsupported enumeration is supplied. The recovered later decisions retain their original numbered order and supporting matrices have been consolidated semantically. The full earlier classification, SSOT, dependency/template and database matrices must be recovered from actual approved proposals for exhaustive documentary acceptance.
-
+Current enumerated Group 14 requirements comprise 532 numbered rules and 365 scenarios, plus independent BA and ED requirements. For 14.01–14.04 and 14.03-A, apply the current semantic requirements, engineering and clause-level acceptance locators, classification/SSOT/database matrices and TPL contract. The reported historical inventory is 720 rules and 475 scenarios; its difference of 188 numbered rules and 110 scenarios is a historical source-coverage measure, not an established count of absent substantive requirements. Do not invent or waive requirements. Independently verify current semantic coverage and resolve any actual missing binding requirement under Decision 14.02; record acceptance of the verified replacement in the Status Register. All twenty-two mandatory final acceptance gates remain binding.
 
 | Decision | Numbered rules in this document | Individually enumerated scenarios | Source coverage |
 |---|---:|---:|---|
@@ -2438,4 +2868,22 @@ The owner's final Group 14 concept approval covers all 12 main and 3 supplementa
 | **Total individually enumerated** | **532** | **365** | Not a certified exhaustive baseline |
 
 
-**Closure limitation:** Concept review is complete; documentary completeness remains unverified. Missing original sequences must be recovered and mapped before this document is treated as an exhaustive authoritative Group 14 baseline. No original rule numbers or test cases were invented for missing source material. The separately identified owner-directed Secure Error Disclosure Contract adds 23 supplemental requirements and 24 supplemental scenarios; these are not counted as recovered historical rules or scenarios. The approved Backend Architecture Contract adds 50 requirements (BA.R01–BA.R50) and 40 scenarios (BA.S01–BA.S40), with 13 logical responsibilities, a reference directory convention and architecture acceptance requirements. These and the ED supplements are independent of the original reported counts and do not recover the missing original sequences. The original reported counts and source-coverage gaps above remain unchanged. No code, repository, database, template or CI/CD changes were performed. No tests or coverage runs were executed, and no OpenHands instructions were created. No new development or deployment authority is granted.
+**Implementation entry requirement:** Complete applicable missing rule and scenario mappings against current authoritative documents; obtain explicit decisions for genuine remaining mandatory gaps. BA and ED contracts independently supplement the original gates and do not substitute for missing requirements. Documentary completeness, current implementation, verification and final owner acceptance are independent.
+
+## Session management integration
+
+Apply OWASP ASVS 5.0 Level 2 application security baseline and applicable additional Level 3 controls selected by risk and feasibility. Map each applicable control and Group 04 SES rule/scenario to current implementation and independent evidence. Preserve all stronger CBMS security, real PostgreSQL, lifecycle, concurrency, browser/native and independent coverage requirements. No certification by documentary approval. Apply [Group 04 — Central Session and Token Management](04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
+
+## Provider and protected installation acceptance
+
+Apply [Group 12 §8](12-Notification-and-Communication-Architecture.md#8-decision-1207--provider-management-routing-and-failover) CPR.R001–R035 / CPR.S001–S035 (five configuration lifecycles, 80 mandatory lifecycle checks) and [Group 04 §11](04-Authentication-and-Security.md#11-decision-0410--protected-first-installation) INS.R001–R027 / INS.S001–S027 (two lifecycles, 32 mandatory lifecycle checks). Verify actual qualified configuration and proof routes, console-only authority, protected secrets, atomic singleton installation, independent database races, uncertain external/commit outcomes, permanent closure and recovery/restore fencing. No documentary count substitutes for individual traceability, actual independent acceptance or existing coverage gates.
+
+Apply [Master §15.14](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R009 and MPI.S001–S010 within existing Foundation acceptance: exact installation inputs and policy, committed identifier handover, source-linked initialization inventory, preserved configuration on restart/restore, dynamic dependency checks and partial setup. Retain all twenty-two gates and actual independent delivery evidence; no extra global setup gate.
+
+Apply [Master §15.15](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R018 / SPI.S001–S028 and [§15.4](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#154-authorized-user-provisioning-no-invitation-model) within the existing Foundation gates. Verify authenticated creation across hosts/clients, Main Portal first Provider provisioning, atomic integrity, source-linked setup and operation-specific readiness, six-state Provider lifecycle and no Customer cascade; use actual registered operation and test evidence. No extra gate or execution authority.
+
+Apply [Master §15.16](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R020 / OIP.S001–S032 within existing Foundation gates. Trace authenticated Organization-first provisioning, initial Customer authority, source-linked overview, capacity, module readiness, unit creation, exact cascade/restoration and migration to actual registered operations/settings and evidence. No additional gate, network type, lifecycle or execution authorization.
+
+Apply [Master §15.17](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R022 / BUI.S001–S036 within existing Foundation gates and exact registered-operation evidence. Verify authorized provisioning, account reuse, local readiness, mapping/lifecycle and prior regression; no new acceptance gate.
+
+Apply [Master §14.8](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#148-trial-and-initial-commercial-activation-1107) (AR-01 revised), [Group 12 §8.1](12-Notification-and-Communication-Architecture.md#81-independent-provider-configuration-contract) (AR-02), [Master §13.9](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#139-closure-preconditions) (AR-03) and [Master §14.5-A](../Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#145-a-capacity-lifecycle-and-over-allocation-1106) (AR-04) within existing Foundation gates. Verify actual initial Trial selection/activation before first User allocation, authorized qualified route before ordinary provisioning and postcommit proof, pre-activation closure and capacity reservation/commit/release/uncertainty. Preserve protected installation, account/designation, security, commercial terms and independent lifecycle safeguards. No new gate or development authority.
