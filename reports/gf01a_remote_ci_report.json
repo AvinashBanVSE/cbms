@@ -1,0 +1,51 @@
+{
+  "execution_marker": "PM_GF01A_CI_87371860EFED4970",
+  "package": "GF-01A Backend",
+  "candidate_revision": "bda39caf91dcfb57077c8bdf865adb9f9dac6a43",
+  "approved_baseline": "1e48c05bec846122e2df3913f191bd7141103abd",
+  "ancestor_ok": true,
+  "auth": {
+    "credential_helper": "store",
+    "dry_run_push_result": "blocked",
+    "publication_capable": false,
+    "redacted_error": "fatal: could not read Username for 'https://github.com': terminal prompts disabled"
+  },
+  "outgoing_review": {
+    "commits": 12,
+    "files_reviewed": 233,
+    "credentials_found": false,
+    "obsolete_impl_found": false,
+    "unrelated_artifacts_excluded": [
+      "pre-existing untracked report files"
+    ]
+  },
+  "publication": {
+    "branch": "development/backend",
+    "created": false,
+    "pushed_sha": null,
+    "main_or_docs_modified": false,
+    "force_push": false
+  },
+  "remote_ci": {
+    "run_id": null,
+    "run_commit_sha": null,
+    "jobs": [],
+    "overall_result": null,
+    "test_results": null,
+    "coverage_from_ci": null,
+    "independently_verified": false
+  },
+  "test_reconciliation": {
+    "prior_reported": 9,
+    "actual_applicable": 3,
+    "authoritative_count": "3 tests / 6 assertions",
+    "explanation": "The current applicable suite contains three methods in backend/tests/Feature/HealthCheckTest.php; local evidence reports 3 passed and 6 assertions. The prior 9 figure is not supported by the current suite and reflects a different or erroneous scope/count."
+  },
+  "status_register_updated": true,
+  "accepted_revision": null,
+  "defects_resolved": [],
+  "unresolved_blockers": [
+    "GitHub publication blocked: credential.helper=store is configured but the local credential store is absent; non-interactive dry-run cannot read username."
+  ],
+  "gf01a_acceptance": "PARTIAL"
+}
