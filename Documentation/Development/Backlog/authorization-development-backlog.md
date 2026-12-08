@@ -77,7 +77,7 @@ Actual qualified environment, source-derived contracts, executed tests, provider
 
 | Work package | Backend implementation / verification / acceptance | Client implementation / verification / acceptance | Integrated acceptance |
 |---|---|---|---|
-| GF-01A | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-01A | Locally qualified implementation and gates: Laravel 13.45.0 API-only scaffold, PostgreSQL configuration/migrations, versioned health boundary, 3 PHPUnit tests / 6 assertions, 100.00% application line coverage (4/4), Composer validation/platform, Pint and PHPStan passed; independent Management Server verification and acceptance pending | Deferred until independent Backend acceptance; no Client implementation authorized | Pending independent Backend acceptance |
 | GF-01B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
 | GF-01C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
 | GF-01D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |

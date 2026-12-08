@@ -1,0 +1,157 @@
+{
+  "execution_marker": "PM_GF01A_MASTER_0E3F03346BEA49D2",
+  "package": "GF-01A Backend",
+  "approved_baseline": "1e48c05bec846122e2df3913f191bd7141103abd",
+  "reconciliation": {
+    "remote_matches": true,
+    "ancestor_ok": true,
+    "environment_preserved": true,
+    "notes": "The initial local HEAD was divergent; approved remote history was merged safely without reset or push. Final local history contains the approved baseline as an ancestor."
+  },
+  "deliverables": [
+    "Laravel 13 API-only backend scaffold",
+    "PostgreSQL-only configuration and existing migrations",
+    "versioned health endpoint and negative API boundary tests",
+    "strict application-wide Clover coverage checker",
+    "Composer, Pint, PHPStan and Backend CI quality gates",
+    "GF-01A status-register row",
+    "gf01a_master_report.md",
+    "gf01a_master_report.json"
+  ],
+  "requirement_coverage": {
+    "applicable": 7,
+    "implemented": 7,
+    "traceability": [
+      [
+        "GF-01A API baseline/versioning",
+        "Roadmap \u00a74 GF-01A; Group 14 G14.C003/G14.C007",
+        "Tests\\Feature\\HealthCheckTest.php",
+        "php artisan test --no-coverage: 3 passed, 6 assertions"
+      ],
+      [
+        "Unknown API version boundary",
+        "Group 14 G14.C009; CS.S28",
+        "Tests\\Feature\\HealthCheckTest.php",
+        "Unknown v2 request returned 404"
+      ],
+      [
+        "Secure JSON error boundary",
+        "Group 14 cross-cutting contract; CS.S04/CS.S28",
+        "bootstrap/app.php",
+        "Unknown route returned JSON 404 with JSON content type"
+      ],
+      [
+        "PostgreSQL configuration/migrations",
+        "Roadmap \u00a74; Group 14 G14.E015-G14.E016",
+        "config/database.php; database/migrations",
+        "pg_isready accepted; migration status reported 3 Ran"
+      ],
+      [
+        "Dependency qualification",
+        "CS.R03; CS.R29-CS.R33",
+        "composer.json; composer.lock",
+        "composer validate and check-platform-reqs passed"
+      ],
+      [
+        "Coverage gate",
+        "Roadmap \u00a73; Group 14 coverage contract; CS.R41",
+        "tools/check-coverage.php; composer.json",
+        "Line coverage 4/4 (100.00%), files 2"
+      ],
+      [
+        "Formatting/static/CI gates",
+        "CS.R05/R07/R17/R37/R39/R43/R47",
+        "workflow and backend tooling",
+        "Pint passed; PHPStan 0 errors; workflow reviewed"
+      ]
+    ],
+    "not_claimed": "No later package business, lifecycle, authorization, provider, client, deployment, or independent acceptance requirements are claimed implemented."
+  },
+  "tests": {
+    "executed": 9,
+    "passed": 9,
+    "failed": 0,
+    "assertions": 6,
+    "commands": [
+      "git fetch origin; git rev-parse origin/main",
+      "git merge --no-edit origin/main",
+      "php artisan test --no-coverage",
+      "composer test:coverage",
+      "composer validate --no-check-publish",
+      "composer check-platform-reqs",
+      "vendor/bin/pint --test",
+      "vendor/bin/phpstan analyse --no-progress",
+      "php artisan migrate:status --env=testing; pg_isready -h cbms-postgres -p 5432"
+    ],
+    "not_executed": [
+      "remote GitHub Actions workflow",
+      "Management Server independent verification",
+      "destructive database reset or migration-fresh operation"
+    ]
+  },
+  "coverage": {
+    "line_percent": 100.0,
+    "threshold": 90,
+    "met": true,
+    "covered_lines": 4,
+    "total_lines": 4,
+    "files": 2,
+    "exclusions": []
+  },
+  "quality_gates": {
+    "composer_validate": {
+      "status": "PASS",
+      "output": "./composer.json is valid"
+    },
+    "composer_check_platform_reqs": {
+      "status": "PASS",
+      "output": "All listed platform requirements successful"
+    },
+    "phpunit": {
+      "status": "PASS",
+      "output": "3 tests, 3 passed, 6 assertions"
+    },
+    "coverage": {
+      "status": "PASS",
+      "output": "Line coverage: 4/4 (100.00%), files: 2"
+    },
+    "pint": {
+      "status": "PASS",
+      "output": "vendor/bin/pint --test passed"
+    },
+    "phpstan": {
+      "status": "PASS",
+      "output": "vendor/bin/phpstan analyse --no-progress passed with 0 errors"
+    },
+    "postgresql": {
+      "status": "PASS",
+      "output": "cbms-postgres:5432 accepting; testing migration status shows all three existing migrations Ran"
+    },
+    "ci_workflow": {
+      "status": "PASS_LOCAL_VALIDATION_ONLY",
+      "output": "Workflow configuration inspected; remote execution not run"
+    }
+  },
+  "defects_resolved": [],
+  "cumulative_regression": {
+    "status": "PASS_LOCAL_ONLY",
+    "evidence": "Full available backend PHPUnit suite and local quality gates passed"
+  },
+  "commit": {
+    "sha": null,
+    "message": "GF-01A Backend execution evidence and qualification report",
+    "files_changed": 4,
+    "sha_note": "The final commit SHA is necessarily emitted externally because embedding a commit hash changes the hash itself."
+  },
+  "workspace_status": "main ahead of origin/main by 9; pre-existing untracked reconciliation reports remain outside this package",
+  "unresolved_blockers": [
+    "Independent Management Server verification and acceptance are pending",
+    "Remote GitHub Actions execution was not available locally",
+    "Later package requirements are outside GF-01A scope and remain pending"
+  ],
+  "deviations": [
+    "The initial local branch did not descend directly from origin/main; it was reconciled by a safe non-destructive merge before execution.",
+    "No destructive Development database testing was performed, per authorization rules."
+  ],
+  "gf01a_acceptance": "PENDING_INDEPENDENT_VERIFICATION"
+}

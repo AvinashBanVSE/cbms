@@ -10,6 +10,19 @@ No implementation or contract freshness is certified here; no application develo
 
 For Support, derive and verify actual [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) operation, lifecycle, authorization, sender/brand, queue, SLA, diagnostic, migration and field projection contracts from qualified greenfield source. No source-derived claim before implementation.
 
+## GF-01A verified source-derived contracts
+
+The following entries are limited to the qualified GF-01A scaffold and do not create business authority:
+
+| Contract | Verified source | Caller/target | Inputs and output | Failure/evidence | Package |
+|---|---|---|---|---|---|
+| Versioned health probe | `backend/routes/api.php` | Public API caller → `/api/v1/health` | No input; JSON `{status: ok}` | Unknown API versions/routes are not exposed; JSON exception rendering is configured in `backend/bootstrap/app.php`; `Tests/Feature/HealthCheckTest.php` | GF-01A |
+| PostgreSQL application connection | `backend/config/database.php` | Laravel database layer → configured `pgsql` connection | Environment-backed connection settings; no credential values in source | PostgreSQL is the sole configured default; migration status and platform checks were executed without printing secrets | GF-01A |
+| Migration baseline | `backend/database/migrations/` | Authorized Laravel migration runner → PostgreSQL schema | Existing framework session/cache/jobs migrations | Testing migration status reported all three migrations `Ran`; no destructive reset performed in this execution | GF-01A |
+
+No account, authorization, lifecycle, commercial, provider, support, client, or other domain contract is source-derived or claimed implemented by GF-01A. The applicable logical families remain pending under their owning packages.
+
+
 ## Session management integration
 
 Derive actual session, restricted admission, token rotation, host/device/account generation, authorization, activity, policy and revocation contracts from qualified greenfield source and verify Group 04 SES rules. No source-derived claim before implementation. See [Group 04 — Central Session and Token Management](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).
