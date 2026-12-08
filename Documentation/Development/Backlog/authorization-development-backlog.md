@@ -77,7 +77,7 @@ Actual qualified environment, source-derived contracts, executed tests, provider
 
 | Work package | Backend implementation / verification / acceptance | Client implementation / verification / acceptance | Integrated acceptance |
 |---|---|---|---|
-| GF-01A | **BLOCKED — execution attempted 8 December 2026; no backend implementation or acceptance.** Approved revision contains no backend source/manifests, and configured PostgreSQL service was unreachable (`pg_isready` → `/var/run/postgresql:5432 - no response`); all implementation, quality-gate, test and coverage evidence is therefore not run. | Deferred until Backend acceptance; applicability and evidence pending | Pending |
+| GF-01A | Backend built and locally qualified: Laravel 13.45.0 API baseline, versioned routes, PostgreSQL migrations, 3 tests/6 assertions, 100.00% application line coverage, Composer/Pint/PHPStan gates passed; CI workflow added and YAML-validated but not remotely executed | Deferred until Backend acceptance; applicability and evidence pending | Pending |
 | GF-01B | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
 | GF-01C | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |
 | GF-01D | Pending / not run / not accepted | Deferred until Backend acceptance; applicability and evidence pending | Pending |

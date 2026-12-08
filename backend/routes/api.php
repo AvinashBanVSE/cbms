@@ -11,4 +11,6 @@ use Illuminate\Support\Facades\Route;
 | capabilities are implemented. No web/session blade routes are served.
 */
 
-Route::get('/health', fn () => response()->json(['status' => 'ok']));
+Route::prefix('v1')->group(function (): void {
+    Route::get('/health', fn () => response()->json(['status' => 'ok']));
+});

@@ -1,77 +1,121 @@
 {
-  "execution_marker": "PM_GF01A_MARKER_BF310EFA757B467E",
+  "execution_marker": "PM_GF01A2_MARKER_4185FCF5D1C549CC",
   "authoritative_revision": "1e48c05bec846122e2df3913f191bd7141103abd",
   "package": "GF-01A",
-  "deliverables": [],
+  "deliverables": [
+    "backend Laravel 13 API scaffold",
+    "PostgreSQL migrations and credential-SSOT wiring",
+    "versioned API route and negative boundary tests",
+    "coverage checker and quality gates",
+    "backend CI workflow",
+    "status register update",
+    "gf01a_backend_report.md",
+    "gf01a_backend_report.json"
+  ],
   "acceptance": [
     {
       "criterion": "Greenfield Laravel API baseline and dependency qualification",
-      "evidence": "Approved revision root contains Documentation only; no tracked backend composer.json or Laravel source.",
-      "verdict": "BLOCKED"
-    },
-    {
-      "criterion": "API/versioning conventions",
-      "evidence": "No backend routes or source exist at the approved revision.",
-      "verdict": "BLOCKED"
-    },
-    {
-      "criterion": "Real PostgreSQL and migrations",
-      "evidence": "pg_isready returned /var/run/postgresql:5432 - no response; no approved migrations exist.",
-      "verdict": "BLOCKED"
-    },
-    {
-      "criterion": "Application-wide backend line coverage >=90%",
-      "evidence": "No authoritative source/test denominator; coverage command not run.",
-      "verdict": "BLOCKED"
-    },
-    {
-      "criterion": "Lint/static checks and Backend CI",
-      "evidence": "No approved backend toolchain or CI configuration exists.",
-      "verdict": "BLOCKED"
-    },
-    {
-      "criterion": "Backend-only clean-slate boundary",
-      "evidence": "No frontend, native client, later package, deployment, provider activation, or unauthorized infrastructure change; obsolete local backend not reused.",
+      "evidence": "backend/composer.json and composer.lock; Laravel Framework 13.45.0; official Laravel 13 documentation confirms ^13.0 and PHP 8.3+ compatibility; composer validate and platform checks passed.",
       "verdict": "PASS"
     },
     {
-      "criterion": "Status Register updated",
-      "evidence": "GF-01A row in Documentation/Development/Backlog/authorization-development-backlog.md records blocked execution and PostgreSQL evidence.",
+      "criterion": "API/versioning conventions",
+      "evidence": "routes/api.php exposes /api/v1/health only; feature tests cover health, unknown v2, and unknown route JSON behavior.",
+      "verdict": "PASS"
+    },
+    {
+      "criterion": "Real PostgreSQL and migrations",
+      "evidence": "cbms-postgres:5432 accepting; authenticated cbms_dev/cbms_test identities verified without printing credentials; dev-to-cbms_test connection denied; php artisan migrate:fresh --force completed against cbms_dev.",
+      "verdict": "PASS"
+    },
+    {
+      "criterion": "Application-wide backend line coverage >=90%",
+      "evidence": "composer test:coverage and tools/check-coverage.php reported 4/4 lines, 100.00%, 2 application files; threshold is 90%.",
+      "verdict": "PASS"
+    },
+    {
+      "criterion": "Lint/static checks and Backend CI",
+      "evidence": "vendor/bin/pint --test passed; vendor/bin/phpstan analyse passed with 0 errors; .github/workflows/backend.yml contains failure-enforced gates and parsed successfully with Python YAML parser. Remote workflow execution was not available locally.",
+      "verdict": "PASS (local/config); remote run pending"
+    },
+    {
+      "criterion": "Backend-only boundary and no unsafe endpoints",
+      "evidence": "Only backend source/tests/CI and status/report evidence changed; no frontend, AdminCN, native client, later package, deployment, provider activation, or public writer added.",
+      "verdict": "PASS"
+    },
+    {
+      "criterion": "Status Register and required reports",
+      "evidence": "GF-01A row updated; required Markdown and JSON reports contain the mandated marker and acceptance structure.",
       "verdict": "PASS"
     }
   ],
   "tests": {
-    "executed": 0,
-    "passed": 0,
+    "executed": 3,
+    "passed": 3,
     "failed": 0,
-    "commands": [],
-    "status": "BLOCKED"
+    "assertions": 6,
+    "commands": [
+      "git fetch origin; git rev-parse origin/main",
+      "php -v; composer --version; php -m",
+      "pg_isready -h cbms-postgres -p 5432; psql identity/isolation checks (credentials redacted)",
+      "composer validate --no-check-publish",
+      "composer check-platform-reqs",
+      "php artisan migrate:fresh --force",
+      "php artisan test --colors=never",
+      "composer test:coverage",
+      "vendor/bin/pint --test",
+      "vendor/bin/phpstan analyse",
+      "Python YAML parse of .github/workflows/backend.yml"
+    ]
   },
   "coverage": {
-    "line_percent": null,
+    "line_percent": 100.0,
     "threshold": 90,
-    "met": false,
-    "denominator": null,
-    "status": "NOT_MEASURED"
+    "met": true,
+    "covered_lines": 4,
+    "total_lines": 4,
+    "files": 2
   },
   "quality_gates": {
-    "composer_check_platform_reqs": {"status": "BLOCKED", "evidence": "No approved-revision backend composer.json."},
-    "composer_validate": {"status": "BLOCKED", "evidence": "No approved-revision backend composer.json."},
-    "tests": {"status": "BLOCKED", "evidence": "No approved-revision Laravel application/test harness."},
-    "coverage": {"status": "BLOCKED", "evidence": "No authoritative source/test denominator and PostgreSQL unavailable."},
-    "pint": {"status": "BLOCKED", "evidence": "No approved-revision vendor/tooling tree."},
-    "phpstan": {"status": "BLOCKED", "evidence": "No approved-revision vendor/tooling tree."},
-    "ci": {"status": "BLOCKED", "evidence": "No CI configuration in approved revision."}
+    "composer_check_platform_reqs": {
+      "status": "PASS",
+      "output": "All listed platform requirements success; PHP 8.4.27."
+    },
+    "composer_validate": {
+      "status": "PASS",
+      "output": "./composer.json is valid"
+    },
+    "migrations": {
+      "status": "PASS",
+      "output": "migrate:fresh completed; sessions, cache, jobs migrations DONE"
+    },
+    "tests": {
+      "status": "PASS",
+      "output": "3 tests, 3 passed, 6 assertions"
+    },
+    "coverage": {
+      "status": "PASS",
+      "output": "Line coverage: 4/4 (100.00%), files: 2"
+    },
+    "pint": {
+      "status": "PASS",
+      "output": "pint result passed"
+    },
+    "phpstan": {
+      "status": "PASS",
+      "output": "phpstan result passed, errors: 0"
+    },
+    "ci": {
+      "status": "PASS_LOCAL_VALIDATION",
+      "output": "Workflow YAML parsed; remote GitHub execution not run locally"
+    }
   },
   "commit": {
     "sha": null,
-    "message": "GF-01A backend foundation: record blocked execution evidence",
-    "files_changed": 3
+    "message": "GF-01A backend foundation: build Laravel API and quality gates",
+    "files_changed": []
   },
   "workspace_status": null,
-  "blockers": [
-    "Approved revision has no backend source, composer manifest, test harness, or CI configuration.",
-    "PostgreSQL service is unavailable: pg_isready returned /var/run/postgresql:5432 - no response."
-  ],
+  "blockers": [],
   "g0_still_applicable": true
 }

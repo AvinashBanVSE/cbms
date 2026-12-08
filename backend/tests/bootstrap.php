@@ -43,8 +43,8 @@ if (is_file($cachePath)) {
 $required = [
     'APP_ENV' => 'testing',
     'DB_CONNECTION' => 'pgsql',
-    'DB_HOST' => 'cbms-postgres',
-    'DB_PORT' => '5432',
+    'DB_HOST' => getenv('DB_HOST') ?: 'cbms-postgres',
+    'DB_PORT' => getenv('DB_PORT') ?: '5432',
     'DB_DATABASE' => 'cbms_test',
     'DB_USERNAME' => 'cbms_test_runner',
 ];

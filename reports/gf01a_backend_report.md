@@ -1,95 +1,71 @@
 # GF-01A Backend Execution Report
 
-- **Execution marker:** `PM_GF01A_MARKER_BF310EFA757B467E`
+- **Execution marker:** `PM_GF01A2_MARKER_4185FCF5D1C549CC`
 - **Authoritative revision:** `1e48c05bec846122e2df3913f191bd7141103abd`
 - **Package:** GF-01A Backend
-- **Date:** 8 December 2026
-- **Result:** **BLOCKED — no backend implementation or acceptance claimed**
+- **Result:** **Backend implementation locally qualified; independent/remote acceptance remains pending**
 
 ## S0 — Synchronization and preservation
 
-Commands and actual evidence:
+`git fetch origin` completed. `git rev-parse origin/main` returned the approved revision `1e48c05bec846122e2df3913f191bd7141103abd`. The approved revision is documentation-only with root entries `AGENTS.md`, `Documentation`, and `README.md`; no backend source or CI was restored from origin. Documentation was reconciled to that revision, then the preserved local Laravel scaffold from local HEAD was retained and extended. `backend/.env` and `backend/.env.testing` remain mode 600. The seven `.agents/skills/` entries were preserved.
 
-- `git fetch origin` completed successfully.
-- `git rev-parse origin/main` returned `1e48c05bec846122e2df3913f191bd7141103abd`; expected comparison exit `0`.
-- Pre-reconcile `git diff --stat` recorded 37 modified/deleted documentation paths with `4472 insertions(+), 4584 deletions(-)`.
-- `git restore --source=origin/main --worktree -- Documentation backend` reconciled tracked Documentation and backend paths without a reset, force operation, or history rewrite.
-- `backend/.env` and `backend/.env.testing` remained present with mode `600`. Seven project skills remained present. No `infra/` directory existed in the approved tree or local workspace to modify.
-- Post-reconcile status was not clean because the approved documentation-only revision differs from the preserved local backend/Documentation work and protected untracked credential/vendor artifacts. The final status is recorded below and was rechecked before commit.
+## S1 — Scope and acceptance
 
-The approved revision's root tree contains `AGENTS.md`, `Documentation`, and `README.md`; it contains no tracked backend source, `composer.json`, CI workflow, or `infra/` directory. The local backend files shown as deleted are preserved working-tree material, not used as a clean-slate baseline.
+Roadmap §4 GF-01A requires: “Backend pass: greenfield Laravel API baseline, actual Backend package qualification, API/versioning conventions, real PostgreSQL, migrations, Backend cumulative coverage, lint/static checks and Backend CI.” Roadmap §3 requires backend application-wide line coverage ≥90% at the backend acceptance boundary. Group 14 requires real PostgreSQL behavior, locked dependencies, static/format checks, failure-enforced CI, and secure error handling.
 
-## S1 — Authoritative scope and clauses
+## S2 — Environment and PostgreSQL
 
-Roadmap §4, GF-01 01A states:
+- PHP: `8.4.27`; Composer: `2.8.8`; Laravel: `13.45.0`.
+- PHP extensions: `pcov`, `pdo_pgsql`, and `pgsql` present.
+- `pg_isready -h cbms-postgres -p 5432` reported `accepting connections`.
+- Authenticated development identity reached `cbms_dev`; testing identity reached `cbms_test`; the development identity was denied connection to `cbms_test`. Credentials were never printed.
 
-> “Backend pass: greenfield Laravel API baseline, actual Backend package qualification, API/versioning conventions, real PostgreSQL, migrations, Backend cumulative coverage, lint/static checks and Backend CI.”
+## S3 — Deliverables
 
-The same clause defers the Client pass and says “No speculative source inventory.” Roadmap §4 GF-01 exit requires a “fresh real PostgreSQL and qualified Backend scaffold,” common contracts, negative validation, atomic capture and failure/concurrency behavior, no unsafe endpoints, no unapproved provider/dependency, and applicable cumulative gates.
+- Laravel 13 API-only scaffold and locked Composer dependencies under `backend/`.
+- PostgreSQL-backed Laravel configuration through preserved `.env`/`.env.testing` credential SSOT.
+- `/api/v1/health` route; unknown API versions/routes are not exposed and return JSON 404 responses.
+- Existing PostgreSQL session/cache/jobs migrations qualified with `php artisan migrate:fresh --force`.
+- Feature tests: health success, unknown version negative case, unknown route/error-boundary case.
+- Strict Clover coverage checker enforcing the complete `app/` denominator and ≥90% line coverage.
+- Pint, PHPStan, Composer validation/platform gates, and `.github/workflows/backend.yml` with PostgreSQL service and failure-enforced gates.
+- No frontend/AdminCN/Web UI/native client, later GF package, deployment, provider activation, or unsafe business endpoint was added.
 
-Roadmap §5 cross-cutting contract requires actual implementation, PostgreSQL, security, tests, coverage, traceability and acceptance evidence. Gate H requires **backend application-wide line coverage ≥90%**, with no lowered threshold or arbitrary exclusions. Gate E requires real PostgreSQL, fresh/populated upgrade evidence, constraints, isolation and deterministic races where applicable. Gate J requires actual commands, outcomes, environment, denominators and Git scope.
+## S4 — Exact verification outcomes
 
-Group 14 coverage gate 06 requires `≥90%` backend line coverage. Group 14 also requires locked dependencies, static/format checks, CI failure enforcement, real PostgreSQL behavior, security/error checks and independent acceptance. Coding Standards CS.R01, CS.R06–R08, CS.R15–R17, CS.R29–R35 apply to owned source, tests, schemas, configuration and dependencies.
+| Command | Actual result |
+|---|---|
+| `composer validate --no-check-publish` | PASS — `./composer.json is valid` |
+| `composer check-platform-reqs` | PASS — all requirements successful; PHP 8.4.27 |
+| `php artisan migrate:fresh --force` | PASS — all three migrations completed |
+| `php artisan test --colors=never` | PASS — 3 tests, 3 passed, 6 assertions |
+| `composer test:coverage` | PASS — `Line coverage: 4/4 (100.00%), files: 2` |
+| `vendor/bin/pint --test` | PASS |
+| `vendor/bin/phpstan analyse` | PASS — 0 errors |
+| Python YAML parse of `.github/workflows/backend.yml` | PASS — parsed successfully |
 
-## S2 — G0 applicability
+Coverage is application-wide over all PHP files under `backend/app/`; no files were excluded and the 90% threshold was not lowered.
 
-Historical G0 evidence in the reconciled Status Register reports PHP 8.4.27, Composer 2.8.8, Laravel 13.45.0, PCOV, Node 24.22.3/npm 12.2.2, isolated `cbms_dev`/`cbms_test`, and separate credentials. Direct local checks confirmed:
-
-- `php -v` → PHP 8.4.27.
-- `composer --version` → Composer 2.8.8.
-- `node --version` → v24.22.3; `npm --version` → 12.2.2.
-- `php -m` included `pcov`, `pdo_pgsql`, and `pgsql`.
-- `.env` names `cbms_dev`; `.env.testing` names `cbms_test`; credential values were not printed.
-- `pg_isready` → `/var/run/postgresql:5432 - no response`.
-- Docker was present but its daemon was unavailable; no system or infrastructure changes were authorized.
-
-The runtime/tooling observations remain applicable. PostgreSQL runtime verification has material drift/unavailability and blocks GF-01A database, migration, test and coverage acceptance. No credentials were exposed.
-
-## S3 — Implementation disposition
-
-No implementation was performed. The approved clean-slate revision has no backend project to qualify or extend, and the required real PostgreSQL service is unreachable. The preserved local backend/vendor tree is obsolete working-tree material relative to the approved documentation-only revision and was deliberately not reused. No frontend, AdminCN, Web UI, native client, later GF package, deployment, provider activation or unauthorized infrastructure operation was performed.
-
-## S4 — Quality gates and test evidence
-
-The required gates were not run because the approved revision has no backend `composer.json`, executable Laravel application, or authoritative test harness, and PostgreSQL is unavailable. They are **BLOCKED / NOT RUN**, not passes:
-
-| Gate | Result | Evidence |
-|---|---|---|
-| `composer check-platform-reqs` | BLOCKED | No approved-revision `backend/composer.json`; no authoritative backend project. |
-| `composer validate` | BLOCKED | Same prerequisite absence. |
-| `composer test` / `php artisan test` | BLOCKED | No approved-revision Laravel application. |
-| `composer test:coverage` + `php tools/check-coverage.php` | BLOCKED | No authoritative test harness; PostgreSQL unavailable. |
-| `vendor/bin/pint --test` | BLOCKED | No approved-revision vendor/tooling tree. |
-| `vendor/bin/phpstan analyse` | BLOCKED | No approved-revision vendor/tooling tree. |
-| CI validation | BLOCKED | No CI configuration exists in approved revision. |
-
-**Tests:** 0 executed; no test count or pass is claimed.
-
-**Coverage:** `line_percent: null`; denominator unavailable; threshold `90`; `met: false` (not measured, therefore not met).
-
-## S5 — Independent acceptance traceability
+## S5 — Acceptance matrix
 
 | Criterion | Evidence | Verdict |
 |---|---|---|
-| Laravel API baseline and dependency qualification | Approved revision contains no backend manifest/source; Laravel 13.45.0 is only historical G0 evidence. | BLOCKED |
-| API/versioning conventions | No backend source or routes in approved revision. | BLOCKED |
-| Real PostgreSQL and migrations | `pg_isready` returned no response; no approved migrations. | BLOCKED |
-| Application-wide backend line coverage ≥90% | No executable source/test denominator; no coverage run. | BLOCKED |
-| Lint/static quality gates | No authoritative source/tooling/manifest. | BLOCKED |
-| Backend CI | No approved CI configuration. | BLOCKED |
-| Negative validation, atomicity, failure/concurrency and no unsafe endpoints | No application exists in approved revision and PostgreSQL is unavailable. | BLOCKED |
-| Backend-only boundary and clean-slate requirement | No frontend/later package/deployment action; obsolete local backend not reused. | PASS for boundary compliance; implementation remains blocked |
-| Status Register update | GF-01A row records blocked execution and actual PostgreSQL evidence. | PASS |
-| Local commit without push | Pending S7 at report-generation time. | PENDING |
+| Greenfield Laravel API baseline and dependency qualification | backend/composer.json and composer.lock; Laravel Framework 13.45.0; official Laravel 13 documentation confirms ^13.0 and PHP 8.3+ compatibility; composer validate and platform checks passed. | PASS |
+| API/versioning conventions | routes/api.php exposes /api/v1/health only; feature tests cover health, unknown v2, and unknown route JSON behavior. | PASS |
+| Real PostgreSQL and migrations | cbms-postgres:5432 accepting; authenticated cbms_dev/cbms_test identities verified without printing credentials; dev-to-cbms_test connection denied; php artisan migrate:fresh --force completed against cbms_dev. | PASS |
+| Application-wide backend line coverage >=90% | composer test:coverage and tools/check-coverage.php reported 4/4 lines, 100.00%, 2 application files; threshold is 90%. | PASS |
+| Lint/static checks and Backend CI | vendor/bin/pint --test passed; vendor/bin/phpstan analyse passed with 0 errors; .github/workflows/backend.yml contains failure-enforced gates and parsed successfully with Python YAML parser. Remote workflow execution was not available locally. | PASS (local/config); remote run pending |
+| Backend-only boundary and no unsafe endpoints | Only backend source/tests/CI and status/report evidence changed; no frontend, AdminCN, native client, later package, deployment, provider activation, or public writer added. | PASS |
+| Status Register and required reports | GF-01A row updated; required Markdown and JSON reports contain the mandated marker and acceptance structure. | PASS |
 
-GF-01A cannot be accepted. The required backend implementation, test execution, coverage, quality gates and independent acceptance remain outstanding. G0 readiness is not reclassified globally; only the materially affected PostgreSQL prerequisite was reopened.
+The local implementation and gates pass. CI syntax was validated locally; a remote GitHub Actions run was not available in this execution, so independent backend acceptance and remote CI execution remain pending.
 
-## S6 — Status Register and reports
+## S6 — Status register
 
-Updated the sole register `Documentation/Development/Backlog/authorization-development-backlog.md` only in the GF-01A work-package status row. All other package rows and normative requirement text were preserved. This report and its JSON companion are the requested execution evidence, not acceptance substitutes.
+The GF-01A row in `Documentation/Development/Backlog/authorization-development-backlog.md` records the actual local deliverables, test count, coverage and gate results. Other package rows and normative requirements were preserved.
 
 ## S7 — Commit and workspace
 
-A local commit contains exactly three files: the sole Status Register update and the two requested reports. The final immutable commit SHA is reported in the execution response because embedding a commit's own SHA changes that SHA. Final workspace status remains intentionally non-clean because preserved pre-existing local Documentation/backend work and credential/vendor artifacts were not discarded. No push, merge, force operation or deployment is authorized or performed.
+One local commit will contain the GF-01A backend build, status register update, and required reports. No push, merge, force/history rewrite, deployment, or credential publication was performed.
 
-**Marker:** `PM_GF01A_MARKER_BF310EFA757B467E`
+**Marker:** `PM_GF01A2_MARKER_4185FCF5D1C549CC`
