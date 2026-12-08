@@ -1,0 +1,155 @@
+{
+  "execution_marker": "PM_GF01A_ACCEPT_C00A8C26290D489E",
+  "package": "GF-01A Backend",
+  "candidate_revision": "4d21203f765eabaa55a2745244576c84b52cef36",
+  "approved_baseline": "1e48c05bec846122e2df3913f191bd7141103abd",
+  "ancestor_ok": true,
+  "worktree_clean": false,
+  "intentional_untracked": [
+    "reports/doc_sync_report.json",
+    "reports/doc_sync_report.md",
+    "reports/docsync_reconciliation.json",
+    "reports/docsync_reconciliation.md",
+    "reports/final_reconciliation_report.json",
+    "reports/final_reconciliation_report.md",
+    "reports/g0_blocker_resolution_report.json",
+    "reports/g0_blocker_resolution_report.md",
+    "reports/g0_readiness_report.json",
+    "reports/g0_readiness_report.md",
+    "reports/repo_sync_report.json",
+    "reports/repo_sync_report.md",
+    "reports/repo_sync_verification.json",
+    "reports/repo_sync_verification.md"
+  ],
+  "status_register_corrected": true,
+  "requirements": {
+    "applicable": 8,
+    "satisfied": 7,
+    "detail": [
+      {
+        "id": "G14.E001/G14.C001",
+        "result": "PASS",
+        "evidence": "Backend-only foundation scope; no later business module or client code."
+      },
+      {
+        "id": "G14.E003/G14.C003",
+        "result": "PASS",
+        "evidence": "Backend-first boundary and workflow gates inspected."
+      },
+      {
+        "id": "G14.E007/G14.C007",
+        "result": "PASS",
+        "evidence": "Laravel 13.45.0 API-only scaffold, PostgreSQL configuration, locked Composer dependencies."
+      },
+      {
+        "id": "G14.E008/G14.C008",
+        "result": "PASS",
+        "evidence": "composer validate --no-check-publish, composer check-platform-reqs, composer audit --locked passed."
+      },
+      {
+        "id": "G14.E015/G14.C012",
+        "result": "PASS",
+        "evidence": "Real PostgreSQL migration status and non-destructive migrate --force passed; no reset used."
+      },
+      {
+        "id": "G14.E016/G14.C011",
+        "result": "PASS",
+        "evidence": "Testing bootstrap enforces isolated PostgreSQL identity/database; credential scan found no committed credentials."
+      },
+      {
+        "id": "ED applicable secure error disclosure",
+        "result": "PASS",
+        "evidence": "Unknown API version/route tests passed with JSON 404 boundary; PHP syntax and static checks passed."
+      },
+      {
+        "id": "Group 14 \u00a714.10/\u00a714.12 applicable backend gates",
+        "result": "BLOCKED",
+        "evidence": "Local gates pass, but required remote CI execution and independent acceptance could not be performed."
+      }
+    ]
+  },
+  "checks": {
+    "composer_validate": {
+      "command": "cd backend && composer validate --no-check-publish",
+      "result": "PASS: ./composer.json is valid"
+    },
+    "platform": {
+      "command": "cd backend && composer check-platform-reqs",
+      "result": "PASS: all listed requirements successful; PHP 8.4.27"
+    },
+    "composer_audit": {
+      "command": "cd backend && composer audit --locked",
+      "result": "PASS: No security vulnerability advisories found."
+    },
+    "postgres_migrations": {
+      "commands": [
+        "cd backend && php artisan migrate:status",
+        "cd backend && php artisan migrate --force"
+      ],
+      "result": "PASS: three migrations Ran; Nothing to migrate."
+    },
+    "tests": {
+      "command": "cd backend && php artisan test --colors=never",
+      "result": "PASS: 3 tests, 3 passed, 6 assertions"
+    },
+    "coverage": {
+      "command": "cd backend && composer test:coverage",
+      "result": "PASS: Line coverage: 4/4 (100.00%), files: 2; checker enumerates all PHP under backend/app with no exclusions"
+    },
+    "pint": {
+      "command": "cd backend && composer pint",
+      "result": "PASS"
+    },
+    "phpstan": {
+      "command": "cd backend && composer phpstan",
+      "result": "PASS: errors 0"
+    },
+    "php_syntax": {
+      "command": "find backend/app backend/config backend/routes backend/bootstrap backend/database backend/tools backend/tests -type f -name \"*.php\" -print0 | xargs -0 -n1 php -l",
+      "result": "PASS: no syntax errors"
+    },
+    "workflow": {
+      "command": "Python PyYAML parse of .github/workflows/backend.yml plus service assertions",
+      "result": "PASS: parsed; postgres:17 service and pgsql environment verified"
+    },
+    "credential_scan": {
+      "command": "git grep credential assignment scan excluding env templates; tracked env-file inventory",
+      "result": "PASS: no committed credentials; only .env.example placeholders"
+    }
+  },
+  "coverage": {
+    "line_percent": 100.0,
+    "threshold": 90,
+    "met": true
+  },
+  "composer_audit": true,
+  "security_checks": {
+    "status": "PASS_LOCAL",
+    "checks": [
+      "secure JSON 404 boundary tests",
+      "isolated PostgreSQL test bootstrap",
+      "credential leakage scan",
+      "PHP syntax",
+      "PHPStan"
+    ]
+  },
+  "remote_ci": {
+    "branch": "development/backend",
+    "published": false,
+    "run_id": null,
+    "run_commit_sha": null,
+    "jobs": [],
+    "overall_result": null,
+    "coverage_from_ci": null,
+    "independently_verified": false,
+    "blocker": "Remote refs show only main and docs/consolidated-final-documentation; development/backend does not exist. GITHUB_TOKEN is absent and gh auth is unavailable, so publication and CI execution cannot be authorized or independently verified."
+  },
+  "defects_resolved": [],
+  "evidence_commit": {
+    "sha": null
+  },
+  "unresolved_blockers": [
+    "Mandatory remote CI publication/execution and independent acceptance are blocked because the authorized isolated branch is absent and no GitHub authentication is available."
+  ],
+  "gf01a_acceptance": "BLOCKED"
+}
