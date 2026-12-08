@@ -1,6 +1,6 @@
 # GF-01A Backend Publication and CI Report
 
-Execution marker: `PM_GF01A_PUB_FC3B30EB63EF4C89`
+Execution marker: `PM_GF01A_CI2_70554D716ED44C12`
 
 ## E1 — Credential store
 
@@ -13,7 +13,8 @@ Execution marker: `PM_GF01A_PUB_FC3B30EB63EF4C89`
 
 - Credential-free origin: `https://github.com/AvinashBanVSE/cbms.git`.
 - `GIT_TERMINAL_PROMPT=0 git push --dry-run origin HEAD:refs/heads/development/backend`: **PASS**.
-- Candidate HEAD: `6daec3de49e40358aa402882da361b143baa11ba`.
+- Candidate HEAD: `2ee5d2733aaa0d25a34e54be963c1632713b700e`.
+- GitHub API authentication returned HTTP 200; the token still did not grant the workflow scope required for this repository push.
 
 ## E3 — Publication
 
