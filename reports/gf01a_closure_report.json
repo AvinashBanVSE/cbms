@@ -1,0 +1,50 @@
+{
+  "execution_marker": "PM_GF01A_FIX_E4D75B8B253C4D80",
+  "package": "GF-01A Backend",
+  "candidate_revision": null,
+  "approved_baseline": "1e48c05bec846122e2df3913f191bd7141103abd",
+  "ancestor_ok": true,
+  "diagnostic": {
+    "user": "openhands (uid=10001)",
+    "home": "/home/openhands",
+    "container": "hostname f17418e67aaa; /proc/1/cgroup 0::/",
+    "credential_helper": "store (from .git/config)",
+    "store_path": "/home/openhands/.git-credentials",
+    "store_had_entry_before": false,
+    "ssot_variable_names": [],
+    "ssot_token_present": false
+  },
+  "credential_restored": false,
+  "credential_method": null,
+  "dry_run_push": "FAIL",
+  "dry_run_error_redacted": "fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+  "publication": {
+    "branch": "development/backend",
+    "created": false,
+    "pushed_sha": null,
+    "main_or_docs_modified": false,
+    "force_push": false
+  },
+  "remote_ci": {
+    "run_id": null,
+    "run_commit_sha": null,
+    "jobs": [],
+    "overall_result": null,
+    "test_results": null,
+    "coverage_from_ci": null,
+    "independently_verified": false
+  },
+  "test_reconciliation": {
+    "authoritative_count": "3 tests / 6 assertions",
+    "coverage": "4/4 (100%)",
+    "confirmed_in_ci": false
+  },
+  "status_register_updated": true,
+  "accepted_revision": null,
+  "defects_resolved": [],
+  "unresolved_blockers": [
+    "Owner-controlled GitHub credential asserted by the execution directive is absent from backend/.env and all other authorized local SSOT locations inspected; credential store is absent/empty, so publication cannot authenticate."
+  ],
+  "gf01a_acceptance": "BLOCKED",
+  "escalation_reason": "The required Owner-controlled GitHub credential is not present in the authorized plaintext SSOT backend/.env (no GITHUB_/TOKEN/PAT key or github_pat_/gh* token present), and no alternative authorized credential source was found. Publication and CI cannot proceed without that Owner-controlled credential."
+}
