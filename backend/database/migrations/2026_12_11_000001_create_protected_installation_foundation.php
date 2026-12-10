@@ -82,12 +82,20 @@ return new class extends Migration
             $table->uuid('ownership_set_id')->unique();
             $table->string('legal_name', 255);
             $table->string('legal_form', 100);
-            $table->string('professional_name', 255);
             $table->timestampTz('created_at', 6);
             $table->foreign('target_id')->references('target_id')->on('installation_controls')->restrictOnDelete();
             $table->foreign('ownership_set_id')->references('id')->on('ownership_sets')->restrictOnDelete();
         });
-        DB::statement('ALTER TABLE main_portal_identity ADD CONSTRAINT portal_singleton CHECK (slot = 1 AND length(btrim(legal_name)) > 0 AND length(btrim(legal_form)) > 0 AND length(btrim(professional_name)) > 0)');
+        DB::statement('ALTER TABLE main_portal_identity ADD CONSTRAINT portal_singleton CHECK (slot = 1 AND length(btrim(legal_name)) > 0 AND length(btrim(legal_form)) > 0)');
+        Schema::create('main_portal_professional_identity', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->uuid('portal_id')->unique();
+            $table->string('trading_name', 255);
+            $table->string('association_reference', 150);
+            $table->timestampTz('created_at', 6);
+            $table->foreign('portal_id')->references('id')->on('main_portal_identity')->restrictOnDelete();
+        });
+        DB::statement('ALTER TABLE main_portal_professional_identity ADD CONSTRAINT professional_identity_complete CHECK (length(btrim(trading_name)) > 0 AND length(btrim(association_reference)) > 0)');
 
         Schema::create('protected_root_identity', function (Blueprint $table): void {
             $table->unsignedSmallInteger('slot')->primary();
@@ -119,7 +127,7 @@ return new class extends Migration
         DB::statement("CREATE UNIQUE INDEX deployment_one_issued ON deployment_secrets (target_id) WHERE state = 'issued'");
         DB::statement("CREATE FUNCTION cbms_secret_transition() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'Deployment secret evidence is protected'; END IF; IF NEW.id <> OLD.id OR NEW.target_id <> OLD.target_id OR NEW.generation <> OLD.generation OR NEW.operator_reference <> OLD.operator_reference OR NEW.issued_at <> OLD.issued_at OR NEW.expires_at <> OLD.expires_at OR NEW.wrong_attempts < OLD.wrong_attempts OR (OLD.state <> 'issued' AND (NEW.state <> OLD.state OR NEW.wrong_attempts <> OLD.wrong_attempts OR NEW.consumed_at IS DISTINCT FROM OLD.consumed_at OR NEW.verifier_reference IS NOT NULL)) OR (OLD.state = 'issued' AND ((NEW.state = 'issued' AND NEW.verifier_reference IS DISTINCT FROM OLD.verifier_reference) OR (NEW.state <> 'issued' AND (NEW.state NOT IN ('consumed', 'expired', 'revoked') OR (NEW.verifier_reference IS NOT NULL AND NEW.verifier_reference IS DISTINCT FROM OLD.verifier_reference))))) THEN RAISE EXCEPTION 'Invalid deployment secret transition'; END IF; RETURN NEW; END \$\$");
         DB::statement('CREATE TRIGGER deployment_secret_transition BEFORE UPDATE OR DELETE ON deployment_secrets FOR EACH ROW EXECUTE FUNCTION cbms_secret_transition()');
-        DB::statement("CREATE FUNCTION cbms_installed_integrity() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.state = 'installed' AND NOT EXISTS (SELECT 1 FROM main_portal_identity p JOIN ownership_sets s ON s.id = p.ownership_set_id AND s.business_type = 'main' AND s.business_id = p.id JOIN protected_root_identity r ON r.portal_id = p.id JOIN deployment_secrets d ON d.target_id = p.target_id AND d.state = 'consumed' WHERE p.target_id = NEW.target_id AND EXISTS (SELECT 1 FROM ownership_links l WHERE l.set_id = s.id)) THEN RAISE EXCEPTION 'Incomplete protected installation'; END IF; RETURN NULL; END \$\$");
+        DB::statement("CREATE FUNCTION cbms_installed_integrity() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.state = 'installed' AND NOT EXISTS (SELECT 1 FROM main_portal_identity p JOIN main_portal_professional_identity x ON x.portal_id = p.id JOIN ownership_sets s ON s.id = p.ownership_set_id AND s.business_type = 'main' AND s.business_id = p.id JOIN protected_root_identity r ON r.portal_id = p.id JOIN deployment_secrets d ON d.target_id = p.target_id AND d.state = 'consumed' WHERE p.target_id = NEW.target_id AND EXISTS (SELECT 1 FROM ownership_links l WHERE l.set_id = s.id)) THEN RAISE EXCEPTION 'Incomplete protected installation'; END IF; RETURN NULL; END \$\$");
         DB::statement('CREATE CONSTRAINT TRIGGER installation_integrity AFTER INSERT OR UPDATE ON installation_controls DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION cbms_installed_integrity()');
     }
 
@@ -129,6 +137,7 @@ return new class extends Migration
         DB::statement('DROP FUNCTION IF EXISTS cbms_secret_transition()');
         Schema::dropIfExists('protected_root_identity');
         DB::statement('DROP FUNCTION IF EXISTS cbms_immutable_root()');
+        Schema::dropIfExists('main_portal_professional_identity');
         Schema::dropIfExists('main_portal_identity');
         Schema::dropIfExists('ownership_change_history');
         Schema::dropIfExists('ownership_links');

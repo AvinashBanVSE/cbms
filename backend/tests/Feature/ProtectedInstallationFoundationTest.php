@@ -67,12 +67,12 @@ final class ProtectedInstallationFoundationTest extends TestCase
         $owner = CanonicalIdentifier::generate();
         $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1);
         $input = new InstallationInput($target, $ingress, 'authorized-console', 'Legal name', 'Private Limited',
-            'Trading name', [$owner], CanonicalIdentifier::generate(), 'owner@example.test', 'both_required');
+            'Trading name', 'verified-association', [$owner], CanonicalIdentifier::generate(), 'owner@example.test', 'both_required');
         $this->assertSame($target, $input->target);
         $this->assertSame([$owner], $input->owners);
         $this->expectException(InvalidArgumentException::class);
         new InstallationInput($target, $ingress, 'authorized-console', 'Legal name', 'Private Limited',
-            'Trading name', [$owner, $owner], CanonicalIdentifier::generate(), 'owner@example.test', 'both_required');
+            'Trading name', 'verified-association', [$owner, $owner], CanonicalIdentifier::generate(), 'owner@example.test', 'both_required');
     }
 
     public function test_recorded_owner_set_requires_at_least_one_owner_at_commit(): void
@@ -240,7 +240,11 @@ final class ProtectedInstallationFoundationTest extends TestCase
         DB::table('main_portal_identity')->insert([
             'slot' => 1, 'id' => $portal, 'target_id' => $target, 'ownership_set_id' => $set,
             'legal_name' => 'Actual legal name', 'legal_form' => 'Private Limited',
-            'professional_name' => 'Actual trading name', 'created_at' => now(),
+            'created_at' => now(),
+        ]);
+        DB::table('main_portal_professional_identity')->insert([
+            'id' => $this->id(), 'portal_id' => $portal, 'trading_name' => 'Actual trading name',
+            'association_reference' => 'verified-association', 'created_at' => now(),
         ]);
         DB::table('protected_root_identity')->insert([
             'slot' => 1, 'portal_id' => $portal, 'account_id' => $account,

@@ -24,7 +24,7 @@ final class ProtectedInstallationBoundary
     /** Read-only existing-owner recovery reference, not a credential, proof or recovery action. */
     public function existingOwnerRecovery(CanonicalIdentifier $target): CanonicalIdentifier
     {
-        return $this->transactions->protectedInstallation(function () use ($target): CanonicalIdentifier {
+        $result = $this->transactions->protectedInstallation(function () use ($target): CanonicalIdentifier {
             $row = DB::table('installation_controls')->where('target_id', $target->value)
                 ->where('state', 'installed')->lockForUpdate()->first();
             if ($row === null) {
@@ -38,6 +38,11 @@ final class ProtectedInstallationBoundary
 
             return CanonicalIdentifier::fromString($account);
         });
+        if (! $result instanceof CanonicalIdentifier) {
+            throw new InvalidArgumentException('Protected recovery integrity failure.');
+        }
+
+        return $result;
     }
 
     /** Prevent a metadata object or raw secret from becoming a live bootstrap operation. */
