@@ -13,7 +13,9 @@ final class OperationRegistry
     /** @var array<string, RegisteredOperation> */
     private array $operations = [];
 
-    public function __construct(private readonly TypedConfiguration $configuration) {}
+    public function __construct(private readonly TypedConfiguration $configuration)
+    {
+    }
 
     public function register(RegisteredOperation $operation): void
     {
@@ -34,7 +36,7 @@ final class OperationRegistry
     public function get(string $key, string $context): RegisteredOperation
     {
         $operation = $this->operations[$key] ?? throw new InvalidArgumentException('Unregistered operation.');
-        if (!in_array($context, $operation->contexts, true)) {
+        if (! in_array($context, $operation->contexts, true)) {
             throw new InvalidArgumentException('Operation is not applicable.');
         }
 

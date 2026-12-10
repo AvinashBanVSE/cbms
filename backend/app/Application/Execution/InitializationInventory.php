@@ -11,17 +11,20 @@ use InvalidArgumentException;
 /** Source-linked entries for the exact applicable context, derived from the single setting registry. */
 final readonly class InitializationInventory
 {
-    public function __construct(private TypedConfiguration $configuration, private OperationRegistry $operations) {}
+    public function __construct(private TypedConfiguration $configuration, private OperationRegistry $operations)
+    {
+    }
 
     /**
      * @param array<string, EffectiveSetting> $effectiveValues trusted resolved values from owning domains
+     *
      * @return list<array<string, bool|int|string|null>>
      */
     public function settings(string $context, array $effectiveValues = []): array
     {
         $entries = [];
         foreach ($this->configuration->definitions() as $definition) {
-            if (!in_array($context, $definition->contexts, true)) {
+            if (! in_array($context, $definition->contexts, true)) {
                 continue;
             }
             $effective = $effectiveValues[$definition->key] ?? $this->configuration->resolve($definition->key, $context);

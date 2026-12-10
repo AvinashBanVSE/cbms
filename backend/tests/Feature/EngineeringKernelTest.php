@@ -74,7 +74,7 @@ final class EngineeringKernelTest extends TestCase
 
     public function test_typed_configuration_resolves_precedence_without_coercion(): void
     {
-        $settings = new TypedConfiguration();
+        $settings = new TypedConfiguration;
         $settings->register($this->definition());
         $default = $settings->resolve('security.max_attempts', 'main');
         $this->assertSame([5, 'default', 2], [$default->value, $default->source, $default->valueVersion]);
@@ -87,7 +87,7 @@ final class EngineeringKernelTest extends TestCase
 
     public function test_invalid_overrides_and_stale_inheritance_fail_closed(): void
     {
-        $settings = new TypedConfiguration();
+        $settings = new TypedConfiguration;
         $settings->register($this->definition());
         foreach ([['value' => '5', 'version' => 1], ['value' => 11, 'version' => 1], ['value' => 3, 'version' => 0]] as $invalid) {
             try {
@@ -103,7 +103,7 @@ final class EngineeringKernelTest extends TestCase
 
     public function test_registration_and_inventory_are_contextual_metadata_only(): void
     {
-        $settings = new TypedConfiguration();
+        $settings = new TypedConfiguration;
         $settings->register($this->definition());
         $operations = new OperationRegistry($settings);
         $operations->register(new RegisteredOperation('security.login', 'Security', 'Group 04', ['main', 'provider'], ['security.max_attempts']));
@@ -124,14 +124,14 @@ final class EngineeringKernelTest extends TestCase
 
     public function test_unregistered_prerequisite_and_event_are_rejected(): void
     {
-        $registry = new OperationRegistry(new TypedConfiguration());
+        $registry = new OperationRegistry(new TypedConfiguration);
         try {
             $registry->register(new RegisteredOperation('security.login', 'Security', 'Group 04', ['main'], ['missing.setting']));
             $this->fail('Unknown dependency was accepted.');
         } catch (InvalidArgumentException) {
             $this->assertTrue(true);
         }
-        $events = new EventRegistry();
+        $events = new EventRegistry;
         $events->register('security.login_attempt', 'Security');
         $this->assertSame('Security', $events->owner('security.login_attempt'));
         $this->expectException(InvalidArgumentException::class);
@@ -175,7 +175,7 @@ final class EngineeringKernelTest extends TestCase
         $this->assertRejected(fn () => new SettingDefinition('security.limit', 'Security', 'Master', 'int', 5, ['main'], false, false, 1, 10, 1));
         $this->assertRejected(fn () => new SettingDefinition('security.limit', 'Security', 'Master', 'int', 5, ['main'], false, false, 1, initialCategory: 'unregistered'));
 
-        $settings = new TypedConfiguration();
+        $settings = new TypedConfiguration;
         $settings->register(new SettingDefinition('security.limit', 'Security', 'Master', 'int', 5, ['main'], false, false, 1));
         $this->assertRejected(fn () => $settings->register($settings->definition('security.limit')));
         $this->assertRejected(fn () => $settings->resolve('security.limit', 'organization'));
@@ -185,7 +185,7 @@ final class EngineeringKernelTest extends TestCase
 
     public function test_registry_and_inventory_reject_unregistered_or_stale_items(): void
     {
-        $settings = new TypedConfiguration();
+        $settings = new TypedConfiguration;
         $settings->register(new SettingDefinition('security.limit', 'Security', 'Master', 'int', 5, ['main'], false, false, 1));
         $registry = new OperationRegistry($settings);
         $this->assertRejected(fn () => $registry->register(new RegisteredOperation('security.login', 'Security', 'Master', ['provider'], ['security.limit'])));
@@ -195,7 +195,7 @@ final class EngineeringKernelTest extends TestCase
         $inventory = new InitializationInventory($settings, $registry);
         $this->assertSame([], $inventory->settings('unit'));
         $this->assertRejected(fn () => $inventory->settings('main', ['security.limit' => new EffectiveSetting('security.limit', 5, 'default', 2, 1)]));
-        $events = new EventRegistry();
+        $events = new EventRegistry;
         $events->register('security.login_attempt', 'Security');
         $this->assertRejected(fn () => $events->register('security.login_attempt', 'Security'));
         $this->assertRejected(fn () => $events->register('bad event', 'Security'));
@@ -203,7 +203,7 @@ final class EngineeringKernelTest extends TestCase
 
     public function test_error_boundary_normalizes_http_denial_and_bad_requests(): void
     {
-        $this->assertSame(SafeApiError::render(new AuthorizationException())->getContent(),
+        $this->assertSame(SafeApiError::render(new AuthorizationException)->getContent(),
             SafeApiError::render(new HttpException(403, 'confidential reason'))->getContent());
         $this->assertSame(400, SafeApiError::render(new HttpException(400, 'internal detail'))->getStatusCode());
         $this->assertSame(429, SafeApiError::render(new HttpException(429, 'internal detail'))->getStatusCode());

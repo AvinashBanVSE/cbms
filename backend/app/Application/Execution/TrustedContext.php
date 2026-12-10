@@ -16,7 +16,9 @@ final readonly class TrustedContext
         public string $kind,
         public CanonicalIdentifier $context,
         public string $purpose,
-    ) {}
+    )
+    {
+    }
 
     /** Called only after the owning authentication and binding readers verify current facts. */
     public static function fromVerifiedFacts(
@@ -26,7 +28,7 @@ final readonly class TrustedContext
         CanonicalIdentifier $context,
         string $purpose,
     ): self {
-        if (!in_array($kind, ['main', 'provider', 'organization', 'unit'], true) || $purpose === '') {
+        if (! in_array($kind, ['main', 'provider', 'organization', 'unit'], true) || $purpose === '') {
             throw new InvalidArgumentException('Invalid trusted context.');
         }
 

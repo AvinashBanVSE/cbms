@@ -28,10 +28,10 @@ final readonly class SettingDefinition
     ) {
         if (preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D', $key) !== 1
             || $owner === '' || $source === '' || $version < 1
-            || !in_array($type, ['bool', 'int', 'string'], true)
+            || ! in_array($type, ['bool', 'int', 'string'], true)
             || $contexts === [] || count($contexts) !== count(array_unique($contexts))
             || array_diff($contexts, ['main', 'provider', 'organization', 'unit']) !== []
-            || !in_array($initialCategory, ['fixed', 'system-created', 'development-registered', 'approved-default', 'explicit', 'conditional', 'optional'], true)
+            || ! in_array($initialCategory, ['fixed', 'system-created', 'development-registered', 'approved-default', 'explicit', 'conditional', 'optional'], true)
             || $authority === ''
             || ($type !== 'int' && ($minimum !== null || $maximum !== null))
             || ($minimum !== null && $maximum !== null && $minimum > $maximum)) {
@@ -51,7 +51,7 @@ final readonly class SettingDefinition
             default => false,
         };
 
-        if (!$valid) {
+        if (! $valid) {
             throw new InvalidArgumentException('Invalid setting value.');
         }
     }

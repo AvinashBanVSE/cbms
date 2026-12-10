@@ -16,7 +16,7 @@ final readonly class EffectiveSetting
         public int $definitionVersion,
         public int $valueVersion,
     ) {
-        if ($key === '' || !in_array($source, ['default', 'inherited', 'override'], true)
+        if ($key === '' || ! in_array($source, ['default', 'inherited', 'override'], true)
             || $definitionVersion < 1 || $valueVersion < 1) {
             throw new InvalidArgumentException('Invalid effective setting.');
         }

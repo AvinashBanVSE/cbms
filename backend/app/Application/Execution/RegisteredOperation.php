@@ -23,7 +23,7 @@ final readonly class RegisteredOperation
             || array_diff($contexts, ['main', 'provider', 'organization', 'unit']) !== []
             || count($contexts) !== count(array_unique($contexts))
             || count($requiredSettings) !== count(array_unique($requiredSettings))
-            || !in_array($authoritySource, ['central-evaluator', 'protected-installation'], true)) {
+            || ! in_array($authoritySource, ['central-evaluator', 'protected-installation'], true)) {
             throw new InvalidArgumentException('Invalid operation registration.');
         }
     }

@@ -34,18 +34,19 @@ final class TypedConfiguration
 
     /**
      * Values here must come from a trusted, versioned owner-domain read. This method does not authorize or persist them.
+     *
      * @param array{value: mixed, version: int}|null $local
      */
     public function resolve(string $key, string $context, ?EffectiveSetting $parent = null, ?array $local = null): EffectiveSetting
     {
         $definition = $this->definition($key);
-        if (!in_array($context, $definition->contexts, true)) {
+        if (! in_array($context, $definition->contexts, true)) {
             throw new InvalidArgumentException('Setting is not applicable.');
         }
 
         $effective = new EffectiveSetting($key, $definition->default, 'default', $definition->version, $definition->version);
         if ($parent !== null) {
-            if (!$definition->inheritable || $parent->key !== $key || $parent->definitionVersion !== $definition->version) {
+            if (! $definition->inheritable || $parent->key !== $key || $parent->definitionVersion !== $definition->version) {
                 throw new InvalidArgumentException('Invalid setting inheritance.');
             }
             $definition->validate($parent->value);
@@ -53,8 +54,8 @@ final class TypedConfiguration
         }
 
         if ($local !== null) {
-            if (!$definition->overridable || !array_key_exists('value', $local) || !isset($local['version'])
-                || !is_int($local['version']) || $local['version'] < 1) {
+            if (! $definition->overridable || ! array_key_exists('value', $local) || ! isset($local['version'])
+                || ! is_int($local['version']) || $local['version'] < 1) {
                 throw new InvalidArgumentException('Invalid setting override.');
             }
             $definition->validate($local['value']);
