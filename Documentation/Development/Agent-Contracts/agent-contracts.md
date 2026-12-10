@@ -22,7 +22,7 @@ The following entries are limited to the qualified GF-01A scaffold and do not cr
 
 No account, authorization, lifecycle, commercial, provider, support, client, or other domain contract is source-derived or claimed implemented by GF-01A. The applicable logical families remain pending under their owning packages.
 
-## GF-01B source and test definitions (execution pending)
+## GF-01B source and test definitions (bounded CI execution; acceptance pending)
 
 These definitions are not independent acceptance or a registered production capability. The owner-domain registrations and persistent authorized values arrive at their owning later packages; no public configuration writer or business handler is exposed here.
 
@@ -34,7 +34,7 @@ These definitions are not independent acceptance or a registered production capa
 | MPI.R004,R007; SPI.R006; OIP.R007; BUI.R014 | `backend/app/Application/Execution/InitializationInventory.php` | `EngineeringKernelTest::test_registration_and_inventory_are_contextual_metadata_only` | Source-linked actual registered entries and context-specific readiness at owning packages |
 | BA.R21; DWL.R31; Group 04 INS canonical ingress; Group 14 trusted context and ED.R01–R23 | `backend/app/Application/Execution/{CanonicalIngress,TrustedIngressProvider,TrustedContext}.php`; `backend/app/Http/SafeApiError.php`; `backend/bootstrap/app.php` | `EngineeringKernelTest::test_canonical_ingress_requires_exact_registered_host_and_generation`, `test_verified_context_carries_independent_account_and_context_ids`, `test_safe_errors_conceal_existence_and_diagnostics`, `test_unknown_api_route_has_safe_json_even_without_accept_header` | Qualified edge/TLS/proxy/registry adapter, actual authenticated account/context binding, security/HTTP runtime and complete ED matrix at owning packages |
 
-No GF-01B database table or migration is justified by these in-memory metadata definitions. GF-01C owns common durable event/audit and database integrity; GF-04A owns configuration persistence and writers. GF-01B execution evidence and independent review remain pending in the sole Status Register.
+No GF-01B database table or migration is justified by these in-memory metadata definitions. GF-01C owns common durable event/audit and database integrity; GF-04A owns configuration persistence and writers. Source revision `fc322ffd8628320db82c240207879d7d010495ec` passed CI run `48490373077` (16 tests / 71 assertions; application line coverage 129/133 = 96.99%; PostgreSQL migrations, Pint and PHPStan). These are bounded CI results; full integration, deferred runtime scenarios and independent acceptance remain open in the sole Status Register.
 
 
 ## Session management integration
