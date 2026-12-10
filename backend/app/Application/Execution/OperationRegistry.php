@@ -13,8 +13,12 @@ final class OperationRegistry
     /** @var array<string, RegisteredOperation> */
     private array $operations = [];
 
-    public function __construct(private readonly TypedConfiguration $configuration)
-    {}
+    private readonly TypedConfiguration $configuration;
+
+    public function __construct(TypedConfiguration $configuration)
+    {
+        $this->configuration = $configuration;
+    }
 
     public function register(RegisteredOperation $operation): void
     {

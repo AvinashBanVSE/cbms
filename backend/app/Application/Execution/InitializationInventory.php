@@ -11,12 +11,19 @@ use InvalidArgumentException;
 /** Source-linked entries for the exact applicable context, derived from the single setting registry. */
 final readonly class InitializationInventory
 {
-    public function __construct(private TypedConfiguration $configuration, private OperationRegistry $operations)
-    {}
+    private TypedConfiguration $configuration;
+
+    private OperationRegistry $operations;
+
+    public function __construct(TypedConfiguration $configuration, OperationRegistry $operations)
+    {
+        $this->configuration = $configuration;
+        $this->operations = $operations;
+    }
 
     /**
-     * @phpstan-param array<string, EffectiveSetting> $effectiveValues
-     * @phpstan-return list<array<string, bool|int|string|null>>
+     * @param array<string, EffectiveSetting> $effectiveValues
+     * @return list<array<string, bool|int|string|null>>
      */
     public function settings(string $context, array $effectiveValues = []): array
     {
