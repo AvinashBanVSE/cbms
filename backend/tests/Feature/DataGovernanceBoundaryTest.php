@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Shared\DataGovernance\CredentialCleanup;
+use App\Shared\DataGovernance\DataProtection;
+use App\Shared\DataGovernance\DisposalEligibility;
+use App\Shared\DataGovernance\FoundationRecordPurposes;
+use App\Shared\DataGovernance\RecordPurpose;
+use App\Shared\DataGovernance\RecordPurposeRegistry;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class DataGovernanceBoundaryTest extends TestCase
+{
+    private function purpose(?string $policy = 'registered.policy'): RecordPurpose
+    {
+        return new RecordPurpose('security.proof', 10, 'Security', 'Group 13 §13.01',
+            'temporary authentication proof', 'sensitive', true, ['main'], 'created', $policy,
+            disposalEligible: true, storage: 'protected store', access: 'security owner', acceptance: 'GF-11B');
+    }
+
+    /** @return array<string, bool|null> */
+    private function completeEvidence(): array
+    {
+        return array_fill_keys(['exact_target', 'current_version', 'authority', 'approval', 'lawful_basis',
+            'retention_complete', 'preservation_clear', 'hold_absent', 'dependencies_clear',
+            'copy_scope_verified', 'archive_export_satisfied', 'method_qualified', 'audit_ready'], true);
+    }
+
+    public function test_inventory_contains_only_actual_common_record_types_and_no_retention_guess(): void
+    {
+        $registry = FoundationRecordPurposes::common();
+        $this->assertCount(5, $registry->all());
+        $this->assertSame(5, $registry->get('execution.audit', 'main')->category);
+        $this->assertNull($registry->get('capacity.pool', 'unit')->policyCode);
+        $this->assertFalse($registry->get('execution.audit', 'main')->disposalEligible);
+        $this->assertFalse(DisposalEligibility::eligible($registry->get('execution.audit', 'main'), $this->completeEvidence()));
+        $this->expectException(InvalidArgumentException::class);
+        $registry->get('unregistered.secret', 'main');
+    }
+
+    public function test_registration_rejects_duplicate_and_inapplicable_purposes(): void
+    {
+        $registry = new RecordPurposeRegistry;
+        $registry->register($this->purpose());
+        try {
+            $registry->register($this->purpose());
+            $this->fail('Duplicate registration accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertCount(1, $registry->all());
+        }
+        $this->expectException(InvalidArgumentException::class);
+        $registry->get('security.proof', 'provider');
+    }
+
+    public function test_incomplete_inventory_metadata_cannot_be_registered(): void
+    {
+        $registry = new RecordPurposeRegistry;
+        $this->expectException(InvalidArgumentException::class);
+        $registry->register(new RecordPurpose('incomplete.record', 1, 'Identity', 'Master §5',
+            'identity', 'normal', false, ['main'], 'created'));
+    }
+
+    public function test_non_disclosable_secret_never_becomes_readable_by_clearance(): void
+    {
+        $purpose = $this->purpose();
+        $this->assertFalse(DataProtection::canDisclose($purpose, true, true));
+        $normal = new RecordPurpose('business.name', 1, 'Identity', 'Master §5', 'name', 'normal', false,
+            ['main'], 'created');
+        $this->assertFalse(DataProtection::canDisclose($normal, false, true));
+        $this->assertTrue(DataProtection::canDisclose($normal, true, false));
+        $sensitive = new RecordPurpose('business.private', 1, 'Identity', 'Group 10', 'private', 'sensitive', false,
+            ['main'], 'created');
+        $this->assertFalse(DataProtection::canDisclose($sensitive, true, false));
+        $this->assertTrue(DataProtection::canDisclose($sensitive, true, true));
+        $this->assertSame('sensitive', DataProtection::effective('sensitive', 'normal'));
+        $this->assertSame('sensitive', DataProtection::effective('normal', 'sensitive'));
+        $this->assertSame('normal', DataProtection::effective('normal', null));
+    }
+
+    public function test_unknown_classification_and_invalid_security_metadata_fail_closed(): void
+    {
+        try {
+            DataProtection::effective('normal', 'unknown');
+            $this->fail('Unknown classification accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue(true);
+        }
+        $this->expectException(InvalidArgumentException::class);
+        new RecordPurpose('security.bad', 10, 'Security', 'Group 13', 'secret', 'normal', true, ['main'], 'created');
+    }
+
+    public function test_every_disposal_gate_blocks_absence_false_or_uncertainty(): void
+    {
+        $evidence = $this->completeEvidence();
+        $this->assertTrue(DisposalEligibility::eligible($this->purpose(), $evidence));
+        foreach (array_keys($evidence) as $gate) {
+            foreach ([false, null] as $failure) {
+                $incomplete = $evidence;
+                $incomplete[$gate] = $failure;
+                $this->assertFalse(DisposalEligibility::eligible($this->purpose(), $incomplete), $gate);
+            }
+            $missing = $evidence;
+            unset($missing[$gate]);
+            $this->assertFalse(DisposalEligibility::eligible($this->purpose(), $missing), $gate);
+        }
+        $this->assertFalse(DisposalEligibility::eligible($this->purpose(null), $evidence));
+        $noDisposal = new RecordPurpose('security.history', 4, 'Security', 'Group 13', 'history', 'sensitive', false,
+            ['main'], 'business_lifetime', 'registered.policy', storage: 'protected store', access: 'security owner', acceptance: 'GF-11B');
+        $this->assertFalse(DisposalEligibility::eligible($noDisposal, $evidence));
+    }
+
+    public function test_credential_validity_and_cleanup_evidence_are_independent(): void
+    {
+        $this->assertTrue(CredentialCleanup::proofValid(false, false, false, true));
+        foreach ([[true, false, false, true], [false, true, false, true], [false, false, true, true],
+            [false, false, false, false]] as $facts) {
+            $this->assertFalse(CredentialCleanup::proofValid(...$facts));
+        }
+        $this->assertFalse(CredentialCleanup::verifierCleanupEligible(true, false, true));
+        $this->assertFalse(CredentialCleanup::verifierCleanupEligible(true, true, false));
+        $this->assertFalse(CredentialCleanup::verifierCleanupEligible(false, true, true));
+        $this->assertTrue(CredentialCleanup::verifierCleanupEligible(true, true, true));
+    }
+}

@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Shared\DataGovernance;
+
+use InvalidArgumentException;
+
+/** Metadata only: registration never grants read, disposal or archive authority. */
+final class RecordPurposeRegistry
+{
+    /** @var array<string, RecordPurpose> */
+    private array $purposes = [];
+
+    public function register(RecordPurpose $purpose): void
+    {
+        if (isset($this->purposes[$purpose->code]) || $purpose->storage === ''
+            || $purpose->access === '' || $purpose->acceptance === '') {
+            throw new InvalidArgumentException('Duplicate record purpose.');
+        }
+        $this->purposes[$purpose->code] = $purpose;
+    }
+
+    public function get(string $code, string $context): RecordPurpose
+    {
+        $purpose = $this->purposes[$code] ?? throw new InvalidArgumentException('Unknown record purpose.');
+        if (! in_array($context, $purpose->contexts, true)) {
+            throw new InvalidArgumentException('Inapplicable record purpose.');
+        }
+
+        return $purpose;
+    }
+
+    /** @return list<RecordPurpose> */
+    public function all(): array
+    {
+        return array_values($this->purposes);
+    }
+}
