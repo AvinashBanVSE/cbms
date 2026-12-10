@@ -272,7 +272,9 @@ final class ExecutionIntegrityTest extends TestCase
             $this->envelope()->execute('Provisioning', 'provisioning.create', 'tenant-1', 'expiry', hash('sha256', 'expiry'), 'actor-1',
                 function (string $attempt) use ($capacity): string {
                     $allocation = $capacity->reserve('expiry-pool', 'subject-1', $attempt, 60);
-                    DB::table('capacity_allocations')->where('id', $allocation)->update(['expires_at' => now()->subSecond()]);
+                    DB::table('capacity_allocations')->where('id', $allocation)->update([
+                        'created_at' => now()->subMinutes(2), 'expires_at' => now()->subSecond(),
+                    ]);
                     $capacity->convert('expiry-pool', $allocation, $attempt);
 
                     return $allocation;
