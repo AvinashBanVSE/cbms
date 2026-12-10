@@ -41,8 +41,7 @@ final readonly class SettingDefinition
         $this->validate($default);
     }
 
-    /** @phpstan-assert bool|int|string $value */
-    public function validate(mixed $value): void
+    public function validate(mixed $value): bool|int|string
     {
         $valid = match ($this->type) {
             'bool' => is_bool($value),
@@ -55,5 +54,8 @@ final readonly class SettingDefinition
         if (! $valid) {
             throw new InvalidArgumentException('Invalid setting value.');
         }
+
+        /** @var bool|int|string $value */
+        return $value;
     }
 }

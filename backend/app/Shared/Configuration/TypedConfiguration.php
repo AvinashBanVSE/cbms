@@ -58,8 +58,7 @@ final class TypedConfiguration
                 || is_int($local['version']) === false || $local['version'] < 1) {
                 throw new InvalidArgumentException('Invalid setting override.');
             }
-            $value = $local['value'];
-            $definition->validate($value);
+            $value = $definition->validate($local['value']);
             $effective = new EffectiveSetting($key, $value, 'override', $definition->version, $local['version']);
         }
 

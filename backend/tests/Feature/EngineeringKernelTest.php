@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\InitializationInventory;
 use App\Application\Execution\OperationRegistry;
@@ -148,6 +149,21 @@ final class EngineeringKernelTest extends TestCase
         $this->assertNotSame($actor, $context->account);
         $this->expectException(InvalidArgumentException::class);
         TrustedContext::fromVerifiedFacts($actor, $account, 'arbitrary', $tenant, 'operate');
+    }
+
+    public function test_canonical_ingress_requires_exact_registered_host_and_generation(): void
+    {
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1);
+        $this->assertSame('cbmsys.in', $ingress->host);
+        foreach ([
+            ['tenant.example.in', 'cbmsys.in', 'provider', 1],
+            ['CBMSYS.in', 'cbmsys.in', 'platform', 1],
+            ['cbmsys.in:443', 'cbmsys.in:443', 'platform', 1],
+            ['cbmsys.in', 'cbmsys.in', 'unit', 1],
+            ['cbmsys.in', 'cbmsys.in', 'platform', 0],
+        ] as [$host, $registered, $kind, $generation]) {
+            $this->assertRejected(fn () => CanonicalIngress::fromVerifiedMapping($host, $registered, $kind, $generation));
+        }
     }
 
     public function test_safe_errors_conceal_existence_and_diagnostics(): void
