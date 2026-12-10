@@ -10,9 +10,7 @@ use InvalidArgumentException;
 /** UUID v7 identity; a valid identifier is never proof of access to its target. */
 final readonly class CanonicalIdentifier
 {
-    private function __construct(public string $value)
-    {
-    }
+    private function __construct(public string $value) {}
 
     public static function fromString(string $value): self
     {

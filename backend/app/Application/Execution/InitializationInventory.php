@@ -24,7 +24,7 @@ final readonly class InitializationInventory
     {
         $entries = [];
         foreach ($this->configuration->definitions() as $definition) {
-            if (! in_array($context, $definition->contexts, true)) {
+            if (in_array($context, $definition->contexts, true) === false) {
                 continue;
             }
             $effective = $effectiveValues[$definition->key] ?? $this->configuration->resolve($definition->key, $context);

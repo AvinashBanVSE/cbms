@@ -36,7 +36,7 @@ final class OperationRegistry
     public function get(string $key, string $context): RegisteredOperation
     {
         $operation = $this->operations[$key] ?? throw new InvalidArgumentException('Unregistered operation.');
-        if (! in_array($context, $operation->contexts, true)) {
+        if (in_array($context, $operation->contexts, true) === false) {
             throw new InvalidArgumentException('Operation is not applicable.');
         }
 
