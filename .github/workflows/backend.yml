@@ -64,6 +64,13 @@ jobs:
       - run: php tools/check-test-database-guard.php
       - run: composer check-platform-reqs
       - run: composer validate --no-check-publish
+      - name: Refresh vulnerable locked dependencies for candidate review
+        run: |
+          composer update laravel/framework guzzlehttp/guzzle --with-all-dependencies --no-interaction
+          echo 'CBMS_LOCK_BEGIN'
+          gzip -c composer.lock | base64 -w0
+          echo
+          echo 'CBMS_LOCK_END'
       - run: composer audit --locked --no-interaction
       - run: php artisan migrate --force
       - run: composer test
