@@ -55,12 +55,6 @@ final class CapacityReservation
         $this->transition($pool, $allocation, $attempt, 'consumed');
     }
 
-    /** Release requires the owning domain to establish authoritative noncommit before calling. */
-    public function releaseUncommitted(string $pool, string $allocation, string $attempt): void
-    {
-        $this->transition($pool, $allocation, $attempt, 'released');
-    }
-
     private function transition(string $pool, string $allocation, string $attempt, string $next): void
     {
         DB::transaction(function () use ($pool, $allocation, $attempt, $next): void {

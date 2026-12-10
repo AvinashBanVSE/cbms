@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\CapacityReservation;
+use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionObservation;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Execution\InitializationSynchronization;
+use App\Application\Execution\OutboxDelivery;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use RuntimeException;
 use Tests\TestCase;
@@ -101,5 +107,154 @@ final class ExecutionIntegrityTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         (new CapacityReservation)->reserve('missing', 'subject', CanonicalIdentifier::generate()->value, 60);
+    }
+
+    public function test_uncertain_attempt_is_fenced_until_authoritative_noncommit(): void
+    {
+        $reconciler = new AttemptReconciler;
+        $args = ['Provisioning', 'provisioning.create', 'tenant-1', 'uncertain-1', hash('sha256', 'request')];
+        $id = $reconciler->fence(...$args);
+        $this->assertSame($id, $reconciler->fence(...$args));
+        $envelope = $this->envelope();
+        try {
+            $envelope->execute(...[...$args, 'actor-1', fn (string $attempt): string => 'unexpected']);
+            $this->fail('Uncertain operation replayed.');
+        } catch (InvalidArgumentException) {
+            $this->assertSame('uncertain', DB::table('execution_attempts')->where('id', $id)->value('status'));
+        }
+        foreach ([null, true] as $unresolved) {
+            try {
+                $reconciler->proveNoncommit($id, fn (): ?bool => $unresolved);
+                $this->fail('Unverified noncommit was accepted.');
+            } catch (InvalidArgumentException) {
+                $this->assertSame('uncertain', DB::table('execution_attempts')->where('id', $id)->value('status'));
+            }
+        }
+        $reconciler->proveNoncommit($id, fn (): bool => false);
+        $this->assertSame('aborted', DB::table('execution_attempts')->where('id', $id)->value('status'));
+        $this->expectException(InvalidArgumentException::class);
+        $envelope->execute(...[...$args, 'actor-1', fn (string $attempt): string => 'unexpected']);
+    }
+
+    public function test_outbox_claim_requires_registered_event_and_receipt(): void
+    {
+        $envelope = $this->envelope();
+        $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'delivery', hash('sha256', 'delivery'), 'actor-1',
+            function (string $id) use ($envelope): string {
+                $envelope->recordEvent($id, 'provisioning.created', 'Provisioning', ['result' => 'ok']);
+
+                return 'entity-1';
+            });
+        $events = new EventRegistry;
+        $events->register('provisioning.created', 'Provisioning');
+        $delivery = new OutboxDelivery($events);
+        $claim = $delivery->claim('Provisioning', 60);
+        $this->assertNotNull($claim);
+        $this->assertSame('provisioning.created', $claim['event']);
+        $this->assertNull($delivery->claim('Provisioning', 60));
+        try {
+            $delivery->acknowledge($claim['id'], CanonicalIdentifier::generate()->value, 'receipt');
+            $this->fail('Stale worker acknowledged delivery.');
+        } catch (InvalidArgumentException) {
+            $this->assertSame('claimed', DB::table('durable_outbox')->value('delivery_state'));
+        }
+        $delivery->acknowledge($claim['id'], $claim['token'], 'receipt');
+        $this->assertSame('delivered', DB::table('durable_outbox')->value('delivery_state'));
+        $this->assertNull($delivery->claim('Provisioning', 60));
+    }
+
+    public function test_expired_outbox_claim_requires_verified_non_delivery_before_retry(): void
+    {
+        $envelope = $this->envelope();
+        $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'timeout', hash('sha256', 'timeout'), 'actor-1',
+            function (string $id) use ($envelope): string {
+                $envelope->recordEvent($id, 'provisioning.created', 'Provisioning', []);
+
+                return 'entity-2';
+            });
+        $events = new EventRegistry;
+        $events->register('provisioning.created', 'Provisioning');
+        $delivery = new OutboxDelivery($events);
+        $claim = $delivery->claim('Provisioning', 30);
+        $this->assertNotNull($claim);
+        DB::table('durable_outbox')->where('id', $claim['id'])->update(['claimed_until' => now()->subSecond()]);
+        $delivery->fenceExpired($claim['id']);
+        $this->assertNull($delivery->claim('Provisioning', 30));
+        try {
+            $delivery->proveNotDelivered($claim['id'], fn (): bool => false);
+            $this->fail('Unproven non-delivery was accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertSame('uncertain', DB::table('durable_outbox')->value('delivery_state'));
+        }
+        $delivery->proveNotDelivered($claim['id'], fn (): bool => true);
+        $this->assertNotNull($delivery->claim('Provisioning', 30));
+    }
+
+    public function test_noncommit_proof_releases_only_uncommitted_reservation(): void
+    {
+        DB::table('capacity_pools')->insert(['pool_key' => 'pool-recovery', 'limit_value' => 1, 'version' => 1]);
+        $reconciler = new AttemptReconciler;
+        $id = $reconciler->fence('Provisioning', 'provisioning.create', 'tenant-1', 'recovery', hash('sha256', 'recovery'));
+        DB::table('capacity_allocations')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'pool_key' => 'pool-recovery', 'subject_key' => 'subject-1',
+            'attempt_id' => $id, 'state' => 'uncertain', 'expires_at' => now()->addMinute(), 'created_at' => now(),
+        ]);
+        $reconciler->proveNoncommit($id, fn (): bool => false);
+        $this->assertSame('released', DB::table('capacity_allocations')->value('state'));
+        $this->assertSame(0, DB::table('capacity_allocations')->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
+    }
+
+    public function test_domain_boundary_revalidates_under_lock_and_keeps_ownership_separate(): void
+    {
+        $boundary = new DomainTransactionBoundary($this->envelope());
+        $this->assertSame('ownership', $boundary->ownershipRegistry(fn (): string => 'ownership'));
+        $this->assertSame('installation', $boundary->protectedInstallation(fn (): string => 'installation'));
+        try {
+            $boundary->provision('Provisioning', 'provisioning.create', 'tenant-1', 'stale', hash('sha256', 'stale'), 'actor-1',
+                fn (): bool => false, fn (string $id): string => 'invalid');
+            $this->fail('Stale creator was accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertSame(0, DB::table('execution_attempts')->count());
+        }
+        $this->assertSame('entity-1', $boundary->provision('Provisioning', 'provisioning.create', 'tenant-1', 'valid',
+            hash('sha256', 'valid'), 'actor-1', fn (): bool => true, fn (string $id): string => 'entity-1'));
+    }
+
+    public function test_explicit_initialization_preserves_existing_version_and_override(): void
+    {
+        $sync = new InitializationSynchronization;
+        $writes = 0;
+        $this->assertSame(3, $sync->ensureAbsentOnly('Security', 'security.limit', 3, fn (): ?int => null,
+            function () use (&$writes): void { $writes++; }));
+        $this->assertSame(7, $sync->ensureAbsentOnly('Security', 'security.limit', 3, fn (): ?int => 7,
+            function () use (&$writes): void { $writes++; }));
+        $this->assertSame(1, $writes);
+        $this->expectException(InvalidArgumentException::class);
+        $sync->ensureAbsentOnly('Security', 'security.limit', 3, fn (): ?int => 0, function (): void {});
+    }
+
+    public function test_observability_emits_only_bounded_metadata(): void
+    {
+        Log::spy();
+        $id = CanonicalIdentifier::generate()->value;
+        (new ExecutionObservation)->record('uncertain', $id);
+        Log::shouldHaveReceived('info')->once()->with('execution.transition', ['phase' => 'uncertain', 'attempt' => $id]);
+        $this->expectException(InvalidArgumentException::class);
+        (new ExecutionObservation)->record('private payload', $id);
+    }
+
+    public function test_postgresql_transaction_lock_fences_a_second_connection(): void
+    {
+        config(['database.connections.gf01c_second' => config('database.connections.pgsql')]);
+        $second = DB::connection('gf01c_second');
+        $second->beginTransaction();
+        try {
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['gf01c-race']);
+            $result = $second->selectOne('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0)) AS acquired', ['gf01c-race']);
+            $this->assertFalse($result->acquired);
+        } finally {
+            $second->rollBack();
+            DB::purge('gf01c_second');
+        }
     }
 }
