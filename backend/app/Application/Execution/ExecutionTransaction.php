@@ -70,7 +70,9 @@ final class ExecutionTransaction
      */
     public function recordEvent(string $attemptId, string $event, string $owner, array $payload): void
     {
-        if ($this->events->owner($event) !== $owner || DB::transactionLevel() < 1) {
+        if ($this->events->owner($event) !== $owner || DB::transactionLevel() < 1
+            || DB::table('execution_attempts')->where('id', $attemptId)->where('owner', $owner)
+                ->where('status', 'pending')->exists() === false) {
             throw new InvalidArgumentException('Invalid event capture boundary.');
         }
         DB::table('durable_outbox')->insert([

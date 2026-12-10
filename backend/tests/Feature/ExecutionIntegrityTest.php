@@ -8,6 +8,7 @@ use App\Application\Execution\CapacityReservation;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
 use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -46,7 +47,7 @@ final class ExecutionIntegrityTest extends TestCase
         try {
             DB::transaction(fn () => DB::table('mandatory_audit')->update(['event' => 'tampered']));
             $this->fail('Audit history was mutable.');
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             $this->assertSame(1, DB::table('mandatory_audit')->count());
         }
 

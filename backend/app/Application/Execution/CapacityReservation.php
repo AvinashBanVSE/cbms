@@ -18,6 +18,9 @@ final class CapacityReservation
         }
 
         return DB::transaction(function () use ($pool, $subject, $attempt, $seconds): string {
+            if (DB::table('execution_attempts')->where('id', $attempt)->where('status', 'pending')->exists() === false) {
+                throw new InvalidArgumentException('Allocation requires a pending operation.');
+            }
             $record = DB::table('capacity_pools')->where('pool_key', $pool)->lockForUpdate()->first();
             if ($record === null) {
                 throw new InvalidArgumentException('Unknown capacity pool.');
@@ -46,6 +49,9 @@ final class CapacityReservation
 
     public function convert(string $pool, string $allocation, string $attempt): void
     {
+        if (DB::table('execution_attempts')->where('id', $attempt)->where('status', 'pending')->exists() === false) {
+            throw new InvalidArgumentException('Conversion requires an atomic creation operation.');
+        }
         $this->transition($pool, $allocation, $attempt, 'consumed');
     }
 
