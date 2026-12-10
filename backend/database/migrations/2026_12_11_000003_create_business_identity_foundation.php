@@ -94,6 +94,22 @@ BEGIN
     RETURN NEW;
 END $$;
 CREATE TRIGGER business_identity_immutable BEFORE INSERT OR UPDATE ON business_entities FOR EACH ROW EXECUTE FUNCTION cbms_business_identity_guard();
+CREATE FUNCTION cbms_business_identity_no_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Business identity requires preservation'; END $$;
+CREATE TRIGGER business_identity_preserved BEFORE DELETE ON business_entities FOR EACH ROW EXECUTE FUNCTION cbms_business_identity_no_delete();
+
+CREATE FUNCTION cbms_ownership_exact_business() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'UPDATE' AND (NEW.id <> OLD.id OR NEW.business_id <> OLD.business_id OR NEW.business_type <> OLD.business_type) THEN
+        RAISE EXCEPTION 'Ownership Set business binding is immutable';
+    END IF;
+    IF NEW.business_type <> 'main' AND NOT EXISTS (
+        SELECT 1 FROM business_entities WHERE id = NEW.business_id AND kind = NEW.business_type
+    ) THEN
+        RAISE EXCEPTION 'Ownership Registry target is not an exact Business Identity';
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER ownership_exact_business BEFORE INSERT OR UPDATE ON ownership_sets FOR EACH ROW EXECUTE FUNCTION cbms_ownership_exact_business();
 
 CREATE FUNCTION cbms_business_relationship_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE entity_kind text;
@@ -186,13 +202,14 @@ SQL);
 
     public function down(): void
     {
+        DB::statement('DROP TRIGGER ownership_exact_business ON ownership_sets');
         Schema::dropIfExists('business_lifecycle_history');
         Schema::dropIfExists('service_provider_relationships');
         Schema::dropIfExists('tenant_contexts');
         Schema::dropIfExists('business_entities');
         Schema::dropIfExists('business_professional_identities');
         Schema::dropIfExists('business_legal_identities');
-        foreach (['cbms_business_history_immutable', 'cbms_business_lifecycle', 'cbms_business_complete', 'cbms_business_foundation_protected', 'cbms_business_relationship_guard', 'cbms_business_identity_guard'] as $function) {
+        foreach (['cbms_business_history_immutable', 'cbms_business_lifecycle', 'cbms_business_complete', 'cbms_business_foundation_protected', 'cbms_business_relationship_guard', 'cbms_business_identity_guard', 'cbms_business_identity_no_delete', 'cbms_ownership_exact_business'] as $function) {
             DB::statement('DROP FUNCTION IF EXISTS '.$function.'()');
         }
     }

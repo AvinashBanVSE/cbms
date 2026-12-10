@@ -274,4 +274,44 @@ final class BusinessIdentityFoundationTest extends TestCase
         $this->assertSame(count($tables), $enabled);
         $this->assertSame(0, DB::table('pg_policies')->whereIn('tablename', $tables)->count());
     }
+
+    public function test_ownership_targets_exact_independent_business_without_becoming_creation_prerequisite(): void
+    {
+        $organization = $this->organization();
+        $shop = $this->entity('shop', $organization, false);
+        $owner = $this->id();
+        DB::table('owner_masters')->insert([
+            'id' => $owner, 'owner_type' => 'individual', 'official_name' => 'Verified owner',
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $set = $this->id();
+        DB::table('ownership_sets')->insert([
+            'id' => $set, 'business_type' => 'shop', 'business_id' => $shop, 'version' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('ownership_links')->insert([
+            'id' => $this->id(), 'set_id' => $set, 'owner_id' => $owner, 'created_at' => now(),
+        ]);
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+        $this->assertSame(0, DB::table('ownership_sets')->where('business_id', $organization)->count());
+        try {
+            DB::transaction(fn () => DB::table('ownership_sets')->insert([
+                'id' => $this->id(), 'business_type' => 'distributor', 'business_id' => $shop,
+                'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+            ]));
+            $this->fail('Foreign entity kind was accepted as ownership target.');
+        } catch (QueryException) {
+            $this->assertSame(1, DB::table('ownership_sets')->count());
+        }
+        $this->expectException(QueryException::class);
+        DB::table('ownership_sets')->where('id', $set)->update(['business_id' => $organization]);
+    }
+
+    public function test_business_identity_cannot_be_physically_deleted(): void
+    {
+        $organization = $this->organization();
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+        $this->expectException(QueryException::class);
+        DB::table('business_entities')->where('id', $organization)->delete();
+    }
 }
