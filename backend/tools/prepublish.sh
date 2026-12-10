@@ -4,8 +4,8 @@ set -euo pipefail
 # Run from any directory; never install dependencies or create a database here.
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-if [[ "${1:-}" != "--static" && "${1:-}" != "--runtime" ]]; then
-    echo 'Usage: tools/prepublish.sh --static|--runtime' >&2
+if [[ "${1:-}" != "--static" && "${1:-}" != "--runtime" && "${1:-}" != "--verify-db" ]]; then
+    echo 'Usage: tools/prepublish.sh --static|--runtime|--verify-db' >&2
     exit 2
 fi
 
@@ -22,10 +22,16 @@ for binary in vendor/bin/pint vendor/bin/phpstan vendor/bin/phpunit; do
     fi
 done
 
+if [[ "$1" == "--verify-db" ]]; then
+    php tools/verify-test-database.php
+    exit 0
+fi
+
 php -v
 composer --version
 composer check-platform-reqs
 composer validate --no-check-publish
+composer audit --locked --no-interaction
 
 # Pint's fix mode is deliberately separate from the immutable CI check.
 php vendor/bin/pint
@@ -33,8 +39,8 @@ composer pint
 composer phpstan
 
 if [[ "$1" == "--runtime" ]]; then
-    if [[ "${APP_ENV:-}" != "testing" || "${DB_CONNECTION:-}" != "pgsql" || "${CBMS_ISOLATED_TEST_DB:-}" != "1" ]]; then
-        echo 'Runtime checks require APP_ENV=testing, DB_CONNECTION=pgsql and CBMS_ISOLATED_TEST_DB=1 for a qualified isolated test database.' >&2
+    if [[ "${APP_ENV:-}" != "testing" || "${DB_CONNECTION:-}" != "pgsql" ]]; then
+        echo 'Runtime checks require an explicit testing environment and PostgreSQL connection.' >&2
         exit 2
     fi
     for extension in pcov pdo_pgsql; do
@@ -43,6 +49,7 @@ if [[ "$1" == "--runtime" ]]; then
             exit 2
         fi
     done
+    php tools/verify-test-database.php
     php artisan migrate --force
     composer test
     composer test:coverage

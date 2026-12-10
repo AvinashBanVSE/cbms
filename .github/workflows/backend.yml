@@ -61,8 +61,10 @@ jobs:
             .env.testing
           php artisan key:generate --env=testing
       - run: bash -n tools/prepublish.sh
+      - run: php tools/check-test-database-guard.php
       - run: composer check-platform-reqs
       - run: composer validate --no-check-publish
+      - run: composer audit --locked --no-interaction
       - run: php artisan migrate --force
       - run: composer test
       - run: composer test:coverage
