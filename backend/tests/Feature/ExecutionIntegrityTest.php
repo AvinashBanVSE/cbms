@@ -263,4 +263,44 @@ final class ExecutionIntegrityTest extends TestCase
             DB::purge('gf01c_second');
         }
     }
+
+    public function test_expired_allocation_cannot_be_converted_inside_atomic_commit(): void
+    {
+        DB::table('capacity_pools')->insert(['pool_key' => 'expiry-pool', 'limit_value' => 1, 'version' => 1]);
+        $capacity = new CapacityReservation;
+        try {
+            $this->envelope()->execute('Provisioning', 'provisioning.create', 'tenant-1', 'expiry', hash('sha256', 'expiry'), 'actor-1',
+                function (string $attempt) use ($capacity): string {
+                    $allocation = $capacity->reserve('expiry-pool', 'subject-1', $attempt, 60);
+                    DB::table('capacity_allocations')->where('id', $allocation)->update(['expires_at' => now()->subSecond()]);
+                    $capacity->convert('expiry-pool', $allocation, $attempt);
+
+                    return $allocation;
+                });
+            $this->fail('Expired reservation was converted.');
+        } catch (InvalidArgumentException) {
+            $this->assertSame(0, DB::table('capacity_allocations')->count());
+        }
+    }
+
+    public function test_audit_and_outbox_cannot_attach_to_another_owner(): void
+    {
+        $id = $this->envelope()->execute('Provisioning', 'provisioning.create', 'tenant-1', 'binding',
+            hash('sha256', 'binding'), 'actor-1', fn (string $attempt): string => $attempt);
+        try {
+            DB::transaction(fn () => DB::table('mandatory_audit')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $id, 'owner' => 'Other',
+                'event' => 'provisioning.create', 'actor_key' => 'actor-1', 'context_key' => 'tenant-1',
+                'facts' => '{}', 'occurred_at' => now(),
+            ]));
+            $this->fail('Foreign audit owner was accepted.');
+        } catch (QueryException) {
+            $this->assertSame(1, DB::table('mandatory_audit')->count());
+        }
+        $this->expectException(QueryException::class);
+        DB::transaction(fn () => DB::table('durable_outbox')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $id, 'owner' => 'Other',
+            'event' => 'provisioning.created', 'payload' => '{}', 'created_at' => now(),
+        ]));
+    }
 }

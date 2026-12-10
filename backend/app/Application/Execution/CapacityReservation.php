@@ -66,7 +66,11 @@ final class CapacityReservation
                 throw new InvalidArgumentException('Invalid allocation transition.');
             }
             if ($row->state === 'reserved') {
-                DB::table('capacity_allocations')->where('id', $allocation)->update(['state' => $next]);
+                $changed = DB::table('capacity_allocations')->where('id', $allocation)
+                    ->where('expires_at', '>', now())->update(['state' => $next]);
+                if ($changed !== 1) {
+                    throw new InvalidArgumentException('Expired allocation cannot be converted.');
+                }
             }
         }, 3);
     }
