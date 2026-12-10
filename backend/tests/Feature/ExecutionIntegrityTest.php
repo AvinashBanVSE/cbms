@@ -225,12 +225,18 @@ final class ExecutionIntegrityTest extends TestCase
         $sync = new InitializationSynchronization;
         $writes = 0;
         $this->assertSame(3, $sync->ensureAbsentOnly('Security', 'security.limit', 3, fn (): ?int => null,
-            function () use (&$writes): void { $writes++; }));
+            function () use (&$writes): void {
+                $writes++;
+            }));
         $this->assertSame(7, $sync->ensureAbsentOnly('Security', 'security.limit', 3, fn (): ?int => 7,
-            function () use (&$writes): void { $writes++; }));
+            function () use (&$writes): void {
+                $writes++;
+            }));
         $this->assertSame(1, $writes);
         $this->expectException(InvalidArgumentException::class);
-        $sync->ensureAbsentOnly('Security', 'security.limit', 3, fn (): ?int => 0, function (): void {});
+        $sync->ensureAbsentOnly('Security', 'security.limit', 3, fn (): ?int => 0, function (): void {
+            // Existing malformed version must fail before write.
+        });
     }
 
     public function test_observability_emits_only_bounded_metadata(): void
