@@ -12,18 +12,16 @@ use InvalidArgumentException;
 /** Non-serving GF-02A boundary: GF-05C alone may bind qualified proof and execute installation. */
 final class ProtectedInstallationBoundary
 {
-    public function __construct(private readonly DomainTransactionBoundary $transactions) {}
-
-    public function assertConsoleEntry(string $entry): void
-    {
-        if ($entry !== 'authenticated-authorized-console') {
-            throw new InvalidArgumentException('Installation requires authorized console entry.');
-        }
-    }
+    public function __construct(
+        private readonly DomainTransactionBoundary $transactions,
+        private readonly ProtectedConsoleAuthority $console,
+    ) {}
 
     /** Read-only existing-owner recovery reference, not a credential, proof or recovery action. */
     public function existingOwnerRecovery(CanonicalIdentifier $target): CanonicalIdentifier
     {
+        $this->console->assertAuthorized($target, 'existing-owner-recovery');
+
         $result = $this->transactions->protectedInstallation(function () use ($target): CanonicalIdentifier {
             $row = DB::table('installation_controls')->where('target_id', $target->value)
                 ->where('state', 'installed')->lockForUpdate()->first();

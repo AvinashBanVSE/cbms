@@ -9,6 +9,7 @@ use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
 use App\Application\Installation\InstallationInput;
+use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedInstallationBoundary;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Database\QueryException;
@@ -34,23 +35,32 @@ final class ProtectedInstallationFoundationTest extends TestCase
         ]);
     }
 
-    private function boundary(): ProtectedInstallationBoundary
+    private function boundary(bool $authorized = true): ProtectedInstallationBoundary
     {
-        return new ProtectedInstallationBoundary(new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)));
+        $console = new class($authorized) implements ProtectedConsoleAuthority
+        {
+            public function __construct(private readonly bool $authorized) {}
+
+            public function assertAuthorized(CanonicalIdentifier $target, string $purpose): void
+            {
+                if (! $this->authorized || $purpose !== 'existing-owner-recovery') {
+                    throw new InvalidArgumentException('Unauthorized console.');
+                }
+            }
+        };
+
+        return new ProtectedInstallationBoundary(new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)), $console);
     }
 
     public function test_no_public_or_ordinary_installation_or_recovery_before_commit(): void
     {
         $boundary = $this->boundary();
-        foreach (['api', 'web', 'job', 'unauthenticated-console'] as $entry) {
-            try {
-                $boundary->assertConsoleEntry($entry);
-                $this->fail('Unsafe entry was admitted.');
-            } catch (InvalidArgumentException) {
-                $this->assertTrue(true);
-            }
+        try {
+            $this->boundary(false)->existingOwnerRecovery(CanonicalIdentifier::generate());
+            $this->fail('Unauthorized console was admitted.');
+        } catch (InvalidArgumentException) {
+            $this->assertSame(0, DB::table('protected_root_identity')->count());
         }
-        $boundary->assertConsoleEntry('authenticated-authorized-console');
         try {
             $boundary->existingOwnerRecovery(CanonicalIdentifier::generate());
             $this->fail('Recovery created an owner.');
