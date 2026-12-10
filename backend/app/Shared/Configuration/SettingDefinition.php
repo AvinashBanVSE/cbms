@@ -41,6 +41,7 @@ final readonly class SettingDefinition
         $this->validate($default);
     }
 
+    /** @phpstan-assert bool|int|string $value */
     public function validate(mixed $value): void
     {
         $valid = match ($this->type) {

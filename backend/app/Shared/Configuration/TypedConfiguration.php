@@ -35,7 +35,7 @@ final class TypedConfiguration
     /**
      * Values here must come from a trusted, versioned owner-domain read. This method does not authorize or persist them.
      *
-     * @phpstan-param array{value: mixed, version: int}|null $local
+     * @phpstan-param array<string, mixed>|null $local
      */
     public function resolve(string $key, string $context, ?EffectiveSetting $parent = null, ?array $local = null): EffectiveSetting
     {
@@ -58,8 +58,9 @@ final class TypedConfiguration
                 || is_int($local['version']) === false || $local['version'] < 1) {
                 throw new InvalidArgumentException('Invalid setting override.');
             }
-            $definition->validate($local['value']);
-            $effective = new EffectiveSetting($key, $local['value'], 'override', $definition->version, $local['version']);
+            $value = $local['value'];
+            $definition->validate($value);
+            $effective = new EffectiveSetting($key, $value, 'override', $definition->version, $local['version']);
         }
 
         return $effective;

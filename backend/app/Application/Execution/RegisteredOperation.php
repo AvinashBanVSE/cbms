@@ -9,7 +9,10 @@ use InvalidArgumentException;
 /** Metadata only; registration never grants authority or makes an operation executable. */
 final readonly class RegisteredOperation
 {
-    /** @param list<string> $contexts @param list<string> $requiredSettings */
+    /**
+     * @param  list<string>  $contexts
+     * @param  list<string>  $requiredSettings
+     */
     public function __construct(
         public string $key,
         public string $owner,
