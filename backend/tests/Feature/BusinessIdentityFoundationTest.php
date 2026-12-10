@@ -96,6 +96,38 @@ final class BusinessIdentityFoundationTest extends TestCase
         new ServiceProviderReference('main', CanonicalIdentifier::generate());
     }
 
+    public function test_typed_lifecycle_matrix_and_context_boundaries(): void
+    {
+        $allowed = [
+            'Draft' => ['Pending Verification', 'Active', 'Closed'],
+            'Pending Verification' => ['Active', 'Closed'],
+            'Active' => ['Suspended', 'Deactivated', 'Closed'],
+            'Suspended' => ['Active', 'Deactivated', 'Closed'],
+            'Deactivated' => ['Active', 'Closed'],
+            'Closed' => [],
+        ];
+        foreach (BusinessState::cases() as $current) {
+            foreach (BusinessState::cases() as $next) {
+                $this->assertSame(in_array($next->value, $allowed[$current->value], true), $current->permits($next));
+            }
+        }
+        $id = CanonicalIdentifier::generate();
+        $unit = new BusinessIdentity($id, BusinessKind::Distributor, CanonicalIdentifier::generate(), null,
+            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), null);
+        $provider = new BusinessIdentity($id, BusinessKind::Provider, CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(), null, null, null);
+        $this->assertTrue($unit->kind->isUnit());
+        $this->assertNull($provider->tenantId);
+    }
+
+    public function test_typed_provider_cannot_be_a_tenant_or_customer_service_relation(): void
+    {
+        $id = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+        new BusinessIdentity($id, BusinessKind::Provider, CanonicalIdentifier::generate(), $id,
+            null, $id, new ServiceProviderReference('main', null));
+    }
+
     public function test_unrecorded_ownership_does_not_block_complete_identity_foundation(): void
     {
         $provider = $this->entity('provider');

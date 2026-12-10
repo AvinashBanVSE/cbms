@@ -41,10 +41,10 @@ return new class extends Migration
             $table->string('lifecycle_approval_reference', 150)->nullable();
             $table->timestampTz('lifecycle_effective_at', 6)->nullable();
             $table->timestampsTz(6);
-            $table->foreign('parent_organization_id')->references('id')->on('business_entities')->restrictOnDelete();
             $table->foreign('professional_identity_id')->references('id')->on('business_professional_identities')->restrictOnDelete();
             $table->unique(['id', 'kind']);
         });
+        DB::statement('ALTER TABLE business_entities ADD CONSTRAINT business_exact_parent_fk FOREIGN KEY (parent_organization_id) REFERENCES business_entities (id) ON DELETE RESTRICT');
         DB::statement("ALTER TABLE business_entities ADD CONSTRAINT business_shape CHECK (kind IN ('provider', 'organization', 'distributor', 'shop') AND ((kind IN ('distributor', 'shop')) = (parent_organization_id IS NOT NULL)) AND state IN ('Draft', 'Pending Verification', 'Active', 'Suspended', 'Deactivated', 'Closed') AND version > 0)");
 
         Schema::create('tenant_contexts', function (Blueprint $table): void {
