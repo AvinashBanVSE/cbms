@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Execution;
+
+use App\Shared\Configuration\TypedConfiguration;
+use InvalidArgumentException;
+
+/** Registered operations and exact setting prerequisites; no executable handlers or bypasses. */
+final class OperationRegistry
+{
+    /** @var array<string, RegisteredOperation> */
+    private array $operations = [];
+
+    public function __construct(private readonly TypedConfiguration $configuration) {}
+
+    public function register(RegisteredOperation $operation): void
+    {
+        if (isset($this->operations[$operation->key])) {
+            throw new InvalidArgumentException('Duplicate operation registration.');
+        }
+
+        foreach ($operation->requiredSettings as $key) {
+            $definition = $this->configuration->definition($key);
+            if (array_diff($operation->contexts, $definition->contexts) !== []) {
+                throw new InvalidArgumentException('Inapplicable operation prerequisite.');
+            }
+        }
+
+        $this->operations[$operation->key] = $operation;
+    }
+
+    public function get(string $key, string $context): RegisteredOperation
+    {
+        $operation = $this->operations[$key] ?? throw new InvalidArgumentException('Unregistered operation.');
+        if (!in_array($context, $operation->contexts, true)) {
+            throw new InvalidArgumentException('Operation is not applicable.');
+        }
+
+        return $operation;
+    }
+}

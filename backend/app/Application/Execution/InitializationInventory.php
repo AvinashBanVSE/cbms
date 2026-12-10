@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Execution;
+
+use App\Shared\Configuration\EffectiveSetting;
+use App\Shared\Configuration\TypedConfiguration;
+use InvalidArgumentException;
+
+/** Source-linked entries for the exact applicable context, derived from the single setting registry. */
+final readonly class InitializationInventory
+{
+    public function __construct(private TypedConfiguration $configuration, private OperationRegistry $operations) {}
+
+    /**
+     * @param array<string, EffectiveSetting> $effectiveValues trusted resolved values from owning domains
+     * @return list<array<string, bool|int|string|null>>
+     */
+    public function settings(string $context, array $effectiveValues = []): array
+    {
+        $entries = [];
+        foreach ($this->configuration->definitions() as $definition) {
+            if (!in_array($context, $definition->contexts, true)) {
+                continue;
+            }
+            $effective = $effectiveValues[$definition->key] ?? $this->configuration->resolve($definition->key, $context);
+            if ($effective->key !== $definition->key || $effective->definitionVersion !== $definition->version) {
+                throw new InvalidArgumentException('Stale inventory setting.');
+            }
+            $definition->validate($effective->value);
+            $entries[] = [
+                'key' => $definition->key, 'owner' => $definition->owner, 'source' => $definition->source,
+                'type' => $definition->type, 'default' => $definition->default,
+                'effective' => $effective->value, 'effectiveSource' => $effective->source,
+                'definitionVersion' => $definition->version, 'valueVersion' => $effective->valueVersion,
+                'inheritable' => $definition->inheritable, 'overridable' => $definition->overridable,
+                'minimum' => $definition->minimum, 'maximum' => $definition->maximum,
+                'initialCategory' => $definition->initialCategory,
+                'authority' => $definition->authority, 'acceptance' => $definition->acceptance,
+            ];
+        }
+
+        return $entries;
+    }
+
+    /** @return list<string> The exact registered setting dependencies; not an authorization result. */
+    public function requiredBefore(string $operation, string $context): array
+    {
+        return $this->operations->get($operation, $context)->requiredSettings;
+    }
+}

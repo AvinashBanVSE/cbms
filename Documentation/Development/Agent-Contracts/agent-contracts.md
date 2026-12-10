@@ -22,6 +22,20 @@ The following entries are limited to the qualified GF-01A scaffold and do not cr
 
 No account, authorization, lifecycle, commercial, provider, support, client, or other domain contract is source-derived or claimed implemented by GF-01A. The applicable logical families remain pending under their owning packages.
 
+## GF-01B source and test definitions (execution pending)
+
+These definitions are not independent acceptance or a registered production capability. The owner-domain registrations and persistent authorized values arrive at their owning later packages; no public configuration writer or business handler is exposed here.
+
+| Requirement / boundary | Source definition | Test definition | Deferred evidence |
+|---|---|---|---|
+| Master §§4,6A; Group 14 canonical ID and UTC/IST | `backend/app/Shared/Identity/CanonicalIdentifier.php`; `backend/app/Shared/Time/CanonicalTime.php` | `EngineeringKernelTest::test_only_canonical_uuid_v7_is_accepted`, `test_utc_round_trip_and_kolkata_display_do_not_change_instant` | PHP execution, boundary cases and cumulative coverage |
+| Master §§6A,10; MPI.R004, SPI.R006, OIP.R007, BUI.R013 | `backend/app/Shared/Configuration/{SettingDefinition,EffectiveSetting,TypedConfiguration}.php` | `EngineeringKernelTest::test_typed_configuration_resolves_precedence_without_coercion`, `test_invalid_overrides_and_stale_inheritance_fail_closed` | Actual owner registration, authorized persistence and real version/concurrency verification in GF-04A |
+| BA operation/event identity; Master §15.13 IAP authority source; MPI.R007 | `backend/app/Application/Execution/{RegisteredOperation,OperationRegistry,EventRegistry}.php` | `EngineeringKernelTest::test_registration_and_inventory_are_contextual_metadata_only`, `test_unregistered_prerequisite_and_event_are_rejected` | Owning operation registration/evaluator at GF-03/04; durable capture at GF-01C |
+| MPI.R004,R007; SPI.R006; OIP.R007; BUI.R014 | `backend/app/Application/Execution/InitializationInventory.php` | `EngineeringKernelTest::test_registration_and_inventory_are_contextual_metadata_only` | Source-linked actual registered entries and context-specific readiness at owning packages |
+| BA.R21; Group 14 trusted context and ED.R01–R23 | `backend/app/Application/Execution/TrustedContext.php`; `backend/app/Http/SafeApiError.php`; `backend/bootstrap/app.php` | `EngineeringKernelTest::test_verified_context_carries_independent_account_and_context_ids`, `test_safe_errors_conceal_existence_and_diagnostics`, `test_unknown_api_route_has_safe_json_even_without_accept_header` | Actual authenticated account/context binding, security/HTTP runtime and complete ED matrix at owning packages |
+
+No GF-01B database table or migration is justified by these in-memory metadata definitions. GF-01C owns common durable event/audit and database integrity; GF-04A owns configuration persistence and writers. GF-01B execution evidence and independent review remain pending in the sole Status Register.
+
 
 ## Session management integration
 
