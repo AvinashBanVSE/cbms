@@ -20,6 +20,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 final class EngineeringKernelTest extends TestCase
@@ -28,6 +29,16 @@ final class EngineeringKernelTest extends TestCase
     {
         return new SettingDefinition('security.max_attempts', 'Security', 'Master §6A', 'int', 5,
             ['main', 'provider', 'organization', 'unit'], true, true, 2, 1, 10);
+    }
+
+    private function assertRejected(callable $operation): void
+    {
+        try {
+            $operation();
+            $this->fail('Invalid registration or value was accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue(true);
+        }
     }
 
     public function test_only_canonical_uuid_v7_is_accepted(): void
@@ -154,5 +165,50 @@ final class EngineeringKernelTest extends TestCase
     public function test_unknown_api_route_has_safe_json_even_without_accept_header(): void
     {
         $this->get('/api/v1/nonexistent')->assertStatus(404)->assertExactJson(['message' => 'The requested resource is unavailable.']);
+    }
+
+    public function test_invalid_setting_definitions_and_cross_context_values_are_rejected(): void
+    {
+        $this->assertRejected(fn () => new SettingDefinition('invalid key', 'Security', 'Master', 'int', 5, ['main'], false, false, 1));
+        $this->assertRejected(fn () => new SettingDefinition('security.limit', 'Security', 'Master', 'int', '5', ['main'], false, false, 1));
+        $this->assertRejected(fn () => new SettingDefinition('security.limit', 'Security', 'Master', 'int', 5, ['main', 'main'], false, false, 1));
+        $this->assertRejected(fn () => new SettingDefinition('security.limit', 'Security', 'Master', 'int', 5, ['main'], false, false, 1, 10, 1));
+        $this->assertRejected(fn () => new SettingDefinition('security.limit', 'Security', 'Master', 'int', 5, ['main'], false, false, 1, initialCategory: 'unregistered'));
+
+        $settings = new TypedConfiguration();
+        $settings->register(new SettingDefinition('security.limit', 'Security', 'Master', 'int', 5, ['main'], false, false, 1));
+        $this->assertRejected(fn () => $settings->register($settings->definition('security.limit')));
+        $this->assertRejected(fn () => $settings->resolve('security.limit', 'organization'));
+        $this->assertRejected(fn () => $settings->resolve('security.limit', 'main', local: ['value' => 3, 'version' => 2]));
+        $this->assertRejected(fn () => $settings->resolve('security.limit', 'main', parent: new EffectiveSetting('security.limit', 3, 'default', 1, 1)));
+    }
+
+    public function test_registry_and_inventory_reject_unregistered_or_stale_items(): void
+    {
+        $settings = new TypedConfiguration();
+        $settings->register(new SettingDefinition('security.limit', 'Security', 'Master', 'int', 5, ['main'], false, false, 1));
+        $registry = new OperationRegistry($settings);
+        $this->assertRejected(fn () => $registry->register(new RegisteredOperation('security.login', 'Security', 'Master', ['provider'], ['security.limit'])));
+        $this->assertRejected(fn () => $registry->get('security.missing', 'main'));
+        $this->assertRejected(fn () => new RegisteredOperation('bad key', 'Security', 'Master', ['main']));
+        $this->assertRejected(fn () => new EffectiveSetting('security.limit', 5, 'invented', 1, 1));
+        $inventory = new InitializationInventory($settings, $registry);
+        $this->assertSame([], $inventory->settings('unit'));
+        $this->assertRejected(fn () => $inventory->settings('main', ['security.limit' => new EffectiveSetting('security.limit', 5, 'default', 2, 1)]));
+        $events = new EventRegistry();
+        $events->register('security.login_attempt', 'Security');
+        $this->assertRejected(fn () => $events->register('security.login_attempt', 'Security'));
+        $this->assertRejected(fn () => $events->register('bad event', 'Security'));
+    }
+
+    public function test_error_boundary_normalizes_http_denial_and_bad_requests(): void
+    {
+        $this->assertSame(SafeApiError::render(new AuthorizationException())->getContent(),
+            SafeApiError::render(new HttpException(403, 'confidential reason'))->getContent());
+        $this->assertSame(400, SafeApiError::render(new HttpException(400, 'internal detail'))->getStatusCode());
+        $this->assertSame(429, SafeApiError::render(new HttpException(429, 'internal detail'))->getStatusCode());
+        $this->assertStringNotContainsString('internal', (string) SafeApiError::render(new HttpException(405, 'internal detail'))->getContent());
+        $this->assertStringNotContainsString('database password', (string) SafeApiError::render(new \RuntimeException('database password'))->getContent());
+        $this->assertSame('2026-12-10T00:00:00.000000Z', CanonicalTime::utc(CanonicalTime::parseUtc('2026-12-10T00:00:00Z')));
     }
 }
