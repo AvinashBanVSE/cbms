@@ -10,7 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         // Serialize competing link removals before either transaction can inspect the deferred minimum.
-        DB::statement("CREATE FUNCTION cbms_ownership_link_lock() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN PERFORM 1 FROM ownership_sets WHERE id = OLD.set_id FOR UPDATE; RETURN OLD; END \$\$");
+        DB::statement('CREATE FUNCTION cbms_ownership_link_lock() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM 1 FROM ownership_sets WHERE id = OLD.set_id FOR UPDATE; RETURN OLD; END $$');
         DB::statement('CREATE TRIGGER ownership_link_serialization BEFORE DELETE ON ownership_links FOR EACH ROW EXECUTE FUNCTION cbms_ownership_link_lock()');
 
         DB::statement("CREATE FUNCTION cbms_portal_binding_guard() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.slot <> OLD.slot OR NEW.id <> OLD.id OR NEW.target_id <> OLD.target_id OR NEW.ownership_set_id <> OLD.ownership_set_id THEN RAISE EXCEPTION 'Portal identity binding is immutable'; END IF; RETURN NEW; END \$\$");

@@ -16,21 +16,11 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
-use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 final class ProtectedInstallationFoundationTest extends TestCase
 {
     use DatabaseTransactions;
-
-    public function test_temporary_formatter_diff_diagnostic(): void
-    {
-        $path = 'database/migrations/2026_12_11_000002_harden_installation_ownership_bindings.php';
-        (new Process([PHP_BINARY, 'vendor/bin/pint', $path], base_path()))->mustRun();
-        $diff = new Process(['git', 'diff', '--', 'backend/'.$path], dirname(base_path()));
-        $diff->mustRun();
-        $this->assertSame('', $diff->getOutput());
-    }
 
     private function id(): string
     {
