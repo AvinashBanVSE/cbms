@@ -22,7 +22,7 @@ final readonly class InitializationInventory
     }
 
     /**
-     * @param  array<string, EffectiveSetting> $effectiveValues
+     * @param  array<string, EffectiveSetting>  $effectiveValues
      * @return list<array<string, bool|int|string|null>>
      */
     public function settings(string $context, array $effectiveValues = []): array
