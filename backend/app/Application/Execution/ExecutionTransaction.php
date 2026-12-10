@@ -33,11 +33,11 @@ final class ExecutionTransaction
                 ->where('context_key', $context)->where('request_key', $key)->lockForUpdate()->first();
 
             if ($attempt !== null) {
-                if ($attempt->fingerprint !== $fingerprint || $attempt->status !== 'committed' || $attempt->outcome_key === null) {
+                if ($attempt->fingerprint !== $fingerprint || $attempt->status !== 'committed' || ! is_string($attempt->outcome_key)) {
                     throw new InvalidArgumentException('Attempt conflict or uncertain outcome.');
                 }
 
-                return (string) $attempt->outcome_key;
+                return $attempt->outcome_key;
             }
 
             $id = CanonicalIdentifier::generate()->value;

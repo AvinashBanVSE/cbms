@@ -27,8 +27,8 @@ final class CapacityReservation
             }
             $existing = DB::table('capacity_allocations')->where('pool_key', $pool)->where('subject_key', $subject)->first();
             if ($existing !== null) {
-                if ($existing->attempt_id === $attempt && $existing->state === 'reserved') {
-                    return (string) $existing->id;
+                if ($existing->attempt_id === $attempt && $existing->state === 'reserved' && is_string($existing->id)) {
+                    return $existing->id;
                 }
                 throw new InvalidArgumentException('Allocation conflict.');
             }
