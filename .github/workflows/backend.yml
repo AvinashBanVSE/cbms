@@ -60,6 +60,7 @@ jobs:
             -e 's/^DB_PASSWORD=.*/DB_PASSWORD=cbms_test_runner_password/' \
             .env.testing
           php artisan key:generate --env=testing
+      - run: bash -n tools/prepublish.sh
       - run: composer check-platform-reqs
       - run: composer validate --no-check-publish
       - run: php artisan migrate --force
