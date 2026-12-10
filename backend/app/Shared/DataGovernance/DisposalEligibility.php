@@ -15,7 +15,7 @@ final class DisposalEligibility
      */
     public static function eligible(RecordPurpose $purpose, array $evidence): bool
     {
-        if ($purpose->policyCode === null || ! $purpose->disposalEligible) {
+        if ($purpose->policyCode === null || $purpose->disposalEligible === false) {
             return false;
         }
         foreach (['exact_target', 'current_version', 'authority', 'approval', 'lawful_basis', 'retention_complete',

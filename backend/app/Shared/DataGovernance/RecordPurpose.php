@@ -34,11 +34,11 @@ final readonly class RecordPurpose
     ) {
         if (preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D', $code) !== 1
             || $category < 1 || $category > 20 || $owner === '' || $source === '' || $purpose === ''
-            || ! in_array($classification, ['normal', 'sensitive'], true)
+            || in_array($classification, ['normal', 'sensitive'], true) === false
             || ($nonDisclosable && $classification !== 'sensitive') || $contexts === []
             || count($contexts) !== count(array_unique($contexts))
             || array_diff($contexts, ['main', 'provider', 'organization', 'unit']) !== []
-            || ! in_array($anchor, ['created', 'completed', 'effective_end', 'business_lifetime'], true)
+            || in_array($anchor, ['created', 'completed', 'effective_end', 'business_lifetime'], true) === false
             || $policyCode === '' || count($dependencies) !== count(array_unique($dependencies))) {
             throw new InvalidArgumentException('Invalid record purpose.');
         }
