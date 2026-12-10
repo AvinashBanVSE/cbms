@@ -11,7 +11,7 @@ final class DisposalEligibility
      * Every current owner-domain fact must be affirmatively verified; null means unresolved.
      * Retention due, hold release and archive completion are independent facts.
      *
-     * @param array<string, bool|null> $evidence
+     * @param  array<string, bool|null>  $evidence
      */
     public static function eligible(RecordPurpose $purpose, array $evidence): bool
     {

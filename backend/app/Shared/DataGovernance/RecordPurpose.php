@@ -10,8 +10,8 @@ use InvalidArgumentException;
 final readonly class RecordPurpose
 {
     /**
-     * @param list<string> $contexts
-     * @param list<string> $dependencies
+     * @param  list<string>  $contexts
+     * @param  list<string>  $dependencies
      */
     public function __construct(
         public string $code,
