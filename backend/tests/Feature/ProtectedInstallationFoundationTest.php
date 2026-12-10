@@ -277,6 +277,18 @@ final class ProtectedInstallationFoundationTest extends TestCase
         } catch (QueryException) {
             $this->assertSame($account, DB::table('protected_root_identity')->value('account_id'));
         }
+        try {
+            DB::transaction(fn () => DB::table('main_portal_identity')->where('id', $portal)->update(['ownership_set_id' => $this->id()]));
+            $this->fail('Protected portal ownership was rebound.');
+        } catch (QueryException) {
+            $this->assertSame($set, DB::table('main_portal_identity')->value('ownership_set_id'));
+        }
+        try {
+            DB::transaction(fn () => DB::table('main_portal_professional_identity')->where('portal_id', $portal)->delete());
+            $this->fail('Installed professional identity was removed.');
+        } catch (QueryException) {
+            $this->assertSame(1, DB::table('main_portal_professional_identity')->count());
+        }
         $this->expectException(QueryException::class);
         DB::transaction(fn () => DB::table('installation_controls')->where('target_id', $target)->update(['state' => 'uninitialized', 'installed_at' => null]));
     }
