@@ -18,7 +18,7 @@ final readonly class RegisteredOperation
         public array $requiredSettings = [],
         public string $authoritySource = 'central-evaluator',
     ) {
-        if (preg_match('/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/D', $key) !== 1
+        if (preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D', $key) !== 1
             || $owner === '' || $source === '' || $contexts === []
             || array_diff($contexts, ['main', 'provider', 'organization', 'unit']) !== []
             || count($contexts) !== count(array_unique($contexts))

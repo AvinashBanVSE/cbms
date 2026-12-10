@@ -14,7 +14,7 @@ final class EventRegistry
 
     public function register(string $event, string $owner): void
     {
-        if (preg_match('/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/D', $event) !== 1 || $owner === '' || isset($this->owners[$event])) {
+        if (preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D', $event) !== 1 || $owner === '' || isset($this->owners[$event])) {
             throw new InvalidArgumentException('Invalid event registration.');
         }
         $this->owners[$event] = $owner;

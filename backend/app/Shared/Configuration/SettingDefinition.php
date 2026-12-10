@@ -26,7 +26,7 @@ final readonly class SettingDefinition
         public string $authority = 'owning-domain',
         public string $acceptance = '',
     ) {
-        if (preg_match('/^[a-z][a-z0-9]*(?:\.[a-z][a-z0-9]*)+$/D', $key) !== 1
+        if (preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D', $key) !== 1
             || $owner === '' || $source === '' || $version < 1
             || !in_array($type, ['bool', 'int', 'string'], true)
             || $contexts === [] || count($contexts) !== count(array_unique($contexts))
