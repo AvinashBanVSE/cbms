@@ -35,7 +35,7 @@ final class TypedConfiguration
     /**
      * Values here must come from a trusted, versioned owner-domain read. This method does not authorize or persist them.
      *
-     * @param array{value: mixed, version: int}|null $local
+     * @phpstan-param array{value: mixed, version: int}|null $local
      */
     public function resolve(string $key, string $context, ?EffectiveSetting $parent = null, ?array $local = null): EffectiveSetting
     {

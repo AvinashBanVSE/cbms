@@ -14,8 +14,7 @@ final class OperationRegistry
     private array $operations = [];
 
     public function __construct(private readonly TypedConfiguration $configuration)
-    {
-    }
+    {}
 
     public function register(RegisteredOperation $operation): void
     {

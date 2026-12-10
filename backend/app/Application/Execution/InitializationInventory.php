@@ -12,13 +12,11 @@ use InvalidArgumentException;
 final readonly class InitializationInventory
 {
     public function __construct(private TypedConfiguration $configuration, private OperationRegistry $operations)
-    {
-    }
+    {}
 
     /**
-     * @param array<string, EffectiveSetting> $effectiveValues trusted resolved values from owning domains
-     *
-     * @return list<array<string, bool|int|string|null>>
+     * @phpstan-param array<string, EffectiveSetting> $effectiveValues
+     * @phpstan-return list<array<string, bool|int|string|null>>
      */
     public function settings(string $context, array $effectiveValues = []): array
     {
