@@ -15,21 +15,11 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
-use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 final class ProtectedInstallationFoundationTest extends TestCase
 {
     use DatabaseTransactions;
-
-    public function test_temporary_formatter_diff_diagnostic(): void
-    {
-        $path = 'database/migrations/2026_12_11_000001_create_protected_installation_foundation.php';
-        (new Process([PHP_BINARY, 'vendor/bin/pint', $path], base_path()))->mustRun();
-        $diff = new Process(['git', 'diff', '--', 'backend/'.$path], dirname(base_path()));
-        $diff->mustRun();
-        $this->assertSame('', $diff->getOutput());
-    }
 
     private function id(): string
     {
@@ -182,7 +172,98 @@ final class ProtectedInstallationFoundationTest extends TestCase
             $this->assertSame(1, DB::table('deployment_secrets')->count());
         }
         DB::table('deployment_secrets')->where('id', $id)->update(['state' => 'revoked']);
+        DB::table('deployment_secrets')->where('id', $id)->update(['verifier_reference' => null]);
+        $this->assertNull(DB::table('deployment_secrets')->where('id', $id)->value('verifier_reference'));
         $this->expectException(QueryException::class);
         DB::table('deployment_secrets')->where('id', $id)->update(['state' => 'issued']);
+    }
+
+    public function test_owner_id_cannot_change_and_link_removal_preserves_independent_history(): void
+    {
+        $ownerA = $this->id();
+        $ownerB = $this->id();
+        $set = $this->id();
+        foreach ([$ownerA, $ownerB] as $owner) {
+            DB::table('owner_masters')->insert([
+                'id' => $owner, 'owner_type' => 'individual', 'official_name' => 'Verified name',
+                'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        DB::table('ownership_sets')->insert([
+            'id' => $set, 'business_type' => 'main', 'business_id' => $this->id(),
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $linkA = $this->id();
+        foreach ([[$linkA, $ownerA], [$this->id(), $ownerB]] as [$link, $owner]) {
+            DB::table('ownership_links')->insert(['id' => $link, 'set_id' => $set, 'owner_id' => $owner, 'created_at' => now()]);
+        }
+        try {
+            DB::transaction(fn () => DB::table('ownership_links')->where('id', $linkA)->delete());
+            $this->fail('Unrecorded removal succeeded.');
+        } catch (QueryException) {
+            $this->assertSame(2, DB::table('ownership_links')->count());
+        }
+        DB::table('ownership_change_history')->insert([
+            'id' => $this->id(), 'link_id' => $linkA, 'set_id' => $set, 'owner_id' => $ownerA,
+            'action' => 'removed', 'operation_reference' => 'authorized-operation',
+            'actor_reference' => 'verified-main-actor', 'recorded_at' => now(),
+        ]);
+        DB::table('ownership_links')->where('id', $linkA)->delete();
+        $this->assertSame($ownerB, DB::table('ownership_links')->value('owner_id'));
+        try {
+            DB::transaction(fn () => DB::table('owner_masters')->where('id', $ownerA)->update(['id' => $this->id()]));
+            $this->fail('Owner ID changed.');
+        } catch (QueryException) {
+            $this->assertSame(1, DB::table('ownership_change_history')->count());
+        }
+        $this->expectException(QueryException::class);
+        DB::transaction(fn () => DB::table('ownership_change_history')->update(['action' => 'added']));
+    }
+
+    public function test_isolated_atomic_installed_fixture_has_one_immutable_root_and_recovery_reference(): void
+    {
+        $target = $this->id();
+        $portal = $this->id();
+        $owner = $this->id();
+        $set = $this->id();
+        $account = $this->id();
+        $this->control($target);
+        DB::table('owner_masters')->insert([
+            'id' => $owner, 'owner_type' => 'individual', 'official_name' => 'Verified owner',
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('ownership_sets')->insert([
+            'id' => $set, 'business_type' => 'main', 'business_id' => $portal,
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('ownership_links')->insert(['id' => $this->id(), 'set_id' => $set, 'owner_id' => $owner, 'created_at' => now()]);
+        DB::table('main_portal_identity')->insert([
+            'slot' => 1, 'id' => $portal, 'target_id' => $target, 'ownership_set_id' => $set,
+            'legal_name' => 'Actual legal name', 'legal_form' => 'Private Limited',
+            'professional_name' => 'Actual trading name', 'created_at' => now(),
+        ]);
+        DB::table('protected_root_identity')->insert([
+            'slot' => 1, 'portal_id' => $portal, 'account_id' => $account,
+            'role_id' => $this->id(), 'assignment_id' => $this->id(), 'created_at' => now(),
+        ]);
+        $issued = now();
+        DB::table('installation_controls')->where('target_id', $target)->update(['state' => 'preparing', 'generation' => 2]);
+        DB::table('deployment_secrets')->insert([
+            'id' => $this->id(), 'target_id' => $target, 'generation' => 2,
+            'operator_reference' => 'authorized-console', 'verifier_reference' => 'protected-reference',
+            'state' => 'issued', 'issued_at' => $issued, 'expires_at' => $issued->copy()->addMinutes(15),
+        ]);
+        DB::table('deployment_secrets')->where('target_id', $target)->update(['state' => 'consumed', 'consumed_at' => now()]);
+        DB::table('installation_controls')->where('target_id', $target)->update(['state' => 'installed', 'installed_at' => now()]);
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+        $this->assertSame($account, $this->boundary()->existingOwnerRecovery(CanonicalIdentifier::fromString($target))->value);
+        try {
+            DB::transaction(fn () => DB::table('protected_root_identity')->update(['account_id' => $this->id()]));
+            $this->fail('Protected root was reassigned.');
+        } catch (QueryException) {
+            $this->assertSame($account, DB::table('protected_root_identity')->value('account_id'));
+        }
+        $this->expectException(QueryException::class);
+        DB::transaction(fn () => DB::table('installation_controls')->where('target_id', $target)->update(['state' => 'uninitialized', 'installed_at' => null]));
     }
 }
