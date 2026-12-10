@@ -37,7 +37,7 @@ final class ExecutionTransaction
                     throw new InvalidArgumentException('Attempt conflict or uncertain outcome.');
                 }
 
-                return $attempt->outcome_key;
+                return (string) $attempt->outcome_key;
             }
 
             $id = CanonicalIdentifier::generate()->value;
@@ -63,7 +63,11 @@ final class ExecutionTransaction
         }, 3);
     }
 
-    /** Only a registered owning event is captured; dispatch belongs to a later qualified worker. */
+    /**
+     * Only a registered owning event is captured; dispatch belongs to a later qualified worker.
+     *
+     * @param  array<string, bool|int|string|null>  $payload
+     */
     public function recordEvent(string $attemptId, string $event, string $owner, array $payload): void
     {
         if ($this->events->owner($event) !== $owner || DB::transactionLevel() < 1) {

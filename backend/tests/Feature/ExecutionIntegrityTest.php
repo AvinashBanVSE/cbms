@@ -43,6 +43,13 @@ final class ExecutionIntegrityTest extends TestCase
         $this->assertSame(1, DB::table('mandatory_audit')->count());
         $this->assertSame(1, DB::table('durable_outbox')->count());
 
+        try {
+            DB::transaction(fn () => DB::table('mandatory_audit')->update(['event' => 'tampered']));
+            $this->fail('Audit history was mutable.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertSame(1, DB::table('mandatory_audit')->count());
+        }
+
         $this->expectException(InvalidArgumentException::class);
         $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'request-1', hash('sha256', 'different'), 'actor-1', $work);
     }

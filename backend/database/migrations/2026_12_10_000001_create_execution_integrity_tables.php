@@ -38,6 +38,8 @@ return new class extends Migration
             $table->timestampTz('occurred_at', 6);
             $table->foreign('attempt_id')->references('id')->on('execution_attempts')->restrictOnDelete();
         });
+        DB::statement("CREATE FUNCTION cbms_reject_audit_mutation() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN RAISE EXCEPTION 'Audit records are append only'; END \$\$");
+        DB::statement('CREATE TRIGGER mandatory_audit_immutable BEFORE UPDATE OR DELETE ON mandatory_audit FOR EACH ROW EXECUTE FUNCTION cbms_reject_audit_mutation()');
         Schema::create('durable_outbox', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('attempt_id');
@@ -76,6 +78,7 @@ return new class extends Migration
         Schema::dropIfExists('capacity_pools');
         Schema::dropIfExists('durable_outbox');
         Schema::dropIfExists('mandatory_audit');
+        DB::statement('DROP FUNCTION IF EXISTS cbms_reject_audit_mutation()');
         Schema::dropIfExists('execution_attempts');
     }
 };
