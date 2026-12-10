@@ -2,13 +2,7 @@ name: Backend
 
 on:
   push:
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend.yml"
   pull_request:
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend.yml"
 
 jobs:
   quality:
@@ -39,13 +33,13 @@ jobs:
       DB_USERNAME: cbms_test_runner
       DB_PASSWORD: cbms_test_runner_password
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
         with:
           php-version: "8.4"
           extensions: pcov, pdo_pgsql
           coverage: pcov
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@a8d0d959dab41457692a5e2041bd9b757a119e3f
         with:
           working-directory: backend
       - name: Configure testing environment
@@ -64,13 +58,6 @@ jobs:
       - run: php tools/check-test-database-guard.php
       - run: composer check-platform-reqs
       - run: composer validate --no-check-publish
-      - name: Refresh vulnerable locked dependencies for candidate review
-        run: |
-          composer update laravel/framework guzzlehttp/guzzle --with-all-dependencies --no-interaction
-          echo 'CBMS_LOCK_BEGIN'
-          gzip -c composer.lock | base64 -w0
-          echo
-          echo 'CBMS_LOCK_END'
       - run: composer audit --locked --no-interaction
       - run: php artisan migrate --force
       - run: composer test
