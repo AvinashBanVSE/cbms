@@ -336,4 +336,13 @@ final class AccountIdentityFoundationTest extends TestCase
             }
         }
     }
+
+    public function test_initial_identity_cannot_fabricate_lifecycle_evidence(): void
+    {
+        $this->expectException(QueryException::class);
+        DB::table('user_masters')->insert([
+            'id' => $this->id(), 'email' => 'fabricated@example.test',
+            'lifecycle_actor' => 'fabricated actor', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
 }

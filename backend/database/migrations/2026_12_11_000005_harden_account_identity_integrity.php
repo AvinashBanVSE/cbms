@@ -18,7 +18,9 @@ CREATE OR REPLACE FUNCTION cbms_user_identity_guard() RETURNS trigger LANGUAGE p
 DECLARE allocation bigint; prefix bigint;
 BEGIN
     IF TG_OP = 'INSERT' THEN
-        IF NEW.user_code IS NOT NULL OR NEW.state <> 'Pending Verification' OR NEW.version <> 1 THEN
+        IF NEW.user_code IS NOT NULL OR NEW.state <> 'Pending Verification' OR NEW.version <> 1 OR
+           NEW.lifecycle_operation_id IS NOT NULL OR NEW.lifecycle_actor IS NOT NULL OR
+           NEW.lifecycle_reason IS NOT NULL OR NEW.lifecycle_at IS NOT NULL THEN
             RAISE EXCEPTION 'User identity must be system allocated';
         END IF;
         allocation := nextval('cbms_user_code_sequence') - 1;
