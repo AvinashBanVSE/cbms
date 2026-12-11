@@ -8,13 +8,25 @@ use InvalidArgumentException;
 
 final readonly class SessionPolicy
 {
+    public const int DEFAULT_WEB = 3;
+
+    public const int DEFAULT_DESKTOP = 2;
+
+    public const int DEFAULT_MOBILE = 1;
+
+    public const int DEFAULT_OVERALL = 6;
+
+    public const int DEFAULT_IDLE_MINUTES = 30;
+
+    public const int DEFAULT_ABSOLUTE_MINUTES = 720;
+
     public function __construct(
-        public int $web = 3,
-        public int $desktop = 2,
-        public int $mobile = 1,
-        public int $overall = 6,
-        public int $idleMinutes = 30,
-        public int $absoluteMinutes = 720,
+        public int $web = self::DEFAULT_WEB,
+        public int $desktop = self::DEFAULT_DESKTOP,
+        public int $mobile = self::DEFAULT_MOBILE,
+        public int $overall = self::DEFAULT_OVERALL,
+        public int $idleMinutes = self::DEFAULT_IDLE_MINUTES,
+        public int $absoluteMinutes = self::DEFAULT_ABSOLUTE_MINUTES,
         public bool $mandatoryMfa = false,
         public int $recoveryMinutes = 5,
         public bool $selfServiceRecovery = true,
