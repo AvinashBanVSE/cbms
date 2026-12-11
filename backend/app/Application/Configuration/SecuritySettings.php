@@ -61,6 +61,24 @@ final readonly class SecuritySettings
         });
     }
 
+    /** Validate the complete effective non-session policy for every affected active scope. */
+    public function assertAffectedPolicies(RoleOwner $target): void
+    {
+        SessionSettings::serializePolicy();
+        $this->readPolicy($target->id);
+        if (in_array($target->type, ['main', 'organization'], true)) {
+            $children = DB::table('business_entities')->where('state', 'Active');
+            if ($target->type === 'organization') {
+                $children->where('parent_organization_id', $target->id->value);
+            }
+            /** @var list<string> $ids */
+            $ids = $children->orderBy('id')->sharedLock()->pluck('id')->all();
+            foreach ($ids as $id) {
+                $this->readPolicy(CanonicalIdentifier::fromString($id));
+            }
+        }
+    }
+
     /** @return object{revision:int, definition_version:int, local_value:?string, override_eligible:bool}|null */
     public function current(string $key, RoleOwner $scope): ?object
     {
@@ -91,6 +109,10 @@ final readonly class SecuritySettings
         $definition = $this->definition($key);
         $chain = $this->sessions->chain($scope);
         $target = array_pop($chain);
+        $context = in_array($target->type, ['distributor', 'shop'], true) ? 'unit' : $target->type;
+        if (! in_array($context, $definition->contexts, true)) {
+            throw new InvalidArgumentException('Setting is not applicable.');
+        }
         $current = $this->latest($key, $target);
         if ($expectedRevision === PHP_INT_MAX || ($current->revision ?? 0) !== $expectedRevision
             || ($current !== null && $current->definition_version !== $definition->version)) {

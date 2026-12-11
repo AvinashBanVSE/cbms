@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Authorization;
 
+use App\Application\Configuration\SecurityPolicyOperation;
 use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\RegisteredOperation;
@@ -64,6 +65,11 @@ final class FoundationAuthorization
             $permissions[] = self::permission($operations, $operation->value,
                 $operation === SessionPolicyOperation::View ? 'Normal' : 'Sensitive',
                 $operation->permissionKinds(), 'Group 04 SES.R010, SES.R018; Master §§10.8,15.14', 'security');
+        }
+        foreach (SecurityPolicyOperation::cases() as $operation) {
+            $permissions[] = self::permission($operations, $operation->value,
+                $operation === SecurityPolicyOperation::View ? 'Normal' : 'Sensitive',
+                $operation->permissionKinds(), 'Master §§10.5–10.8; Group 04 security policy', 'security');
         }
 
         foreach ([

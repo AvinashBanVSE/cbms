@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Configuration;
+
+use App\Application\Authorization\AdministrativeLockout;
+use App\Application\Authorization\CentralAuthorization;
+use App\Application\Authorization\RoleOwner;
+use App\Application\Execution\ExecutionOutcome;
+use App\Application\Execution\ExecutionTransaction;
+use App\Application\Execution\InitializationSynchronization;
+use App\Application\Execution\TrustedContext;
+use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use SensitiveParameter;
+
+/** Internal owning transaction for exact non-session security-policy governance. */
+final readonly class SecurityPolicyWriter
+{
+    public function __construct(
+        private SecuritySettings $settings,
+        private CentralAuthorization $authorization,
+        private ExecutionTransaction $execution,
+        private InitializationSynchronization $synchronization,
+        private SecurityPolicySafeguards $safeguards,
+        private AdministrativeLockout $lockout,
+    ) {}
+
+    /** A retry reconciles only a committed result under current authority. */
+    public function execute(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        RoleOwner $target,
+        SecurityPolicyChange $change,
+        string $requestKey,
+    ): string {
+        return DB::transaction(function () use ($actor, $session, $secret, $target, $change, $requestKey): string {
+            SessionSettings::serializePolicy();
+            ['permission' => $permission, 'grant' => $grant] = $this->authorization->securityPolicy(
+                $actor, $session, $secret, $change->operation, $target,
+            );
+            $fingerprint = $change->fingerprint($target->id->value);
+            $binding = hash('sha256', json_encode([$actor->account->value, $actor->context->value, $session->value], JSON_THROW_ON_ERROR));
+
+            return $this->execution->execute('security', $change->operation->value, $target->id->value, $requestKey,
+                $fingerprint, $actor->account->value,
+                function (string $id) use ($actor, $session, $target, $change, $fingerprint, $grant, $permission): ExecutionOutcome {
+                    $attempt = CanonicalIdentifier::fromString($id);
+                    ['proof' => $proof, 'approval' => $approval] = $this->safeguards->verifyAndConsume(
+                        $actor, $session, $change->operation, $target, $fingerprint, $grant, $attempt,
+                    );
+                    if (DB::table('mandatory_audit')->where('owner', 'security')->where('facts->configuration_proof', $proof->value)->exists()) {
+                        throw new InvalidArgumentException('Security policy proof has already been used.');
+                    }
+                    $revisions = [];
+                    foreach ($change->values as $key => $value) {
+                        $revisions[$key] = $this->apply($target, $key, $value, $change, $attempt);
+                    }
+                    $this->settings->assertAffectedPolicies($target);
+                    $this->lockout->assertPreserved();
+
+                    return new ExecutionOutcome($id, [
+                        'permission' => $permission->value,
+                        'authority_source' => $grant->source,
+                        'authority_reference' => $grant->id,
+                        'working_context' => $actor->context->value,
+                        'configuration_proof' => $proof->value,
+                        'configuration_approval' => $approval?->value,
+                        'setting_revisions' => $revisions,
+                    ]);
+                }, $binding);
+        }, 3);
+    }
+
+    private function apply(RoleOwner $target, string $key, bool|int|string|null $value,
+        SecurityPolicyChange $change, CanonicalIdentifier $attempt): int
+    {
+        $current = $this->settings->current($key, $target);
+        if ($change->operation === SecurityPolicyOperation::Synchronize) {
+            return $this->synchronization->ensureAbsentOnly(
+                'security', $target->id->value.':'.$key, 1,
+                static fn (): ?int => $current?->revision,
+                function () use ($key, $target, $value, $attempt): void {
+                    $this->settings->append($key, $target->id, 0, $value, false, $attempt);
+                },
+            );
+        }
+        if (($current?->revision ?? 0) !== $change->expectedRevisions[$key]) {
+            throw new InvalidArgumentException('Stale configuration revision.');
+        }
+        $local = $current?->local_value === null ? null : json_decode($current->local_value, true, 512, JSON_THROW_ON_ERROR);
+        $eligible = $current->override_eligible ?? false;
+        match ($change->operation) {
+            SecurityPolicyOperation::Configure => $local = $this->configuredValue($value, $target, $eligible),
+            SecurityPolicyOperation::SetOverrideEligibility => $eligible = $value === true,
+            SecurityPolicyOperation::RemoveOverride => $local = null,
+            default => throw new InvalidArgumentException('Invalid security policy operation.'),
+        };
+
+        if ($target->type === 'main' && $change->operation !== SecurityPolicyOperation::Configure) {
+            throw new InvalidArgumentException('Main Portal security override operation is invalid.');
+        }
+
+        return $this->settings->append($key, $target->id, $change->expectedRevisions[$key],
+            is_bool($local) || is_int($local) || is_string($local) ? $local : null, $eligible, $attempt);
+    }
+
+    private function configuredValue(bool|int|string|null $value, RoleOwner $target, bool $eligible): bool|int|string
+    {
+        if ($value === null || ($target->type !== 'main' && ! $eligible)) {
+            throw new InvalidArgumentException('Configuration override unavailable.');
+        }
+
+        return $value;
+    }
+}

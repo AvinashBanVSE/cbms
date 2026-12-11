@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Authorization;
 
+use App\Application\Configuration\SecurityPolicyOperation;
 use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
@@ -66,6 +67,7 @@ final class CentralAuthorization
     ): EffectiveGrant {
         [$working, $root] = $this->actor($actor, $session, $secret);
         if (str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
+            || SecurityPolicyOperation::tryFrom($operation) !== null
             || in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace'], true)) {
             $this->reject();
         }
@@ -86,6 +88,25 @@ final class CentralAuthorization
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
         SessionPolicyOperation $operation,
+        RoleOwner $target,
+    ): array {
+        [$working, $root] = $this->actor($actor, $session, $secret);
+        $current = $this->scopes->resolve($target->id);
+        if ($target->type !== $current->type || ! in_array($current->type, $operation->targetKinds(), true)
+            || ! $operation->permitsJurisdiction($working->type, $working->id->value === $current->id->value)) {
+            $this->reject();
+        }
+        $permission = $this->permission($operation->value, $current, $working, $root, null);
+
+        return ['permission' => $permission, 'grant' => $this->assertPositive($actor->account, $working, $current, $permission, $root)];
+    }
+
+    /** Dedicated non-session security configuration jurisdiction; never a generic business grant. */
+    public function securityPolicy(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        SecurityPolicyOperation $operation,
         RoleOwner $target,
     ): array {
         [$working, $root] = $this->actor($actor, $session, $secret);
