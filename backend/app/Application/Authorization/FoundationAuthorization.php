@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Authorization;
+
+use App\Application\Execution\OperationRegistry;
+use App\Application\Execution\RegisteredOperation;
+use InvalidArgumentException;
+
+/** Development metadata only. A catalogue entry never activates its owning writer. */
+final class FoundationAuthorization
+{
+    /** @var list<string> */
+    private const MANAGEMENT = ['accounts.create', 'accounts.lifecycle', 'roles.create', 'roles.revise',
+        'roles.deactivate', 'roles.reactivate', 'roles.archive', 'assignments.grant', 'assignments.revoke',
+        'templates.create', 'templates.from_role', 'roles.create_with_template', 'templates.revise', 'templates.archive', 'templates.prefer', 'scopes.assign',
+        'configuration.update', 'approvals.configure'];
+
+    /** @return list<array{key: string, resource: string, action: string, category: string, types: list<string>}> */
+    public static function register(OperationRegistry $operations): array
+    {
+        $all = ['main', 'provider', 'organization', 'distributor', 'shop'];
+        $permissions = [];
+        foreach (self::MANAGEMENT as $key) {
+            $permissions[] = self::permission($operations, $key, 'Sensitive', $all, 'Group 06; Master §§9.5,15.13');
+        }
+        foreach ([
+            'permission_catalogue.freeze' => ['main'],
+            'permission_catalogue.unfreeze' => ['main'],
+            'permission_catalogue.set_assignability' => ['main'],
+            'permission_catalogue.label' => ['main'],
+            'sub_portals.provision' => ['main'],
+            'organizations.provision' => ['main', 'provider'],
+            'distributors.provision' => ['main', 'organization'],
+            'shops.provision' => ['main', 'organization'],
+            'provider_identity.update' => ['provider'],
+            'organization_identity.update' => ['organization'],
+            'provider_commercial.onboard' => ['provider'],
+            'provider_support.administer' => ['provider'],
+            'provider_communications.configure' => ['provider'],
+        ] as $key => $types) {
+            $permissions[] = self::permission($operations, $key, 'Sensitive', $types, 'Group 06; Master §§9.5,15.13–15.17');
+        }
+        $permissions[] = self::permission($operations, 'unit_identity.view', 'Normal', ['distributor', 'shop'], 'Master §§15.13,15.17');
+        foreach (['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke',
+            'security_history.view_other', 'security_history.export_other', 'session_policy.configure'] as $key) {
+            $permissions[] = self::permission($operations, $key, 'Sensitive', $all, 'Group 04 §8.16');
+        }
+        $permissions[] = self::permission($operations, 'session_policy.view', 'Normal', $all, 'Group 04 §8.16');
+
+        foreach ([
+            'own-account-security' => ['sessions.authenticate', 'sessions.view_own', 'sessions.logout_current',
+                'sessions.revoke_own', 'sessions.logout_others', 'sessions.logout_all', 'sessions.report_suspicious'],
+            'session-internal' => ['sessions.rotate', 'sessions.expire', 'sessions.invalidate'],
+            'restricted-session' => ['sessions.restricted_admission', 'sessions.abandon_restricted'],
+            'protected-owner-console' => ['sessions.protected_emergency_revoke'],
+        ] as $authority => $keys) {
+            foreach ($keys as $key) {
+                $operations->register(new RegisteredOperation($key, 'Security', 'Group 04 §8.16',
+                    $authority === 'protected-owner-console' ? ['main'] : ['main', 'provider', 'organization', 'unit'],
+                    authoritySource: $authority));
+            }
+        }
+
+        return $permissions;
+    }
+
+    /**
+     * Development-selected, versioned Global Default profile. An entry is a candidate selection for the exact eligible owner.
+     * Unit-local management depends on explicit parent authority at provisioning.
+     *
+     * @return array{name: string, version: int, scope: string, requires_parent_authority: bool, permissions: list<string>}
+     */
+    public static function profile(string $entity): array
+    {
+        [$name, $scope, $requiresParent, $permissions] = match ($entity) {
+            'provider' => ['Service Provider Administrator', 'exact-provider-jurisdiction', false, [...self::MANAGEMENT,
+                'provider_identity.update', 'organizations.provision', 'provider_commercial.onboard',
+                'provider_support.administer', 'provider_communications.configure']],
+            'organization' => ['Organization Administrator', 'organization-and-direct-children', false, [...self::MANAGEMENT,
+                'organization_identity.update', 'distributors.provision', 'shops.provision']],
+            'distributor' => ['Distributor Administrator', 'exact-distributor', true, ['unit_identity.view', 'accounts.create',
+                'accounts.lifecycle', 'roles.create', 'roles.revise', 'assignments.grant', 'assignments.revoke', 'scopes.assign']],
+            'shop' => ['Shop Administrator', 'exact-shop', true, ['unit_identity.view', 'accounts.create',
+                'accounts.lifecycle', 'roles.create', 'roles.revise', 'assignments.grant', 'assignments.revoke', 'scopes.assign']],
+            default => throw new InvalidArgumentException('No ordinary initial profile for this entity.'),
+        };
+
+        return ['name' => $name, 'version' => 1, 'scope' => $scope, 'requires_parent_authority' => $requiresParent, 'permissions' => $permissions];
+    }
+
+    /** @param list<string> $types
+     * @return array{key: string, resource: string, action: string, category: string, types: list<string>}
+     */
+    private static function permission(OperationRegistry $operations, string $key, string $category, array $types, string $source): array
+    {
+        [$resource, $action] = explode('.', $key, 2);
+        $contexts = array_values(array_unique(array_map(
+            static fn (string $type): string => in_array($type, ['distributor', 'shop'], true) ? 'unit' : $type,
+            $types,
+        )));
+        $operations->register(new RegisteredOperation($key, 'Authorization', $source, $contexts));
+
+        return compact('key', 'resource', 'action', 'category', 'types');
+    }
+}

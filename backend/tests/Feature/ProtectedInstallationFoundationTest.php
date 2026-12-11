@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Authorization\ProtectedRoleIdentity;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
@@ -291,6 +292,21 @@ final class ProtectedInstallationFoundationTest extends TestCase
         };
         $targetId = CanonicalIdentifier::fromString($target);
         $accountId = CanonicalIdentifier::fromString($account);
+        $portalId = CanonicalIdentifier::fromString($portal);
+        $identity = ProtectedRoleIdentity::current($portalId, $accountId);
+        $this->assertNotNull($identity);
+        $this->assertSame(DB::table('protected_root_identity')->value('role_id'), $identity->role->value);
+        $this->assertSame(DB::table('protected_root_identity')->value('assignment_id'), $identity->assignment->value);
+        $this->assertNull(ProtectedRoleIdentity::current($portalId, CanonicalIdentifier::generate()));
+        try {
+            DB::transaction(fn () => DB::table('authorization_roles')->insert([
+                'id' => $identity->role->value, 'owner_kind' => 'main', 'owner_id' => $portal,
+                'name' => 'Ordinary Role', 'state' => 'Active', 'version' => 1,
+            ]));
+            $this->fail('The protected identity entered ordinary Role governance.');
+        } catch (QueryException $error) {
+            $this->assertStringContainsString('Protected role cannot enter ordinary governance', $error->getMessage());
+        }
         $expectedCode = DB::table('user_masters')->where('id', $account)->value('user_code');
         $this->assertSame($expectedCode, $this->boundary()->committedOwnerCode($targetId, $accountId, $handover));
         $this->assertSame($expectedCode, $this->boundary()->committedOwnerCode($targetId, $accountId, $handover));
