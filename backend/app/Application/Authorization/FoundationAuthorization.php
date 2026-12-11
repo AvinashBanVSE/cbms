@@ -62,7 +62,7 @@ final class FoundationAuthorization
         $permissions[] = self::permission($operations, 'session_policy.view', 'Normal', $all, 'Group 04 §8.16');
 
         foreach ([
-            'own-account-security' => ['sessions.authenticate', 'sessions.view_own', 'sessions.logout_current',
+            'own-account-security' => ['identifiers.request_verification', 'identifiers.complete_verification', 'identifiers.update_options', 'sessions.authenticate', 'sessions.view_own', 'sessions.logout_current',
                 'sessions.revoke_own', 'sessions.logout_others', 'sessions.logout_all', 'sessions.report_suspicious'],
             'session-internal' => ['sessions.rotate', 'sessions.expire', 'sessions.invalidate', 'accounts.security_lock'],
             'restricted-session' => ['sessions.restricted_admission', 'sessions.abandon_restricted', 'accounts.activate_after_setup'],

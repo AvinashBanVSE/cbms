@@ -12,6 +12,8 @@ use App\Application\Security\BreachChecker;
 use App\Application\Security\CredentialService;
 use App\Application\Security\DeliveredOtp;
 use App\Application\Security\HibpBreachChecker;
+use App\Application\Security\IdentifierChangeBoundary;
+use App\Application\Security\LoginIdentifiers;
 use App\Application\Security\PasswordPolicy;
 use App\Application\Security\PasswordRecoveryBoundary;
 use App\Application\Security\RecoveryChannel;
@@ -402,6 +404,49 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied($seed, 'Restricted proof rejected.');
         $this->travel(30)->seconds();
         self::assertArrayHasKey('id', $ledger->admit($account, $identity, $code, 'email', $email, $password, $this->totpCode($newSeed)));
+    }
+
+    public function test_identifier_changes_require_current_session_and_exact_verified_destination(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $issued = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $session = CanonicalIdentifier::fromString($issued['id']);
+        $boundary = new class implements IdentifierChangeBoundary
+        {
+            public ?string $otp = null;
+
+            public int $changes = 0;
+
+            public function verify(CanonicalIdentifier $account, CanonicalIdentifier $session, string $operation, array $proposed): void {}
+
+            public function stageOtp(CanonicalIdentifier $account, string $kind, string $proposedDestination, string $otp): void
+            {
+                $this->otp = $otp;
+            }
+
+            public function recordChanged(CanonicalIdentifier $account, string $kind): void
+            {
+                $this->changes++;
+            }
+        };
+        $identifiers = new LoginIdentifiers($ledger, $this->proofs, new DeliveredOtp($this->verifiers), $boundary);
+        $this->denied(fn () => $identifiers->updateLoginOptions($account, $session, $issued['secret'], null, false, true, false), 'Identifier options unavailable.');
+        $replacement = 'changed@example.test';
+        $identifiers->requestVerification($account, $session, $issued['secret'], 'email', strtoupper($replacement));
+        self::assertIsString($boundary->otp);
+        $otp = $boundary->otp;
+        self::assertFalse($identifiers->completeVerification($account, $session, $issued['secret'], 'email', 'foreign@example.test', $otp));
+        $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'email' => $email, 'user_code' => $code]);
+        self::assertTrue($identifiers->completeVerification($account, $session, $issued['secret'], 'email', $replacement, $otp));
+        self::assertFalse($identifiers->completeVerification($account, $session, $issued['secret'], 'email', $replacement, $otp));
+        $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'email' => $replacement, 'email_verified' => true, 'user_code' => $code]);
+        $identifiers->updateLoginOptions($account, $session, $issued['secret'], 'Eligible.User', false, false, true);
+        self::assertSame(2, $boundary->changes);
+        $this->denied(fn () => $ledger->admit($account, $identity, $code, 'email', $replacement, self::PASSWORD), 'Normal admission rejected.');
+        self::assertArrayHasKey('id', $ledger->admit($account, $identity, $code, 'username', 'ELIGIBLE.USER', self::PASSWORD));
     }
 
     public function test_recovery_channels_default_to_email_and_bind_the_current_verified_destination(): void

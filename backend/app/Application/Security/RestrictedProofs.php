@@ -439,6 +439,14 @@ final class RestrictedProofs
         }, 3);
     }
 
+    /** Called with the exact account locked when independent identity or credential facts change. */
+    public function invalidateRecovery(string $account): void
+    {
+        $this->close($account, 'credential-recovery');
+        DB::table('otp_issues')->where('user_id', $account)->where('purpose', 'credential-recovery')
+            ->whereNull('consumed_at')->update(['consumed_at' => now(), 'verifier' => str_repeat('0', 64)]);
+    }
+
     /** Preserve nonsecret flow evidence while invalidating verifier material. */
     public function close(string $user, ?string $purpose = null): void
     {
