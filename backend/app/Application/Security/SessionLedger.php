@@ -272,6 +272,19 @@ final class SessionLedger
         }, 3);
     }
 
+    /** Revalidate without extending activity. The owning application operation holds the locks. */
+    public function assertCurrent(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): void
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new InvalidArgumentException('Session verification requires the owning transaction.');
+        }
+        $row = $this->lockedSession($account, $id);
+        if ($row->state !== 'Active' || now()->gte($this->effectiveDeadline($row))
+            || ! $this->verifiers->matches($id->value, $secret, $row->secret_verifier)) {
+            throw new InvalidArgumentException('Session credential rejected.');
+        }
+    }
+
     public function continueSession(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): void
     {
         $continued = DB::transaction(function () use ($account, $id, $secret): bool {
@@ -430,15 +443,20 @@ final class SessionLedger
     /** @param object{idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string} $row */
     private function expire(CanonicalIdentifier $id, object $row): bool
     {
-        $deadline = min(CarbonImmutable::parse($row->idle_deadline), CarbonImmutable::parse($row->absolute_deadline),
-            CarbonImmutable::parse($row->authenticated_at)->addMinutes($this->policy->absoluteMinutes),
-            CarbonImmutable::parse($row->last_activity_at)->addMinutes($this->policy->idleMinutes));
-        if (now()->lt($deadline)) {
+        if (now()->lt($this->effectiveDeadline($row))) {
             return false;
         }
         $this->end($id, 'Expired', 'Effective deadline');
 
         return true;
+    }
+
+    /** @param object{idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string} $row */
+    private function effectiveDeadline(object $row): CarbonImmutable
+    {
+        return min(CarbonImmutable::parse($row->idle_deadline), CarbonImmutable::parse($row->absolute_deadline),
+            CarbonImmutable::parse($row->authenticated_at)->addMinutes($this->policy->absoluteMinutes),
+            CarbonImmutable::parse($row->last_activity_at)->addMinutes($this->policy->idleMinutes));
     }
 
     private function end(CanonicalIdentifier $id, string $state, string $reason): void

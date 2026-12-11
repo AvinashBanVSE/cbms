@@ -100,7 +100,11 @@ final class FoundationAuthorization
             static fn (string $type): string => in_array($type, ['distributor', 'shop'], true) ? 'unit' : $type,
             $types,
         )));
-        $operations->register(new RegisteredOperation($key, 'Authorization', $source, $contexts));
+        $family = match ($resource) {
+            'sessions', 'security_history' => 'session',
+            default => null,
+        };
+        $operations->register(new RegisteredOperation($key, 'Authorization', $source, $contexts, recordFamily: $family));
 
         return compact('key', 'resource', 'action', 'category', 'types');
     }
