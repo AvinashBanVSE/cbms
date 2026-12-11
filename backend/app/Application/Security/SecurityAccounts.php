@@ -63,6 +63,18 @@ final class SecurityAccounts
         return DB::table('protected_root_identity')->where('account_id', $account)->exists();
     }
 
+    /** Called under the shared account lock, independently of Tenant Desktop Activation. */
+    public static function fenceUserActivations(string $account): void
+    {
+        DB::table('credential_identities')->where('user_id', $account)->increment('user_activation_generation');
+    }
+
+    public static function activationCurrent(string $account, SessionBinding $binding): bool
+    {
+        return $binding->client !== 'mobile' || $binding->userActivationGeneration === DB::table('credential_identities')
+            ->where('user_id', $account)->value('user_activation_generation');
+    }
+
     /** Serialize this with admission and keep the earliest effective terminal outcome. */
     public static function revokeSessions(string $account, string $reason): void
     {

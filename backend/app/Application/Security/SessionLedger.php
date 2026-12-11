@@ -40,6 +40,7 @@ final class SessionLedger
             $credential = DB::table('credential_identities')->where('user_id', $user->id)->first();
             if ($user->state !== 'Active' || $user->user_code !== $userCode
                 || ! SecurityAccounts::matchesIdentifier($user, $identifierKind, $identifier) || $binding === null
+                || ! SecurityAccounts::activationCurrent($user->id, $binding)
                 || $credential?->password_hash === null || ! password_verify($password, $credential->password_hash)
                 || ! DB::table('account_session_identities')->where('id', $identity->value)->where('user_id', $user->id)
                     ->where('context_kind', $context['kind'])->where('business_id', $context['business'])->exists()) {
@@ -117,6 +118,7 @@ final class SessionLedger
         $generation = DB::table('credential_identities')->where('user_id', $user->id)->value('generation');
         $requiresMfa = $this->requiresMfa($account);
         if ($row === null || $binding === null || $user->state !== 'Active' || $row->credential_generation !== $generation
+            || ! SecurityAccounts::activationCurrent($user->id, $binding)
             || ($requiresMfa && ! $row->admission_mfa) || $binding->digest() !== $row->admission_binding
             || now()->gte(CarbonImmutable::parse($row->expires_at))
             || now()->gte(CarbonImmutable::parse($row->created_at)->addMinutes($this->policy->absoluteMinutes))
@@ -425,6 +427,7 @@ final class SessionLedger
                 ->where('context_kind', $context['kind'])->where('business_id', $context['business']))
             ->lockForUpdate()->first();
         if ($row === null || $binding === null || $row->client !== $binding->client
+            || ! SecurityAccounts::activationCurrent($user->id, $binding)
             || $row->instance_key !== $binding->instance || $row->instance_generation !== $binding->instanceGeneration
             || $row->host_key !== $binding->ingress?->host || $row->host_generation !== $binding->ingress?->generation
             || (! $allowIneligible && ($user->state !== 'Active'

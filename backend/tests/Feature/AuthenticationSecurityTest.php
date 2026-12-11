@@ -303,6 +303,45 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied(fn () => $service->change($account, $flow['id'], $flow['secret'], 'Replayed-Example-254', $policy), 'Restricted proof rejected.');
     }
 
+    public function test_account_state_fences_mobile_activation_without_consuming_tenant_desktop_activation(): void
+    {
+        [$account, $identity, $code, $email] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $binding = new class implements SessionBindingProvider
+        {
+            public SessionBinding $binding;
+
+            public function current(CanonicalIdentifier $account, string $kind, string $business): ?SessionBinding
+            {
+                return $this->binding;
+            }
+        };
+        $mobile = new SessionBinding('mobile', 'fixture-mobile', 1, null, 1);
+        $desktop = new SessionBinding('desktop', 'fixture-tenant-desktop', 7, null);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $binding);
+        $admit = fn () => $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $binding->binding = $mobile;
+        $oldMobile = $admit();
+        $binding->binding = $desktop;
+        $oldDesktop = $admit();
+        $this->transition($account, 'Active', 'Deactivated', 3);
+        $this->transition($account, 'Deactivated', 'Active', 4);
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'user_activation_generation' => 2]);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $oldMobile['id'], 'state' => 'Revoked']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $oldDesktop['id'], 'state' => 'Revoked']);
+
+        $binding->binding = $mobile;
+        $this->denied($admit, 'Normal admission rejected.');
+        $binding->binding = new SessionBinding('mobile', 'fixture-mobile-new', 2, null, 2);
+        self::assertArrayHasKey('id', $admit());
+        $binding->binding = $desktop;
+        $newDesktop = $admit();
+        $this->assertDatabaseHas('normal_sessions', [
+            'id' => $newDesktop['id'], 'client' => 'desktop', 'instance_key' => 'fixture-tenant-desktop', 'instance_generation' => 7,
+        ]);
+    }
+
     public function test_combined_recovery_requires_new_password_and_reenrollment_before_normal_access(): void
     {
         $this->freezeTime();
@@ -429,6 +468,7 @@ final class AuthenticationSecurityTest extends TestCase
         $boundary->effectReady = true;
         $recover();
         self::assertSame(1, $boundary->effects);
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'user_activation_generation' => 2]);
         $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Locked', 'version' => 3]);
         $this->assertDatabaseHas('totp_authenticators', ['user_id' => $account->value]);
         $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Revoked']);

@@ -15,6 +15,7 @@ final readonly class SessionBinding
         public ?string $instance,
         public ?int $instanceGeneration,
         public ?CanonicalIngress $ingress,
+        public ?int $userActivationGeneration = null,
     ) {
         $valid = match ($client) {
             'web' => $ingress !== null && $instance === null && $instanceGeneration === null,
@@ -22,16 +23,24 @@ final readonly class SessionBinding
                 && strlen($instance) <= 150 && $instanceGeneration !== null && $instanceGeneration > 0,
             default => false,
         };
-        if (! $valid) {
+        $activationValid = $client === 'mobile'
+            ? $userActivationGeneration !== null && $userActivationGeneration > 0
+            : $userActivationGeneration === null;
+        if (! $valid || ! $activationValid) {
             throw new InvalidArgumentException('Invalid client binding.');
         }
     }
 
     public function digest(): string
     {
-        return hash('sha256', json_encode([
+        $binding = [
             $this->client, $this->instance, $this->instanceGeneration,
             $this->ingress?->host, $this->ingress?->kind, $this->ingress?->generation,
-        ], JSON_THROW_ON_ERROR));
+        ];
+        if ($this->userActivationGeneration !== null) {
+            $binding[] = $this->userActivationGeneration;
+        }
+
+        return hash('sha256', json_encode($binding, JSON_THROW_ON_ERROR));
     }
 }

@@ -243,6 +243,7 @@ final class RestrictedProofs
             $changes['mfa_reenrollment_required'] = true;
         }
         DB::table('credential_identities')->where('user_id', $user->id)->update($changes);
+        SecurityAccounts::fenceUserActivations($user->id);
         SecurityAccounts::revokeSessions($user->id, 'Administrative recovery');
         $this->close($user->id);
 

@@ -105,7 +105,10 @@ final class CredentialService
                 return;
             }
             $this->proofs->close($account->value);
-            $recovery?->recordPasswordRecovery($account, $flow);
+            if ($recovery !== null) {
+                SecurityAccounts::fenceUserActivations($account->value);
+                $recovery->recordPasswordRecovery($account, $flow);
+            }
             if ($purpose !== null) {
                 $administrative?->completed($account, $flow, $purpose);
             }
