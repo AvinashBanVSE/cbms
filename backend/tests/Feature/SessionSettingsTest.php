@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Configuration\SessionSettings;
 use App\Application\Execution\EventRegistry;
@@ -30,7 +29,7 @@ final class SessionSettingsTest extends TestCase
         $organization = $this->business('organization', provider: $provider);
         $unit = $this->business('shop', $organization);
         $sibling = $this->business('distributor', $organization);
-        $store = new SessionSettings(new AuthorityScope);
+        $store = app(SessionSettings::class);
 
         $this->append($store, $main, 0, null, false, 9);
         $this->assertSame(3, $store->read(self::KEY, $main)['setting']->value);
@@ -62,8 +61,9 @@ final class SessionSettingsTest extends TestCase
     {
         $main = $this->portal();
         $organization = $this->business('organization')->id;
-        $store = new SessionSettings(new AuthorityScope);
+        $store = app(SessionSettings::class);
 
+        $this->rejected(fn () => $store->read('platform.currency', $main), 'Setting is outside the session policy store.');
         $this->rejected(fn () => $store->read(self::KEY, $main), 'Missing locked configuration bound.');
         $this->rejected(fn () => $store->append(self::KEY, $main, 0, 5, false, 6, CanonicalIdentifier::generate()), 'Missing owning configuration attempt.');
         $this->rejected(fn () => $this->append($store, $main, 0, 7, false, 6), 'Invalid security policy bound.');
@@ -79,7 +79,7 @@ final class SessionSettingsTest extends TestCase
     public function test_history_is_append_only_and_has_row_level_security(): void
     {
         $main = $this->portal();
-        $store = new SessionSettings(new AuthorityScope);
+        $store = app(SessionSettings::class);
         $this->append($store, $main, 0, 5, false, 6);
 
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
@@ -134,7 +134,7 @@ final class SessionSettingsTest extends TestCase
     public function test_governing_revision_fences_concurrent_reads(): void
     {
         $main = $this->portal();
-        $store = new SessionSettings(new AuthorityScope);
+        $store = app(SessionSettings::class);
         config(['database.connections.gf04a_second' => config('database.connections.pgsql')]);
         $second = DB::connection('gf04a_second');
         $second->beginTransaction();

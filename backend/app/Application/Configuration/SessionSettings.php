@@ -6,8 +6,8 @@ namespace App\Application\Configuration;
 
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\RoleOwner;
-use App\Application\Security\SessionSettingDefinitions;
 use App\Shared\Configuration\EffectiveSetting;
+use App\Shared\Configuration\SettingDefinition;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
@@ -20,13 +20,10 @@ use InvalidArgumentException;
  */
 final readonly class SessionSettings
 {
-    private TypedConfiguration $configuration;
-
-    public function __construct(private AuthorityScope $scopes)
-    {
-        $this->configuration = new TypedConfiguration;
-        SessionSettingDefinitions::register($this->configuration);
-    }
+    public function __construct(
+        private AuthorityScope $scopes,
+        private TypedConfiguration $configuration,
+    ) {}
 
     /**
      * The ordered exact scopes and revisions describe the effective policy input,
@@ -63,7 +60,7 @@ final readonly class SessionSettings
             throw new InvalidArgumentException('Missing owning configuration attempt.');
         }
 
-        $definition = $this->configuration->definition($key);
+        $definition = $this->sessionDefinition($key);
         $this->lock($key);
         $chain = $this->chain($scope);
         $target = array_pop($chain);
@@ -144,7 +141,7 @@ final readonly class SessionSettings
      */
     private function resolve(string $key, array $chain): array
     {
-        $definition = $this->configuration->definition($key);
+        $definition = $this->sessionDefinition($key);
         $effective = null;
         $revisions = [];
         $sourceScope = '';
@@ -195,6 +192,16 @@ final readonly class SessionSettings
         ])->orderByDesc('revision')->first();
 
         return $row;
+    }
+
+    private function sessionDefinition(string $key): SettingDefinition
+    {
+        $definition = $this->configuration->definition($key);
+        if ($definition->owner !== 'security' || ! str_starts_with($definition->key, 'session.')) {
+            throw new InvalidArgumentException('Setting is outside the session policy store.');
+        }
+
+        return $definition;
     }
 
     private function lock(string $key): void

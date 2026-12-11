@@ -12,6 +12,8 @@ use InvalidArgumentException;
 /** Instants travel as UTC; Asia/Kolkata conversion is presentation only. */
 final class CanonicalTime
 {
+    public const string DISPLAY_TIME_ZONE = 'Asia/Kolkata';
+
     public static function parseUtc(string $value): DateTimeImmutable
     {
         $format = preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/D', $value) === 1
@@ -32,6 +34,6 @@ final class CanonicalTime
 
     public static function kolkata(DateTimeInterface $instant): DateTimeImmutable
     {
-        return DateTimeImmutable::createFromInterface($instant)->setTimezone(new DateTimeZone('Asia/Kolkata'));
+        return DateTimeImmutable::createFromInterface($instant)->setTimezone(new DateTimeZone(self::DISPLAY_TIME_ZONE));
     }
 }

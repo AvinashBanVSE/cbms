@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Execution\InitializationInventory;
-use App\Application\Execution\OperationRegistry;
-use App\Application\Security\SessionSettingDefinitions;
 use App\Shared\Configuration\TypedConfiguration;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 final class SessionSettingDefinitionsTest extends TestCase
 {
     public function test_inventory_uses_source_approved_session_defaults(): void
     {
-        $configuration = new TypedConfiguration;
-        SessionSettingDefinitions::register($configuration);
-        $inventory = new InitializationInventory($configuration, new OperationRegistry($configuration));
-
-        $entries = array_column($inventory->settings('main'), null, 'key');
+        $entries = array_column(array_filter(
+            app(InitializationInventory::class)->settings('main'),
+            static fn (array $entry): bool => $entry['owner'] === 'security',
+        ), null, 'key');
         $this->assertSame([
             'session.web_limit' => 3,
             'session.desktop_limit' => 2,
@@ -31,5 +29,24 @@ final class SessionSettingDefinitionsTest extends TestCase
         $this->assertSame('Group 04 / SES.R013', $entries['session.web_limit']['source']);
         $this->assertSame('Group 04 / SES.R016', $entries['session.access_token_minutes']['source']);
         $this->assertSame('default', $entries['session.idle_minutes']['effectiveSource']);
+    }
+
+    public function test_fixed_platform_boundaries_are_available_in_each_inventory_and_cannot_be_overridden(): void
+    {
+        $inventory = app(InitializationInventory::class);
+        foreach (['main', 'provider', 'organization', 'unit'] as $context) {
+            $entries = array_filter($inventory->settings($context), static fn (array $entry): bool => $entry['initialCategory'] === 'fixed');
+            $this->assertSame([
+                'platform.country' => 'India',
+                'platform.currency' => 'INR',
+                'platform.time_zone' => 'Asia/Kolkata',
+                'platform.ui_language' => 'English',
+                'platform.communication_language' => 'English',
+            ], array_column($entries, 'effective', 'key'));
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid setting override.');
+        app(TypedConfiguration::class)->resolve('platform.currency', 'main', local: ['value' => 'USD', 'version' => 1]);
     }
 }
