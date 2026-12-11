@@ -77,9 +77,12 @@ final class StructuralRecordValidator
     {
         $this->requireTransaction();
         $row = DB::table('business_entities')->where('id', $snapshot->business->value)->lockForUpdate()->first();
+        $version = $row?->version;
         if ($row === null || $row->kind !== $snapshot->kind->value ||
             $row->parent_organization_id !== $snapshot->parent?->value ||
-            $row->state !== $snapshot->state->value || (int) $row->version !== $snapshot->version) {
+            $row->state !== $snapshot->state->value ||
+            (! is_int($version) && (! is_string($version) || ! ctype_digit($version))) ||
+            (int) $version !== $snapshot->version) {
             throw new InvalidArgumentException('Stale structural snapshot.');
         }
         $this->business($snapshot->business, $snapshot->account);
