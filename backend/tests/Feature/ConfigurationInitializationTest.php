@@ -42,14 +42,13 @@ final class ConfigurationInitializationTest extends TestCase
         app(TypedConfiguration::class)->resolve('credential.setup_mode', 'main', local: ['value' => 'none', 'version' => 1]);
     }
 
-    public function test_temporary_credentials_require_email_and_stale_definition_is_rejected(): void
+    public function test_both_required_keeps_temporary_email_and_allows_independently_eligible_otp_channel(): void
     {
         $configuration = app(TypedConfiguration::class);
-        $this->expectException(InvalidArgumentException::class);
-        app(ConfigurationInitialization::class)->ordinarySetup([
+        self::assertSame(['mode' => 'both', 'channel' => 'sms'], app(ConfigurationInitialization::class)->ordinarySetup([
             'credential.setup_mode' => $configuration->resolve('credential.setup_mode', 'main', local: ['value' => 'both_required', 'version' => 1]),
             'credential.setup_channel' => $configuration->resolve('credential.setup_channel', 'main', local: ['value' => 'sms', 'version' => 1]),
-        ]);
+        ]));
     }
 
     public function test_operation_prerequisites_read_only_registered_dependencies_and_reject_stale_values(): void

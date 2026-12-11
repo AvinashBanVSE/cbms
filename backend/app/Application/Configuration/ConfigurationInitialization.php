@@ -95,9 +95,6 @@ final readonly class ConfigurationInitialization
         $this->inventory->validateCurrent('credential.setup_mode', $mode);
         $this->inventory->validateCurrent('credential.setup_channel', $channel);
         $selected = CredentialSetupMode::requireExplicit((string) $mode->value);
-        if ($selected !== CredentialSetupMode::Otp && $channel->value !== 'email') {
-            throw new InvalidArgumentException('Temporary setup credentials require Email.');
-        }
 
         return ['mode' => $selected->ordinaryMode(), 'channel' => (string) $channel->value];
     }
