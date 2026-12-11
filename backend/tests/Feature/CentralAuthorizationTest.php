@@ -23,6 +23,7 @@ use App\Application\Authorization\FoundationAuthorization;
 use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
+use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
@@ -110,6 +111,40 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         if (! $this->governanceAllowed || $reason === '') {
             throw new InvalidArgumentException('Fixture owning guard rejected the requested change.');
         }
+    }
+
+    public function test_session_policy_requires_exact_jurisdiction_scope_and_current_permission(): void
+    {
+        $main = $this->portal();
+        $provider = $this->business('provider');
+        $organization = $this->business('organization', provider: $provider);
+        [$protected] = $this->account($main);
+        $this->installRoot($main, $protected);
+        [$administrator, $mainSession] = $this->account($main);
+        [$actor, $session] = $this->account($provider);
+        $evaluate = fn (SessionPolicyOperation $operation, RoleOwner $target) => $this->evaluator->sessionPolicy(
+            $actor, $session, self::SECRET, $operation, $target,
+        );
+        $this->scopeRow($actor, $provider, 'Self');
+        $this->scopeRow($actor, $organization, 'Selected');
+        $this->deny(fn () => $evaluate(SessionPolicyOperation::Configure, $provider));
+        $source = $this->grant($actor, 'session_policy.configure');
+        self::assertSame($source, $evaluate(SessionPolicyOperation::Configure, $provider)['grant']->id);
+        $this->deny(fn () => $evaluate(SessionPolicyOperation::Configure, $organization));
+        $this->deny(fn () => $evaluate(SessionPolicyOperation::SetOverrideEligibility, $provider));
+        $this->deny(fn () => $this->evaluator->businessGrant($actor, $session, self::SECRET, 'session_policy.configure', $provider->id));
+
+        $govern = fn (RoleOwner $target) => $this->evaluator->sessionPolicy(
+            $administrator, $mainSession, self::SECRET, SessionPolicyOperation::SetOverrideEligibility, $target,
+        );
+        $permission = $this->grant($administrator, 'session_policy.set_override_eligibility');
+        $this->deny(fn () => $govern($organization));
+        $this->scopeRow($administrator, $organization, 'Selected');
+        self::assertSame($permission, $govern($organization)['grant']->id);
+        $this->deny(fn () => $govern($provider));
+
+        DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
+        $this->deny(fn () => $evaluate(SessionPolicyOperation::Configure, $provider));
     }
 
     public function test_overlapping_denies_exact_parent_aggregate_and_restoration(): void

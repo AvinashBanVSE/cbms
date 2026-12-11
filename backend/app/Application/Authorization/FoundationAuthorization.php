@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Authorization;
 
+use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\RegisteredOperation;
 use App\Domain\AccountIdentity\AssociationAction;
@@ -56,10 +57,14 @@ final class FoundationAuthorization
         $permissions[] = self::permission($operations, 'accounts.recover', 'Sensitive', ['main', 'provider', 'organization'], 'Master §15.12.5; Group 05 §3');
         $permissions[] = self::permission($operations, 'unit_identity.view', 'Normal', ['distributor', 'shop'], 'Master §§15.13,15.17');
         foreach (['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke',
-            'security_history.view_other', 'security_history.export_other', 'session_policy.configure'] as $key) {
+            'security_history.view_other', 'security_history.export_other'] as $key) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all, 'Group 04 §8.16');
         }
-        $permissions[] = self::permission($operations, 'session_policy.view', 'Normal', $all, 'Group 04 §8.16');
+        foreach (SessionPolicyOperation::cases() as $operation) {
+            $permissions[] = self::permission($operations, $operation->value,
+                $operation === SessionPolicyOperation::View ? 'Normal' : 'Sensitive',
+                $operation->permissionKinds(), 'Group 04 SES.R010, SES.R018; Master §§10.8,15.14', 'security');
+        }
 
         foreach ([
             'own-account-security' => ['identifiers.request_verification', 'identifiers.complete_verification', 'identifiers.update_options', 'sessions.authenticate', 'sessions.view_own', 'sessions.logout_current',
@@ -105,7 +110,7 @@ final class FoundationAuthorization
     /** @param list<string> $types
      * @return array{key: string, resource: string, action: string, category: string, types: list<string>}
      */
-    private static function permission(OperationRegistry $operations, string $key, string $category, array $types, string $source): array
+    private static function permission(OperationRegistry $operations, string $key, string $category, array $types, string $source, string $owner = 'Authorization'): array
     {
         [$resource, $action] = explode('.', $key, 2);
         $contexts = array_values(array_unique(array_map(
@@ -116,7 +121,7 @@ final class FoundationAuthorization
             'sessions', 'security_history' => 'session',
             default => null,
         };
-        $operations->register(new RegisteredOperation($key, 'Authorization', $source, $contexts, recordFamily: $family));
+        $operations->register(new RegisteredOperation($key, $owner, $source, $contexts, recordFamily: $family));
 
         return compact('key', 'resource', 'action', 'category', 'types');
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Authorization;
 
+use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
 use App\Application\Provisioning\CreationPlan;
@@ -64,13 +65,38 @@ final class CentralAuthorization
         CanonicalIdentifier $target,
     ): EffectiveGrant {
         [$working, $root] = $this->actor($actor, $session, $secret);
-        if (str_starts_with($operation, 'associations.') || in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace', 'session_policy.configure'], true)) {
+        if (str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
+            || in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace'], true)) {
             $this->reject();
         }
         $business = $this->scopes->resolve($target);
         $permission = $this->permission($operation, $business, $working, $root, null);
 
         return $this->assertPositive($actor->account, $working, $business, $permission, $root);
+    }
+
+    /**
+     * Configuration jurisdiction is independent of positive grants, target applicability
+     * and per-setting eligibility. Only the owning transaction may use the result.
+     *
+     * @return array{permission: CanonicalIdentifier, grant: EffectiveGrant}
+     */
+    public function sessionPolicy(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        SessionPolicyOperation $operation,
+        RoleOwner $target,
+    ): array {
+        [$working, $root] = $this->actor($actor, $session, $secret);
+        $current = $this->scopes->resolve($target->id);
+        if ($target->type !== $current->type || ! in_array($current->type, $operation->targetKinds(), true)
+            || ! $operation->permitsJurisdiction($working->type, $working->id->value === $current->id->value)) {
+            $this->reject();
+        }
+        $permission = $this->permission($operation->value, $current, $working, $root, null);
+
+        return ['permission' => $permission, 'grant' => $this->assertPositive($actor->account, $working, $current, $permission, $root)];
     }
 
     /** Intrinsic relinquishment verifies the exact current holder without granting business authority. */

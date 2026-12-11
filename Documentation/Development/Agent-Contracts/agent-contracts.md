@@ -233,3 +233,11 @@ Owning work must qualify current proof and approval adapters, effective recovery
 | Master §§10.5–10.8, MPI.R008 and Group 04 SES.R018 | Migration 000033 stores append-only session setting revisions, exact entity/setting eligibility and positive Main Portal locked maxima. An exact-scope execution attempt and its committed audit evidence bind each revision. PostgreSQL rejects gaps, invalid scopes and history mutation. The internal append contract checks the expected revision and shares a per-setting transaction lock with reads. `SessionSettingsTest` exercises these constraints and contention on two PostgreSQL connections. |
 
 The persistence contract is non-serving. Before exposing a mutation, the owning operation must register exact permissions, revalidate current scope, fresh proof and any applicable approval, record authorizing evidence, and check the complete compatible security policy and administrative recovery paths in the same execution transaction. Effective authentication/session enforcement, protected installation inputs, setup mode, operation applicability, qualified runtime-role policies and dependent domain registration require their owning integration and acceptance.
+
+## GF-04A session configuration authorization
+
+| Approved source | Backend contract and verification |
+|---|---|
+| Master §§10.5–10.8 and Group 04 SES.R010, SES.R018, §8.16 | `SessionPolicyOperation` registers scoped policy view, configure, locked maximum, override eligibility, override removal and synchronization through `FoundationAuthorization`. `CentralAuthorization::sessionPolicy` checks an authenticated current working context, exact eligible target, applicable active Permission and canonical positive authority with restrictions. Eligibility changes require Main Portal jurisdiction and exact subordinate scope. A provider relationship cannot authorize customer policy changes. `CentralAuthorizationTest::test_session_policy_requires_exact_jurisdiction_scope_and_current_permission` exercises the dedicated evaluator, target rejection and authority revocation. |
+
+The operation metadata and evaluator are internal. Owning proof, approval, policy compatibility, administrative recovery, and execution evidence remain required before a write is eligible to serve.
