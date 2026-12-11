@@ -21,14 +21,25 @@ use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
 use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\DomainTransactionBoundary;
+use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionTransaction;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\RegisteredOperation;
 use App\Application\Execution\TrustedContext;
+use App\Application\Installation\ProtectedConsoleAuthority;
+use App\Application\Installation\ProtectedInstallationBoundary;
+use App\Application\Installation\ProtectedOwnerRecovery;
+use App\Application\Installation\ProtectedOwnerRecoveryEffects;
+use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Security\AdministrativeRecovery;
 use App\Application\Security\AdministrativeRecoveryEffects;
 use App\Application\Security\AdministrativeRecoveryPurpose;
+use App\Application\Security\BreachChecker;
+use App\Application\Security\CredentialService;
 use App\Application\Security\DeliveredOtp;
+use App\Application\Security\PasswordPolicy;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionBinding;
@@ -43,6 +54,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Tests\TestCase;
@@ -865,6 +877,101 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $this->evaluator->provisioning($actor, $session, self::SECRET, $plan, $new));
         $this->deny(fn () => $this->evaluator->provisioning($creator, $session, self::SECRET, $plan, $actor->account));
         $this->deny(fn () => $this->evaluator->business($actor, $session, self::SECRET, 'organizations.provision', $provider->id));
+    }
+
+    public function test_protected_recovery_rechecks_console_and_only_restores_when_explicitly_selected(): void
+    {
+        $main = $this->portal();
+        [$owner] = $this->account($main, mfa: true);
+        $role = $this->installRoot($main, $owner);
+        $target = DB::table('main_portal_identity')->where('id', $main->id->value)->value('target_id');
+        self::assertIsString($target);
+        $account = $owner->account;
+        DB::table('credential_identities')->where('user_id', $account->value)->update([
+            'password_hash' => password_hash('Fixture-owner-password-901', PASSWORD_ARGON2ID), 'established_at' => now(),
+        ]);
+        DB::table('totp_authenticators')->insert([
+            'user_id' => $account->value, 'encrypted_secret' => Crypt::encryptString(random_bytes(20)), 'enrolled_at' => now(),
+        ]);
+        $this->accountState($owner, 'Active', 'Suspended', 3);
+        $console = new class implements ProtectedConsoleAuthority
+        {
+            public bool $authorized = false;
+
+            public function assertAuthorized(CanonicalIdentifier $target, string $purpose): void
+            {
+                if (! $this->authorized || $purpose !== 'existing-owner-recovery') {
+                    throw new InvalidArgumentException('Fixture console unauthorized.');
+                }
+            }
+        };
+        $installation = new ProtectedInstallationBoundary(new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)), $console);
+        $access = new ProtectedRecoveryAccess($installation, CanonicalIdentifier::fromString($target));
+        $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
+        $totp = new TotpAuthenticator($proofs, $this->verifier);
+        $effects = new class implements ProtectedOwnerRecoveryEffects
+        {
+            public int $completed = 0;
+
+            public int $restored = 0;
+
+            public function confirm(CanonicalIdentifier $target, CanonicalIdentifier $account, string $operation, string $reason): string
+            {
+                return 'fixture-verified-console';
+            }
+
+            public function initiated(CanonicalIdentifier $target, CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose, string $operator, string $reason): void {}
+
+            public function completed(CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose): void
+            {
+                $this->completed++;
+            }
+
+            public function restored(CanonicalIdentifier $target, CanonicalIdentifier $account, AccountState $before, int $version, string $operator, string $reason): void
+            {
+                $this->restored++;
+            }
+        };
+        $recovery = new ProtectedOwnerRecovery($access, $proofs, $effects);
+        $start = fn () => $recovery->begin($account, AdministrativeRecoveryPurpose::Combined, 'Fixture selected recovery');
+        $this->deny($start);
+        $console->authorized = true;
+        $this->deny(fn () => $recovery->begin(CanonicalIdentifier::generate(), AdministrativeRecoveryPurpose::Combined, 'Foreign fixture'));
+        $flow = $start();
+        $prove = fn (?ProtectedRecoveryAccess $current) => $proofs->proveAdministrativeRecovery(
+            $account, $flow['id'], $flow['secret'], null, null, $totp, $current,
+        );
+        $this->deny(fn () => $prove(null));
+        $proof = $prove($access);
+        self::assertIsString($proof);
+        $service = new CredentialService(new class implements BreachChecker
+        {
+            public function isBreached(string $password): bool
+            {
+                return false;
+            }
+        }, $proofs);
+        $password = 'Protected-replacement-290';
+        $this->deny(fn () => $service->recoverAdministrativePassword($account, $flow['id'], $proof, $password, new PasswordPolicy, $effects, $access));
+        $policy = new PasswordPolicy(minimum: 15, protectedOwner: true);
+        $service->recoverAdministrativePassword($account, $flow['id'], $proof, $password, $policy, $effects, $access);
+        $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Suspended', 'version' => 3]);
+        $this->deny(fn () => $totp->prepareRecoveryEnrollment($account, $flow['id'], $proof));
+        $seed = $totp->prepareRecoveryEnrollment($account, $flow['id'], $proof, $access);
+        $step = intdiv(now()->getTimestamp(), 30);
+        $digest = hash_hmac('sha1', pack('J', $step), $seed, true);
+        $offset = ord($digest[19]) & 15;
+        $number = unpack('Ncode', substr($digest, $offset, 4));
+        self::assertIsArray($number);
+        $code = str_pad((string) (($number['code'] & 0x7FFFFFFF) % 1000000), 6, '0', STR_PAD_LEFT);
+        $totp->enrollRecoveredAuthenticator($account, $flow['id'], $proof, $seed, $code, $effects, $access);
+        self::assertSame(1, $effects->completed);
+        $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Suspended', 'version' => 3]);
+
+        self::assertSame(4, $recovery->restore($account, AccountState::Suspended, 3, 'Fixture explicit restoration'));
+        self::assertSame(1, $effects->restored);
+        $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Active', 'version' => 4]);
+        $this->assertDatabaseHas('protected_root_identity', ['account_id' => $account->value, 'role_id' => $role->value]);
     }
 
     public function test_protected_authority_uses_exact_installed_identity_and_global_freeze(): void

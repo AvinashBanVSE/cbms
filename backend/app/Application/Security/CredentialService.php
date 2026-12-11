@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -50,9 +51,10 @@ final class CredentialService
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $password,
         PasswordPolicy $policy,
-        AdministrativeRecoveryEffects $effects,
+        AdministrativeRecoveryCompletion $effects,
+        ?ProtectedRecoveryAccess $console = null,
     ): void {
-        $this->store($account, $flow, $secret, $password, $policy, initial: false, administrative: $effects);
+        $this->store($account, $flow, $secret, $password, $policy, initial: false, administrative: $effects, console: $console);
     }
 
     private function store(
@@ -63,9 +65,10 @@ final class CredentialService
         PasswordPolicy $policy,
         bool $initial,
         ?PasswordRecoveryBoundary $recovery = null,
-        ?AdministrativeRecoveryEffects $administrative = null,
+        ?AdministrativeRecoveryCompletion $administrative = null,
+        ?ProtectedRecoveryAccess $console = null,
     ): void {
-        DB::transaction(fn () => $this->requireProof($account, $flow, $secret, $initial, $recovery, $administrative !== null));
+        DB::transaction(fn () => $this->requireProof($account, $flow, $secret, $initial, $recovery, $administrative !== null, $console));
         if (SecurityAccounts::isProtected($account->value) && $policy->minimum < 15) {
             throw new InvalidArgumentException('Invalid protected password policy.');
         }
@@ -75,8 +78,8 @@ final class CredentialService
         }
         $hash = password_hash($password, PASSWORD_ARGON2ID);
 
-        DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $policy, $initial, $recovery, $administrative): void {
-            $purpose = $this->requireProof($account, $flow, $secret, $initial, $recovery, $administrative !== null);
+        DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $policy, $initial, $recovery, $administrative, $console): void {
+            $purpose = $this->requireProof($account, $flow, $secret, $initial, $recovery, $administrative !== null, $console);
             /** @var object{password_hash: ?string, generation: int}|null $identity */
             $identity = DB::table('credential_identities')->where('user_id', $account->value)->lockForUpdate()->first();
             if ($identity === null || ($identity->password_hash === null) !== ($initial || $purpose !== null)) {
@@ -115,10 +118,10 @@ final class CredentialService
         }, 3);
     }
 
-    private function requireProof(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, bool $initial, ?PasswordRecoveryBoundary $recovery, bool $administrative): ?AdministrativeRecoveryPurpose
+    private function requireProof(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, bool $initial, ?PasswordRecoveryBoundary $recovery, bool $administrative, ?ProtectedRecoveryAccess $console): ?AdministrativeRecoveryPurpose
     {
         if ($administrative) {
-            return $this->proofs->requireAdministrativePasswordRecovery($account, $flow, $secret);
+            return $this->proofs->requireAdministrativePasswordRecovery($account, $flow, $secret, $console);
         }
         if ($initial) {
             $this->proofs->requireSetup($account, $flow, $secret);

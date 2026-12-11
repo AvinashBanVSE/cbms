@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
@@ -21,15 +22,15 @@ final class TotpAuthenticator
         return $this->prepareSeed($account, $flow, $proof, $replacement ? 'mfa-replacement' : 'mfa-enrollment');
     }
 
-    public function prepareRecoveryEnrollment(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof): string
+    public function prepareRecoveryEnrollment(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, ?ProtectedRecoveryAccess $console = null): string
     {
-        return $this->prepareSeed($account, $flow, $proof, 'credential-recovery');
+        return $this->prepareSeed($account, $flow, $proof, 'credential-recovery', $console);
     }
 
-    private function prepareSeed(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, string $purpose): string
+    private function prepareSeed(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, string $purpose, ?ProtectedRecoveryAccess $console = null): string
     {
-        return DB::transaction(function () use ($account, $flow, $proof, $purpose): string {
-            $this->requireSeedFlow($account, $flow, $proof, $purpose);
+        return DB::transaction(function () use ($account, $flow, $proof, $purpose, $console): string {
+            $this->requireSeedFlow($account, $flow, $proof, $purpose, $console);
             $secret = random_bytes(20);
             $updated = DB::table('restricted_security_flows')->where('id', $flow->value)->whereNull('temporary_verifier')
                 ->update(['temporary_verifier' => $this->verifiers->digest('totp:'.$flow->value, $secret)]);
@@ -58,9 +59,10 @@ final class TotpAuthenticator
         #[SensitiveParameter] string $proof,
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $code,
-        AdministrativeRecoveryEffects $effects,
+        AdministrativeRecoveryCompletion $effects,
+        ?ProtectedRecoveryAccess $console = null,
     ): void {
-        $this->enrollFor($account, $flow, $proof, $secret, $code, 'credential-recovery', $effects);
+        $this->enrollFor($account, $flow, $proof, $secret, $code, 'credential-recovery', $effects, $console);
     }
 
     private function enrollFor(
@@ -70,10 +72,11 @@ final class TotpAuthenticator
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $code,
         string $purpose,
-        ?AdministrativeRecoveryEffects $effects = null,
+        ?AdministrativeRecoveryCompletion $effects = null,
+        ?ProtectedRecoveryAccess $console = null,
     ): void {
-        $enrolled = DB::transaction(function () use ($account, $flow, $proof, $secret, $code, $purpose, $effects): bool {
-            $recovery = $this->requireSeedFlow($account, $flow, $proof, $purpose);
+        $enrolled = DB::transaction(function () use ($account, $flow, $proof, $secret, $code, $purpose, $effects, $console): bool {
+            $recovery = $this->requireSeedFlow($account, $flow, $proof, $purpose, $console);
             $replacement = $purpose === 'mfa-replacement';
             /** @var object{temporary_verifier: ?string, failures: int} $row */
             $row = DB::table('restricted_security_flows')->where('id', $flow->value)->firstOrFail();
@@ -126,10 +129,10 @@ final class TotpAuthenticator
         }, 3);
     }
 
-    private function requireSeedFlow(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, string $purpose): ?AdministrativeRecoveryPurpose
+    private function requireSeedFlow(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, string $purpose, ?ProtectedRecoveryAccess $console): ?AdministrativeRecoveryPurpose
     {
         if ($purpose === 'credential-recovery') {
-            return $this->proofs->requireAuthenticatorRecovery($account, $flow, $proof);
+            return $this->proofs->requireAuthenticatorRecovery($account, $flow, $proof, $console);
         }
         if ($purpose === 'mfa-replacement') {
             $this->proofs->requireAuthenticatorMaintenance($account, $flow, $proof, $purpose);
