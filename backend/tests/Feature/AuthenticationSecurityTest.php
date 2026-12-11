@@ -457,6 +457,25 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied(fn () => $stricter->restrictedSelection($account, $flow, $restricted['secret']), 'Restricted admission rejected.');
     }
 
+    public function test_current_mandatory_mfa_blocks_previously_issued_password_only_session(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $binding = $this->binding($business);
+        $optional = new SessionLedger($this->verifiers, $this->totp, $binding);
+        $session = $optional->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $mandatory = new SessionLedger($this->verifiers, $this->totp, $binding, new SessionPolicy(mandatoryMfa: true));
+        $id = CanonicalIdentifier::fromString($session['id']);
+
+        $this->denied(fn () => $mandatory->refresh($account, $id, $session['secret']), 'Session binding rejected.');
+        $this->denied(fn () => $mandatory->continueSession($account, $id, $session['secret']), 'Session binding rejected.');
+
+        $this->assertDatabaseHas('normal_sessions', ['id' => $id->value, 'mfa_proved' => false, 'generation' => 1]);
+        $mandatory->logout($account, $id, $session['secret']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $id->value, 'state' => 'Logged Out']);
+    }
+
     public function test_breach_provider_rejects_malformed_and_positive_responses(): void
     {
         $digest = strtoupper(sha1(self::PASSWORD));

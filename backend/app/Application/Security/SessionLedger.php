@@ -63,7 +63,7 @@ final class SessionLedger
                 return $this->issueAdmissionFlow($account, $identity, $context, $binding, $credential->generation, $hasMfa);
             }
 
-            return $this->issueSession($identity, $binding, $credential->generation);
+            return $this->issueSession($identity, $binding, $credential->generation, $hasMfa);
         }, 3);
 
         return $issued ?? throw new InvalidArgumentException('Normal admission rejected.');
@@ -104,12 +104,12 @@ final class SessionLedger
 
             return $this->issueSession(
                 CanonicalIdentifier::fromString($row->admission_identity_id), $binding, $row->credential_generation,
-                CarbonImmutable::parse($row->created_at),
+                $row->admission_mfa, CarbonImmutable::parse($row->created_at),
             );
         }, 3);
     }
 
-    /** @return array{object{admission_identity_id: string, credential_generation: int, created_at: string}, SessionBinding} */
+    /** @return array{object{admission_identity_id: string, credential_generation: int, admission_mfa: bool, created_at: string}, SessionBinding} */
     private function verifyAdmissionFlow(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret): array
     {
         $user = SecurityAccounts::lock($account);
@@ -120,8 +120,7 @@ final class SessionLedger
             ->where('purpose', 'session-admission')->where('context_kind', $context['kind'])
             ->where('business_id', $context['business'])->whereNull('ended_at')->lockForUpdate()->first();
         $generation = DB::table('credential_identities')->where('user_id', $user->id)->value('generation');
-        $requiresMfa = $this->policy->mandatoryMfa || SecurityAccounts::isProtected($user->id)
-            || DB::table('totp_authenticators')->where('user_id', $user->id)->exists();
+        $requiresMfa = $this->requiresMfa($account);
         if ($row === null || $binding === null || $user->state !== 'Active' || $row->credential_generation !== $generation
             || ($requiresMfa && ! $row->admission_mfa) || $binding->digest() !== $row->admission_binding
             || now()->gte(CarbonImmutable::parse($row->expires_at))
@@ -176,7 +175,19 @@ final class SessionLedger
                 ->orWhere('last_activity_at', '<=', $at->subMinutes($this->policy->idleMinutes));
         })->update(['state' => 'Expired', 'end_reason' => 'Effective deadline', 'ended_at' => $at]);
 
+        if ($this->requiresMfa($account)) {
+            (clone $active)->where('mfa_proved', false)->update([
+                'state' => 'Revoked', 'end_reason' => 'Current MFA requirement', 'ended_at' => $at,
+            ]);
+        }
+
         return $active;
+    }
+
+    private function requiresMfa(CanonicalIdentifier $account): bool
+    {
+        return $this->policy->mandatoryMfa || SecurityAccounts::isProtected($account->value)
+            || DB::table('totp_authenticators')->where('user_id', $account->value)->exists();
     }
 
     private function hasCapacity(Builder $active, SessionBinding $binding): bool
@@ -197,6 +208,7 @@ final class SessionLedger
         CanonicalIdentifier $identity,
         SessionBinding $binding,
         int $credentialGeneration,
+        bool $provedMfa,
         ?CarbonImmutable $authenticatedAt = null,
     ): array {
         $at = CarbonImmutable::now();
@@ -208,7 +220,7 @@ final class SessionLedger
             'id' => $id, 'identity_id' => $identity->value, 'client' => $binding->client,
             'instance_key' => $binding->instance, 'instance_generation' => $binding->instanceGeneration,
             'host_key' => $binding->ingress?->host, 'host_generation' => $binding->ingress?->generation,
-            'credential_generation' => $credentialGeneration,
+            'credential_generation' => $credentialGeneration, 'mfa_proved' => $provedMfa,
             'secret_verifier' => $this->verifiers->digest($id, $secret), 'state' => 'Active',
             'authenticated_at' => $authenticatedAt, 'last_activity_at' => $at,
             'idle_deadline' => min($at->addMinutes($this->policy->idleMinutes), $absolute),
@@ -336,7 +348,7 @@ final class SessionLedger
         $user = SecurityAccounts::lock($account);
         $context = SecurityAccounts::binding($user->id);
         $binding = $this->bindings->current($account, $context['kind'], $context['business']);
-        /** @var object{state: string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string, client: string, instance_key: ?string, instance_generation: ?int, host_key: ?string, host_generation: ?int, credential_generation: int}|null $row */
+        /** @var object{state: string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string, client: string, instance_key: ?string, instance_generation: ?int, host_key: ?string, host_generation: ?int, credential_generation: int, mfa_proved: bool}|null $row */
         $row = DB::table('normal_sessions')->where('id', $id->value)->whereIn('identity_id',
             DB::table('account_session_identities')->select('id')->where('user_id', $user->id)
                 ->where('context_kind', $context['kind'])->where('business_id', $context['business']))
@@ -345,6 +357,7 @@ final class SessionLedger
             || $row->instance_key !== $binding->instance || $row->instance_generation !== $binding->instanceGeneration
             || $row->host_key !== $binding->ingress?->host || $row->host_generation !== $binding->ingress?->generation
             || (! $allowIneligible && ($user->state !== 'Active'
+                || ($this->requiresMfa($account) && ! $row->mfa_proved)
                 || $row->credential_generation !== DB::table('credential_identities')->where('user_id', $user->id)->value('generation')))) {
             throw new InvalidArgumentException('Session binding rejected.');
         }
