@@ -11,6 +11,7 @@ use App\Application\Provisioning\StructuralRecordValidator;
 use App\Application\Security\SecurityAccounts;
 use App\Application\Security\SessionLedger;
 use App\Domain\AccountIdentity\AccountState;
+use App\Domain\AccountIdentity\AssociationAction;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -63,7 +64,7 @@ final class CentralAuthorization
         CanonicalIdentifier $target,
     ): EffectiveGrant {
         [$working, $root] = $this->actor($actor, $session, $secret);
-        if (in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace', 'session_policy.configure'], true)) {
+        if (str_starts_with($operation, 'associations.') || in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace', 'session_policy.configure'], true)) {
             $this->reject();
         }
         $business = $this->scopes->resolve($target);
@@ -180,6 +181,29 @@ final class CentralAuthorization
         }
 
         return CanonicalIdentifier::fromString($designation);
+    }
+
+    /** Resolve exact unit authority for a change to one existing Customer Account's association. */
+    public function unitAssociation(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $unit,
+        AssociationAction $action,
+    ): void {
+        $this->requireTransaction();
+        DB::table('user_masters')->whereIn('id', [$actor->account->value, $account->value])
+            ->orderBy('id')->lockForUpdate()->get(['id']);
+        [$working, $root] = $this->actor($actor, $session, $secret);
+        $home = $this->scopes->accountContext($account);
+        $target = $this->scopes->resolve($unit);
+        if (! $this->scopes->isDirectChild($home, $target) || SecurityAccounts::lock($account)->state === 'Terminated'
+            || ($working->type !== 'main' && ! in_array($working->id->value, [$home->id->value, $target->id->value], true))) {
+            $this->reject();
+        }
+        $permission = $this->permission('associations.'.$action->value, $target, $working, $root, null);
+        $this->assertPositive($actor->account, $working, $target, $permission, $root);
     }
 
     /** Validate exact first provisioning inside the creation transaction, before commit. */

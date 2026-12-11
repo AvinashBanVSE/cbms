@@ -229,7 +229,7 @@ final class EntityRoles
                 ->join('business_entities as unit', 'unit.id', '=', 'association.unit_id')
                 ->join('customer_account_bindings as binding', 'binding.organization_id', '=', 'unit.parent_organization_id')
                 ->where('association.user_id', $account)->where('binding.user_id', $account)
-                ->where('association.unit_id', $owner->id->value)->whereNull('association.ended_at')->exists(),
+                ->where('association.unit_id', $owner->id->value)->whereNull('association.ended_at')->whereNull('association.suspended_at')->exists(),
             default => false,
         };
     }

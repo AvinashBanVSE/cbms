@@ -6,6 +6,7 @@ namespace App\Application\Authorization;
 
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\RegisteredOperation;
+use App\Domain\AccountIdentity\AssociationAction;
 use InvalidArgumentException;
 
 /** Development metadata only. A catalogue entry never activates its owning writer. */
@@ -46,6 +47,10 @@ final class FoundationAuthorization
             'provider_communications.configure' => ['provider'],
         ] as $key => $types) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $types, 'Group 06; Master §§9.5,15.13–15.17');
+        }
+        foreach (AssociationAction::cases() as $action) {
+            $permissions[] = self::permission($operations, 'associations.'.$action->value, 'Sensitive',
+                ['main', 'organization', 'distributor', 'shop'], 'Master §15.3; Group 03 account binding operation acceptance');
         }
         $permissions[] = self::permission($operations, 'designations.replace', 'Sensitive', ['main', 'provider', 'organization'], 'Master §§15.12.1–15.12.2; Group 05 §2');
         $permissions[] = self::permission($operations, 'accounts.recover', 'Sensitive', ['main', 'provider', 'organization'], 'Master §15.12.5; Group 05 §3');

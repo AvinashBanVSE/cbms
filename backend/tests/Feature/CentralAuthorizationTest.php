@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Application\AccountIdentity\AccountLifecycle;
 use App\Application\AccountIdentity\DesignationReplacement;
+use App\Application\AccountIdentity\UnitAssociationLifecycle;
 use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AdministrativePathReadiness;
 use App\Application\Authorization\AuthenticatedAuthorityChange;
@@ -49,6 +50,7 @@ use App\Application\Security\SessionBindingProvider;
 use App\Application\Security\SessionLedger;
 use App\Application\Security\TotpAuthenticator;
 use App\Domain\AccountIdentity\AccountState;
+use App\Domain\AccountIdentity\AssociationAction;
 use App\Domain\BusinessIdentity\BusinessKind;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -599,6 +601,47 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->grant($unitActor, 'sessions.revoke_other');
         $this->deny(fn () => $this->evaluator->sessionRecords($unitActor, $session, self::SECRET, 'sessions.revoke_other', $subject->account, [$record]));
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $record->value)->value('state'));
+    }
+
+    public function test_unit_association_lifecycle_applies_exact_current_scope_without_ending_account_access(): void
+    {
+        $organization = $this->business('organization');
+        $unit = $this->business('shop', $organization);
+        [$admin, $session] = $this->account($organization);
+        [$subject, $subjectSession] = $this->account($organization);
+        [$foreign] = $this->account($this->business('organization'));
+        $this->associate($admin, $unit);
+        $this->scopeRow($admin, $unit, 'Selected');
+        $lifecycle = new UnitAssociationLifecycle($this->evaluator, $this);
+        $change = fn (CanonicalIdentifier $target, AssociationAction $action, int $version) => $lifecycle->change(
+            $admin, $session, self::SECRET, $target, $unit->id, $action, $version, 'Fixture association',
+        );
+        $this->deny(fn () => $change($subject->account, AssociationAction::Establish, 0));
+        foreach (AssociationAction::cases() as $action) {
+            $this->grant($admin, 'associations.'.$action->value);
+        }
+        $this->deny(fn () => $change($foreign->account, AssociationAction::Establish, 0));
+        $this->deny(fn () => $this->evaluator->business($admin, $session, self::SECRET, 'associations.establish', $unit->id));
+        $id = $change($subject->account, AssociationAction::Establish, 0)->value;
+        $this->deny(fn () => $change($subject->account, AssociationAction::Establish, 0));
+        $unitActor = TrustedContext::fromVerifiedFacts($subject->account, $subject->account, 'unit', $unit->id, 'operate');
+        $this->grant($unitActor, 'unit_identity.view');
+        $this->scopeRow($unitActor, $unit, 'Self');
+        $useUnit = fn () => $this->evaluator->business($unitActor, $subjectSession, self::SECRET, 'unit_identity.view', $unit->id);
+        self::assertNull($useUnit());
+
+        self::assertSame($id, $change($subject->account, AssociationAction::Suspend, 1)->value);
+        $this->deny($useUnit);
+        $this->deny(fn () => $change($subject->account, AssociationAction::Activate, 1));
+        self::assertSame($id, $change($subject->account, AssociationAction::Activate, 2)->value);
+        self::assertNull($useUnit());
+        self::assertSame($id, $change($subject->account, AssociationAction::Revoke, 3)->value);
+        $this->deny($useUnit);
+        $this->deny(fn () => $change($subject->account, AssociationAction::Activate, 4));
+        $this->assertDatabaseCount('user_business_association_history', 4);
+        $this->assertDatabaseHas('user_business_association_history', ['association_id' => $id, 'version' => 4, 'action' => 'revoke']);
+        $this->assertDatabaseHas('user_masters', ['id' => $subject->account->value, 'state' => 'Active', 'version' => 2]);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $subjectSession->value, 'state' => 'Active']);
     }
 
     public function test_effective_independent_recovery_allows_suspension_and_rejects_lockout(): void

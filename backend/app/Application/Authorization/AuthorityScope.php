@@ -51,7 +51,7 @@ final class AuthorityScope
     public function associated(CanonicalIdentifier $account, RoleOwner $unit): bool
     {
         return DB::table('user_business_associations')->where('user_id', $account->value)
-            ->where('unit_id', $unit->id->value)->whereNull('ended_at')->sharedLock()->first(['id']) !== null;
+            ->where('unit_id', $unit->id->value)->whereNull('ended_at')->whereNull('suspended_at')->sharedLock()->first(['id']) !== null;
     }
 
     public function available(RoleOwner $context, RoleOwner $target): bool

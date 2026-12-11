@@ -49,7 +49,7 @@ final class StructuralRecordValidator
                 ! DB::table('customer_account_bindings')->where('user_id', $account->value)
                     ->where('organization_id', $row->parent_organization_id)->exists() ||
                 ! DB::table('user_business_associations')->where('user_id', $account->value)
-                    ->where('unit_id', $business->value)->whereNull('ended_at')->exists()) {
+                    ->where('unit_id', $business->value)->whereNull('ended_at')->whereNull('suspended_at')->exists()) {
                 throw new InvalidArgumentException('Incomplete exact unit association.');
             }
         }
