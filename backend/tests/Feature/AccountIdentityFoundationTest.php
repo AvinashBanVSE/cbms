@@ -246,4 +246,94 @@ final class AccountIdentityFoundationTest extends TestCase
             'lifecycle_at' => now(),
         ]);
     }
+
+    public function test_code_cannot_be_nulled_and_column_is_nonnullable(): void
+    {
+        $organization = $this->entity('organization');
+        $user = $this->user('code-null@example.test');
+        $this->bind($user, $organization);
+        $column = DB::selectOne("SELECT is_nullable FROM information_schema.columns WHERE table_name = 'user_masters' AND column_name = 'user_code'");
+        $this->assertSame('NO', $column->is_nullable);
+        $this->expectException(QueryException::class);
+        DB::table('user_masters')->where('id', $user)->update(['user_code' => null]);
+    }
+
+    public function test_verified_email_is_required_even_when_username_is_enabled(): void
+    {
+        $organization = $this->entity('organization');
+        $user = $this->user('verified@example.test');
+        $this->bind($user, $organization);
+        DB::table('user_masters')->where('id', $user)->update([
+            'email_verified' => true, 'email_login_enabled' => false,
+            'username' => 'verified_user', 'username_login_enabled' => true,
+        ]);
+        $operation = $this->id();
+        $effective = now();
+        DB::table('user_account_history')->insert([
+            'operation_id' => $operation, 'user_id' => $user, 'prior_state' => 'Pending Verification',
+            'next_state' => 'Active', 'version' => 2, 'actor_reference' => 'isolated-test-actor',
+            'reason' => 'Verified fixture', 'effective_at' => $effective, 'recorded_at' => now(),
+        ]);
+        DB::table('user_masters')->where('id', $user)->update([
+            'state' => 'Active', 'version' => 2, 'lifecycle_operation_id' => $operation,
+            'lifecycle_actor' => 'isolated-test-actor', 'lifecycle_reason' => 'Verified fixture',
+            'lifecycle_at' => $effective,
+        ]);
+        DB::statement('SET CONSTRAINTS account_history_required IMMEDIATE');
+        $this->expectException(QueryException::class);
+        DB::table('user_masters')->where('id', $user)->update(['email_verified' => false]);
+    }
+
+    public function test_initial_designation_rejects_terminated_exact_account(): void
+    {
+        $provider = $this->entity('provider');
+        $user = $this->user('terminal@example.test');
+        $this->bind($user, $provider, 'provider');
+        $operation = $this->id();
+        $effective = now();
+        DB::table('user_account_history')->insert([
+            'operation_id' => $operation, 'user_id' => $user, 'prior_state' => 'Pending Verification',
+            'next_state' => 'Terminated', 'version' => 2, 'actor_reference' => 'isolated-test-actor',
+            'reason' => 'Terminal fixture', 'effective_at' => $effective, 'recorded_at' => now(),
+        ]);
+        DB::table('user_masters')->where('id', $user)->update([
+            'state' => 'Terminated', 'version' => 2, 'lifecycle_operation_id' => $operation,
+            'lifecycle_actor' => 'isolated-test-actor', 'lifecycle_reason' => 'Terminal fixture',
+            'lifecycle_at' => $effective,
+        ]);
+        DB::statement('SET CONSTRAINTS account_history_required IMMEDIATE');
+        $this->expectException(QueryException::class);
+        DB::table('administrative_designations')->insert([
+            'id' => $this->id(), 'context_kind' => 'provider', 'business_id' => $provider,
+            'account_id' => $user, 'created_at' => now(),
+        ]);
+    }
+
+    public function test_lifecycle_evidence_cannot_change_without_state_transition(): void
+    {
+        $organization = $this->entity('organization');
+        $user = $this->user('evidence@example.test');
+        $this->bind($user, $organization);
+        $operation = $this->id();
+        $effective = now();
+        DB::table('user_account_history')->insert([
+            'operation_id' => $operation, 'user_id' => $user, 'prior_state' => 'Pending Verification',
+            'next_state' => 'Terminated', 'version' => 2, 'actor_reference' => 'isolated-test-actor',
+            'reason' => 'Evidence fixture', 'effective_at' => $effective, 'recorded_at' => now(),
+        ]);
+        DB::table('user_masters')->where('id', $user)->update([
+            'state' => 'Terminated', 'version' => 2, 'lifecycle_operation_id' => $operation,
+            'lifecycle_actor' => 'isolated-test-actor', 'lifecycle_reason' => 'Evidence fixture',
+            'lifecycle_at' => $effective,
+        ]);
+        DB::statement('SET CONSTRAINTS account_history_required IMMEDIATE');
+        foreach (['lifecycle_actor' => 'altered actor', 'lifecycle_reason' => 'altered reason', 'lifecycle_at' => now()->addMinute()] as $field => $value) {
+            try {
+                DB::transaction(fn () => DB::table('user_masters')->where('id', $user)->update([$field => $value]));
+                $this->fail('Transition evidence changed without a state change.');
+            } catch (QueryException) {
+                $this->assertSame('Evidence fixture', DB::table('user_masters')->where('id', $user)->value('lifecycle_reason'));
+            }
+        }
+    }
 }
