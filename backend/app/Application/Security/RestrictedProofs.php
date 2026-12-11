@@ -89,10 +89,10 @@ final class RestrictedProofs
     {
         return DB::transaction(function () use ($account, $password): array {
             $user = SecurityAccounts::lock($account);
-            /** @var object{password_hash: ?string, generation: int}|null $credential */
+            /** @var object{password_hash: ?string, generation: int, mfa_reenrollment_required: bool}|null $credential */
             $credential = DB::table('credential_identities')->where('user_id', $user->id)->first();
             if (! in_array($user->state, ['Pending Verification', 'Active'], true)
-                || $credential?->password_hash === null || ! password_verify($password, $credential->password_hash)
+                || $credential?->password_hash === null || $credential->mfa_reenrollment_required || ! password_verify($password, $credential->password_hash)
                 || DB::table('totp_authenticators')->where('user_id', $user->id)->exists()) {
                 throw new InvalidArgumentException('Enrollment unavailable.');
             }
@@ -110,7 +110,7 @@ final class RestrictedProofs
     ): array {
         $flow = DB::transaction(function () use ($account, $password, $mfaCode, $totp): ?array {
             $user = SecurityAccounts::lock($account);
-            /** @var object{password_hash: ?string, generation: int}|null $credential */
+            /** @var object{password_hash: ?string, generation: int, mfa_reenrollment_required: bool}|null $credential */
             $credential = DB::table('credential_identities')->where('user_id', $user->id)->first();
             if ($user->state !== 'Active' || $credential?->password_hash === null
                 || ! password_verify($password, $credential->password_hash)) {
@@ -160,9 +160,9 @@ final class RestrictedProofs
                     || SecurityAccounts::binding($user->id) !== ['kind' => $contextKind, 'business' => $business->value]) {
                     return null;
                 }
-                /** @var object{password_hash: ?string, generation: int}|null $credential */
+                /** @var object{password_hash: ?string, generation: int, mfa_reenrollment_required: bool}|null $credential */
                 $credential = DB::table('credential_identities')->where('user_id', $id)->first();
-                if ($credential?->password_hash === null) {
+                if ($credential?->password_hash === null || $credential->mfa_reenrollment_required) {
                     return null;
                 }
                 $code = $this->otp->issue($account, 'credential-recovery', $flow->value);
@@ -191,6 +191,9 @@ final class RestrictedProofs
     ): bool {
         return DB::transaction(function () use ($account, $flow, $secret, $otp, $mfaCode, $totp): bool {
             $proof = $this->locked($account, $flow, $secret, 'credential-recovery');
+            if ($proof->mode !== 'self-password') {
+                throw new InvalidArgumentException('Restricted proof rejected.');
+            }
             $needsMfa = $this->needsRecoveryMfa($account);
             $otpVerified = $proof->otp_verified || $this->otp->verify($account, 'credential-recovery', $otp, $flow->value);
             $mfaVerified = $proof->recovery_mfa_verified || ($otpVerified && $needsMfa && $mfaCode !== null
@@ -206,9 +209,115 @@ final class RestrictedProofs
     public function requirePasswordRecovery(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret): void
     {
         $proof = $this->locked($account, $flow, $secret, 'credential-recovery');
-        if (! $proof->otp_verified || ($this->needsRecoveryMfa($account) && ! $proof->recovery_mfa_verified)) {
+        if ($proof->mode !== 'self-password' || ! $proof->otp_verified
+            || ($this->needsRecoveryMfa($account) && ! $proof->recovery_mfa_verified)) {
             throw new InvalidArgumentException('Restricted proof rejected.');
         }
+    }
+
+    /** @return array{id: CanonicalIdentifier, secret: string} Called inside the authorized issuance transaction. */
+    public function issueAdministrativeRecovery(CanonicalIdentifier $account, AdministrativeRecoveryPurpose $purpose): array
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new InvalidArgumentException('Recovery unavailable.');
+        }
+        $user = SecurityAccounts::lock($account);
+        /** @var object{password_hash: ?string, generation: int, mfa_reenrollment_required: bool}|null $credential */
+        $credential = DB::table('credential_identities')->where('user_id', $user->id)->first();
+        $authenticator = DB::table('totp_authenticators')->where('user_id', $user->id);
+        if ($credential === null || SecurityAccounts::isProtected($user->id)
+            || ! AccountState::from($user->state)->allowsAdministrativeRecovery()
+            || ($credential->password_hash === null && ! $purpose->resetsPassword())
+            || ($credential->mfa_reenrollment_required && ! $purpose->replacesAuthenticator())
+            || ($purpose->replacesAuthenticator() && ! $credential->mfa_reenrollment_required && ! $authenticator->exists())) {
+            throw new InvalidArgumentException('Recovery unavailable.');
+        }
+
+        $generation = $credential->generation + 1;
+        $changes = ['generation' => $generation];
+        if ($purpose->resetsPassword()) {
+            $changes += ['password_hash' => null, 'established_at' => null];
+        }
+        if ($purpose->replacesAuthenticator()) {
+            $authenticator->delete();
+            $changes['mfa_reenrollment_required'] = true;
+        }
+        DB::table('credential_identities')->where('user_id', $user->id)->update($changes);
+        SecurityAccounts::revokeSessions($user->id, 'Administrative recovery');
+        $this->close($user->id);
+
+        return $this->issue($user->id, 'credential-recovery', $generation, $purpose->value);
+    }
+
+    /** Swap the one-time administrative handover for a restricted session after the independent factors pass. */
+    public function proveAdministrativeRecovery(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $temporary,
+        #[SensitiveParameter] ?string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+        TotpAuthenticator $totp,
+    ): ?string {
+        return DB::transaction(function () use ($account, $flow, $temporary, $password, $mfaCode, $totp): ?string {
+            $row = $this->locked($account, $flow, $temporary, 'credential-recovery');
+            $mode = AdministrativeRecoveryPurpose::tryFrom($row->mode ?? '');
+            if ($mode === null || $row->temporary_verified) {
+                throw new InvalidArgumentException('Restricted proof rejected.');
+            }
+            if ($mode === AdministrativeRecoveryPurpose::Authenticator) {
+                $hash = DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash');
+                if (! is_string($hash) || $password === null || ! password_verify($password, $hash)) {
+                    return null;
+                }
+            }
+            if ($mode === AdministrativeRecoveryPurpose::Password && $this->needsRecoveryMfa($account)
+                && ($mfaCode === null || ! $totp->challenge($account, $mfaCode))) {
+                return null;
+            }
+            $secret = bin2hex(random_bytes(32));
+            DB::table('restricted_security_flows')->where('id', $flow->value)->update([
+                'secret_verifier' => $this->verifiers->digest('credential-recovery:'.$flow->value, $secret),
+                'temporary_verified' => true,
+            ]);
+
+            return $secret;
+        }, 3);
+    }
+
+    public function requireAdministrativePasswordRecovery(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+    ): AdministrativeRecoveryPurpose {
+        $row = $this->locked($account, $flow, $secret, 'credential-recovery');
+        $purpose = AdministrativeRecoveryPurpose::tryFrom($row->mode ?? '');
+        if ($purpose === null || ! $purpose->resetsPassword() || ! $row->temporary_verified || $row->recovery_password_completed) {
+            throw new InvalidArgumentException('Restricted proof rejected.');
+        }
+
+        return $purpose;
+    }
+
+    public function requireAuthenticatorRecovery(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+    ): AdministrativeRecoveryPurpose {
+        $row = $this->locked($account, $flow, $secret, 'credential-recovery');
+        $purpose = AdministrativeRecoveryPurpose::tryFrom($row->mode ?? '');
+        if ($purpose === null || ! $purpose->replacesAuthenticator() || ! $row->temporary_verified
+            || ($purpose->resetsPassword() && ! $row->recovery_password_completed)
+            || ! $this->requiresReenrollment($account)) {
+            throw new InvalidArgumentException('Restricted proof rejected.');
+        }
+
+        return $purpose;
+    }
+
+    public function requiresReenrollment(CanonicalIdentifier $account): bool
+    {
+        return DB::table('credential_identities')->where('user_id', $account->value)
+            ->where('mfa_reenrollment_required', true)->exists();
     }
 
     private function needsRecoveryMfa(CanonicalIdentifier $account): bool
@@ -327,19 +436,21 @@ final class RestrictedProofs
         return ['id' => $id, 'secret' => $secret];
     }
 
-    /** @return object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, temporary_verifier: ?string} */
+    /** @return object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, temporary_verifier: ?string} */
     private function locked(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, string $purpose): object
     {
         $user = SecurityAccounts::lock($account);
         $binding = SecurityAccounts::binding($user->id);
-        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, temporary_verifier: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
+        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, temporary_verifier: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
         $row = DB::table('restricted_security_flows')->where('id', $flow->value)->where('user_id', $user->id)
             ->where('purpose', $purpose)->where('context_kind', $binding['kind'])->where('business_id', $binding['business'])
             ->lockForUpdate()->first();
         $generation = DB::table('credential_identities')->where('user_id', $user->id)->value('generation');
         $eligible = match ($purpose) {
             'initial-setup' => $user->state === 'Pending Verification',
-            'credential-recovery' => AccountState::from($user->state)->allowsSelfServiceRecovery() && ! SecurityAccounts::isProtected($user->id),
+            'credential-recovery' => ! SecurityAccounts::isProtected($user->id) && ($row?->mode === 'self-password'
+                ? AccountState::from($user->state)->allowsSelfServiceRecovery()
+                : AccountState::from($user->state)->allowsAdministrativeRecovery()),
             'password-change', 'mfa-replacement', 'mfa-disable' => $user->state === 'Active',
             'mfa-enrollment' => in_array($user->state, ['Pending Verification', 'Active'], true),
             default => false,

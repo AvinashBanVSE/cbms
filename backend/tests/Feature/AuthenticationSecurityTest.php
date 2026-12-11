@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\TrustedContext;
+use App\Application\Security\AdministrativeRecoveryEffects;
+use App\Application\Security\AdministrativeRecoveryPurpose;
 use App\Application\Security\BreachChecker;
 use App\Application\Security\CredentialService;
 use App\Application\Security\DeliveredOtp;
@@ -298,6 +301,67 @@ final class AuthenticationSecurityTest extends TestCase
         $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Revoked']);
         $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'generation' => 3]);
         $this->denied(fn () => $service->change($account, $flow['id'], $flow['secret'], 'Replayed-Example-254', $policy), 'Restricted proof rejected.');
+    }
+
+    public function test_combined_recovery_requires_new_password_and_reenrollment_before_normal_access(): void
+    {
+        $this->freezeTime();
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $initial = $this->proofs->beginEnrollment($account, self::PASSWORD);
+        $oldSeed = $this->totp->prepareEnrollment($account, $initial['id'], $initial['secret']);
+        $this->totp->enroll($account, $initial['id'], $initial['secret'], $oldSeed, $this->totpCode($oldSeed));
+        $this->travel(30)->seconds();
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $old = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, $this->totpCode($oldSeed));
+
+        $effects = new class implements AdministrativeRecoveryEffects
+        {
+            public ?AdministrativeRecoveryPurpose $outcome = null;
+
+            public function verify(TrustedContext $actor, CanonicalIdentifier $session, CanonicalIdentifier $target, AdministrativeRecoveryPurpose $purpose, string $reason): void {}
+
+            public function initiated(TrustedContext $actor, CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose, string $reason): void {}
+
+            public function completed(CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose): void
+            {
+                $this->outcome = $purpose;
+            }
+        };
+        $issue = fn () => DB::transaction(fn () => $this->proofs->issueAdministrativeRecovery($account, AdministrativeRecoveryPurpose::Combined));
+        $previous = $issue();
+        $current = $issue();
+        $prove = fn (array $flow) => $this->proofs->proveAdministrativeRecovery($account, $flow['id'], $flow['secret'], null, null, $this->totp);
+        $this->denied(fn () => $prove($previous), 'Restricted proof rejected.');
+        $this->assertDatabaseMissing('totp_authenticators', ['user_id' => $account->value]);
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'password_hash' => null, 'mfa_reenrollment_required' => true]);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $old['id'], 'state' => 'Revoked']);
+
+        $proof = $prove($current);
+        self::assertIsString($proof);
+        $this->denied(fn () => $prove($current), 'Restricted proof rejected.');
+        $seed = fn () => $this->totp->prepareRecoveryEnrollment($account, $current['id'], $proof);
+        $this->denied($seed, 'Restricted proof rejected.');
+        $password = 'Changed-combined-password-821';
+        $reset = fn () => $this->credentials()->recoverAdministrativePassword(
+            $account, $current['id'], $proof, $password, new PasswordPolicy, $effects,
+        );
+        $reset();
+        self::assertNull($effects->outcome);
+        $this->denied($reset, 'Restricted proof rejected.');
+        $this->denied(fn () => $ledger->admit($account, $identity, $code, 'email', $email, $password), 'Normal admission rejected.');
+        $this->denied(fn () => $this->proofs->beginEnrollment($account, $password), 'Enrollment unavailable.');
+
+        $newSeed = $seed();
+        $this->totp->enrollRecoveredAuthenticator($account, $current['id'], $proof, $newSeed, $this->totpCode($newSeed), $effects);
+        self::assertSame(AdministrativeRecoveryPurpose::Combined, $effects->outcome);
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'mfa_reenrollment_required' => false]);
+        $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Active', 'version' => 2]);
+        $this->assertDatabaseHas('authenticator_history', ['flow_id' => $current['id']->value, 'event' => 'Authenticator recovered']);
+        $this->denied($seed, 'Restricted proof rejected.');
+        $this->travel(30)->seconds();
+        self::assertArrayHasKey('id', $ledger->admit($account, $identity, $code, 'email', $email, $password, $this->totpCode($newSeed)));
     }
 
     public function test_locked_self_service_recovery_requires_verified_email_and_existing_optional_mfa(): void

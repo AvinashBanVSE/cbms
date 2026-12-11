@@ -44,6 +44,17 @@ final class CredentialService
         $this->store($account, $flow, $secret, $password, $policy, initial: false, recovery: $boundary);
     }
 
+    public function recoverAdministrativePassword(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        PasswordPolicy $policy,
+        AdministrativeRecoveryEffects $effects,
+    ): void {
+        $this->store($account, $flow, $secret, $password, $policy, initial: false, administrative: $effects);
+    }
+
     private function store(
         CanonicalIdentifier $account,
         CanonicalIdentifier $flow,
@@ -52,8 +63,9 @@ final class CredentialService
         PasswordPolicy $policy,
         bool $initial,
         ?PasswordRecoveryBoundary $recovery = null,
+        ?AdministrativeRecoveryEffects $administrative = null,
     ): void {
-        DB::transaction(fn () => $this->requireProof($account, $flow, $secret, $initial, $recovery));
+        DB::transaction(fn () => $this->requireProof($account, $flow, $secret, $initial, $recovery, $administrative !== null));
         if (SecurityAccounts::isProtected($account->value) && $policy->minimum < 15) {
             throw new InvalidArgumentException('Invalid protected password policy.');
         }
@@ -63,11 +75,11 @@ final class CredentialService
         }
         $hash = password_hash($password, PASSWORD_ARGON2ID);
 
-        DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $policy, $initial, $recovery): void {
-            $this->requireProof($account, $flow, $secret, $initial, $recovery);
+        DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $policy, $initial, $recovery, $administrative): void {
+            $purpose = $this->requireProof($account, $flow, $secret, $initial, $recovery, $administrative !== null);
             /** @var object{password_hash: ?string, generation: int}|null $identity */
             $identity = DB::table('credential_identities')->where('user_id', $account->value)->lockForUpdate()->first();
-            if ($identity === null || ($identity->password_hash === null) !== $initial) {
+            if ($identity === null || ($identity->password_hash === null) !== ($initial || $purpose !== null)) {
                 throw new InvalidArgumentException('Credential subject ineligible.');
             }
             $history = DB::table('password_history')->where('user_id', $account->value)
@@ -84,14 +96,27 @@ final class CredentialService
                 'id' => CanonicalIdentifier::generate()->value, 'user_id' => $account->value,
                 'hash' => $hash, 'created_at' => now(),
             ]);
-            SecurityAccounts::revokeSessions($account->value, $recovery === null ? 'Credential changed' : 'Credential recovered');
+            SecurityAccounts::revokeSessions($account->value, $recovery === null && $purpose === null ? 'Credential changed' : 'Credential recovered');
+            if ($purpose === AdministrativeRecoveryPurpose::Combined) {
+                DB::table('restricted_security_flows')->where('id', $flow->value)->update([
+                    'credential_generation' => $identity->generation + 1, 'recovery_password_completed' => true,
+                ]);
+
+                return;
+            }
             $this->proofs->close($account->value);
             $recovery?->recordPasswordRecovery($account, $flow);
+            if ($purpose !== null) {
+                $administrative?->completed($account, $flow, $purpose);
+            }
         }, 3);
     }
 
-    private function requireProof(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, bool $initial, ?PasswordRecoveryBoundary $recovery): void
+    private function requireProof(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, bool $initial, ?PasswordRecoveryBoundary $recovery, bool $administrative): ?AdministrativeRecoveryPurpose
     {
+        if ($administrative) {
+            return $this->proofs->requireAdministrativePasswordRecovery($account, $flow, $secret);
+        }
         if ($initial) {
             $this->proofs->requireSetup($account, $flow, $secret);
         } elseif ($recovery !== null) {
@@ -103,5 +128,7 @@ final class CredentialService
         } else {
             $this->proofs->requirePasswordChange($account, $flow, $secret);
         }
+
+        return null;
     }
 }

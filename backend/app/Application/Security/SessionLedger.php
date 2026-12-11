@@ -46,7 +46,7 @@ final class SessionLedger
                 return null;
             }
             $hasMfa = DB::table('totp_authenticators')->where('user_id', $user->id)->exists();
-            if (($hasMfa || $this->policy->mandatoryMfa || SecurityAccounts::isProtected($user->id))
+            if ($this->requiresMfa($account)
                 && (! $hasMfa || $mfaCode === null || ! $this->totp->challenge($account, $mfaCode))) {
                 return null;
             }
@@ -182,6 +182,7 @@ final class SessionLedger
     private function requiresMfa(CanonicalIdentifier $account): bool
     {
         return $this->policy->mandatoryMfa || SecurityAccounts::isProtected($account->value)
+            || DB::table('credential_identities')->where('user_id', $account->value)->where('mfa_reenrollment_required', true)->exists()
             || DB::table('totp_authenticators')->where('user_id', $account->value)->exists();
     }
 

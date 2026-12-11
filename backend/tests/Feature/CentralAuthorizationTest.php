@@ -24,6 +24,9 @@ use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\RegisteredOperation;
 use App\Application\Execution\TrustedContext;
 use App\Application\Provisioning\CreationPlan;
+use App\Application\Security\AdministrativeRecovery;
+use App\Application\Security\AdministrativeRecoveryEffects;
+use App\Application\Security\AdministrativeRecoveryPurpose;
 use App\Application\Security\DeliveredOtp;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
@@ -658,6 +661,59 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->assertDatabaseHas('user_business_associations', ['user_id' => $other->account->value, 'ended_at' => null]);
         $this->assertDatabaseHas('normal_sessions', ['id' => $otherSession->value, 'state' => 'Active']);
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
+    public function test_administrative_password_initiation_requires_owning_safeguards_before_returning_handover(): void
+    {
+        $organization = $this->business('organization');
+        [$admin, $session] = $this->account($organization);
+        [$subject, $subjectSession] = $this->account($organization);
+        $this->grant($admin, 'accounts.recover');
+        $this->scopeRow($admin, $organization, 'Self');
+        $target = $subject->account;
+        DB::table('credential_identities')->where('user_id', $target->value)->update([
+            'password_hash' => password_hash('Fixture-credential-374', PASSWORD_ARGON2ID), 'established_at' => now(),
+        ]);
+        $this->accountState($subject, 'Active', 'Suspended', 3);
+        $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
+        $effects = new class implements AdministrativeRecoveryEffects
+        {
+            public bool $authorized = false;
+
+            public bool $effectivePath = false;
+
+            public function verify(TrustedContext $actor, CanonicalIdentifier $session, CanonicalIdentifier $target, AdministrativeRecoveryPurpose $purpose, string $reason): void
+            {
+                if (! $this->authorized) {
+                    throw new InvalidArgumentException('Fixture approval missing.');
+                }
+            }
+
+            public function initiated(TrustedContext $actor, CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose, string $reason): void
+            {
+                if (! $this->effectivePath) {
+                    throw new InvalidArgumentException('Fixture independent path missing.');
+                }
+            }
+
+            public function completed(CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose): void {}
+        };
+        $recovery = new AdministrativeRecovery($this->evaluator, $proofs, $effects);
+        $start = fn () => $recovery->initiate($admin, $session, self::SECRET, $target, AdministrativeRecoveryPurpose::Password, 'Fixture recovery');
+        $this->deny($start);
+        $effects->authorized = true;
+        $this->deny($start);
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 1]);
+        $effects->effectivePath = true;
+        $handover = $start();
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'password_hash' => null, 'generation' => 2]);
+        $this->assertDatabaseHas('user_masters', ['id' => $target->value, 'state' => 'Suspended', 'version' => 3]);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $subjectSession->value, 'state' => 'Revoked']);
+        $totp = new TotpAuthenticator($proofs, $this->verifier);
+        $restricted = $proofs->proveAdministrativeRecovery($target, $handover['id'], $handover['temporary'], null, null, $totp);
+        self::assertIsString($restricted);
+        self::assertNotSame($handover['temporary'], $restricted);
+        $this->deny(fn () => $proofs->proveAdministrativeRecovery($target, $handover['id'], $handover['temporary'], null, null, $totp));
     }
 
     public function test_recovery_requires_exact_jurisdiction_and_complete_scope(): void

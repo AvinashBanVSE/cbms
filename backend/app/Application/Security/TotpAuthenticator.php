@@ -18,8 +18,18 @@ final class TotpAuthenticator
     /** Create the authenticator secret inside the password-proved flow. */
     public function prepareEnrollment(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, bool $replacement = false): string
     {
-        return DB::transaction(function () use ($account, $flow, $proof, $replacement): string {
-            $this->requireSeedFlow($account, $flow, $proof, $replacement);
+        return $this->prepareSeed($account, $flow, $proof, $replacement ? 'mfa-replacement' : 'mfa-enrollment');
+    }
+
+    public function prepareRecoveryEnrollment(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof): string
+    {
+        return $this->prepareSeed($account, $flow, $proof, 'credential-recovery');
+    }
+
+    private function prepareSeed(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, string $purpose): string
+    {
+        return DB::transaction(function () use ($account, $flow, $proof, $purpose): string {
+            $this->requireSeedFlow($account, $flow, $proof, $purpose);
             $secret = random_bytes(20);
             $updated = DB::table('restricted_security_flows')->where('id', $flow->value)->whereNull('temporary_verifier')
                 ->update(['temporary_verifier' => $this->verifiers->digest('totp:'.$flow->value, $secret)]);
@@ -39,8 +49,32 @@ final class TotpAuthenticator
         #[SensitiveParameter] string $code,
         bool $replacement = false,
     ): void {
-        $enrolled = DB::transaction(function () use ($account, $flow, $proof, $secret, $code, $replacement): bool {
-            $this->requireSeedFlow($account, $flow, $proof, $replacement);
+        $this->enrollFor($account, $flow, $proof, $secret, $code, $replacement ? 'mfa-replacement' : 'mfa-enrollment');
+    }
+
+    public function enrollRecoveredAuthenticator(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $proof,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $code,
+        AdministrativeRecoveryEffects $effects,
+    ): void {
+        $this->enrollFor($account, $flow, $proof, $secret, $code, 'credential-recovery', $effects);
+    }
+
+    private function enrollFor(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $proof,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $code,
+        string $purpose,
+        ?AdministrativeRecoveryEffects $effects = null,
+    ): void {
+        $enrolled = DB::transaction(function () use ($account, $flow, $proof, $secret, $code, $purpose, $effects): bool {
+            $recovery = $this->requireSeedFlow($account, $flow, $proof, $purpose);
+            $replacement = $purpose === 'mfa-replacement';
             /** @var object{temporary_verifier: ?string, failures: int} $row */
             $row = DB::table('restricted_security_flows')->where('id', $flow->value)->firstOrFail();
             if ($row->temporary_verifier === null || $row->failures >= 5
@@ -52,7 +86,7 @@ final class TotpAuthenticator
                 || ! $this->matches($secret, $code, $step)) {
                 DB::table('restricted_security_flows')->where('id', $flow->value)->increment('failures');
                 if ($row->failures === 4) {
-                    $this->proofs->close($account->value, $replacement ? 'mfa-replacement' : 'mfa-enrollment');
+                    $this->proofs->close($account->value, $purpose);
                 }
 
                 return false;
@@ -66,7 +100,13 @@ final class TotpAuthenticator
             } else {
                 DB::table('totp_authenticators')->insert(['user_id' => $account->value, ...$attributes]);
             }
-            $this->finish($account, $flow, $replacement ? 'Authenticator replaced' : 'Authenticator enrolled');
+            if ($recovery === null) {
+                $this->finish($account, $flow, $replacement ? 'Authenticator replaced' : 'Authenticator enrolled');
+            } else {
+                DB::table('credential_identities')->where('user_id', $account->value)->update(['mfa_reenrollment_required' => false]);
+                $this->finish($account, $flow, 'Authenticator recovered');
+                $effects?->completed($account, $flow, $recovery);
+            }
 
             return true;
         }, 3);
@@ -86,13 +126,18 @@ final class TotpAuthenticator
         }, 3);
     }
 
-    private function requireSeedFlow(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, bool $replacement): void
+    private function requireSeedFlow(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, string $purpose): ?AdministrativeRecoveryPurpose
     {
-        if ($replacement) {
-            $this->proofs->requireAuthenticatorMaintenance($account, $flow, $proof, 'mfa-replacement');
+        if ($purpose === 'credential-recovery') {
+            return $this->proofs->requireAuthenticatorRecovery($account, $flow, $proof);
+        }
+        if ($purpose === 'mfa-replacement') {
+            $this->proofs->requireAuthenticatorMaintenance($account, $flow, $proof, $purpose);
         } else {
             $this->proofs->requireEnrollment($account, $flow, $proof);
         }
+
+        return null;
     }
 
     private function finish(CanonicalIdentifier $account, CanonicalIdentifier $flow, string $event): void
