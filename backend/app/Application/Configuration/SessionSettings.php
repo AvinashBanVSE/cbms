@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Application\Configuration;
 
+use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\RoleOwner;
+use App\Application\Security\SessionPolicy;
 use App\Shared\Configuration\EffectiveSetting;
 use App\Shared\Configuration\SettingDefinition;
 use App\Shared\Configuration\TypedConfiguration;
@@ -40,6 +42,81 @@ final readonly class SessionSettings
         });
     }
 
+    /** The validator must observe the committed predecessor after acquiring the policy fence. */
+    public static function serializePolicy(): void
+    {
+        AdministrativeLockout::serializeChange();
+        if (DB::scalar('SHOW transaction_isolation') !== 'read committed') {
+            throw new InvalidArgumentException('Configuration requires a current PostgreSQL snapshot.');
+        }
+    }
+
+    /**
+     * Resolve all registered session limits against one current governance state.
+     * Admission and token adapters still own account applicability and enforcement.
+     *
+     * @return array<string, int>
+     */
+    public function readPolicy(CanonicalIdentifier $scope): array
+    {
+        return DB::transaction(function () use ($scope): array {
+            self::serializePolicy();
+
+            return $this->resolvePolicy($scope);
+        });
+    }
+
+    /** Validate inherited policy effects for every currently eligible affected scope. */
+    public function assertAffectedPolicies(RoleOwner $target): void
+    {
+        self::serializePolicy();
+        $this->resolvePolicy($target->id);
+        if (in_array($target->type, ['main', 'organization'], true)) {
+            $children = DB::table('business_entities')->where('state', 'Active');
+            if ($target->type === 'organization') {
+                $children->where('parent_organization_id', $target->id->value);
+            }
+            /** @var list<string> $ids */
+            $ids = $children->orderBy('id')->sharedLock()->pluck('id')->all();
+            foreach ($ids as $id) {
+                $this->resolvePolicy(CanonicalIdentifier::fromString($id));
+            }
+        }
+    }
+
+    /** @return array<string, int> */
+    private function resolvePolicy(CanonicalIdentifier $scope): array
+    {
+        $chain = $this->chain($scope);
+        $limits = [];
+        foreach ($this->configuration->definitions() as $definition) {
+            if ($definition->owner !== 'security' || ! str_starts_with($definition->key, 'session.')) {
+                continue;
+            }
+            $value = $this->resolve($definition->key, $chain)['setting']->value;
+            if (! is_int($value)) {
+                throw new InvalidArgumentException('Invalid effective session limit.');
+            }
+            $limits[$definition->key] = $value;
+        }
+        SessionPolicy::assertCompatibleDurations($limits['session.idle_minutes'], $limits['session.absolute_minutes']);
+
+        return $limits;
+    }
+
+    /**
+     * Internal read for the authorized writer. The policy fence protects absent rows as well as existing revisions.
+     *
+     * @return object{revision: int, definition_version: int, local_value: ?int, override_eligible: bool, locked_maximum: ?int}|null
+     */
+    public function current(string $key, RoleOwner $scope): ?object
+    {
+        self::serializePolicy();
+        $this->sessionDefinition($key);
+
+        return $this->latest($key, $scope);
+    }
+
     /**
      * Append one full exact-scope revision within the owning execution attempt.
      * Null removes the local value. A revoked override may retain its old value,
@@ -60,6 +137,7 @@ final readonly class SessionSettings
             throw new InvalidArgumentException('Missing owning configuration attempt.');
         }
 
+        self::serializePolicy();
         $definition = $this->sessionDefinition($key);
         $this->lock($key);
         $chain = $this->chain($scope);

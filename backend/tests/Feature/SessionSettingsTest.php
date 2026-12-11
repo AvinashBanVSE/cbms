@@ -158,6 +158,50 @@ final class SessionSettingsTest extends TestCase
         $this->assertSame(5, $store->read(self::KEY, $main)['setting']->value);
     }
 
+    public function test_policy_fence_blocks_a_write_to_another_setting_on_a_second_connection(): void
+    {
+        $main = $this->portal();
+        $store = app(SessionSettings::class);
+        config(['database.connections.gf04a_second' => config('database.connections.pgsql')]);
+        $second = DB::connection('gf04a_second');
+        $second->beginTransaction();
+        try {
+            $this->assertNotSame(DB::scalar('SELECT pg_backend_pid()'), $second->scalar('SELECT pg_backend_pid()'));
+            $second->select("SELECT pg_advisory_xact_lock(hashtextextended('cbms-independent-administrative-paths', 0))");
+            try {
+                DB::transaction(function () use ($store, $main): void {
+                    DB::statement("SET LOCAL lock_timeout TO '100ms'");
+                    $this->append($store, $main, 0, 20, false, 30, 'session.idle_minutes');
+                });
+                $this->fail('An independent setting write bypassed the policy fence.');
+            } catch (QueryException $error) {
+                $this->assertSame('55P03', $error->getCode());
+            }
+        } finally {
+            $second->rollBack();
+            DB::purge('gf04a_second');
+        }
+        $this->assertSame(0, DB::table('execution_attempts')->where('owner', 'security')->count());
+        $this->assertSame(0, DB::table('session_setting_revisions')->count());
+        $this->append($store, $main, 0, 20, false, 30, 'session.idle_minutes');
+        $this->assertSame(20, $store->read('session.idle_minutes', $main)['setting']->value);
+    }
+
+    public function test_policy_fence_rejects_a_transaction_with_a_retained_snapshot(): void
+    {
+        config(['database.connections.gf04a_snapshot' => config('database.connections.pgsql')]);
+        try {
+            DB::usingConnection('gf04a_snapshot', function (): void {
+                DB::transaction(function (): void {
+                    DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                    $this->rejected(SessionSettings::serializePolicy(...), 'Configuration requires a current PostgreSQL snapshot.');
+                });
+            });
+        } finally {
+            DB::purge('gf04a_snapshot');
+        }
+    }
+
     private function rejected(Closure $request, string $message): void
     {
         try {
@@ -168,11 +212,11 @@ final class SessionSettingsTest extends TestCase
         }
     }
 
-    private function append(SessionSettings $store, CanonicalIdentifier $scope, int $revision, ?int $value, bool $eligible, ?int $max = null): void
+    private function append(SessionSettings $store, CanonicalIdentifier $scope, int $revision, ?int $value, bool $eligible, ?int $max = null, string $key = self::KEY): void
     {
         $operation = new ExecutionTransaction(new EventRegistry);
         $operation->execute('security', 'fixture-session-setting', $scope->value, $this->id(), str_repeat('a', 64), 'fixture',
-            fn (string $attempt): string => (string) $store->append(self::KEY, $scope, $revision, $value, $eligible, $max, CanonicalIdentifier::fromString($attempt)));
+            fn (string $attempt): string => (string) $store->append($key, $scope, $revision, $value, $eligible, $max, CanonicalIdentifier::fromString($attempt)));
     }
 
     private function id(): string

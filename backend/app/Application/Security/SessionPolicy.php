@@ -34,8 +34,16 @@ final readonly class SessionPolicy
         public bool $smsRecovery = false,
         public bool $whatsAppRecovery = false,
     ) {
-        if (min($web, $desktop, $mobile, $overall, $idleMinutes, $absoluteMinutes, $recoveryMinutes) < 1 ||
-            $absoluteMinutes < $idleMinutes) {
+        if (min($web, $desktop, $mobile, $overall, $recoveryMinutes) < 1) {
+            throw new InvalidArgumentException('Invalid effective session policy.');
+        }
+        self::assertCompatibleDurations($idleMinutes, $absoluteMinutes);
+    }
+
+    /** An idle window cannot exceed the absolute lifetime of the same effective policy. */
+    public static function assertCompatibleDurations(int $idleMinutes, int $absoluteMinutes): void
+    {
+        if ($idleMinutes < 1 || $absoluteMinutes < $idleMinutes) {
             throw new InvalidArgumentException('Invalid effective session policy.');
         }
     }

@@ -17,7 +17,7 @@ final class ExecutionTransaction
      * The callback must use this same database connection and must not perform external I/O.
      * A retry returns only the committed outcome; an uncertain attempt requires reconciliation.
      *
-     * @param  callable(string): string  $work
+     * @param  callable(string): (string|ExecutionOutcome)  $work
      */
     public function execute(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor, callable $work, ?string $requestBinding = null): string
     {
@@ -50,7 +50,9 @@ final class ExecutionTransaction
                 'request_key' => $key, 'fingerprint' => $fingerprint, 'request_binding' => $requestBinding,
                 'status' => 'pending', 'created_at' => now(),
             ]);
-            $outcome = $work($id);
+            $result = $work($id);
+            $outcome = $result instanceof ExecutionOutcome ? $result->key : $result;
+            $facts = $result instanceof ExecutionOutcome ? $result->auditFacts : (object) [];
             if ($outcome === '') {
                 throw new InvalidArgumentException('Missing committed outcome.');
             }
@@ -58,7 +60,7 @@ final class ExecutionTransaction
             DB::table('mandatory_audit')->insert([
                 'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $id, 'owner' => $owner,
                 'event' => $operation, 'actor_key' => $actor, 'context_key' => $context,
-                'facts' => '{}', 'occurred_at' => now(),
+                'facts' => json_encode((object) $facts, JSON_THROW_ON_ERROR), 'occurred_at' => now(),
             ]);
             DB::table('execution_attempts')->where('id', $id)->update([
                 'status' => 'committed', 'outcome_key' => $outcome, 'completed_at' => now(),

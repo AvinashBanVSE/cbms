@@ -17,17 +17,23 @@ use App\Application\Authorization\AuthorityRestrictions;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\AuthorizationCatalogue;
 use App\Application\Authorization\CentralAuthorization;
+use App\Application\Authorization\EffectiveGrant;
 use App\Application\Authorization\EntityRoles;
 use App\Application\Authorization\EvaluatedRoleChangeAuthority;
 use App\Application\Authorization\FoundationAuthorization;
 use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
+use App\Application\Configuration\SessionPolicyChange;
 use App\Application\Configuration\SessionPolicyOperation;
+use App\Application\Configuration\SessionPolicySafeguards;
+use App\Application\Configuration\SessionPolicyWriter;
+use App\Application\Configuration\SessionSettings;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Execution\InitializationSynchronization;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\RegisteredOperation;
 use App\Application\Execution\TrustedContext;
@@ -145,6 +151,188 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
         $this->deny(fn () => $evaluate(SessionPolicyOperation::Configure, $provider));
+    }
+
+    public function test_session_policy_synchronizes_absent_settings_and_audits_actual_authority(): void
+    {
+        [$main, $actor, $session] = $this->policyRoot();
+        $writer = $this->policyWriter();
+        $change = $this->initialSessionPolicy();
+        $request = CanonicalIdentifier::generate()->value;
+        $result = $writer->execute($actor, $session, self::SECRET, $main, $change, $request);
+        self::assertSame($result, $writer->execute($actor, $session, self::SECRET, $main, $change, $request));
+
+        $this->writeSessionPolicy($writer, $actor, $session, $main, SessionPolicyOperation::Configure,
+            ['session.absolute_minutes' => 60], ['session.absolute_minutes' => 1]);
+        $this->writeSessionPolicy($writer, $actor, $session, $main, SessionPolicyOperation::SetLockedMaximum,
+            ['session.absolute_minutes' => 60], ['session.absolute_minutes' => 2]);
+        $writer->execute($actor, $session, self::SECRET, $main, $change, CanonicalIdentifier::generate()->value);
+        self::assertSame(60, app(SessionSettings::class)->readPolicy($main->id)['session.absolute_minutes']);
+        self::assertSame(9, DB::table('session_setting_revisions')->count());
+
+        $facts = json_decode(DB::table('mandatory_audit')->where('attempt_id', $result)->value('facts'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('protected', $facts['authority_source']);
+        self::assertSame($actor->context->value, $facts['working_context']);
+        self::assertSame($this->permission('session_policy.synchronize')->value, $facts['permission']);
+        self::assertSame(7, count($facts['setting_revisions']));
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
+    public function test_session_policy_rolls_back_stale_incompatible_and_lockout_changes(): void
+    {
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $org = $this->business('organization');
+        $unit = $this->business('shop', $org);
+        [$actor, $session] = $this->account($org);
+        $this->scopeRow($actor, $org, 'Self');
+        $configure = $this->grant($actor, 'session_policy.configure');
+        $this->grant($actor, 'session_policy.remove_override');
+        $this->associate($actor, $unit);
+        $unitActor = TrustedContext::fromVerifiedFacts($actor->account, $actor->account, 'unit', $unit->id, 'operate');
+        $this->scopeRow($unitActor, $unit, 'Self');
+        $this->grant($unitActor, 'session_policy.configure');
+        $writer = $this->policyWriter();
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $idle = 'session.idle_minutes';
+        $absolute = 'session.absolute_minutes';
+        $this->deny(fn () => $this->writeSessionPolicy($writer, $actor, $session, $org, SessionPolicyOperation::Configure, [$idle => 10], [$idle => 0]));
+        $this->writeSessionPolicy($writer, $root, $rootSession, $org, SessionPolicyOperation::SetOverrideEligibility, [$idle => true], [$idle => 0]);
+        $this->writeSessionPolicy($writer, $actor, $session, $org, SessionPolicyOperation::Configure, [$idle => 10], [$idle => 1]);
+        $this->writeSessionPolicy($writer, $root, $rootSession, $unit, SessionPolicyOperation::SetOverrideEligibility, [$absolute => true], [$absolute => 0]);
+        $this->writeSessionPolicy($writer, $unitActor, $session, $unit, SessionPolicyOperation::Configure, [$absolute => 20], [$absolute => 1]);
+
+        $this->deny(fn () => $this->writeSessionPolicy($writer, $actor, $session, $org, SessionPolicyOperation::Configure, [$idle => 11], [$idle => 1]));
+        $this->deny(fn () => $this->writeSessionPolicy($writer, $actor, $session, $org, SessionPolicyOperation::RemoveOverride, [$idle => null], [$idle => 2]));
+        $this->deny(fn () => $this->writeSessionPolicy($writer, $root, $rootSession, $org, SessionPolicyOperation::SetOverrideEligibility, [$idle => false], [$idle => 2]));
+        $unsafeProof = CanonicalIdentifier::generate();
+        $this->deny(fn () => $this->writeSessionPolicy($this->policyWriter($unsafeProof, console: false), $root, $rootSession,
+            $main, SessionPolicyOperation::Configure, ['session.web_limit' => 2], ['session.web_limit' => 1]));
+        self::assertFalse(DB::table('cache')->where('key', $unsafeProof->value)->exists());
+        self::assertSame(5, DB::table('execution_attempts')->where('owner', 'security')->count());
+        self::assertSame(11, DB::table('session_setting_revisions')->count());
+        self::assertSame(10, app(SessionSettings::class)->readPolicy($unit->id)[$idle]);
+
+        $commit = new SessionPolicyChange(SessionPolicyOperation::Configure, [$idle => 11], [$idle => 2]);
+        $writer->execute($actor, $session, self::SECRET, $org, $commit, 'revoked-actor-retry');
+        DB::table('authorization_direct_grants')->where('id', $configure)->update(['ended_at' => now()]);
+        $this->deny(fn () => $writer->execute($actor, $session, self::SECRET, $org, $commit, 'revoked-actor-retry'));
+    }
+
+    public function test_session_policy_removes_and_revokes_only_exact_local_overrides(): void
+    {
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $provider = $this->business('provider');
+        $other = $this->business('provider');
+        [$actor, $session] = $this->account($provider);
+        $this->scopeRow($actor, $provider, 'Self');
+        $this->grant($actor, 'session_policy.configure');
+        $this->grant($actor, 'session_policy.remove_override');
+        $writer = $this->policyWriter();
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $web = 'session.web_limit';
+        $this->writeSessionPolicy($writer, $root, $rootSession, $provider, SessionPolicyOperation::SetOverrideEligibility, [$web => true], [$web => 0]);
+        $this->deny(fn () => $this->writeSessionPolicy($writer, $actor, $session, $provider, SessionPolicyOperation::Configure, [$web => 4], [$web => 1]));
+        $this->writeSessionPolicy($writer, $actor, $session, $provider, SessionPolicyOperation::Configure, [$web => 2], [$web => 1]);
+        $store = app(SessionSettings::class);
+        self::assertSame(2, $store->readPolicy($provider->id)[$web]);
+        self::assertSame(3, $store->readPolicy($other->id)[$web]);
+
+        $this->writeSessionPolicy($writer, $root, $rootSession, $provider, SessionPolicyOperation::SetOverrideEligibility, [$web => false], [$web => 2]);
+        self::assertSame(3, $store->readPolicy($provider->id)[$web]);
+        $this->writeSessionPolicy($writer, $actor, $session, $provider, SessionPolicyOperation::RemoveOverride, [$web => null], [$web => 3]);
+        $this->writeSessionPolicy($writer, $root, $rootSession, $provider, SessionPolicyOperation::SetOverrideEligibility, [$web => true], [$web => 4]);
+        self::assertSame(3, $store->readPolicy($provider->id)[$web]);
+        self::assertSame([null, 2, 2, null, null], DB::table('session_setting_revisions')->where('scope_id', $provider->id->value)
+            ->where('setting_key', $web)->orderBy('revision')->pluck('local_value')->all());
+    }
+
+    public function test_session_policy_rejects_unavailable_safeguards_and_replayed_proof(): void
+    {
+        [$main, $root, $session] = $this->policyRoot();
+        $writer = $this->policyWriter();
+        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $web = 'session.web_limit';
+        $proof = CanonicalIdentifier::generate();
+        $writes = $this->policyWriter($proof);
+        $this->deny(fn () => $this->writeSessionPolicy($this->policyWriter(qualified: false), $root, $session, $main,
+            SessionPolicyOperation::Configure, [$web => 2], [$web => 1]));
+        $this->writeSessionPolicy($writes, $root, $session, $main, SessionPolicyOperation::Configure, [$web => 2], [$web => 1]);
+        $this->deny(fn () => $this->writeSessionPolicy($writes, $root, $session, $main, SessionPolicyOperation::Configure, [$web => 1], [$web => 2]));
+        self::assertSame(2, app(SessionSettings::class)->readPolicy($main->id)[$web]);
+        self::assertSame(2, DB::table('mandatory_audit')->where('owner', 'security')->count());
+        self::assertFalse(app()->bound(SessionPolicySafeguards::class));
+    }
+
+    /** @return array{RoleOwner, TrustedContext, CanonicalIdentifier} */
+    private function policyRoot(): array
+    {
+        $main = $this->portal();
+        [$root, $session] = $this->account($main, mfa: true);
+        $this->installRoot($main, $root);
+
+        return [$main, $root, $session];
+    }
+
+    private function initialSessionPolicy(): SessionPolicyChange
+    {
+        return new SessionPolicyChange(SessionPolicyOperation::Synchronize, [
+            'session.web_limit' => 3, 'session.desktop_limit' => 2, 'session.mobile_limit' => 1, 'session.overall_limit' => 6,
+            'session.idle_minutes' => 30, 'session.absolute_minutes' => 720, 'session.access_token_minutes' => 15,
+        ], []);
+    }
+
+    /**
+     * @param  array<string, int|bool|null>  $values
+     * @param  array<string, int>  $revisions
+     */
+    private function writeSessionPolicy(SessionPolicyWriter $writer, TrustedContext $actor, CanonicalIdentifier $session, RoleOwner $target,
+        SessionPolicyOperation $operation, array $values, array $revisions): string
+    {
+        return $writer->execute($actor, $session, self::SECRET, $target, new SessionPolicyChange($operation, $values, $revisions),
+            CanonicalIdentifier::generate()->value);
+    }
+
+    /** Test doubles exercise the owning transaction boundary without providing live proof or approval. */
+    private function policyWriter(?CanonicalIdentifier $proof = null, bool $console = true, bool $qualified = true): SessionPolicyWriter
+    {
+        $safeguards = new class($proof, $qualified) implements SessionPolicySafeguards
+        {
+            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified) {}
+
+            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, SessionPolicyOperation $operation,
+                RoleOwner $target, string $fingerprint, EffectiveGrant $grant, CanonicalIdentifier $attempt): array
+            {
+                if (! $this->qualified) {
+                    throw new InvalidArgumentException('Fixture safeguard unavailable.');
+                }
+                $reference = $this->proof ?? CanonicalIdentifier::generate();
+                DB::table('cache')->updateOrInsert(['key' => $reference->value], ['value' => $attempt->value, 'expiration' => 1]);
+
+                return ['proof' => $reference, 'approval' => null];
+            }
+        };
+        $readiness = new class($console) implements AdministrativePathReadiness
+        {
+            public function __construct(private bool $console) {}
+
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return true;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return false;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return $this->console;
+            }
+        };
+
+        return new SessionPolicyWriter(app(SessionSettings::class), $this->evaluator, new ExecutionTransaction(new EventRegistry),
+            new InitializationSynchronization, $safeguards, new AdministrativeLockout($this->evaluator, $readiness, $this));
     }
 
     public function test_overlapping_denies_exact_parent_aggregate_and_restoration(): void
