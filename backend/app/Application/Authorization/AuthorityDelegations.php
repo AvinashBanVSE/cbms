@@ -81,7 +81,7 @@ final readonly class AuthorityDelegations
         array $additionalTargets = [],
         array $additionalPermissions = [],
     ): CanonicalIdentifier {
-        AuthorityEvidence::requireTransaction();
+        AdministrativeLockout::serializeChange();
         $this->lockAccounts($issuer->value, $recipient->value);
         $at = CarbonImmutable::now();
         $id = CanonicalIdentifier::generate();
@@ -148,7 +148,7 @@ final readonly class AuthorityDelegations
         ?array $managedPermissions = null,
         ?array $operationalPermissions = null,
     ): void {
-        AuthorityEvidence::requireTransaction();
+        AdministrativeLockout::serializeChange();
         $row = $this->find($id);
         $this->lockAccounts($row->issuer_id, $row->recipient_id);
         $row = $this->find($id, lock: true);

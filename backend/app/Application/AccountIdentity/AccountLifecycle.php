@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\AccountIdentity;
 
+use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Execution\TrustedContext;
@@ -40,6 +41,7 @@ final readonly class AccountLifecycle
         }
 
         return DB::transaction(function () use ($actor, $session, $secret, $target, $before, $after, $version, $reason): int {
+            AdministrativeLockout::serializeChange();
             $this->authorization->accountLifecycle($actor, $session, $secret, $target);
 
             return $this->apply('accounts.lifecycle', $actor->account, $target, $before, $after, $version, $reason);
@@ -50,6 +52,7 @@ final readonly class AccountLifecycle
     public function activateAfterSetup(CanonicalIdentifier $account, int $version, string $reason): int
     {
         return DB::transaction(function () use ($account, $version, $reason): int {
+            AdministrativeLockout::serializeChange();
             $subject = SecurityAccounts::lock($account);
             if (! $subject->email_verified || SecurityAccounts::isProtected($account->value)
                 || ! DB::table('credential_identities')->where('user_id', $account->value)->whereNotNull('password_hash')->exists()
@@ -64,9 +67,11 @@ final readonly class AccountLifecycle
     /** Available only to the qualified account-security decision and its mandatory evidence. */
     public function lockForSecurity(CanonicalIdentifier $account, int $version, string $reason): int
     {
-        return DB::transaction(fn (): int => $this->apply(
-            'accounts.security_lock', null, $account, AccountState::Active, AccountState::Locked, $version, $reason,
-        ), 3);
+        return DB::transaction(function () use ($account, $version, $reason): int {
+            AdministrativeLockout::serializeChange();
+
+            return $this->apply('accounts.security_lock', null, $account, AccountState::Active, AccountState::Locked, $version, $reason);
+        }, 3);
     }
 
     private function apply(

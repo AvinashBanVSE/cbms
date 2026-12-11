@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\AccountIdentity;
 
+use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Execution\TrustedContext;
@@ -33,6 +34,7 @@ final readonly class DesignationReplacement
         }
 
         return DB::transaction(function () use ($actor, $session, $secret, $business, $incumbent, $successor, $version, $reason): int {
+            AdministrativeLockout::serializeChange();
             $designation = $this->authorization->designationReplacement($actor, $session, $secret, $business, $incumbent, $successor, $version);
             $before = ['designation_id' => $designation->value, 'business_id' => $business->value, 'account_id' => $incumbent->value, 'version' => $version];
             $after = [...$before, 'account_id' => $successor->value, 'version' => $version + 1];

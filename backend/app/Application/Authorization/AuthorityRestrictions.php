@@ -81,7 +81,7 @@ final readonly class AuthorityRestrictions
         ?CanonicalIdentifier $parent = null,
         ?CanonicalIdentifier $sessionAccount = null,
     ): CanonicalIdentifier {
-        AuthorityEvidence::requireTransaction();
+        AdministrativeLockout::serializeChange();
         SecurityAccounts::lock($subject);
         $at = CarbonImmutable::now();
         $kind = $parent === null ? 'deny' : 'exception';
@@ -133,7 +133,7 @@ final readonly class AuthorityRestrictions
         ?CanonicalIdentifier $reviewTarget = null,
         bool $removeEnd = false,
     ): void {
-        AuthorityEvidence::requireTransaction();
+        AdministrativeLockout::serializeChange();
         $subject = $this->find($id->value, lock: false)->subject_id;
         SecurityAccounts::lock(CanonicalIdentifier::fromString($subject));
         $row = $this->find($id->value);

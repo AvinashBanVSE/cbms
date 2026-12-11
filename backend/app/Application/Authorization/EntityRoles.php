@@ -15,6 +15,7 @@ final class EntityRoles
         private readonly AuthorizationCatalogue $catalogue,
         private readonly RoleTemplates $templates,
         private readonly RoleChangeAuthority $authority,
+        private readonly ?AdministrativeLockout $lockout = null,
     ) {}
 
     /** @param list<string> $permissionIds */
@@ -55,6 +56,7 @@ final class EntityRoles
         ?TemplateSelection $refreshFrom = null,
     ): int {
         return DB::transaction(function () use ($owner, $role, $expectedVersion, $name, $description, $permissionIds, $refreshFrom): int {
+            AdministrativeLockout::serializeChange();
             $row = $this->lock($owner, $role, $expectedVersion);
             $previous = $this->version($role, $expectedVersion);
             $baseline = $this->catalogue->strings($previous->permission_ids);
@@ -68,6 +70,7 @@ final class EntityRoles
             $next = $expectedVersion + 1;
             $this->record($role, $next, $name, $description, $row->state, $ids, $refreshFrom ?? $this->provenance($previous));
             DB::table('authorization_roles')->where('id', $role->value)->update(['name' => $name, 'version' => $next]);
+            $this->lockout?->assertPreserved();
 
             return $next;
         }, 3);
@@ -98,6 +101,7 @@ final class EntityRoles
     public function transition(RoleOwner $owner, CanonicalIdentifier $role, int $expectedVersion, string $state): int
     {
         return DB::transaction(function () use ($owner, $role, $expectedVersion, $state): int {
+            AdministrativeLockout::serializeChange();
             $row = $this->lock($owner, $role, $expectedVersion);
             $operation = match ([$row->state, $state]) {
                 ['Active', 'Inactive'] => 'roles.deactivate',
@@ -118,6 +122,7 @@ final class EntityRoles
             $next = $expectedVersion + 1;
             $this->record($role, $next, $row->name, $previous->description, $state, $ids, $this->provenance($previous));
             DB::table('authorization_roles')->where('id', $role->value)->update(['state' => $state, 'version' => $next]);
+            $this->lockout?->assertPreserved();
 
             return $next;
         }, 3);
@@ -126,6 +131,7 @@ final class EntityRoles
     public function assign(RoleOwner $owner, CanonicalIdentifier $role, int $expectedVersion, CanonicalIdentifier $account): CanonicalIdentifier
     {
         return DB::transaction(function () use ($owner, $role, $expectedVersion, $account): CanonicalIdentifier {
+            AdministrativeLockout::serializeChange();
             $row = $this->lock($owner, $role, $expectedVersion);
             if ($row->state !== 'Active' || ! $this->eligibleAccount($owner, $account->value)) {
                 throw new InvalidArgumentException('Role assignment is ineligible.');
@@ -145,6 +151,7 @@ final class EntityRoles
     public function revoke(RoleOwner $owner, CanonicalIdentifier $role, int $expectedVersion, CanonicalIdentifier $assignment): void
     {
         DB::transaction(function () use ($owner, $role, $expectedVersion, $assignment): void {
+            AdministrativeLockout::serializeChange();
             $this->lock($owner, $role, $expectedVersion);
             $query = DB::table('authorization_role_assignments')->where('id', $assignment->value)
                 ->where('role_id', $role->value)->whereNull('ended_at');
@@ -156,6 +163,7 @@ final class EntityRoles
             $this->catalogue->validateSelection([], $owner->type, $ids, requireUnfrozen: true);
             $this->authority->assertCurrent('assignments.revoke', $owner, $role, $ids, [], [$account]);
             $query->update(['ended_at' => now()]);
+            $this->lockout?->assertPreserved();
         }, 3);
     }
 

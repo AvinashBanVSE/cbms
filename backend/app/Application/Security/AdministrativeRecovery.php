@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -35,6 +36,7 @@ final readonly class AdministrativeRecovery
         }
 
         return DB::transaction(function () use ($actor, $session, $secret, $target, $purpose, $reason): array {
+            AdministrativeLockout::serializeChange();
             $this->authorization->accountRecovery($actor, $session, $secret, $target);
             $this->effects->verify($actor, $session, $target, $purpose, $reason);
             $flow = $this->proofs->issueAdministrativeRecovery($target, $purpose);

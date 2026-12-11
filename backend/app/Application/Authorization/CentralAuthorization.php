@@ -115,6 +115,36 @@ final class CentralAuthorization
         return $this->accountAuthority($actor, $session, $secret, 'accounts.recover', $account, null);
     }
 
+    /** Potential recovery path for lockout analysis. This entry never authenticates or authorizes a write. */
+    public function independentRecoveryCandidate(CanonicalIdentifier $candidate, CanonicalIdentifier $subject, bool $mandatoryMfa): bool
+    {
+        $this->requireTransaction();
+        try {
+            DB::table('user_masters')->whereIn('id', [$candidate->value, $subject->value])
+                ->orderBy('id')->lockForUpdate()->get(['id']);
+            $actor = SecurityAccounts::lock($candidate);
+            $working = $this->scopes->accountContext($candidate);
+            $target = $this->scopes->accountContext($subject);
+            if ($working->type !== 'main' || $actor->state !== 'Active' || ! $actor->email_verified
+                || (! $actor->email_login_enabled && (! $actor->username_login_enabled || $actor->username === null)
+                    && (! $actor->mobile_login_enabled || ! $actor->mobile_verified || $actor->mobile === null))
+                || ! DB::table('credential_identities')->where('user_id', $candidate->value)
+                    ->whereNotNull('password_hash')->where('mfa_reenrollment_required', false)->exists()) {
+                return false;
+            }
+            $protected = ProtectedRoleIdentity::current($working->id, $candidate);
+            if (($mandatoryMfa || $protected !== null)
+                && ! DB::table('totp_authenticators')->where('user_id', $candidate->value)->exists()) {
+                return false;
+            }
+            $this->assertRecoveryJurisdiction($candidate, $working, $target, $subject);
+
+            return $this->accountGrant($candidate, $working, $target, $protected, 'accounts.recover', $subject, null)->source !== 'delegated';
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+    }
+
     /** Bind a regular replacement to the current designation and exact eligible successor. */
     public function designationReplacement(
         TrustedContext $actor,
@@ -316,37 +346,50 @@ final class CentralAuthorization
         [$working, $root] = $this->actor($actor, $session, $secret);
         $target = $this->scopes->accountContext($account);
         if ($operation === 'accounts.recover') {
-            $this->assertRecoveryJurisdiction($actor, $working, $target, $account);
+            $this->assertRecoveryJurisdiction($actor->account, $working, $target, $account);
         } elseif (($root === null && $working->id->value !== $target->id->value)
             || ($operation !== 'sessions.view_other' && SecurityAccounts::isProtected($account->value))) {
             $this->reject();
         }
+
+        return $this->accountGrant($actor->account, $working, $target, $root, $operation, $account, $family)->protected;
+    }
+
+    private function accountGrant(
+        CanonicalIdentifier $actor,
+        RoleOwner $working,
+        RoleOwner $target,
+        ?ProtectedRoleIdentity $root,
+        string $operation,
+        CanonicalIdentifier $account,
+        ?string $family,
+    ): EffectiveGrant {
         $permission = $this->permission($operation, $target, $working, $root, $family);
-        $grant = $this->assertPositive($actor->account, $working, $target, $permission, $root);
+        $grant = $this->assertPositive($actor, $working, $target, $permission, $root);
         if ($root === null && $target->type === 'organization') {
             if ($working->type !== 'main' && $this->scopes->initialOrganizationScope($account, $target)
-                && ! $this->scopes->initialOrganizationScope($actor->account, $working)) {
+                && ! $this->scopes->initialOrganizationScope($actor, $working)) {
                 $this->reject();
             }
             foreach ($this->scopes->affectedUnits($account, $target) as $unit) {
                 $affected = $this->scopes->resolve(CanonicalIdentifier::fromString($unit));
-                $affectedGrant = $this->assertPositive($actor->account, $working, $affected, $permission, null);
+                $affectedGrant = $this->assertPositive($actor, $working, $affected, $permission, null);
                 if (($grant->source === 'delegated' || $affectedGrant->source === 'delegated') && $grant->id !== $affectedGrant->id) {
                     $this->reject();
                 }
             }
         }
 
-        return $root;
+        return $grant;
     }
 
     private function assertRecoveryJurisdiction(
-        TrustedContext $actor,
+        CanonicalIdentifier $actor,
         RoleOwner $working,
         RoleOwner $target,
         CanonicalIdentifier $account,
     ): void {
-        if ($actor->account->value === $account->value || SecurityAccounts::isProtected($account->value)
+        if ($actor->value === $account->value || SecurityAccounts::isProtected($account->value)
             || ! AccountState::from(SecurityAccounts::lock($account)->state)->allowsAdministrativeRecovery()) {
             $this->reject();
         }

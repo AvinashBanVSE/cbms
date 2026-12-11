@@ -12,6 +12,8 @@ use InvalidArgumentException;
 /** Development synchronization and role selection read model. No runtime catalogue editor. */
 final class AuthorizationCatalogue
 {
+    public function __construct(private readonly ?AdministrativeLockout $lockout = null) {}
+
     public function synchronizeFoundation(OperationRegistry $operations): void
     {
         $definitions = FoundationAuthorization::register($operations);
@@ -132,6 +134,7 @@ final class AuthorizationCatalogue
         RoleChangeAuthority $authority,
     ): void {
         DB::transaction(function () use ($main, $key, $action, $column, $expected, $replacement, $authority): void {
+            AdministrativeLockout::serializeChange();
             if ($main->type !== 'main' || ! DB::table('main_portal_identity')->where('id', $main->id->value)->exists()) {
                 throw new InvalidArgumentException('Catalogue governance requires Main Portal authority.');
             }
@@ -142,6 +145,9 @@ final class AuthorizationCatalogue
             }
             $authority->assertCurrent('permission_catalogue.'.$action, $main, CanonicalIdentifier::fromString($id), [$id], [$id], []);
             $query->update([$column => $replacement]);
+            if ($column === 'active') {
+                $this->lockout?->assertPreserved();
+            }
         }, 3);
     }
 

@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use App\Application\AccountIdentity\AccountLifecycle;
 use App\Application\AccountIdentity\DesignationReplacement;
+use App\Application\Authorization\AdministrativeLockout;
+use App\Application\Authorization\AdministrativePathReadiness;
 use App\Application\Authorization\AuthenticatedAuthorityChange;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\AuthorityDelegations;
@@ -597,6 +599,96 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->grant($unitActor, 'sessions.revoke_other');
         $this->deny(fn () => $this->evaluator->sessionRecords($unitActor, $session, self::SECRET, 'sessions.revoke_other', $subject->account, [$record]));
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $record->value)->value('state'));
+    }
+
+    public function test_effective_independent_recovery_allows_suspension_and_rejects_lockout(): void
+    {
+        $main = $this->portal();
+        [$root] = $this->account($main, mfa: true);
+        $this->installRoot($main, $root);
+        [$recoveryActor] = $this->account($main);
+        DB::table('credential_identities')->where('user_id', $recoveryActor->account->value)->update([
+            'password_hash' => 'nonfunctional fixture verifier', 'established_at' => now(),
+        ]);
+        $organization = $this->business('organization');
+        [$local, $session] = $this->account($organization);
+        [$designated] = $this->account($organization);
+        DB::table('administrative_designations')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'context_kind' => 'customer',
+            'business_id' => $organization->id->value, 'account_id' => $designated->account->value, 'created_at' => now(),
+        ]);
+        $this->grant($local, 'accounts.lifecycle');
+        $this->scopeRow($local, $organization, 'Self');
+        $roles = new EntityRoles($this->catalogue, new RoleTemplates($this->catalogue, $this), $this);
+        $recoveryRole = $roles->create($main, 'Fixture recoverers', '', $this->catalogue->permissionIds(['accounts.recover']));
+        $roles->assign($main, $recoveryRole, 1, $recoveryActor->account);
+        $readiness = new class implements AdministrativePathReadiness
+        {
+            public bool $mfa = false;
+
+            public bool $console = true;
+
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return $this->mfa;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return true;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return $this->console;
+            }
+        };
+        $guard = new AdministrativeLockout($this->evaluator, $readiness, $this);
+        $lifecycle = new AccountLifecycle($this->evaluator, $guard);
+        $suspend = fn () => $lifecycle->administer($local, $session, self::SECRET, $designated->account,
+            AccountState::Active, AccountState::Suspended, 2, 'Compromised designated fixture');
+        $this->deny($suspend);
+        $this->scopeRow($recoveryActor, $organization, 'Selected');
+        $readiness->mfa = true;
+        $this->deny($suspend);
+        $readiness->mfa = false;
+        $readiness->console = false;
+        $this->deny($suspend);
+        $readiness->console = true;
+
+        self::assertSame(3, $suspend());
+        $this->assertDatabaseHas('administrative_designations', ['account_id' => $designated->account->value, 'version' => 1]);
+        $this->assertDatabaseHas('user_masters', ['id' => $designated->account->value, 'state' => 'Suspended']);
+        $guardedRoles = new EntityRoles($this->catalogue, new RoleTemplates($this->catalogue, $this), $this, $guard);
+        $this->deny(fn () => $guardedRoles->transition($main, $recoveryRole, 1, 'Inactive'));
+        $this->assertDatabaseHas('authorization_roles', ['id' => $recoveryRole->value, 'state' => 'Active', 'version' => 1]);
+        $guardedCatalogue = new AuthorizationCatalogue($guard);
+        $this->deny(fn () => $guardedCatalogue->setActive($main, 'accounts.recover', true, false, $this));
+        $this->assertDatabaseHas('authorization_permissions', ['operation_key' => 'accounts.recover', 'active' => true]);
+        DB::table('authorization_permissions')->where('operation_key', 'accounts.recover')->update(['active' => false]);
+        $this->deny(fn () => $guard->assertPreserved());
+    }
+
+    public function test_account_governance_waits_for_the_independent_postgresql_path_lock(): void
+    {
+        config(['database.connections.gf03e_second' => config('database.connections.pgsql')]);
+        $second = DB::connection('gf03e_second');
+        $second->beginTransaction();
+        try {
+            self::assertNotSame(DB::scalar('SELECT pg_backend_pid()'), $second->scalar('SELECT pg_backend_pid()'));
+            $second->select("SELECT pg_advisory_xact_lock(hashtextextended('cbms-independent-administrative-paths', 0))");
+            DB::statement("SET LOCAL lock_timeout TO '100ms'");
+            $lifecycle = new AccountLifecycle($this->evaluator, $this);
+            try {
+                $lifecycle->lockForSecurity(CanonicalIdentifier::generate(), 1, 'Contending fixture');
+                self::fail('Lifecycle write bypassed the independent governance lock.');
+            } catch (QueryException $error) {
+                self::assertSame('55P03', $error->getCode());
+            }
+        } finally {
+            $second->rollBack();
+            DB::purge('gf03e_second');
+        }
     }
 
     public function test_account_lifecycle_runs_exact_transitions_and_rejects_forbidden_edges(): void
