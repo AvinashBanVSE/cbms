@@ -206,4 +206,21 @@ final class AccountIdentityFoundationTest extends TestCase
             'lifecycle_at' => now(),
         ]);
     }
+
+    public function test_required_designation_blocks_termination_before_replacement(): void
+    {
+        $provider = $this->entity('provider');
+        $first = $this->user('designated@example.test');
+        $this->bind($first, $provider, 'provider');
+        DB::table('administrative_designations')->insert([
+            'id' => $this->id(), 'context_kind' => 'provider', 'business_id' => $provider,
+            'account_id' => $first, 'created_at' => now(),
+        ]);
+        $this->expectException(QueryException::class);
+        DB::table('user_masters')->where('id', $first)->update([
+            'state' => 'Terminated', 'version' => 2, 'lifecycle_operation_id' => $this->id(),
+            'lifecycle_actor' => 'isolated-test-actor', 'lifecycle_reason' => 'Attempted termination',
+            'lifecycle_at' => now(),
+        ]);
+    }
 }

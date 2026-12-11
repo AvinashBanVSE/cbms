@@ -34,7 +34,7 @@ return new class extends Migration
         DB::statement('CREATE UNIQUE INDEX user_email_normalized ON user_masters (lower(email))');
         DB::statement('CREATE UNIQUE INDEX user_username_normalized ON user_masters (lower(username)) WHERE username IS NOT NULL');
         DB::statement('CREATE UNIQUE INDEX user_mobile_unique ON user_masters (mobile) WHERE mobile IS NOT NULL');
-        DB::statement("ALTER TABLE user_masters ADD CONSTRAINT user_identity_shape CHECK (length(btrim(email)) > 3 AND email = btrim(email) AND email !~ '[[:space:]]' AND (username IS NULL OR username ~ '^[A-Za-z0-9._-]{3,60}$') AND (mobile IS NULL OR mobile ~ '^[0-9]{10}$') AND (username_login_enabled = false OR username IS NOT NULL) AND (mobile_login_enabled = false OR (mobile IS NOT NULL AND mobile_verified)) AND (email_login_enabled = false OR email_verified OR state = 'Pending Verification') AND ((email_login_enabled AND email_verified) OR username_login_enabled OR mobile_login_enabled OR state = 'Pending Verification') AND state IN ('Pending Verification','Active','Locked','Suspended','Deactivated','Terminated') AND version > 0)");
+        DB::statement("ALTER TABLE user_masters ADD CONSTRAINT user_identity_shape CHECK (length(btrim(email)) > 3 AND email = btrim(email) AND email !~ '[[:space:]]' AND (username IS NULL OR username ~ '^[A-Za-z0-9._-]{3,60}$') AND (mobile IS NULL OR mobile ~ '^[0-9]{10}$') AND (username_login_enabled = false OR username IS NOT NULL) AND (mobile_login_enabled = false OR (mobile IS NOT NULL AND mobile_verified)) AND (email_login_enabled = false OR email_verified OR state IN ('Pending Verification','Terminated')) AND ((email_login_enabled AND email_verified) OR username_login_enabled OR mobile_login_enabled OR state IN ('Pending Verification','Terminated')) AND state IN ('Pending Verification','Active','Locked','Suspended','Deactivated','Terminated') AND version > 0)");
         Schema::create('reserved_usernames', function (Blueprint $table): void {
             $table->string('name', 60)->primary();
         });
@@ -55,6 +55,10 @@ BEGIN
             RAISE EXCEPTION 'User identity is immutable';
         END IF;
         IF NEW.state <> OLD.state THEN
+            IF NEW.state = 'Terminated' AND (
+                EXISTS (SELECT 1 FROM protected_root_identity WHERE account_id = NEW.id) OR
+                EXISTS (SELECT 1 FROM administrative_designations WHERE account_id = NEW.id)
+            ) THEN RAISE EXCEPTION 'Required administrator cannot be terminated'; END IF;
             IF NOT ((OLD.state = 'Pending Verification' AND NEW.state IN ('Active','Terminated')) OR
                 (OLD.state = 'Active' AND NEW.state IN ('Locked','Suspended','Deactivated','Terminated')) OR
                 (OLD.state = 'Locked' AND NEW.state IN ('Active','Suspended','Deactivated','Terminated')) OR
@@ -152,15 +156,15 @@ SQL);
         DB::statement("ALTER TABLE administrative_designations ADD CONSTRAINT designated_context CHECK (context_kind IN ('provider','customer') AND version > 0)");
         DB::unprepared(<<<'SQL'
 CREATE FUNCTION cbms_designation_guard() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE kind text; account_state text;
+DECLARE expected_kind text; account_state text;
 BEGIN
     IF TG_OP = 'DELETE' OR (TG_OP = 'UPDATE' AND (NEW.id <> OLD.id OR NEW.context_kind <> OLD.context_kind OR NEW.business_id <> OLD.business_id OR NEW.version <> OLD.version + 1)) THEN
         RAISE EXCEPTION 'Designation requires governed replacement';
     END IF;
-    kind := CASE WHEN NEW.context_kind = 'customer' THEN 'organization' ELSE 'provider' END;
+    expected_kind := CASE WHEN NEW.context_kind = 'customer' THEN 'organization' ELSE 'provider' END;
     SELECT state INTO account_state FROM user_masters WHERE id = NEW.account_id FOR UPDATE;
     IF account_state IS NULL OR (TG_OP = 'UPDATE' AND account_state <> 'Active') OR
-       NOT EXISTS (SELECT 1 FROM business_entities WHERE id = NEW.business_id AND kind = kind) OR
+       NOT EXISTS (SELECT 1 FROM business_entities WHERE id = NEW.business_id AND kind = expected_kind) OR
        (NEW.context_kind = 'provider' AND NOT EXISTS (SELECT 1 FROM provider_account_bindings WHERE user_id = NEW.account_id AND provider_id = NEW.business_id)) OR
        (NEW.context_kind = 'customer' AND NOT EXISTS (SELECT 1 FROM customer_account_bindings WHERE user_id = NEW.account_id AND organization_id = NEW.business_id)) THEN
         RAISE EXCEPTION 'Designation requires exact eligible binding';
@@ -229,7 +233,7 @@ BEGIN
 END $$;
 CREATE TRIGGER session_account_guard BEFORE INSERT OR UPDATE ON account_session_identities FOR EACH ROW EXECUTE FUNCTION cbms_session_account_guard();
 SQL);
-        foreach (['user_masters', 'main_account_bindings', 'provider_account_bindings', 'customer_account_bindings', 'administrative_designations', 'user_business_associations', 'credential_identities', 'account_session_identities'] as $name) {
+        foreach (['user_masters', 'reserved_usernames', 'main_account_bindings', 'provider_account_bindings', 'customer_account_bindings', 'administrative_designations', 'user_business_associations', 'credential_identities', 'account_session_identities'] as $name) {
             DB::statement("ALTER TABLE $name ENABLE ROW LEVEL SECURITY");
         }
     }
