@@ -33,6 +33,37 @@ final class TypedConfiguration
     }
 
     /**
+     * Resolve a registered security upper bound under SES.R018. The owner must
+     * supply the current governing value and exact entity override eligibility.
+     * The default is an initial value, so it never caps a Main Portal change.
+     *
+     * @param array<string, mixed>|null $local
+     */
+    public function resolveUpperBound(
+        string $key,
+        string $context,
+        int $lockedMaximum,
+        ?EffectiveSetting $parent = null,
+        ?array $local = null,
+        bool $localOverrideEligible = false,
+    ): EffectiveSetting {
+        if ($lockedMaximum < 1 || ($context !== 'main' && $parent === null)
+            || ($context === 'main' && $parent !== null)
+            || ($context !== 'main' && $local !== null && ! $localOverrideEligible)) {
+            throw new InvalidArgumentException('Invalid security policy scope.');
+        }
+
+        $effective = $this->resolve($key, $context, $parent, $local);
+        if (! is_int($effective->value) || $effective->value < 1 || $effective->value > $lockedMaximum
+            || ($parent !== null && (! is_int($parent->value) || $parent->value < 1
+                || $parent->value > $lockedMaximum || $effective->value > $parent->value))) {
+            throw new InvalidArgumentException('Invalid security policy bound.');
+        }
+
+        return $effective;
+    }
+
+    /**
      * Values here must come from a trusted, versioned owner-domain read. This method does not authorize or persist them.
      *
      * @phpstan-param array<string, mixed>|null $local

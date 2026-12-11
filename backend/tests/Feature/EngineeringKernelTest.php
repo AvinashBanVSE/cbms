@@ -42,6 +42,20 @@ final class EngineeringKernelTest extends TestCase
         }
     }
 
+    public function test_security_upper_bound_requires_explicit_eligibility_and_cannot_relax_parent(): void
+    {
+        $settings = new TypedConfiguration;
+        $settings->register($this->definition());
+        $parent = $settings->resolveUpperBound('security.max_attempts', 'main', 8, local: ['value' => 7, 'version' => 9]);
+        $strict = ['value' => 4, 'version' => 10];
+        $this->assertSame(7, $settings->resolveUpperBound('security.max_attempts', 'provider', 8, $parent)->value);
+        $this->assertSame(4, $settings->resolveUpperBound('security.max_attempts', 'provider', 8, $parent, $strict, true)->value);
+        $this->assertRejected(fn () => $settings->resolveUpperBound('security.max_attempts', 'provider', 8, $parent, $strict));
+        $this->assertRejected(fn () => $settings->resolveUpperBound('security.max_attempts', 'provider', 8));
+        $this->assertRejected(fn () => $settings->resolveUpperBound('security.max_attempts', 'provider', 8, $parent, ['value' => 8, 'version' => 10], true));
+        $this->assertRejected(fn () => $settings->resolveUpperBound('security.max_attempts', 'main', 6, local: ['value' => 7, 'version' => 9]));
+    }
+
     public function test_only_canonical_uuid_v7_is_accepted(): void
     {
         $id = CanonicalIdentifier::generate();
