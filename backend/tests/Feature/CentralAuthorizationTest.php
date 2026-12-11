@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Authorization\AuthenticatedAuthorityChange;
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Authorization\AuthorityDelegations;
+use App\Application\Authorization\AuthorityLifecycle;
+use App\Application\Authorization\AuthorityRestrictions;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\AuthorizationCatalogue;
 use App\Application\Authorization\CentralAuthorization;
@@ -28,6 +33,7 @@ use App\Application\Security\TotpAuthenticator;
 use App\Domain\BusinessIdentity\BusinessKind;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -35,7 +41,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Tests\TestCase;
 
-final class CentralAuthorizationTest extends TestCase implements RoleChangeAuthority, SessionBindingProvider
+final class CentralAuthorizationTest extends TestCase implements AuthorityChangeGuard, RoleChangeAuthority, SessionBindingProvider
 {
     use DatabaseTransactions;
 
@@ -74,6 +80,366 @@ final class CentralAuthorizationTest extends TestCase implements RoleChangeAutho
     }
 
     public function assertCurrent(string $operation, RoleOwner $owner, CanonicalIdentifier $record, array $before, array $after, array $affectedAccounts): void {}
+
+    private bool $governanceAllowed = true;
+
+    public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+    {
+        if (! $this->governanceAllowed || $reason === '') {
+            throw new InvalidArgumentException('Fixture owning guard rejected the requested change.');
+        }
+    }
+
+    public function test_overlapping_denies_exact_parent_aggregate_and_restoration(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $org = $this->business('organization');
+        $unit = $this->business('shop', $org);
+        [$subject, $session] = $this->account($org);
+        [$governor] = $this->account($org);
+        $this->scopeRow($subject, $org, 'Self');
+        $this->grant($subject, 'accounts.create');
+        $permission = $this->permission('accounts.create');
+        $rules = new AuthorityRestrictions;
+        $create = fn (string $selector, array $targets, ?CanonicalIdentifier $parent = null, ?CarbonImmutable $end = null) => $rules->create($this, $governor->account, $subject->account, $org, $org, $org, $permission,
+            $selector, $targets, $now, $end, 'Synthetic rule', 'fixture-independent', $parent);
+        $check = fn () => $this->evaluator->business($subject, $session, self::SECRET, 'accounts.create', $org->id);
+        $parent = $create('Selected', [$org->id, $unit->id]);
+        $overlap = $create('Self', [$org->id]);
+        $this->deny($check);
+        $carve = $create('Self', [$org->id], $parent);
+        $this->deny($check);
+        $this->deny(fn () => $create('Selected', [$unit->id], $parent));
+        $this->deny(fn () => $rules->change($this, $overlap, 1, 'revoke', 'Self removal', $subject->account));
+        $rules->change($this, $overlap, 1, 'revoke', 'Scoped removal', $governor->account);
+        self::assertNull($check());
+        $this->deny(fn () => $rules->change($this, $overlap, 1, 'revoke', 'Stale removal', $governor->account));
+
+        $this->accountState($subject, 'Active', 'Locked', 3);
+        $this->accountState($subject, 'Locked', 'Active', 4);
+        $this->deny($check);
+        $rules->change($this, $carve, 1, 'review', 'Verified restored subject', $governor->account, reviewTarget: $carve);
+        self::assertNull($check());
+        $rules->change($this, $carve, 2, 'suspend', 'Temporarily stop carve-out', $governor->account);
+        $this->deny($check);
+        $rules->change($this, $carve, 3, 'resume', 'Restore valid carve-out', $governor->account);
+        self::assertNull($check());
+        $this->deny(fn () => $rules->change($this, $parent, 1, 'modify', 'Would fully waive Parent', $governor->account, members: [$org->id]));
+        $rules->change($this, $parent, 1, 'revoke', 'End Parent', $governor->account);
+        self::assertSame('Terminated', DB::table('authorization_restrictions')->where('id', $carve->value)->value('state'));
+        self::assertNull($check());
+        self::assertCount(5, $rules->history($this, $governor->account, $carve));
+    }
+
+    public function test_session_restriction_checks_registered_record_and_never_matches_an_unrelated_session(): void
+    {
+        $this->freezeTime();
+        $org = $this->business('organization');
+        [$actor, $session] = $this->account($org);
+        [$subject, $target] = $this->account($org);
+        [$other, $otherSession] = $this->account($org);
+        [$governor] = $this->account($org);
+        $this->scopeRow($actor, $org, 'Self');
+        $this->grant($actor, 'sessions.view_other');
+        $check = fn (TrustedContext $account, CanonicalIdentifier $record) => $this->evaluator->sessionRecords($actor, $session, self::SECRET, 'sessions.view_other', $account->account, [$record]);
+        self::assertNull($check($subject, $target));
+        $rules = new AuthorityRestrictions;
+        $rules->create($this, $governor->account, $actor->account, $org, $org, $org, $this->permission('sessions.view_other'),
+            'Selected', [$target], CarbonImmutable::now(), null, 'Exact session restriction', 'fixture-independent',
+            sessionAccount: $subject->account);
+        $this->deny(fn () => $check($subject, $target));
+        $this->deny(fn () => $check($other, $target));
+        self::assertNull($check($other, $otherSession));
+        $this->deny(fn () => $rules->create($this, $governor->account, $actor->account, $org, $org, $org, $this->permission('sessions.view_other'),
+            'Selected', [$otherSession], CarbonImmutable::now(), null, 'Wrong owner', 'fixture-independent',
+            sessionAccount: $subject->account));
+    }
+
+    public function test_operational_delegation_needs_current_sources_and_restoration_and_cannot_redelegate(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $org = $this->business('organization');
+        [$issuer] = $this->account($org);
+        [$recipient, $session] = $this->account($org);
+        [$another] = $this->account($org);
+        foreach ([$issuer, $recipient, $another] as $person) {
+            $this->scopeRow($person, $org, 'Self');
+        }
+        $key = 'accounts.create';
+        $permission = $this->permission($key);
+        $source = $this->grant($issuer, $key);
+        $this->grant($issuer, $key, 'manage');
+        $this->grant($issuer, 'delegations.issue');
+        $this->grant($recipient, 'delegations.issue');
+        $this->grant($recipient, $key, 'manage');
+
+        $engine = new AuthorityDelegations;
+        $create = fn (TrustedContext $from, TrustedContext $to) => $engine->create($this, $from->account, $org, $to->account, $org, $org,
+            $permission, 'operational', [], $now, $now->addMinutes(5), 'Synthetic delegation');
+        $check = fn () => $this->evaluator->business($recipient, $session, self::SECRET, $key, $org->id);
+        $this->deny(fn () => $create($issuer, $recipient));
+        $this->eligible($permission, 'operational');
+        $delegation = $create($issuer, $recipient);
+        self::assertNull($check());
+        $this->deny(fn () => $create($recipient, $another));
+
+        $eligibility = DB::table('authorization_delegation_eligibility')->where('permission_id', $permission->value);
+        $eligibility->update(['enabled' => false]);
+        $this->deny($check);
+        $eligibility->update(['enabled' => true]);
+        $this->deny($check);
+        $engine->change($this, $delegation, 1, 'review', 'Verified returned eligibility', $issuer->account);
+        self::assertNull($check());
+        $engine->change($this, $delegation, 2, 'suspend', 'Explicit pause', $issuer->account);
+        $this->deny($check);
+        $engine->change($this, $delegation, 3, 'resume', 'Resume in same interval', $issuer->account);
+        self::assertNull($check());
+        DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => $now->addSecond()]);
+        $this->grant($issuer, $key);
+        $this->deny($check);
+        $this->deny(fn () => $engine->change($this, $delegation, 4, 'review', 'Cannot silently change source', $issuer->account));
+        $engine->change($this, $delegation, 4, 'review', 'Verified alternative independent source', $issuer->account, replaceIndependentSource: true);
+        $effective = $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $org->id);
+        self::assertSame('delegated', $effective->source);
+        self::assertSame($delegation->value, $effective->id);
+        $this->travel(5)->minutes();
+        $this->deny($check);
+        $this->deny(fn () => $engine->change($this, $delegation, 5, 'revoke', 'Cutoff already reached', $issuer->account));
+        $engine->change($this, $delegation, 5, 'clock', 'Reconcile validity boundary');
+        self::assertSame('Expired', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
+    }
+
+    public function test_administrative_delegation_requires_one_complete_ceiling_and_never_gives_personal_use(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $org = $this->business('organization');
+        [$issuer] = $this->account($org);
+        [$recipient, $session] = $this->account($org);
+        $this->scopeRow($issuer, $org, 'Self');
+        $this->scopeRow($recipient, $org, 'Self');
+        $operation = $this->permission('roles.create');
+        [$allow, $outside] = $this->catalogue->permissionIds(['accounts.create', 'roles.revise']);
+        $this->eligible($operation, 'administrative', [$allow, $outside]);
+        $this->grant($issuer, 'roles.create');
+        $this->grant($issuer, 'accounts.create', 'manage');
+        $this->grant($issuer, 'roles.revise', 'manage');
+        $this->grant($issuer, 'delegations.issue');
+        $engine = new AuthorityDelegations;
+        $first = $engine->create($this, $issuer->account, $org, $recipient->account, $org, $org,
+            $operation, 'administrative', [$allow], $now, $now->addMinutes(5), 'Bounded management only');
+        $second = $engine->create($this, $issuer->account, $org, $recipient->account, $org, $org,
+            $operation, 'administrative', [$outside], $now, $now->addMinutes(5), 'Separate management grant');
+        $this->deny(fn () => $this->evaluator->business($recipient, $session, self::SECRET, 'accounts.create', $org->id));
+        $this->deny(fn () => $this->evaluator->business($recipient, $session, self::SECRET, 'roles.create', $org->id));
+        $request = fn (array $managed) => $this->evaluator->roleChange($recipient, $session, self::SECRET, 'roles.create', $org, [], $managed);
+        self::assertSame($first->value, $request([$allow]));
+        self::assertSame($second->value, $request([$outside]));
+        $this->deny(fn () => $request([$allow, $outside]));
+        $engine->change($this, $first, 1, 'relinquish', 'Voluntary relinquishment', $recipient->account);
+        $this->deny(fn () => $request([$allow]));
+        self::assertSame($second->value, $request([$outside]));
+    }
+
+    public function test_scope_loss_fences_only_its_delegated_target_and_requires_review(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $org = $this->business('organization');
+        $unit = $this->business('shop', $org);
+        [$issuer] = $this->account($org);
+        [$recipient, $session] = $this->account($org);
+        foreach ([$issuer, $recipient] as $person) {
+            $this->scopeRow($person, $org, 'Self');
+            $this->scopeRow($person, $unit, 'Selected');
+            $this->associate($person, $unit);
+        }
+        $key = 'accounts.create';
+        $permission = $this->permission($key);
+        $this->eligible($permission, 'operational');
+        $this->grant($issuer, $key);
+        $this->grant($issuer, $key, 'manage');
+        $this->grant($issuer, 'delegations.issue');
+        $engine = new AuthorityDelegations;
+        $delegation = $engine->create($this, $issuer->account, $org, $recipient->account, $org, $unit, $permission,
+            'operational', [], $now, $now->addMinutes(5), 'Exact multi-target scope', [$org->id]);
+        $check = fn (RoleOwner $target) => $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $target->id);
+        self::assertSame($delegation->value, $check($org)->id);
+        self::assertSame($delegation->value, $check($unit)->id);
+        DB::table('authorization_scope_mappings')->where('account_id', $recipient->account->value)
+            ->where('target_id', $unit->id->value)->update(['ended_at' => $now->addSecond()]);
+        $this->scopeRow($recipient, $unit, 'Selected');
+        $this->deny(fn () => $check($unit));
+        self::assertSame('delegated', $check($org)->source);
+        $engine->change($this, $delegation, 1, 'review', 'Review only restored unit', $issuer->account, reviewTarget: $unit->id);
+        self::assertSame($delegation->value, $check($unit)->id);
+        DB::table('business_entities')->where('id', $unit->id->value)->update([
+            'state' => 'Closed', 'version' => 3, 'lifecycle_operation_id' => CanonicalIdentifier::generate()->value,
+            'lifecycle_actor' => 'Fixture', 'lifecycle_reason' => 'Independent unit closure', 'lifecycle_effective_at' => $now,
+        ]);
+        self::assertSame('Active', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
+        self::assertSame($delegation->value, $check($org)->id);
+        $engine->change($this, $delegation, 2, 'modify', 'Narrow target set', $issuer->account, targets: [$org->id]);
+        $this->deny(fn () => $check($unit));
+        self::assertSame($delegation->value, $check($org)->id);
+        $engine->change($this, $delegation, 3, 'revoke', 'Revoke before expiry', $issuer->account);
+        $this->travel(5)->minutes();
+        $this->deny(fn () => $engine->change($this, $delegation, 4, 'clock', 'Terminal outcome stays revoked'));
+        self::assertSame('Revoked', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
+    }
+
+    public function test_operational_permission_expansion_and_withdrawal_preserve_other_combinations(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $org = $this->business('organization');
+        [$issuer] = $this->account($org);
+        [$recipient, $session] = $this->account($org);
+        $this->scopeRow($issuer, $org, 'Self');
+        $this->scopeRow($recipient, $org, 'Self');
+        $one = $this->permission('accounts.create');
+        $two = $this->permission('roles.revise');
+        $this->eligible($one, 'operational');
+        $this->eligible($two, 'operational');
+        $source = $this->grant($issuer, 'accounts.create');
+        $this->grant($issuer, 'accounts.create', 'manage');
+        $this->grant($issuer, 'roles.revise');
+        $this->grant($issuer, 'roles.revise', 'manage');
+        $this->grant($issuer, 'delegations.issue');
+        $engine = new AuthorityDelegations;
+        $delegation = $engine->create($this, $issuer->account, $org, $recipient->account, $org, $org,
+            $one, 'operational', [], $now, $now->addMinutes(5), 'Initial bounded authority');
+        $check = fn (string $key) => $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $org->id);
+        $this->deny(fn () => $check('roles.revise'));
+        $engine->change($this, $delegation, 1, 'modify', 'Verified expansion', $issuer->account,
+            operationalPermissions: [$one->value, $two->value]);
+        self::assertSame($delegation->value, $check('roles.revise')->id);
+        DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => $now->addSecond()]);
+        $this->grant($issuer, 'accounts.create');
+        $this->deny(fn () => $check('accounts.create'));
+        self::assertSame($delegation->value, $check('roles.revise')->id);
+        $engine->change($this, $delegation, 2, 'modify', 'Remove affected combination', $issuer->account,
+            operationalPermissions: [$two->value]);
+        self::assertSame($delegation->value, $check('roles.revise')->id);
+        $this->deny(fn () => $check('accounts.create'));
+        self::assertCount(3, $engine->history($this, $issuer->account, $delegation));
+    }
+
+    public function test_restriction_governance_requires_the_distinct_current_capability_and_safeguards(): void
+    {
+        $org = $this->business('organization');
+        $unit = $this->business('shop', $org);
+        [$governor, $session] = $this->account($org);
+        [$subject] = $this->account($org);
+        $this->scopeRow($governor, $org, 'Self');
+        $this->grant($governor, 'accounts.create');
+        $guard = new AuthenticatedAuthorityChange($this->evaluator, $governor, $session, self::SECRET, $org, $this);
+        $rules = new AuthorityRestrictions;
+        $now = CarbonImmutable::now();
+        $create = fn (?CanonicalIdentifier $parent, array $targets) => $rules->create($guard, $governor->account, $subject->account,
+            $org, $org, $org, $this->permission('accounts.create'), 'Selected', $targets, $now, null, 'Governed rule', 'verified-fixture', $parent);
+        $this->deny(fn () => $create(null, [$org->id, $unit->id]));
+        $this->grant($governor, 'restrictions.denies_manage');
+        $this->deny(fn () => $create(null, [$org->id, $unit->id]));
+        $this->scopeRow($governor, $unit, 'Selected');
+        $this->associate($governor, $unit);
+        $deny = $create(null, [$org->id, $unit->id]);
+        $this->deny(fn () => $create($deny, [$unit->id]));
+        $this->grant($governor, 'restrictions.exceptions_manage');
+        $exception = $create($deny, [$unit->id]);
+        self::assertSame($deny->value, DB::table('authorization_restrictions')->where('id', $exception->value)->value('parent_id'));
+        $this->governanceAllowed = false;
+        $this->deny(fn () => $rules->change($guard, $deny, 1, 'revoke', 'No current approval', $governor->account));
+        self::assertSame('Active', DB::table('authorization_restrictions')->where('id', $deny->value)->value('state'));
+    }
+
+    public function test_deny_governance_serializes_with_competing_postgresql_restriction_writes(): void
+    {
+        $org = $this->business('organization');
+        [$actor] = $this->account($org);
+        [$subject, $session] = $this->account($org);
+        $this->scopeRow($subject, $org, 'Self');
+        $this->grant($subject, 'accounts.create');
+        $permission = $this->permission('accounts.create');
+        $check = fn () => $this->evaluator->business($subject, $session, self::SECRET, 'accounts.create', $org->id);
+        config(['database.connections.gf03d_second' => config('database.connections.pgsql')]);
+        $second = DB::connection('gf03d_second');
+        $second->beginTransaction();
+        try {
+            self::assertNotSame(DB::scalar('SELECT pg_backend_pid()'), $second->scalar('SELECT pg_backend_pid()'));
+            $second->statement('LOCK TABLE authorization_restrictions IN EXCLUSIVE MODE');
+            try {
+                DB::transaction(function () use ($check): void {
+                    DB::statement("SET LOCAL lock_timeout TO '100ms'");
+                    $check();
+                });
+                self::fail('Restriction decision bypassed a competing lock.');
+            } catch (QueryException $error) {
+                self::assertSame('55P03', $error->getCode());
+            }
+        } finally {
+            $second->rollBack();
+            DB::purge('gf03d_second');
+        }
+        self::assertNull($check());
+        $rules = new AuthorityRestrictions;
+        $this->governanceAllowed = false;
+        $create = fn () => $rules->create($this, $actor->account, $subject->account, $org, $org, $org, $permission, 'Self',
+            [$org->id], CarbonImmutable::now(), null, 'Verified restriction', 'fixture-independent');
+        $this->deny($create);
+        self::assertNull($check());
+        $this->governanceAllowed = true;
+        $id = $create();
+        $this->deny($check);
+        $this->deny($create);
+        self::assertSame(1, DB::table('authorization_authority_history')->where('authority_id', $id->value)->count());
+    }
+
+    public function test_authority_lifecycle_validity_and_pending_start_are_independent(): void
+    {
+        $now = CarbonImmutable::now();
+        $starts = $now->addMinute()->toDateTimeString();
+        $ends = $now->addMinutes(2)->toDateTimeString();
+        self::assertSame('Scheduled', AuthorityLifecycle::state('Scheduled', $starts, $ends, $now));
+        self::assertSame('Active', AuthorityLifecycle::transition('deny', 'Scheduled', $starts, $ends, 'clock', $now->addMinute()));
+        self::assertSame('Expired', AuthorityLifecycle::transition('exception', 'Suspended', $starts, $ends, 'clock', $now->addMinutes(2)));
+        self::assertSame('Scheduled', AuthorityLifecycle::transition('exception', 'Suspended', $starts, $ends, 'resume', $now));
+        self::assertSame('Suspended', AuthorityLifecycle::transition('delegation', 'Scheduled', $starts, $ends, 'suspend', $now));
+        self::assertSame('Terminated', AuthorityLifecycle::transition('delegation', 'Suspended', $starts, $ends, 'terminate', $now));
+        $this->deny(fn () => AuthorityLifecycle::transition('deny', 'Scheduled', $starts, $ends, 'suspend', $now));
+        $this->deny(fn () => AuthorityLifecycle::transition('exception', 'Revoked', $starts, $ends, 'resume', $now));
+    }
+
+    /** @param list<string> $managed */
+    private function eligible(CanonicalIdentifier $permission, string $kind, array $managed = []): void
+    {
+        DB::table('authorization_delegation_eligibility')->insert([
+            'permission_id' => $permission->value, 'kind' => $kind, 'context_kind' => 'organization',
+            'max_seconds' => 300, 'enabled' => true, 'managed_permissions' => json_encode($managed, JSON_THROW_ON_ERROR),
+        ]);
+    }
+
+    private function permission(string $key): CanonicalIdentifier
+    {
+        return CanonicalIdentifier::fromString($this->catalogue->permissionIds([$key])[0]);
+    }
+
+    private function accountState(TrustedContext $subject, string $before, string $after, int $version): void
+    {
+        $operation = CanonicalIdentifier::generate()->value;
+        $now = now();
+        DB::table('user_account_history')->insert([
+            'operation_id' => $operation, 'user_id' => $subject->account->value, 'prior_state' => $before,
+            'next_state' => $after, 'version' => $version, 'actor_reference' => 'fixture',
+            'reason' => 'Correct lifecycle evidence', 'effective_at' => $now, 'recorded_at' => $now,
+        ]);
+        DB::table('user_masters')->where('id', $subject->account->value)->update([
+            'state' => $after, 'version' => $version, 'lifecycle_operation_id' => $operation,
+            'lifecycle_actor' => 'fixture', 'lifecycle_reason' => 'Correct lifecycle evidence', 'lifecycle_at' => $now,
+        ]);
+    }
 
     public function test_scope_grants_context_and_current_session_are_independent(): void
     {
@@ -247,6 +613,10 @@ final class CentralAuthorizationTest extends TestCase implements RoleChangeAutho
         [$ordinary, $ordinarySession] = $this->account($main);
         $org = $this->business('organization');
         $rootRole = $this->installRoot($main, $root);
+        $this->deny(fn () => (new AuthorityRestrictions)->create($this, $ordinary->account, $root->account, $main, $main, $main,
+            $this->permission('roles.create'), 'Self', [$main->id], CarbonImmutable::now(), null, 'Protected target', 'fixture'));
+        $this->deny(fn () => (new AuthorityDelegations)->create($this, $root->account, $main, $ordinary->account, $main, $main,
+            $this->permission('roles.create'), 'operational', [], CarbonImmutable::now(), CarbonImmutable::now()->addMinute(), 'Supreme export'));
         $this->scopeRow($ordinary, $main, 'Self');
         $templates = new RoleTemplates($this->catalogue, $this);
         $roles = new EntityRoles($this->catalogue, $templates, $this);

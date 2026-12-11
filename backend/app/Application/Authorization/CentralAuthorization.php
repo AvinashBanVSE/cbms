@@ -11,7 +11,6 @@ use App\Application\Provisioning\StructuralRecordValidator;
 use App\Application\Security\SecurityAccounts;
 use App\Application\Security\SessionLedger;
 use App\Shared\Identity\CanonicalIdentifier;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -35,6 +34,9 @@ final class CentralAuthorization
         private readonly AuthorityScope $scopes,
         private readonly SessionLedger $sessions,
         private readonly StructuralRecordValidator $records = new StructuralRecordValidator,
+        private readonly IndependentGrant $independent = new IndependentGrant,
+        private readonly AuthorityRestrictions $restrictions = new AuthorityRestrictions,
+        private readonly AuthorityDelegations $delegations = new AuthorityDelegations,
     ) {}
 
     /**
@@ -48,15 +50,48 @@ final class CentralAuthorization
         string $operation,
         CanonicalIdentifier $target,
     ): ?ProtectedRoleIdentity {
+        return $this->businessGrant($actor, $session, $secret, $operation, $target)->protected;
+    }
+
+    /** Same evaluator as business(), with the exact source available for the owning operation's audit. */
+    public function businessGrant(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        string $operation,
+        CanonicalIdentifier $target,
+    ): EffectiveGrant {
         [$working, $root] = $this->actor($actor, $session, $secret);
         if (in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'session_policy.configure'], true)) {
             $this->reject();
         }
         $business = $this->scopes->resolve($target);
         $permission = $this->permission($operation, $business, $working, $root, null);
-        $this->assertPositive($actor->account, $working, $business, $permission, $root);
 
-        return $root;
+        return $this->assertPositive($actor->account, $working, $business, $permission, $root);
+    }
+
+    /** Intrinsic relinquishment verifies the exact current holder without granting business authority. */
+    public function assertAuthenticated(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+    ): void {
+        $this->actor($actor, $session, $secret);
+    }
+
+    public function assertDynamicRestriction(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        CanonicalIdentifier $anchor,
+    ): void {
+        $grant = $this->businessGrant($actor, $session, $secret, 'restrictions.dynamic_manage', $anchor);
+        $target = $this->scopes->resolve($anchor);
+        if ($grant->protected === null && ($grant->source !== 'independent'
+            || $actor->context->value !== $anchor->value || ! $this->scopes->initialOrganizationScope($actor->account, $target))) {
+            $this->reject();
+        }
     }
 
     /** Account-wide lifecycle authorization uses the same complete scope as session administration. */
@@ -136,7 +171,63 @@ final class CentralAuthorization
             $this->reject();
         }
 
+        [$working] = $this->actor($actor, $session, $secret);
+        $permission = $this->permission($operation, $target, $working, $root, 'session');
+        foreach ($selection as $record) {
+            $this->assertPositive($actor->account, $working, $target, $permission, $root, record: $record, recordAccount: $account);
+        }
+
         return $root;
+    }
+
+    /**
+     * Match one administrative delegation against the entire management request.
+     * Independent operation and management authority can still authorize the ordinary path.
+     *
+     * @param  list<string>  $before
+     * @param  list<string>  $after
+     */
+    public function roleChange(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        string $operation,
+        RoleOwner $owner,
+        array $before,
+        array $after,
+    ): ?string {
+        [$working, $root] = $this->actor($actor, $session, $secret);
+        $target = $this->scopes->resolve($owner->id);
+        $permission = $this->permission($operation, $target, $working, $root, null);
+        if ($root !== null) {
+            $this->grantCeiling($actor, $session, $secret, $owner->id, array_values(array_diff($after, $before)));
+
+            return null;
+        }
+        if ($owner->type !== $target->type || ! $this->independent->inScope($actor->account, $working, $target)
+            || $this->restrictions->blocks($actor->account, $working, $target, $permission)) {
+            $this->reject();
+        }
+        $added = array_values(array_diff($after, $before));
+        if ($this->independent->source($actor->account, $working, $permission) !== null) {
+            try {
+                $this->grantCeiling($actor, $session, $secret, $owner->id, $added);
+
+                return null;
+            } catch (InvalidArgumentException) {
+                // A distinct delegation must cover the whole operation on its own.
+            }
+        }
+        $managed = array_values(array_unique([...$before, ...$after]));
+        $this->catalogue->validateSelection($added, $target->type, requireUnfrozen: true);
+        foreach ($managed as $key) {
+            if ($this->restrictions->blocks($actor->account, $working, $target, CanonicalIdentifier::fromString($key))) {
+                $this->reject();
+            }
+        }
+        $sources = $managed === [] ? [] : $this->delegations->effective($actor->account, $working, $target, $permission, $managed);
+
+        return $sources[0] ?? $this->reject();
     }
 
     /**
@@ -181,7 +272,7 @@ final class CentralAuthorization
             $this->reject();
         }
         $permission = $this->permission($operation, $target, $working, $root, $family);
-        $this->assertPositive($actor->account, $working, $target, $permission, $root);
+        $grant = $this->assertPositive($actor->account, $working, $target, $permission, $root);
         if ($root === null && $target->type === 'organization') {
             if ($this->scopes->initialOrganizationScope($account, $target)
                 && ! $this->scopes->initialOrganizationScope($actor->account, $working)) {
@@ -189,7 +280,10 @@ final class CentralAuthorization
             }
             foreach ($this->scopes->affectedUnits($account, $target) as $unit) {
                 $affected = $this->scopes->resolve(CanonicalIdentifier::fromString($unit));
-                $this->assertPositive($actor->account, $working, $affected, $permission, null);
+                $affectedGrant = $this->assertPositive($actor->account, $working, $affected, $permission, null);
+                if (($grant->source === 'delegated' || $affectedGrant->source === 'delegated') && $grant->id !== $affectedGrant->id) {
+                    $this->reject();
+                }
             }
         }
 
@@ -235,30 +329,26 @@ final class CentralAuthorization
         CanonicalIdentifier $permission,
         ?ProtectedRoleIdentity $root,
         string $capability = 'use',
-    ): void {
+        ?CanonicalIdentifier $record = null,
+        ?CanonicalIdentifier $recordAccount = null,
+    ): EffectiveGrant {
         if ($root !== null) {
-            return;
+            return new EffectiveGrant('protected', $root->assignment->value, $root);
         }
-        if (! $this->scopes->available($working, $target)
-            // Provider relationship permits purpose-specific provisioning, not Customer-internal access.
-            || ($working->type === 'provider' && $working->id->value !== $target->id->value)
-            || ! $this->scopes->assigned($account, $working, $target)) {
+        if (! $this->independent->inScope($account, $working, $target)
+            || $this->restrictions->blocks($account, $working, $target, $permission, $record, $recordAccount)) {
             $this->reject();
         }
-        if (DB::table('authorization_direct_grants')->where('account_id', $account->value)->where('context_id', $working->id->value)
-            ->where('permission_id', $permission->value)->where('capability', $capability)
-            ->whereNull('ended_at')->sharedLock()->first(['id']) !== null) {
-            return;
+        $independent = $this->independent->source($account, $working, $permission, $capability);
+        if ($independent !== null) {
+            return new EffectiveGrant('independent', $independent);
         }
-        if ($capability === 'use' && DB::table('authorization_role_assignments as assignment')
-            ->join('authorization_roles as role', 'role.id', '=', 'assignment.role_id')
-            ->join('authorization_role_versions as definition', function (JoinClause $join): void {
-                $join->on('definition.role_id', '=', 'role.id')->on('definition.version', '=', 'role.version');
-            })
-            ->where('assignment.account_id', $account->value)->whereNull('assignment.ended_at')
-            ->where('role.owner_kind', $working->type)->where('role.owner_id', $working->id->value)->where('role.state', 'Active')
-            ->whereJsonContains('definition.permission_ids', $permission->value)->sharedLock()->first(['assignment.id']) !== null) {
-            return;
+        if ($capability === 'use') {
+            $delegated = $this->delegations->effective($account, $working, $target, $permission,
+                record: $record, recordAccount: $recordAccount);
+            if ($delegated !== []) {
+                return new EffectiveGrant('delegated', $delegated[0]);
+            }
         }
 
         $this->reject();

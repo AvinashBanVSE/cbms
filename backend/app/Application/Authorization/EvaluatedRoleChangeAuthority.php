@@ -20,14 +20,17 @@ final readonly class EvaluatedRoleChangeAuthority implements RoleChangeAuthority
         private CanonicalIdentifier $session,
         #[SensitiveParameter] private string $secret,
         private RoleChangeAuthority $safeguards,
+        private ?AuthorityChangeGuard $delegationEvidence = null,
     ) {}
 
     public function assertCurrent(string $operation, RoleOwner $owner, CanonicalIdentifier $record, array $before, array $after, array $affectedAccounts): void
     {
-        $this->authorization->business($this->actor, $this->session, $this->secret, $operation, $owner->id);
-        $added = array_values(array_diff($after, $before));
-        if ($added !== []) {
-            $this->authorization->grantCeiling($this->actor, $this->session, $this->secret, $owner->id, $added);
+        $delegation = $this->authorization->roleChange($this->actor, $this->session, $this->secret, $operation, $owner, $before, $after);
+        if ($delegation !== null) {
+            $evidence = $this->delegationEvidence ?? throw new \InvalidArgumentException('Delegated action requires owning audit evidence.');
+            $context = ['record' => $record->value, 'governor' => $owner->id->value, 'affected_accounts' => $affectedAccounts];
+            $evidence->verify($operation, $this->actor->account, [...$context, 'permissions' => $before],
+                [...$context, 'permissions' => $after, 'delegation' => $delegation], 'Bounded administrative Delegation');
         }
         $this->safeguards->assertCurrent($operation, $owner, $record, $before, $after, $affectedAccounts);
     }

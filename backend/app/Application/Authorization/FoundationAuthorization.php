@@ -26,6 +26,11 @@ final class FoundationAuthorization
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all, 'Group 06; Master §§9.5,15.13');
         }
         foreach ([
+            'delegations.issue' => $all,
+            'delegations.govern' => $all,
+            'restrictions.denies_manage' => $all,
+            'restrictions.dynamic_manage' => ['main', 'organization'],
+            'restrictions.exceptions_manage' => $all,
             'permission_catalogue.freeze' => ['main'],
             'permission_catalogue.unfreeze' => ['main'],
             'permission_catalogue.set_assignability' => ['main'],
