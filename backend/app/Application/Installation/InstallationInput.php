@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Installation;
 
 use App\Application\Execution\CanonicalIngress;
+use App\Application\Security\CredentialSetupMode;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 
@@ -30,7 +31,7 @@ final readonly class InstallationInput
             || trim($professionalAssociationReference) === '' || $owners === []
             || count(array_unique(array_map(fn (CanonicalIdentifier $owner): string => $owner->value, $owners))) !== count($owners)
             || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-            || in_array($credentialMode, ['temporary_password', 'delivered_otp', 'both_required'], true) === false) {
+            || CredentialSetupMode::tryFrom($credentialMode) === null) {
             throw new InvalidArgumentException('Incomplete installation input.');
         }
     }

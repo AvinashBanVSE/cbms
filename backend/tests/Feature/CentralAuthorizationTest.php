@@ -24,6 +24,7 @@ use App\Application\Authorization\FoundationAuthorization;
 use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
+use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Configuration\SessionPolicyChange;
 use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Configuration\SessionPolicySafeguards;
@@ -152,6 +153,23 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
         $this->deny(fn () => $evaluate(SessionPolicyOperation::Configure, $provider));
+    }
+
+    public function test_initialization_inventory_reads_exact_scope_revisions_and_override_eligibility(): void
+    {
+        [$main, $root, $session] = $this->policyRoot();
+        $provider = $this->business('provider');
+        $writer = $this->policyWriter();
+        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $this->writeSessionPolicy($writer, $root, $session, $provider, SessionPolicyOperation::SetOverrideEligibility,
+            ['session.web_limit' => true], ['session.web_limit' => 0]);
+        $entries = array_column(app(ConfigurationInitialization::class)->settings($provider->id), null, 'key');
+        self::assertTrue($entries['session.web_limit']['overrideEligible']);
+        self::assertSame($main->id->value, $entries['session.web_limit']['sourceScope']);
+        self::assertSame([$main->id->value => 1, $provider->id->value => 1], $entries['session.web_limit']['scopeRevisions']);
+        self::assertTrue($entries['platform.currency']['currentResolved']);
+        self::assertFalse($entries['credential.setup_mode']['currentResolved']);
+        self::assertSame(8, DB::table('session_setting_revisions')->count());
     }
 
     public function test_persisted_session_policy_limits_token_deadline_and_cannot_revive_session_after_relaxation(): void

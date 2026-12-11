@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Configuration;
+
+use App\Application\Authorization\AuthorityScope;
+use App\Application\Execution\InitializationInventory;
+use App\Application\Security\CredentialSetupMode;
+use App\Shared\Configuration\EffectiveSetting;
+use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/** Trusted internal composition of MPI.R004–R008 inventory and current owning configuration. */
+final readonly class ConfigurationInitialization
+{
+    public function __construct(
+        private InitializationInventory $inventory,
+        private AuthorityScope $scopes,
+        private SessionSettings $sessions,
+    ) {}
+
+    /**
+     * Exact persisted session facts and fixed boundaries only. Other domain entries need their owner reader.
+     * Authorization and permitted disclosure belong to the calling operation.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function settings(CanonicalIdentifier $scope): array
+    {
+        return DB::transaction(function () use ($scope): array {
+            SessionSettings::serializePolicy();
+            $owner = $this->scopes->resolve($scope);
+            $context = in_array($owner->type, ['distributor', 'shop'], true) ? 'unit' : $owner->type;
+            $effective = [];
+            $metadata = [];
+            foreach ($this->inventory->settings($context) as $entry) {
+                $key = $entry['key'];
+                if (! is_string($key) || ! str_starts_with($key, 'session.')) {
+                    continue;
+                }
+                $resolved = $this->sessions->read($key, $scope);
+                $effective[$key] = $resolved['setting'];
+                $current = $this->sessions->current($key, $owner);
+                $metadata[$key] = [
+                    'sourceScope' => $resolved['sourceScope'], 'scopeRevisions' => $resolved['revisions'],
+                    'overrideEligible' => $current->override_eligible ?? false,
+                    'lockedMaximum' => $current?->locked_maximum,
+                ];
+            }
+            $this->sessions->readPolicy($scope);
+            $entries = [];
+            foreach ($this->inventory->settings($context, $effective) as $entry) {
+                $key = $entry['key'];
+                $entries[] = [...$entry, 'scope' => $scope->value,
+                    'currentResolved' => isset($metadata[$key]) || $entry['initialCategory'] === 'fixed',
+                    ...($metadata[$key] ?? [])];
+            }
+
+            return $entries;
+        });
+    }
+
+    /**
+     * The owner reader validates applicability, inheritance, overrides and current qualification.
+     * Missing evidence fails closed. Invoke inside the operation's owning transaction.
+     *
+     * @param  callable(string, CanonicalIdentifier): EffectiveSetting  $readCurrent
+     * @return array<string, EffectiveSetting>
+     */
+    public function prerequisites(string $operation, CanonicalIdentifier $scope, callable $readCurrent): array
+    {
+        SessionSettings::serializePolicy();
+        $owner = $this->scopes->resolve($scope);
+        $context = in_array($owner->type, ['distributor', 'shop'], true) ? 'unit' : $owner->type;
+
+        return $this->inventory->currentPrerequisites($operation, $context, fn (string $key): EffectiveSetting => $readCurrent($key, $scope));
+    }
+
+    /**
+     * Resolve the ordinary policy already read by the owning setup operation.
+     * Channel qualification and actual delivery remain with the owning adapter.
+     *
+     * @param  array<string, EffectiveSetting>  $settings
+     * @return array{mode: string, channel: string}
+     */
+    public function ordinarySetup(array $settings): array
+    {
+        $mode = $settings['credential.setup_mode'] ?? null;
+        $channel = $settings['credential.setup_channel'] ?? null;
+        if ($mode === null || $channel === null) {
+            throw new InvalidArgumentException('Current setup configuration unavailable.');
+        }
+        $this->inventory->validateCurrent('credential.setup_mode', $mode);
+        $this->inventory->validateCurrent('credential.setup_channel', $channel);
+        $selected = CredentialSetupMode::requireExplicit((string) $mode->value);
+        if ($selected !== CredentialSetupMode::Otp && $channel->value !== 'email') {
+            throw new InvalidArgumentException('Temporary setup credentials require Email.');
+        }
+
+        return ['mode' => $selected->ordinaryMode(), 'channel' => (string) $channel->value];
+    }
+}

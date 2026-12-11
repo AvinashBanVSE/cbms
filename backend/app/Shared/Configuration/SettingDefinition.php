@@ -9,7 +9,10 @@ use InvalidArgumentException;
 /** Definition metadata registered by the owning domain, never a user-defined executable setting. */
 final readonly class SettingDefinition
 {
-    /** @param list<string> $contexts */
+    /**
+     * @param  list<string>  $contexts
+     * @param  list<bool|int|string>  $allowedValues
+     */
     public function __construct(
         public string $key,
         public string $owner,
@@ -25,6 +28,7 @@ final readonly class SettingDefinition
         public string $initialCategory = 'approved-default',
         public string $authority = 'owning-domain',
         public string $acceptance = '',
+        public array $allowedValues = [],
     ) {
         if (preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D', $key) !== 1
             || $owner === '' || $source === '' || $version < 1
@@ -51,7 +55,7 @@ final readonly class SettingDefinition
             default => false,
         };
 
-        if (! $valid) {
+        if (! $valid || ($this->allowedValues !== [] && ! in_array($value, $this->allowedValues, true))) {
             throw new InvalidArgumentException('Invalid setting value.');
         }
 

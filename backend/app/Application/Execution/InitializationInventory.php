@@ -52,6 +52,31 @@ final readonly class InitializationInventory
         return $entries;
     }
 
+    public function validateCurrent(string $key, EffectiveSetting $effective): void
+    {
+        $definition = $this->configuration->definition($key);
+        if ($effective->key !== $key || $effective->definitionVersion !== $definition->version || $effective->valueVersion < 1) {
+            throw new InvalidArgumentException('Stale inventory setting.');
+        }
+        $definition->validate($effective->value);
+    }
+
+    /**
+     * @param  callable(string): EffectiveSetting  $readCurrent
+     * @return array<string, EffectiveSetting>
+     */
+    public function currentPrerequisites(string $operation, string $context, callable $readCurrent): array
+    {
+        $values = [];
+        foreach ($this->requiredBefore($operation, $context) as $key) {
+            $value = $readCurrent($key);
+            $this->validateCurrent($key, $value);
+            $values[$key] = $value;
+        }
+
+        return $values;
+    }
+
     /** @return list<string> The exact registered setting dependencies; not an authorization result. */
     public function requiredBefore(string $operation, string $context): array
     {

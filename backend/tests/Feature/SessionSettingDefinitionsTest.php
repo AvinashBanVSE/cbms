@@ -15,7 +15,7 @@ final class SessionSettingDefinitionsTest extends TestCase
     {
         $entries = array_column(array_filter(
             app(InitializationInventory::class)->settings('main'),
-            static fn (array $entry): bool => $entry['owner'] === 'security',
+            static fn (array $entry): bool => str_starts_with($entry['key'], 'session.'),
         ), null, 'key');
         $this->assertSame([
             'session.web_limit' => 3,
