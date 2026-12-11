@@ -103,6 +103,7 @@ final class CentralAuthorization
 
     /**
      * Dedicated non-session security configuration jurisdiction; never a generic business grant.
+     *
      * @return array{permission: CanonicalIdentifier, grant: EffectiveGrant}
      */
     public function securityPolicy(
