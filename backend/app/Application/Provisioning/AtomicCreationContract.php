@@ -38,6 +38,9 @@ final class AtomicCreationContract
         if ($operation === '' || $actor->purpose !== 'provisioning') {
             throw new InvalidArgumentException('Invalid provisioning context.');
         }
+        $binding = hash('sha256', json_encode([$actor->actor->value, $actor->account->value,
+            $actor->kind, $actor->purpose, $actor->context->value,
+            $plan->business->value, $plan->kind->value, $plan->parent?->value, $plan->reuseAccount?->value], JSON_THROW_ON_ERROR));
         $outcome = $this->boundary->provision('business-identity', $operation, $actor->context->value,
             $key, $fingerprint, $actor->account->value,
             function () use ($actor, $plan): bool {
@@ -67,7 +70,7 @@ final class AtomicCreationContract
                 $this->prerequisites->assertCompleteAuthorityAndCapacity($plan, $business, $account, $attempt);
 
                 return $business->value;
-            });
+            }, $binding);
 
         return CanonicalIdentifier::fromString($outcome);
     }

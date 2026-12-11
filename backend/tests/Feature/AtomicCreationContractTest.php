@@ -140,6 +140,57 @@ final class AtomicCreationContractTest extends TestCase
         }
     }
 
+    public function test_committed_replay_rejects_different_target_actor_context_and_parent_or_reuse(): void
+    {
+        $parent = $this->id();
+        $this->entity($parent, 'organization');
+        $account = $this->account($parent, 'customer');
+        $unit = $this->id();
+        $actor = $this->actor();
+        $contract = $this->contract($this->prerequisites());
+        $plan = new CreationPlan($unit, BusinessKind::Shop, $parent, $account);
+        $identity = function (string $attempt) use ($unit, $parent): CanonicalIdentifier {
+            $this->entity($unit, 'shop', $parent);
+
+            return $unit;
+        };
+        $association = function (CanonicalIdentifier $target, string $attempt) use ($account): CanonicalIdentifier {
+            DB::table('user_business_associations')->insert([
+                'id' => $this->id()->value, 'user_id' => $account->value,
+                'unit_id' => $target->value, 'created_at' => now(),
+            ]);
+
+            return $account;
+        };
+        $fingerprint = str_repeat('d', 64);
+        $this->assertSame($unit->value, $contract->assemble($plan, $actor, 'create-shop', 'exact-replay',
+            $fingerprint, $identity, $association)->value);
+        $this->assertSame($unit->value, $contract->assemble($plan, $actor, 'create-shop', 'exact-replay',
+            $fingerprint, $identity, $association)->value);
+
+        $different = [
+            [new CreationPlan($this->id(), BusinessKind::Shop, $parent, $account), $actor],
+            [new CreationPlan($unit, BusinessKind::Distributor, $parent, $account), $actor],
+            [new CreationPlan($unit, BusinessKind::Shop, $this->id(), $account), $actor],
+            [new CreationPlan($unit, BusinessKind::Shop, $parent, $this->id()), $actor],
+            [new CreationPlan($unit, BusinessKind::Shop, $parent, null), $actor],
+            [$plan, TrustedContext::fromVerifiedFacts($this->id(), $actor->account, 'main', $actor->context, 'provisioning')],
+            [$plan, TrustedContext::fromVerifiedFacts($actor->actor, $this->id(), 'main', $actor->context, 'provisioning')],
+            [$plan, TrustedContext::fromVerifiedFacts($actor->actor, $actor->account, 'main', $this->id(), 'provisioning')],
+        ];
+        foreach ($different as [$replayPlan, $replayActor]) {
+            try {
+                $contract->assemble($replayPlan, $replayActor, 'create-shop', 'exact-replay',
+                    $fingerprint, $identity, $association);
+                $this->fail('A different committed request replayed.');
+            } catch (InvalidArgumentException) {
+                $this->assertSame($unit->value, DB::table('execution_attempts')->where('request_key', 'exact-replay')->value('outcome_key'));
+            }
+        }
+        $this->assertSame(1, DB::table('execution_attempts')->where('request_key', 'exact-replay')->count());
+        $this->assertSame(1, DB::table('mandatory_audit')->where('event', 'create-shop')->count());
+    }
+
     public function test_exact_parent_existing_customer_reuse_and_no_unit_subscription(): void
     {
         $parent = $this->id();

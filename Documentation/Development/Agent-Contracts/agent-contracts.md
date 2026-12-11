@@ -110,6 +110,8 @@ GF-02C integrity closure: `backend/database/migrations/2026_12_11_000005_harden_
 
 The isolated fixtures exercise database integrity using synthetic facts and never activate public provisioning, commercial entitlements or protected authority. Commit evidence and deferred verification are tracked only in the sole Status Register.
 
+GF-02D replay integrity closure: `2026_12_11_000007_bind_execution_request.php` adds a forward-only optional canonical request binding to `execution_attempts`. `AtomicCreationContract` binds exact actor, account, context kind/purpose/identifier, target, business kind, Parent and reused account into that digest before entering the existing `DomainTransactionBoundary`/`ExecutionTransaction`. The transaction lock compares the binding, fingerprint and immutable audit actor/context before returning a committed outcome; mismatch fails closed without rewriting that outcome. Legacy unbound attempts remain unbound and cannot replay as a bound creation. `AtomicCreationContractTest::test_committed_replay_rejects_different_target_actor_context_and_parent_or_reuse` exercises exact replay and each mismatched dimension against PostgreSQL; no duplicate idempotency engine or serving operation is introduced.
+
 ## Session management integration
 
 Derive actual session, restricted admission, token rotation, host/device/account generation, authorization, activity, policy and revocation contracts from qualified greenfield source and verify Group 04 SES rules. No source-derived claim before implementation. See [Group 04 — Central Session and Token Management](../../Normative/Groups-01-14/04-Authentication-and-Security.md#8-decision-0408--central-session-and-token-management-0408-a).

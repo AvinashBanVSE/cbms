@@ -19,21 +19,25 @@ final class ExecutionTransaction
      *
      * @param  callable(string): string  $work
      */
-    public function execute(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor, callable $work): string
+    public function execute(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor, callable $work, ?string $requestBinding = null): string
     {
         if ($owner === '' || $operation === '' || $context === '' || $key === '' || $actor === ''
-            || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
+            || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
+            || ($requestBinding !== null && preg_match('/^[a-f0-9]{64}$/D', $requestBinding) !== 1)) {
             throw new InvalidArgumentException('Invalid operation envelope.');
         }
 
-        return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $actor, $work): string {
+        return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $actor, $work, $requestBinding): string {
             $identity = hash('sha256', json_encode([$owner, $operation, $context, $key], JSON_THROW_ON_ERROR));
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$identity]);
             $attempt = DB::table('execution_attempts')->where('owner', $owner)->where('operation', $operation)
                 ->where('context_key', $context)->where('request_key', $key)->lockForUpdate()->first();
 
             if ($attempt !== null) {
-                if ($attempt->fingerprint !== $fingerprint || $attempt->status !== 'committed' || ! is_string($attempt->outcome_key)) {
+                if ($attempt->fingerprint !== $fingerprint || $attempt->request_binding !== $requestBinding ||
+                    $attempt->status !== 'committed' || ! is_string($attempt->outcome_key) ||
+                    ! DB::table('mandatory_audit')->where('attempt_id', $attempt->id)->where('actor_key', $actor)
+                        ->where('context_key', $context)->exists()) {
                     throw new InvalidArgumentException('Attempt conflict or uncertain outcome.');
                 }
 
@@ -43,7 +47,8 @@ final class ExecutionTransaction
             $id = CanonicalIdentifier::generate()->value;
             DB::table('execution_attempts')->insert([
                 'id' => $id, 'owner' => $owner, 'operation' => $operation, 'context_key' => $context,
-                'request_key' => $key, 'fingerprint' => $fingerprint, 'status' => 'pending', 'created_at' => now(),
+                'request_key' => $key, 'fingerprint' => $fingerprint, 'request_binding' => $requestBinding,
+                'status' => 'pending', 'created_at' => now(),
             ]);
             $outcome = $work($id);
             if ($outcome === '') {
