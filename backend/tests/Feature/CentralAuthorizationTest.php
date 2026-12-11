@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\AccountIdentity\AccountLifecycle;
 use App\Application\AccountIdentity\DesignationReplacement;
 use App\Application\Authorization\AuthenticatedAuthorityChange;
 use App\Application\Authorization\AuthorityChangeGuard;
@@ -34,6 +35,7 @@ use App\Application\Security\SessionBinding;
 use App\Application\Security\SessionBindingProvider;
 use App\Application\Security\SessionLedger;
 use App\Application\Security\TotpAuthenticator;
+use App\Domain\AccountIdentity\AccountState;
 use App\Domain\BusinessIdentity\BusinessKind;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -583,6 +585,82 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->grant($unitActor, 'sessions.revoke_other');
         $this->deny(fn () => $this->evaluator->sessionRecords($unitActor, $session, self::SECRET, 'sessions.revoke_other', $subject->account, [$record]));
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $record->value)->value('state'));
+    }
+
+    public function test_account_lifecycle_runs_exact_transitions_and_rejects_forbidden_edges(): void
+    {
+        $organization = $this->business('organization');
+        [$admin, $session] = $this->account($organization);
+        $this->scopeRow($admin, $organization, 'Self');
+        $this->grant($admin, 'accounts.lifecycle');
+        $lifecycle = new AccountLifecycle($this->evaluator, $this);
+        $transitions = [
+            'Pending Verification' => ['Active', 'Terminated'],
+            'Active' => ['Locked', 'Suspended', 'Deactivated', 'Terminated'],
+            'Locked' => ['Active', 'Suspended', 'Deactivated', 'Terminated'],
+            'Suspended' => ['Active', 'Deactivated', 'Terminated'],
+            'Deactivated' => ['Active', 'Terminated'],
+            'Terminated' => [],
+        ];
+        foreach (AccountState::cases() as $before) {
+            foreach (AccountState::cases() as $after) {
+                if ($before === AccountState::PendingVerification) {
+                    $account = $this->pendingAccount($organization, designate: false);
+                    $version = 1;
+                    DB::table('user_masters')->where('id', $account->value)->update(['email_verified' => true]);
+                    DB::table('credential_identities')->where('user_id', $account->value)->update([
+                        'password_hash' => 'nonfunctional fixture verifier', 'established_at' => now(),
+                    ]);
+                } else {
+                    [$subject] = $this->account($organization);
+                    $account = $subject->account;
+                    $version = 2;
+                    if ($before !== AccountState::Active) {
+                        $this->accountState($subject, 'Active', $before->value, ++$version);
+                    }
+                }
+                $change = match (true) {
+                    $before === AccountState::PendingVerification && $after === AccountState::Active => fn () => $lifecycle->activateAfterSetup($account, $version, 'Setup fixture'),
+                    $before === AccountState::Active && $after === AccountState::Locked => fn () => $lifecycle->lockForSecurity($account, $version, 'Lock fixture'),
+                    default => fn () => $lifecycle->administer($admin, $session, self::SECRET, $account, $before, $after, $version, 'Lifecycle fixture'),
+                };
+                if (in_array($after->value, $transitions[$before->value], true)) {
+                    self::assertSame($version + 1, $change());
+                    $this->assertDatabaseHas('user_account_history', [
+                        'user_id' => $account->value, 'version' => $version + 1, 'prior_state' => $before->value, 'next_state' => $after->value,
+                    ]);
+                    $this->deny($change);
+                } else {
+                    $this->deny($change);
+                    $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => $before->value, 'version' => $version]);
+                }
+            }
+        }
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
+    public function test_lifecycle_rolls_back_on_safeguard_failure_and_preserves_a_required_designation(): void
+    {
+        $organization = $this->business('organization');
+        [$admin, $session] = $this->account($organization);
+        [$subject, $subjectSession] = $this->account($organization);
+        $this->scopeRow($admin, $organization, 'Self');
+        $this->grant($admin, 'accounts.lifecycle');
+        $lifecycle = new AccountLifecycle($this->evaluator, $this);
+        $this->governanceAllowed = false;
+        $suspend = fn () => $lifecycle->administer($admin, $session, self::SECRET, $subject->account,
+            AccountState::Active, AccountState::Suspended, 2, 'Fixture suspension');
+        $this->deny($suspend);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $subjectSession->value, 'state' => 'Active']);
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $subject->account->value, 'user_activation_generation' => 1]);
+
+        $this->governanceAllowed = true;
+        $designated = $this->pendingAccount($organization);
+        $this->deny(fn () => $lifecycle->activateAfterSetup($designated, 1, 'Unverified fixture'));
+        $this->deny(fn () => $lifecycle->administer($admin, $session, self::SECRET, $designated,
+            AccountState::PendingVerification, AccountState::Terminated, 1, 'Fixture prohibited termination'));
+        self::assertSame(3, $suspend());
+        $this->assertDatabaseHas('normal_sessions', ['id' => $subjectSession->value, 'state' => 'Revoked']);
     }
 
     public function test_designation_replacement_requires_current_incumbent_and_rolls_back_on_guard_failure(): void

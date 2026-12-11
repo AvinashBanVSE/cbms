@@ -59,8 +59,8 @@ final class FoundationAuthorization
         foreach ([
             'own-account-security' => ['sessions.authenticate', 'sessions.view_own', 'sessions.logout_current',
                 'sessions.revoke_own', 'sessions.logout_others', 'sessions.logout_all', 'sessions.report_suspicious'],
-            'session-internal' => ['sessions.rotate', 'sessions.expire', 'sessions.invalidate'],
-            'restricted-session' => ['sessions.restricted_admission', 'sessions.abandon_restricted'],
+            'session-internal' => ['sessions.rotate', 'sessions.expire', 'sessions.invalidate', 'accounts.security_lock'],
+            'restricted-session' => ['sessions.restricted_admission', 'sessions.abandon_restricted', 'accounts.activate_after_setup'],
             'protected-owner-console' => ['sessions.protected_emergency_revoke'],
         ] as $authority => $keys) {
             foreach ($keys as $key) {

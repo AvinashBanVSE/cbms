@@ -12,7 +12,7 @@ use InvalidArgumentException;
 /**
  * Shared account lock and exact current binding for credential and session changes.
  *
- * @phpstan-type SecurityAccount object{id: string, user_code: string, state: string, email: string, email_verified: bool, email_login_enabled: bool, username: ?string, username_login_enabled: bool, mobile: ?string, mobile_verified: bool, mobile_login_enabled: bool}
+ * @phpstan-type SecurityAccount object{id: string, user_code: string, state: string, version: int, email: string, email_verified: bool, email_login_enabled: bool, username: ?string, username_login_enabled: bool, mobile: ?string, mobile_verified: bool, mobile_login_enabled: bool}
  */
 final class SecurityAccounts
 {
