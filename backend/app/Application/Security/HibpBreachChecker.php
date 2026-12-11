@@ -6,11 +6,12 @@ namespace App\Application\Security;
 
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use SensitiveParameter;
 
 /** Password never leaves this process; only the SHA-1 five-character prefix is requested. */
 final class HibpBreachChecker implements BreachChecker
 {
-    public function isBreached(string $password): bool
+    public function isBreached(#[SensitiveParameter] string $password): bool
     {
         $digest = strtoupper(sha1($password));
         try {

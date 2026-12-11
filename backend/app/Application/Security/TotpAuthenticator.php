@@ -5,43 +5,120 @@ declare(strict_types=1);
 namespace App\Application\Security;
 
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use SensitiveParameter;
 
 final class TotpAuthenticator
 {
-    /** Internal enrollment requires separately validated password proof and exact restricted purpose. */
-    public function enroll(CanonicalIdentifier $account, string $secret, string $code): void
+    public function __construct(private readonly RestrictedProofs $proofs, private readonly SecretVerifier $verifiers) {}
+
+    /** Create the authenticator secret inside the password-proved flow. */
+    public function prepareEnrollment(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, bool $replacement = false): string
     {
-        if (strlen($secret) < 20 || ! $this->matches($secret, $code, intdiv(time(), 30))) {
-            throw new InvalidArgumentException('Invalid authenticator proof.');
-        }
-        DB::transaction(function () use ($account, $secret): void {
-            DB::table('user_masters')->where('id', $account->value)->lockForUpdate()->firstOrFail();
-            if (DB::table('totp_authenticators')->where('user_id', $account->value)->exists()) {
-                throw new InvalidArgumentException('Authenticator replacement requires existing proof.');
+        return DB::transaction(function () use ($account, $flow, $proof, $replacement): string {
+            $this->requireSeedFlow($account, $flow, $proof, $replacement);
+            $secret = random_bytes(20);
+            $updated = DB::table('restricted_security_flows')->where('id', $flow->value)->whereNull('temporary_verifier')
+                ->update(['temporary_verifier' => $this->verifiers->digest('totp:'.$flow->value, $secret)]);
+            if ($updated !== 1) {
+                throw new InvalidArgumentException('Authenticator seed already provided.');
             }
-            DB::table('totp_authenticators')->insert([
-                'user_id' => $account->value, 'encrypted_secret' => Crypt::encryptString($secret),
-                'last_step' => intdiv(time(), 30), 'enrolled_at' => now(),
-            ]);
+
+            return $secret;
         }, 3);
     }
 
-    public function challenge(CanonicalIdentifier $account, string $code): bool
+    public function enroll(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $proof,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $code,
+        bool $replacement = false,
+    ): void {
+        $enrolled = DB::transaction(function () use ($account, $flow, $proof, $secret, $code, $replacement): bool {
+            $this->requireSeedFlow($account, $flow, $proof, $replacement);
+            /** @var object{temporary_verifier: ?string, failures: int} $row */
+            $row = DB::table('restricted_security_flows')->where('id', $flow->value)->firstOrFail();
+            if ($row->temporary_verifier === null || $row->failures >= 5
+                || DB::table('totp_authenticators')->where('user_id', $account->value)->exists() !== $replacement) {
+                throw new InvalidArgumentException('Authenticator enrollment unavailable.');
+            }
+            $step = intdiv(now()->getTimestamp(), 30);
+            if (! $this->verifiers->matches('totp:'.$flow->value, $secret, $row->temporary_verifier)
+                || ! $this->matches($secret, $code, $step)) {
+                DB::table('restricted_security_flows')->where('id', $flow->value)->increment('failures');
+                if ($row->failures === 4) {
+                    $this->proofs->close($account->value, $replacement ? 'mfa-replacement' : 'mfa-enrollment');
+                }
+
+                return false;
+            }
+            $attributes = [
+                'encrypted_secret' => Crypt::encryptString($secret), 'last_step' => $step,
+                'failed_attempts' => 0, 'window_started_at' => null, 'enrolled_at' => now(),
+            ];
+            if ($replacement) {
+                DB::table('totp_authenticators')->where('user_id', $account->value)->update($attributes);
+            } else {
+                DB::table('totp_authenticators')->insert(['user_id' => $account->value, ...$attributes]);
+            }
+            $this->finish($account, $flow, $replacement ? 'Authenticator replaced' : 'Authenticator enrolled');
+
+            return true;
+        }, 3);
+        if (! $enrolled) {
+            throw new InvalidArgumentException('Invalid authenticator proof.');
+        }
+    }
+
+    public function disable(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof): void
+    {
+        DB::transaction(function () use ($account, $flow, $proof): void {
+            $this->proofs->requireAuthenticatorMaintenance($account, $flow, $proof, 'mfa-disable');
+            if (DB::table('totp_authenticators')->where('user_id', $account->value)->delete() !== 1) {
+                throw new InvalidArgumentException('Authenticator disablement unavailable.');
+            }
+            $this->finish($account, $flow, 'Authenticator disabled');
+        }, 3);
+    }
+
+    private function requireSeedFlow(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $proof, bool $replacement): void
+    {
+        if ($replacement) {
+            $this->proofs->requireAuthenticatorMaintenance($account, $flow, $proof, 'mfa-replacement');
+        } else {
+            $this->proofs->requireEnrollment($account, $flow, $proof);
+        }
+    }
+
+    private function finish(CanonicalIdentifier $account, CanonicalIdentifier $flow, string $event): void
+    {
+        DB::table('authenticator_history')->insert([
+            'flow_id' => $flow->value, 'event' => $event, 'recorded_at' => now(),
+        ]);
+        SecurityAccounts::revokeSessions($account->value, $event);
+        $this->proofs->close($account->value);
+    }
+
+    public function challenge(CanonicalIdentifier $account, #[SensitiveParameter] string $code): bool
     {
         return DB::transaction(function () use ($account, $code): bool {
+            SecurityAccounts::lock($account);
+            /** @var object{last_step: ?int, window_started_at: ?string, failed_attempts: int, encrypted_secret: string}|null $row */
             $row = DB::table('totp_authenticators')->where('user_id', $account->value)->lockForUpdate()->first();
             if ($row === null) {
                 return false;
             }
-            if ($row->window_started_at !== null && now()->diffInSeconds($row->window_started_at) < 60 &&
-                (int) $row->failed_attempts >= 5) {
+            if ($row->window_started_at !== null && now()->lt(CarbonImmutable::parse($row->window_started_at)->addMinute()) &&
+                $row->failed_attempts >= 5) {
                 return false;
             }
-            $current = intdiv(time(), 30);
-            $last = $row->last_step === null ? -1 : (int) $row->last_step;
+            $current = intdiv(now()->getTimestamp(), 30);
+            $last = $row->last_step === null ? -1 : $row->last_step;
             $secret = Crypt::decryptString($row->encrypted_secret);
             foreach ([$current - 1, $current, $current + 1] as $step) {
                 if ($step > $last && $this->matches($secret, $code, $step)) {
@@ -52,9 +129,9 @@ final class TotpAuthenticator
                     return true;
                 }
             }
-            $newWindow = $row->window_started_at === null || now()->diffInSeconds($row->window_started_at) >= 60;
+            $newWindow = $row->window_started_at === null || now()->gte(CarbonImmutable::parse($row->window_started_at)->addMinute());
             DB::table('totp_authenticators')->where('user_id', $account->value)->update([
-                'failed_attempts' => $newWindow ? 1 : ((int) $row->failed_attempts + 1),
+                'failed_attempts' => $newWindow ? 1 : ($row->failed_attempts + 1),
                 'window_started_at' => $newWindow ? now() : $row->window_started_at,
             ]);
 
@@ -70,7 +147,8 @@ final class TotpAuthenticator
         $counter = pack('N2', intdiv($step, 4294967296), $step % 4294967296);
         $digest = hash_hmac('sha1', $counter, $secret, true);
         $offset = ord($digest[19]) & 15;
-        $value = (unpack('N', substr($digest, $offset, 4))[1] & 0x7fffffff) % 1000000;
+        $value = (((ord($digest[$offset]) & 127) << 24) | (ord($digest[$offset + 1]) << 16)
+            | (ord($digest[$offset + 2]) << 8) | ord($digest[$offset + 3])) % 1000000;
 
         return hash_equals(str_pad((string) $value, 6, '0', STR_PAD_LEFT), $code);
     }

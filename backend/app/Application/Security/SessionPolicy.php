@@ -15,6 +15,7 @@ final readonly class SessionPolicy
         public int $overall = 6,
         public int $idleMinutes = 30,
         public int $absoluteMinutes = 720,
+        public bool $mandatoryMfa = false,
     ) {
         if (min($web, $desktop, $mobile, $overall, $idleMinutes, $absoluteMinutes) < 1 ||
             $absoluteMinutes < $idleMinutes) {

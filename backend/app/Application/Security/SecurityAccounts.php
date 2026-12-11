@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Security;
+
+use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/** Shared account lock and exact current binding for credential and session changes. */
+final class SecurityAccounts
+{
+    /**
+     * @return object{id: string, user_code: string, state: string, email: string, email_verified: bool, email_login_enabled: bool, username: ?string, username_login_enabled: bool, mobile: ?string, mobile_verified: bool, mobile_login_enabled: bool}
+     */
+    public static function lock(CanonicalIdentifier $account): object
+    {
+        /** @var object{id: string, user_code: string, state: string, email: string, email_verified: bool, email_login_enabled: bool, username: ?string, username_login_enabled: bool, mobile: ?string, mobile_verified: bool, mobile_login_enabled: bool}|null $user */
+        $user = DB::table('user_masters')->where('id', $account->value)->lockForUpdate()->first();
+        if ($user === null) {
+            throw new InvalidArgumentException('Security operation rejected.');
+        }
+
+        return $user;
+    }
+
+    /** @return array{kind: string, business: string} */
+    public static function binding(string $user): array
+    {
+        $bindings = [];
+        foreach (['main' => ['main_account_bindings', 'portal_id'], 'provider' => ['provider_account_bindings', 'provider_id'], 'customer' => ['customer_account_bindings', 'organization_id']] as $kind => [$table, $column]) {
+            $value = DB::table($table)->where('user_id', $user)->value($column);
+            if (is_string($value)) {
+                $bindings[] = ['kind' => $kind, 'business' => $value];
+            }
+        }
+        if (count($bindings) !== 1) {
+            throw new InvalidArgumentException('Security operation rejected.');
+        }
+
+        return $bindings[0];
+    }
+
+    public static function isProtected(string $account): bool
+    {
+        return DB::table('protected_root_identity')->where('account_id', $account)->exists();
+    }
+
+    /** Serialize this with admission and keep the earliest effective terminal outcome. */
+    public static function revokeSessions(string $account, string $reason): void
+    {
+        $sessions = DB::table('normal_sessions')->whereIn('identity_id', DB::table('account_session_identities')
+            ->select('id')->where('user_id', $account))->where('state', 'Active');
+        $at = now();
+        (clone $sessions)->where(function (Builder $query) use ($at): void {
+            $query->where('idle_deadline', '<=', $at)->orWhere('absolute_deadline', '<=', $at);
+        })->update(['state' => 'Expired', 'end_reason' => 'Effective deadline', 'ended_at' => $at]);
+        $sessions->update(['state' => 'Revoked', 'end_reason' => $reason, 'ended_at' => $at]);
+    }
+}

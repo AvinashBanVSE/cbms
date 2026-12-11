@@ -1,0 +1,472 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Security\BreachChecker;
+use App\Application\Security\CredentialService;
+use App\Application\Security\DeliveredOtp;
+use App\Application\Security\HibpBreachChecker;
+use App\Application\Security\PasswordPolicy;
+use App\Application\Security\RestrictedProofs;
+use App\Application\Security\SecretVerifier;
+use App\Application\Security\SessionBinding;
+use App\Application\Security\SessionBindingProvider;
+use App\Application\Security\SessionLedger;
+use App\Application\Security\SessionPolicy;
+use App\Application\Security\TotpAuthenticator;
+use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
+use RuntimeException;
+use Tests\TestCase;
+
+final class AuthenticationSecurityTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private const PASSWORD = 'Example-Secret-252';
+
+    private RestrictedProofs $proofs;
+
+    private SecretVerifier $verifiers;
+
+    private TotpAuthenticator $totp;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->verifiers = new SecretVerifier;
+        $this->proofs = new RestrictedProofs($this->verifiers, new DeliveredOtp($this->verifiers));
+        $this->totp = new TotpAuthenticator($this->proofs, $this->verifiers);
+    }
+
+    /** @return array{CanonicalIdentifier, CanonicalIdentifier, string, string, string} */
+    private function account(): array
+    {
+        $now = now();
+        $account = CanonicalIdentifier::generate();
+        $identity = CanonicalIdentifier::generate();
+        $organization = CanonicalIdentifier::generate()->value;
+        $professional = CanonicalIdentifier::generate()->value;
+        $email = $account->value.'@example.test';
+        $legal = CanonicalIdentifier::generate()->value;
+        DB::table('business_legal_identities')->insert([
+            'id' => $legal, 'legal_name' => 'Security test company', 'legal_form' => 'Company',
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('business_professional_identities')->insert([
+            'id' => $professional, 'trading_name' => 'Security test', 'legal_identity_id' => $legal,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('business_entities')->insert([
+            'id' => $organization, 'kind' => 'organization', 'professional_identity_id' => $professional,
+            'created_at' => $now, 'updated_at' => $now, 'state' => 'Draft', 'version' => 1,
+        ]);
+        DB::table('tenant_contexts')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'organization_id' => $organization, 'created_at' => $now,
+        ]);
+        DB::table('service_provider_relationships')->insert([
+            'organization_id' => $organization, 'provider_kind' => 'main', 'version' => 1, 'effective_at' => $now,
+        ]);
+        DB::table('user_masters')->insert(['id' => $account->value, 'email' => $email, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('customer_account_bindings')->insert(['user_id' => $account->value, 'organization_id' => $organization, 'created_at' => $now]);
+        DB::table('credential_identities')->insert(['user_id' => $account->value]);
+        DB::table('account_session_identities')->insert([
+            'id' => $identity->value, 'user_id' => $account->value, 'context_kind' => 'customer',
+            'business_id' => $organization, 'created_at' => $now,
+        ]);
+        $code = DB::table('user_masters')->where('id', $account->value)->value('user_code');
+
+        return [$account, $identity, $code, $email, $organization];
+    }
+
+    private function transition(CanonicalIdentifier $account, string $before, string $next, int $version): void
+    {
+        $operation = CanonicalIdentifier::generate()->value;
+        $now = now();
+        DB::table('user_account_history')->insert([
+            'operation_id' => $operation, 'user_id' => $account->value, 'prior_state' => $before,
+            'next_state' => $next, 'version' => $version, 'actor_reference' => 'security-test',
+            'reason' => 'Verified fixture', 'effective_at' => $now, 'recorded_at' => $now,
+        ]);
+        DB::table('user_masters')->where('id', $account->value)->update([
+            'state' => $next, 'email_verified' => true, 'version' => $version, 'lifecycle_operation_id' => $operation,
+            'lifecycle_actor' => 'security-test', 'lifecycle_reason' => 'Verified fixture', 'lifecycle_at' => $now,
+        ]);
+    }
+
+    private function credentials(bool $breached = false): CredentialService
+    {
+        return new CredentialService(new class($breached) implements BreachChecker
+        {
+            public function __construct(private readonly bool $breached) {}
+
+            public function isBreached(string $password): bool
+            {
+                return $this->breached;
+            }
+        }, $this->proofs);
+    }
+
+    private function establish(CanonicalIdentifier $account): void
+    {
+        $flow = $this->proofs->beginSetup($account, 'temporary');
+        $this->assertTrue($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], null, $flow['temporary']));
+        $this->credentials()->establish($account, $flow['id'], $flow['secret'], self::PASSWORD, new PasswordPolicy);
+    }
+
+    private function denied(callable $call, string $message): void
+    {
+        try {
+            $call();
+            $this->fail('The security operation accepted an ineligible request.');
+        } catch (InvalidArgumentException $error) {
+            $this->assertSame($message, $error->getMessage());
+        }
+    }
+
+    public function test_setup_requires_exact_current_proof_and_both_factors_then_consumes_it(): void
+    {
+        [$account] = $this->account();
+        [$other] = $this->account();
+        $policy = new PasswordPolicy;
+        $old = $this->proofs->beginSetup($account, 'both');
+        $flow = $this->proofs->beginSetup($account, 'both');
+        $call = fn () => $this->credentials()->establish($account, $flow['id'], $flow['secret'], self::PASSWORD, $policy);
+        $this->denied(fn () => $this->proofs->proveSetup($account, $old['id'], $old['secret'], null, $old['temporary']), 'Restricted proof rejected.');
+        $this->denied(fn () => $this->proofs->proveSetup($other, $flow['id'], $flow['secret'], null, $flow['temporary']), 'Restricted proof rejected.');
+        $this->assertFalse($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], null, $flow['temporary']));
+        $this->denied($call, 'Incomplete setup proof.');
+        $otp = $this->proofs->issueSetupOtp($account, $flow['id'], $flow['secret']);
+        $this->assertTrue($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], $otp, null));
+        $this->denied(fn () => $this->credentials(true)->establish($account, $flow['id'], $flow['secret'], self::PASSWORD, $policy), 'Rejected credential.');
+
+        $call();
+
+        $this->assertTrue(password_verify(self::PASSWORD, DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash')));
+        $this->assertDatabaseHas('restricted_security_flows', ['id' => $flow['id']->value, 'secret_verifier' => str_repeat('0', 64)]);
+        $this->denied($call, 'Restricted proof rejected.');
+        $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Pending Verification']);
+    }
+
+    public function test_otp_resend_timers_and_wrong_attempts_use_the_same_counters_after_replacement(): void
+    {
+        $this->freezeTime();
+        [$account] = $this->account();
+        $flow = $this->proofs->beginSetup($account, 'otp');
+        $otp = $this->proofs->issueSetupOtp($account, $flow['id'], $flow['secret']);
+        $this->denied(fn () => $this->proofs->issueSetupOtp($account, $flow['id'], $flow['secret']), 'OTP resend interval.');
+        for ($n = 0; $n < 5; $n++) {
+            $this->assertFalse($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], 'bad', null));
+        }
+        $this->assertFalse($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], $otp, null));
+        $replacement = $this->proofs->beginSetup($account, 'otp');
+        for ($n = 0; $n < 3; $n++) {
+            $this->travel(60)->seconds();
+            $this->proofs->issueSetupOtp($account, $replacement['id'], $replacement['secret']);
+        }
+        $this->travel(60)->seconds();
+
+        $this->denied(fn () => $this->proofs->issueSetupOtp($account, $replacement['id'], $replacement['secret']), 'OTP allowance exhausted.');
+
+        $this->assertNotNull(DB::table('otp_channels')->where('user_id', $account->value)->value('blocked_until'));
+        $this->denied(fn () => $this->proofs->issueSetupOtp($account, $replacement['id'], $replacement['secret']), 'OTP temporarily unavailable.');
+    }
+
+    public function test_enrollment_requires_password_proof_and_the_seed_issued_for_that_flow(): void
+    {
+        $this->freezeTime();
+        [$account] = $this->account();
+        $this->establish($account);
+        $this->denied(fn () => $this->proofs->beginEnrollment($account, 'wrong'), 'Enrollment unavailable.');
+        $flow = $this->proofs->beginEnrollment($account, self::PASSWORD);
+        $seed = $this->totp->prepareEnrollment($account, $flow['id'], $flow['secret']);
+        $foreign = random_bytes(20);
+        $this->denied(fn () => $this->totp->enroll($account, $flow['id'], $flow['secret'], $foreign, $this->totpCode($foreign)), 'Invalid authenticator proof.');
+
+        $this->totp->enroll($account, $flow['id'], $flow['secret'], $seed, $this->totpCode($seed));
+
+        $this->assertFalse($this->totp->challenge($account, $this->totpCode($seed)));
+        $this->travel(30)->seconds();
+        $this->assertTrue($this->totp->challenge($account, $this->totpCode($seed)));
+        $this->assertFalse($this->totp->challenge($account, $this->totpCode($seed)));
+        $this->denied(fn () => $this->totp->prepareEnrollment($account, $flow['id'], $flow['secret']), 'Restricted proof rejected.');
+    }
+
+    private function totpCode(string $secret): string
+    {
+        $counter = pack('J', intdiv(now()->getTimestamp(), 30));
+        $digest = hash_hmac('sha1', $counter, $secret, true);
+        $parts = unpack('Ncode', substr($digest, ord(substr($digest, -1)) & 15, 4));
+
+        return sprintf('%06d', ($parts['code'] & 0x7FFFFFFF) % 1000000);
+    }
+
+    private function binding(string $business): SessionBindingProvider
+    {
+        return new class($business) implements SessionBindingProvider
+        {
+            public int $generation = 1;
+
+            public function __construct(private readonly string $business) {}
+
+            public function current(CanonicalIdentifier $account, string $kind, string $business): ?SessionBinding
+            {
+                return $kind === 'customer' && $business === $this->business
+                    ? new SessionBinding('web', null, null, CanonicalIngress::fromVerifiedMapping('org.example.test', 'org.example.test', 'organization', $this->generation))
+                    : null;
+            }
+        };
+    }
+
+    public function test_session_admission_uses_current_identity_and_rotates_only_for_the_exact_holder(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $resolver = $this->binding($business);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $resolver, new SessionPolicy(web: 1));
+        $admit = fn () => $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $this->denied($admit, 'Normal admission rejected.');
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $this->denied(fn () => $ledger->admit($account, $identity, $code, 'email', $email, 'wrong'), 'Normal admission rejected.');
+        $this->denied(fn () => $ledger->admit($account, $identity, $code, 'mobile', $email, self::PASSWORD), 'Normal admission rejected.');
+        $session = $admit();
+        $id = CanonicalIdentifier::fromString($session['id']);
+        $this->denied($admit, 'Normal admission rejected.');
+        $this->denied(fn () => $ledger->refresh($account, $id, 'unknown'), 'Session credential rejected.');
+        $this->assertDatabaseHas('normal_sessions', ['id' => $id->value, 'state' => 'Active', 'generation' => 1]);
+        $next = $ledger->refresh($account, $id, $session['secret']);
+        $this->assertNotSame($session['secret'], $next);
+
+        $this->denied(fn () => $ledger->refresh($account, $id, $session['secret']), 'Session credential rejected.');
+
+        $this->assertDatabaseHas('normal_sessions', ['id' => $id->value, 'state' => 'Revoked', 'generation' => 2]);
+        $this->denied(fn () => $ledger->refresh($account, $id, $next), 'Session credential rejected.');
+    }
+
+    public function test_expiry_is_effective_at_deadline_and_logout_and_account_revocation_are_terminal(): void
+    {
+        $this->freezeTime();
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy(idleMinutes: 1, absoluteMinutes: 2));
+        $admit = fn () => $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $first = $admit();
+        $second = $admit();
+        $ended = CanonicalIdentifier::fromString($first['id']);
+        $expiring = CanonicalIdentifier::fromString($second['id']);
+        $ledger->logout($account, $ended, $first['secret']);
+        $ledger->logout($account, $ended, $first['secret']);
+        $this->travel(30)->seconds();
+        $ledger->continueSession($account, $expiring, $second['secret']);
+        $this->travel(60)->seconds();
+        $this->denied(fn () => $ledger->refresh($account, $expiring, $second['secret']), 'Session credential rejected.');
+        $third = $admit();
+
+        $this->transition($account, 'Active', 'Suspended', 3);
+
+        $this->assertDatabaseHas('normal_sessions', ['id' => $first['id'], 'state' => 'Logged Out']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $second['id'], 'state' => 'Expired']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $third['id'], 'state' => 'Revoked']);
+        $this->denied($admit, 'Normal admission rejected.');
+    }
+
+    public function test_password_change_requires_current_proof_rejects_history_and_revokes_existing_session(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $session = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $this->denied(fn () => $this->proofs->beginPasswordChange($account, 'wrong', null, $this->totp), 'Credential change unavailable.');
+        $flow = $this->proofs->beginPasswordChange($account, self::PASSWORD, null, $this->totp);
+        $service = $this->credentials();
+        $policy = new PasswordPolicy;
+        $this->denied(fn () => $service->change($account, $flow['id'], $flow['secret'], self::PASSWORD, $policy), 'Rejected credential history.');
+        $this->denied(fn () => $service->change($account, $flow['id'], $flow['secret'], 'space password', $policy), 'Password does not meet effective policy.');
+
+        $service->change($account, $flow['id'], $flow['secret'], 'Changed-Example-253', $policy);
+
+        $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Revoked']);
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'generation' => 3]);
+        $this->denied(fn () => $service->change($account, $flow['id'], $flow['secret'], 'Replayed-Example-254', $policy), 'Restricted proof rejected.');
+    }
+
+    public function test_setup_expires_and_wrong_purpose_has_no_credential_effect(): void
+    {
+        $this->freezeTime();
+        [$account] = $this->account();
+        $proof = $this->proofs->beginSetup($account, 'temporary');
+        $this->denied(fn () => $this->proofs->issueSetupOtp($account, $proof['id'], $proof['secret']), 'OTP not applicable.');
+        $this->denied(fn () => $this->totp->prepareEnrollment($account, $proof['id'], $proof['secret']), 'Restricted proof rejected.');
+        $this->travel(15)->minutes();
+        $this->denied(fn () => $this->proofs->proveSetup($account, $proof['id'], $proof['secret'], null, $proof['temporary']), 'Restricted proof rejected.');
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'password_hash' => null]);
+    }
+
+    public function test_enrolled_mfa_is_required_and_host_generation_fences_existing_session(): void
+    {
+        $this->freezeTime();
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $resolver = $this->binding($business);
+        $mandatory = new SessionLedger($this->verifiers, $this->totp, $resolver, new SessionPolicy(mandatoryMfa: true));
+        $this->denied(fn () => $mandatory->admit($account, $identity, $code, 'email', $email, self::PASSWORD), 'Normal admission rejected.');
+        $flow = $this->proofs->beginEnrollment($account, self::PASSWORD);
+        $seed = $this->totp->prepareEnrollment($account, $flow['id'], $flow['secret']);
+        $this->totp->enroll($account, $flow['id'], $flow['secret'], $seed, $this->totpCode($seed));
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $resolver);
+        $this->travel(30)->seconds();
+        $this->denied(fn () => $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD), 'Normal admission rejected.');
+        $session = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, $this->totpCode($seed));
+        $resolver->generation = 2;
+
+        $this->denied(fn () => $ledger->refresh($account, CanonicalIdentifier::fromString($session['id']), $session['secret']), 'Session binding rejected.');
+    }
+
+    public function test_account_security_operation_respects_real_postgresql_lock_contention(): void
+    {
+        config(['database.connections.gf03a_second' => config('database.connections.pgsql')]);
+        $second = DB::connection('gf03a_second');
+        $second->beginTransaction();
+        try {
+            $second->statement('LOCK TABLE user_masters IN EXCLUSIVE MODE');
+            DB::statement("SET LOCAL lock_timeout TO '100ms'");
+            try {
+                $this->proofs->beginSetup(CanonicalIdentifier::generate(), 'otp');
+                $this->fail('A security operation bypassed a competing database lock.');
+            } catch (QueryException $error) {
+                $this->assertSame('55P03', $error->getCode());
+            }
+        } finally {
+            $second->rollBack();
+            DB::purge('gf03a_second');
+        }
+    }
+
+    public function test_enrolled_authenticator_replacement_and_optional_disable_have_exact_fresh_proofs(): void
+    {
+        $this->freezeTime();
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $enrollment = $this->proofs->beginEnrollment($account, self::PASSWORD);
+        $oldSeed = $this->totp->prepareEnrollment($account, $enrollment['id'], $enrollment['secret']);
+        $this->totp->enroll($account, $enrollment['id'], $enrollment['secret'], $oldSeed, $this->totpCode($oldSeed));
+        $this->travel(30)->seconds();
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $session = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, $this->totpCode($oldSeed));
+        $maintenance = fn (string $purpose, string $seed) => $this->proofs->beginAuthenticatorMaintenance(
+            $account, $purpose, self::PASSWORD, $this->totpCode($seed), $this->totp);
+        $this->denied(fn () => $maintenance('mfa-replacement', $oldSeed), 'Authenticator maintenance unavailable.');
+        $this->travel(30)->seconds();
+        $replace = $maintenance('mfa-replacement', $oldSeed);
+        $newSeed = $this->totp->prepareEnrollment($account, $replace['id'], $replace['secret'], replacement: true);
+        $this->denied(fn () => $this->totp->disable($account, $replace['id'], $replace['secret']), 'Restricted proof rejected.');
+
+        $this->totp->enroll($account, $replace['id'], $replace['secret'], $newSeed, $this->totpCode($newSeed), replacement: true);
+
+        $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Revoked']);
+        $this->assertDatabaseHas('authenticator_history', ['flow_id' => $replace['id']->value, 'event' => 'Authenticator replaced']);
+        $this->travel(30)->seconds();
+        $disable = $maintenance('mfa-disable', $newSeed);
+        $mandatoryProofs = new RestrictedProofs($this->verifiers, new DeliveredOtp($this->verifiers), new SessionPolicy(mandatoryMfa: true));
+        $mandatory = new TotpAuthenticator($mandatoryProofs, $this->verifiers);
+        $this->denied(fn () => $mandatory->disable($account, $disable['id'], $disable['secret']), 'Mandatory authenticator cannot be disabled.');
+        $this->totp->disable($account, $disable['id'], $disable['secret']);
+        $this->assertDatabaseMissing('totp_authenticators', ['user_id' => $account->value]);
+        $this->assertDatabaseHas('authenticator_history', ['flow_id' => $disable['id']->value, 'event' => 'Authenticator disabled']);
+    }
+
+    public function test_selected_revocation_requires_fresh_proof_and_never_expands_to_a_foreign_session(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        [$foreign, $foreignIdentity, $foreignCode, $foreignEmail, $foreignBusiness] = $this->account();
+        $this->establish($account);
+        $this->establish($foreign);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $this->transition($foreign, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $foreignLedger = new SessionLedger($this->verifiers, $this->totp, $this->binding($foreignBusiness));
+        $holder = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $target = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $outside = $foreignLedger->admit($foreign, $foreignIdentity, $foreignCode, 'email', $foreignEmail, self::PASSWORD);
+        $current = CanonicalIdentifier::fromString($holder['id']);
+        $targetId = CanonicalIdentifier::fromString($target['id']);
+        $outsideId = CanonicalIdentifier::fromString($outside['id']);
+        $this->denied(fn () => $ledger->revokeOwn($account, $current, $holder['secret'], 'wrong', null, [$targetId]), 'Session revocation rejected.');
+        $this->denied(fn () => $ledger->revokeOwn($account, $current, $holder['secret'], self::PASSWORD, null, [$targetId, $outsideId]), 'Session revocation rejected.');
+        $this->assertDatabaseHas('normal_sessions', ['id' => $targetId->value, 'state' => 'Active']);
+
+        $ledger->revokeOwn($account, $current, $holder['secret'], self::PASSWORD, null, [$targetId]);
+
+        $this->assertDatabaseHas('normal_sessions', ['id' => $targetId->value, 'state' => 'Revoked']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $outsideId->value, 'state' => 'Active']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $current->value, 'state' => 'Active']);
+    }
+
+    public function test_restricted_limit_admission_uses_exact_selection_and_consumes_the_flow(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy(web: 1));
+        $existing = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $restricted = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, requestRestrictedAdmission: true);
+        $this->assertTrue($restricted['restricted']);
+        $flow = CanonicalIdentifier::fromString($restricted['id']);
+        $selected = CanonicalIdentifier::fromString($existing['id']);
+        $this->assertSame([['id' => $existing['id'], 'client' => 'web']], $ledger->restrictedSelection($account, $flow, $restricted['secret']));
+        $this->denied(fn () => $ledger->admitAfterSelection($account, $flow, $restricted['secret'], CanonicalIdentifier::generate()), 'Admission selection rejected.');
+        $this->assertDatabaseHas('normal_sessions', ['id' => $selected->value, 'state' => 'Active']);
+
+        $issued = $ledger->admitAfterSelection($account, $flow, $restricted['secret'], $selected);
+
+        $this->assertDatabaseHas('normal_sessions', ['id' => $selected->value, 'state' => 'Revoked']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $issued['id'], 'state' => 'Active']);
+        $this->denied(fn () => $ledger->restrictedSelection($account, $flow, $restricted['secret']), 'Restricted admission rejected.');
+    }
+
+    public function test_restricted_admission_expires_and_failed_capacity_recheck_rolls_back_selection(): void
+    {
+        $this->freezeTime();
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $binding = $this->binding($business);
+        $initial = new SessionLedger($this->verifiers, $this->totp, $binding, new SessionPolicy(web: 2));
+        $existing = $initial->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $initial->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $restricted = $initial->admit($account, $identity, $code, 'email', $email, self::PASSWORD, requestRestrictedAdmission: true);
+        $flow = CanonicalIdentifier::fromString($restricted['id']);
+        $selected = CanonicalIdentifier::fromString($existing['id']);
+        $stricter = new SessionLedger($this->verifiers, $this->totp, $binding, new SessionPolicy(web: 1));
+
+        $this->denied(fn () => $stricter->admitAfterSelection($account, $flow, $restricted['secret'], $selected), 'Admission selection rejected.');
+
+        $this->assertDatabaseHas('normal_sessions', ['id' => $selected->value, 'state' => 'Active']);
+        $this->travel(5)->minutes();
+        $this->denied(fn () => $stricter->restrictedSelection($account, $flow, $restricted['secret']), 'Restricted admission rejected.');
+    }
+
+    public function test_breach_provider_rejects_malformed_and_positive_responses(): void
+    {
+        $digest = strtoupper(sha1(self::PASSWORD));
+        $url = 'https://api.pwnedpasswords.com/range/'.substr($digest, 0, 5);
+        Http::preventStrayRequests();
+        Http::fake([$url => Http::sequence()->push(str_repeat('A', 35).':0')->push(substr($digest, 5).':9')->push('invalid')]);
+        $this->assertFalse((new HibpBreachChecker)->isBreached(self::PASSWORD));
+        $this->assertTrue((new HibpBreachChecker)->isBreached(self::PASSWORD));
+
+        $this->expectException(RuntimeException::class);
+        (new HibpBreachChecker)->isBreached(self::PASSWORD);
+    }
+}

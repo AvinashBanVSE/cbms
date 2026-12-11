@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Security;
 
 use InvalidArgumentException;
+use SensitiveParameter;
 
 final readonly class PasswordPolicy
 {
@@ -24,7 +25,7 @@ final readonly class PasswordPolicy
         }
     }
 
-    public function validate(string $password): void
+    public function validate(#[SensitiveParameter] string $password): void
     {
         if (strlen($password) < $this->minimum || strlen($password) > $this->maximum ||
             preg_match('/\A[!-~]+\z/D', $password) !== 1 ||
