@@ -294,6 +294,63 @@ final class SessionLedger
         }
     }
 
+    /** @return list<array{id: string, client: string, current: bool}> */
+    public function ownActive(CanonicalIdentifier $account, CanonicalIdentifier $current, #[SensitiveParameter] string $secret): array
+    {
+        $sessions = DB::transaction(function () use ($account, $current, $secret): ?array {
+            $holder = $this->lockedSession($account, $current);
+            if ($holder->state !== 'Active' || $this->expire($current, $holder)
+                || ! $this->verifiers->matches($current->value, $secret, $holder->secret_verifier)) {
+                return null;
+            }
+            /** @var list<object{id: string, client: string}> $active */
+            $active = $this->activeSessions($account)->select('id', 'client')->orderBy('id')->get()->all();
+
+            return array_map(fn (object $row): array => [
+                'id' => $row->id, 'client' => $row->client, 'current' => $row->id === $current->value,
+            ], $active);
+        }, 3);
+
+        return $sessions ?? throw new InvalidArgumentException('Session access rejected.');
+    }
+
+    /** Own account-wide logout requires fresh authentication and abandons outstanding admission only. */
+    public function logoutAll(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+    ): void {
+        $revoked = DB::transaction(function () use ($account, $current, $secret, $password, $mfaCode): bool {
+            $holder = $this->lockedSession($account, $current);
+            if (! $this->verifiers->matches($current->value, $secret, $holder->secret_verifier)) {
+                return false;
+            }
+            if ($holder->state === 'Logged Out') {
+                return $holder->end_reason === 'Holder logout all';
+            }
+            if ($holder->state !== 'Active' || $this->expire($current, $holder)
+                || ! $this->verifyFreshFactors($account, $password, $mfaCode)) {
+                return false;
+            }
+
+            $at = now();
+            $this->activeSessions($account)->update([
+                'state' => 'Logged Out', 'end_reason' => 'Holder logout all', 'ended_at' => $at,
+            ]);
+            DB::table('restricted_security_flows')->where('user_id', $account->value)
+                ->where('purpose', 'session-admission')->whereNull('ended_at')->update([
+                    'ended_at' => $at, 'secret_verifier' => str_repeat('0', 64),
+                ]);
+
+            return true;
+        }, 3);
+        if (! $revoked) {
+            throw new InvalidArgumentException('Session revocation rejected.');
+        }
+    }
+
     /** @param non-empty-list<CanonicalIdentifier> $targets Explicit own-account selection. */
     public function revokeOwn(
         CanonicalIdentifier $account,
@@ -317,13 +374,7 @@ final class SessionLedger
             $sessions = DB::table('normal_sessions')->whereIn('id', $ids)
                 ->whereIn('identity_id', DB::table('account_session_identities')->select('id')->where('user_id', $account->value))
                 ->orderBy('id')->lockForUpdate()->get()->all();
-            $hash = DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash');
-            if (count($sessions) !== count($ids) || ! is_string($hash) || ! password_verify($password, $hash)) {
-                return false;
-            }
-            $enrolled = DB::table('totp_authenticators')->where('user_id', $account->value)->exists();
-            if (($enrolled || $this->policy->mandatoryMfa || SecurityAccounts::isProtected($account->value))
-                && (! $enrolled || $mfaCode === null || ! $this->totp->challenge($account, $mfaCode))) {
+            if (count($sessions) !== count($ids) || ! $this->verifyFreshFactors($account, $password, $mfaCode)) {
                 return false;
             }
             foreach ($sessions as $session) {
@@ -340,15 +391,26 @@ final class SessionLedger
         }
     }
 
+    private function verifyFreshFactors(
+        CanonicalIdentifier $account,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+    ): bool {
+        $hash = DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash');
+
+        return is_string($hash) && password_verify($password, $hash)
+            && (! $this->requiresMfa($account) || ($mfaCode !== null && $this->totp->challenge($account, $mfaCode)));
+    }
+
     /**
-     * @return object{state: string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string}
+     * @return object{state: string, end_reason: ?string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string}
      */
     private function lockedSession(CanonicalIdentifier $account, CanonicalIdentifier $id, bool $allowIneligible = false): object
     {
         $user = SecurityAccounts::lock($account);
         $context = SecurityAccounts::binding($user->id);
         $binding = $this->bindings->current($account, $context['kind'], $context['business']);
-        /** @var object{state: string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string, client: string, instance_key: ?string, instance_generation: ?int, host_key: ?string, host_generation: ?int, credential_generation: int, mfa_proved: bool}|null $row */
+        /** @var object{state: string, end_reason: ?string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string, client: string, instance_key: ?string, instance_generation: ?int, host_key: ?string, host_generation: ?int, credential_generation: int, mfa_proved: bool}|null $row */
         $row = DB::table('normal_sessions')->where('id', $id->value)->whereIn('identity_id',
             DB::table('account_session_identities')->select('id')->where('user_id', $user->id)
                 ->where('context_kind', $context['kind'])->where('business_id', $context['business']))

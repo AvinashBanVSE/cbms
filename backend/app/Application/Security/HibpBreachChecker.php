@@ -11,6 +11,8 @@ use SensitiveParameter;
 /** Password never leaves this process; only the SHA-1 five-character prefix is requested. */
 final class HibpBreachChecker implements BreachChecker
 {
+    public function __construct(private readonly ?LocalBreachDataset $fallback = null) {}
+
     public function isBreached(#[SensitiveParameter] string $password): bool
     {
         $digest = strtoupper(sha1($password));
@@ -21,18 +23,14 @@ final class HibpBreachChecker implements BreachChecker
                 throw new RuntimeException('Breach source unavailable.');
             }
             $body = $response->body();
-            if (strlen($body) > 100000 || ! preg_match('/\A[A-F0-9]{35}:[0-9]+(?:\r?\n[A-F0-9]{35}:[0-9]+)*\r?\n?\z/D', $body)) {
+            if ($body === '' || strlen($body) > 100000) {
                 throw new RuntimeException('Invalid breach response.');
             }
-            foreach (explode("\n", trim($body)) as $line) {
-                if (hash_equals(substr($digest, 5), substr($line, 0, 35))) {
-                    return (int) substr($line, 36) > 0;
-                }
-            }
 
-            return false;
+            return BreachRange::contains($body, substr($digest, 5));
         } catch (\Throwable $e) {
-            throw new RuntimeException('Breach validation unavailable.', 0, $e);
+            return $this->fallback?->isBreached($password)
+                ?? throw new RuntimeException('Breach validation unavailable.', 0, $e);
         }
     }
 }

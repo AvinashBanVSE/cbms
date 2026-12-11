@@ -476,6 +476,32 @@ final class AuthenticationSecurityTest extends TestCase
         $this->assertDatabaseHas('normal_sessions', ['id' => $id->value, 'state' => 'Logged Out']);
     }
 
+    public function test_logout_all_requires_fresh_proof_and_abandons_only_normal_admission(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy(web: 1));
+        $holder = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $admission = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, requestRestrictedAdmission: true);
+        $enrollment = $this->proofs->beginEnrollment($account, self::PASSWORD);
+        $current = CanonicalIdentifier::fromString($holder['id']);
+        $this->assertSame([['id' => $current->value, 'client' => 'web', 'current' => true]], $ledger->ownActive($account, $current, $holder['secret']));
+        $this->denied(fn () => $ledger->logoutAll($account, $current, $holder['secret'], 'wrong', null), 'Session revocation rejected.');
+
+        $ledger->logoutAll($account, $current, $holder['secret'], self::PASSWORD, null);
+        $ledger->logoutAll($account, $current, $holder['secret'], self::PASSWORD, null);
+        $next = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $nextId = CanonicalIdentifier::fromString($next['id']);
+        $ledger->logout($account, $nextId, $next['secret']);
+        $this->denied(fn () => $ledger->logoutAll($account, $nextId, $next['secret'], self::PASSWORD, null), 'Session revocation rejected.');
+
+        $this->assertDatabaseHas('normal_sessions', ['id' => $current->value, 'state' => 'Logged Out']);
+        $this->assertDatabaseHas('restricted_security_flows', ['id' => $admission['id'], 'secret_verifier' => str_repeat('0', 64)]);
+        $this->assertDatabaseHas('restricted_security_flows', ['id' => $enrollment['id']->value, 'ended_at' => null]);
+        $this->denied(fn () => $ledger->ownActive($account, $current, $holder['secret']), 'Session access rejected.');
+    }
+
     public function test_breach_provider_rejects_malformed_and_positive_responses(): void
     {
         $digest = strtoupper(sha1(self::PASSWORD));

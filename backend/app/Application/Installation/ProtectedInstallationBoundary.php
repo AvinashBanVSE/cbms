@@ -6,6 +6,7 @@ namespace App\Application\Installation;
 
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -41,6 +42,42 @@ final class ProtectedInstallationBoundary
         }
 
         return $result;
+    }
+
+    /** INS.R023, for the qualified console only; no session or secret is issued. */
+    public function committedOwnerCode(
+        CanonicalIdentifier $target,
+        CanonicalIdentifier $intendedAccount,
+        ProtectedOwnerHandover $handover,
+    ): string {
+        $this->console->assertAuthorized($target, 'protected-owner-code-handover');
+        $code = $this->transactions->protectedInstallation(function () use ($target, $intendedAccount, $handover): string {
+            /** @var object{generation: int}|null $control */
+            $control = DB::table('installation_controls')->where('target_id', $target->value)
+                ->where('state', 'installed')->lockForUpdate()->first();
+            if ($control === null || ! DB::table('deployment_secrets')->where('target_id', $target->value)
+                ->where('generation', $control->generation)->where('state', 'consumed')->exists()) {
+                throw new InvalidArgumentException('Handover unavailable.');
+            }
+            $code = DB::table('protected_root_identity as root')->join('main_portal_identity as portal', 'portal.id', '=', 'root.portal_id')
+                ->join('main_account_bindings as binding', function (JoinClause $join): void {
+                    $join->on('binding.user_id', '=', 'root.account_id')->on('binding.portal_id', '=', 'root.portal_id');
+                })->join('user_masters as account', 'account.id', '=', 'root.account_id')
+                ->where('portal.target_id', $target->value)->where('root.account_id', $intendedAccount->value)
+                ->value('account.user_code');
+            if (! is_string($code) || preg_match('/^[A-Z]{2}[0-9]{4}$/D', $code) !== 1) {
+                throw new InvalidArgumentException('Handover unavailable.');
+            }
+            $handover->assertVerifiedSubject($target, $intendedAccount);
+            $handover->recordAuthorizedDisclosure($target, $intendedAccount);
+
+            return $code;
+        });
+        if (! is_string($code)) {
+            throw new InvalidArgumentException('Handover unavailable.');
+        }
+
+        return $code;
     }
 
     /** Prevent a metadata object or raw secret from becoming a live bootstrap operation. */

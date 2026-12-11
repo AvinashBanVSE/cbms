@@ -11,6 +11,7 @@ use App\Application\Execution\ExecutionTransaction;
 use App\Application\Installation\InstallationInput;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedInstallationBoundary;
+use App\Application\Installation\ProtectedOwnerHandover;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -43,7 +44,7 @@ final class ProtectedInstallationFoundationTest extends TestCase
 
             public function assertAuthorized(CanonicalIdentifier $target, string $purpose): void
             {
-                if (! $this->authorized || $purpose !== 'existing-owner-recovery') {
+                if (! $this->authorized || ! in_array($purpose, ['existing-owner-recovery', 'protected-owner-code-handover'], true)) {
                     throw new InvalidArgumentException('Unauthorized console.');
                 }
             }
@@ -277,6 +278,29 @@ final class ProtectedInstallationFoundationTest extends TestCase
         DB::table('installation_controls')->where('target_id', $target)->update(['state' => 'installed', 'installed_at' => now()]);
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
         $this->assertSame($account, $this->boundary()->existingOwnerRecovery(CanonicalIdentifier::fromString($target))->value);
+        $handover = new class implements ProtectedOwnerHandover
+        {
+            public int $recorded = 0;
+
+            public function assertVerifiedSubject(CanonicalIdentifier $target, CanonicalIdentifier $account): void {}
+
+            public function recordAuthorizedDisclosure(CanonicalIdentifier $target, CanonicalIdentifier $account): void
+            {
+                $this->recorded++;
+            }
+        };
+        $targetId = CanonicalIdentifier::fromString($target);
+        $accountId = CanonicalIdentifier::fromString($account);
+        $expectedCode = DB::table('user_masters')->where('id', $account)->value('user_code');
+        $this->assertSame($expectedCode, $this->boundary()->committedOwnerCode($targetId, $accountId, $handover));
+        $this->assertSame($expectedCode, $this->boundary()->committedOwnerCode($targetId, $accountId, $handover));
+        try {
+            $this->boundary()->committedOwnerCode($targetId, CanonicalIdentifier::generate(), $handover);
+            $this->fail('Wrong subject received the protected code.');
+        } catch (InvalidArgumentException $error) {
+            $this->assertSame('Handover unavailable.', $error->getMessage());
+        }
+        $this->assertSame(2, $handover->recorded);
         try {
             DB::transaction(fn () => DB::table('protected_root_identity')->update(['account_id' => $this->id()]));
             $this->fail('Protected root was reassigned.');
