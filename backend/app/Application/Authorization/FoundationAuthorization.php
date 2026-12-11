@@ -47,6 +47,7 @@ final class FoundationAuthorization
         ] as $key => $types) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $types, 'Group 06; Master §§9.5,15.13–15.17');
         }
+        $permissions[] = self::permission($operations, 'accounts.recover', 'Sensitive', ['main', 'provider', 'organization'], 'Master §15.12.5; Group 05 §3');
         $permissions[] = self::permission($operations, 'unit_identity.view', 'Normal', ['distributor', 'shop'], 'Master §§15.13,15.17');
         foreach (['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke',
             'security_history.view_other', 'security_history.export_other', 'session_policy.configure'] as $key) {

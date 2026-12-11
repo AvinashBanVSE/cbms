@@ -10,6 +10,7 @@ use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\StructuralRecordValidator;
 use App\Application\Security\SecurityAccounts;
 use App\Application\Security\SessionLedger;
+use App\Domain\AccountIdentity\AccountState;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -62,7 +63,7 @@ final class CentralAuthorization
         CanonicalIdentifier $target,
     ): EffectiveGrant {
         [$working, $root] = $this->actor($actor, $session, $secret);
-        if (in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'session_policy.configure'], true)) {
+        if (in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'session_policy.configure'], true)) {
             $this->reject();
         }
         $business = $this->scopes->resolve($target);
@@ -102,6 +103,16 @@ final class CentralAuthorization
         CanonicalIdentifier $account,
     ): ?ProtectedRoleIdentity {
         return $this->accountAuthority($actor, $session, $secret, 'accounts.lifecycle', $account, null);
+    }
+
+    /** Positive authority only. Recovery proof, purpose, approval and writes belong to the recovery operation. */
+    public function accountRecovery(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        CanonicalIdentifier $account,
+    ): ?ProtectedRoleIdentity {
+        return $this->accountAuthority($actor, $session, $secret, 'accounts.recover', $account, null);
     }
 
     /** Validate exact first provisioning inside the creation transaction, before commit. */
@@ -267,14 +278,16 @@ final class CentralAuthorization
         DB::table('user_masters')->whereIn('id', [$actor->account->value, $account->value])->orderBy('id')->lockForUpdate()->get(['id']);
         [$working, $root] = $this->actor($actor, $session, $secret);
         $target = $this->scopes->accountContext($account);
-        if (($root === null && $working->id->value !== $target->id->value)
+        if ($operation === 'accounts.recover') {
+            $this->assertRecoveryJurisdiction($actor, $working, $target, $account);
+        } elseif (($root === null && $working->id->value !== $target->id->value)
             || ($operation !== 'sessions.view_other' && SecurityAccounts::isProtected($account->value))) {
             $this->reject();
         }
         $permission = $this->permission($operation, $target, $working, $root, $family);
         $grant = $this->assertPositive($actor->account, $working, $target, $permission, $root);
         if ($root === null && $target->type === 'organization') {
-            if ($this->scopes->initialOrganizationScope($account, $target)
+            if ($working->type !== 'main' && $this->scopes->initialOrganizationScope($account, $target)
                 && ! $this->scopes->initialOrganizationScope($actor->account, $working)) {
                 $this->reject();
             }
@@ -288,6 +301,26 @@ final class CentralAuthorization
         }
 
         return $root;
+    }
+
+    private function assertRecoveryJurisdiction(
+        TrustedContext $actor,
+        RoleOwner $working,
+        RoleOwner $target,
+        CanonicalIdentifier $account,
+    ): void {
+        if ($actor->account->value === $account->value || SecurityAccounts::isProtected($account->value)
+            || ! AccountState::from(SecurityAccounts::lock($account)->state)->allowsAdministrativeRecovery()) {
+            $this->reject();
+        }
+        if ($working->type === 'main') {
+            return;
+        }
+        if ($working->id->value !== $target->id->value
+            || DB::table('administrative_designations')->where('business_id', $target->id->value)
+                ->where('account_id', $account->value)->exists()) {
+            $this->reject();
+        }
     }
 
     /** @return array{RoleOwner, ?ProtectedRoleIdentity} */

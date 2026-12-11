@@ -201,3 +201,12 @@ The package adds no serving administrative mutation, business route, positive ca
 | Group 14 common execution, database and disclosure contracts | Migrations 000020–000025 establish default-deny RLS, exact Parent and protected identity checks, expected version rules and retained authority evidence. `CentralAuthorizationTest` uses the real test PostgreSQL connection and a second connection for restriction-write contention. A rolled-back non-owner probe verified effective RLS on the six new tables and denied visibility and mutation of a seeded eligibility record. |
 
 `AuthenticatedAuthorityChange` composes the owning transaction, current actor, full affected governance scope and distinct restriction, Exception and delegation capabilities with required owning proof, approval, lockout, audit and disclosure. No default safeguard implementation or live operation route is bound. Concrete production eligibility decisions, protected and ordinary live outcome audit, clearance and entitlement composition, safe live SES history/export, Mapping and Support record adapters, qualified runtime-role policies and integrated race and ASVS evidence remain with the owning packages and independent Backend acceptance. A default-ineligible catalogue entry cannot become enabled through ordinary role, Permission category or runtime configuration changes.
+
+### GF-03E Backend administrative recovery authorization checkpoint
+
+| Requirement allocation | Source and evidence |
+|---|---|
+| Master §§15.12.4–15.12.6, Group 05 §3 | `FoundationAuthorization` registers the Sensitive `accounts.recover` capability. `CentralAuthorization::accountRecovery` binds the current session, locked actor and subject, eligible subject state, exact jurisdiction, designation and complete affected scope. The dedicated entry rejects generic business evaluation, self-recovery and ordinary access to protected Owner recovery. The existing central evaluator remains responsible for current Permission, restrictions and effective grant. |
+| Group 05 §3, authorized-jurisdiction scenarios | `CentralAuthorizationTest::test_recovery_requires_exact_jurisdiction_and_complete_scope` covers an ordinary local grant, incomplete affected scope, administrative self-recovery, Pending Verification, Provider-to-Customer denial, and Main Portal exclusivity for designated-account recovery. |
+
+This checkpoint supplies an authorization decision inside the owning transaction. Recovery proof, approval, credential and state writers, security effects and serving prerequisites remain open.

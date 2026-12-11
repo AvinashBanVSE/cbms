@@ -581,6 +581,52 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $record->value)->value('state'));
     }
 
+    public function test_recovery_requires_exact_jurisdiction_and_complete_scope(): void
+    {
+        $main = $this->portal();
+        $provider = $this->business('provider');
+        $organization = $this->business('organization', provider: $provider);
+        $unit = $this->business('shop', $organization);
+        [$root, $rootSession] = $this->account($main, mfa: true);
+        $this->installRoot($main, $root);
+        [$central, $centralSession] = $this->account($main);
+        [$local, $localSession] = $this->account($organization);
+        [$providerActor, $providerSession] = $this->account($provider);
+        [$subject] = $this->account($organization);
+        $pending = $this->pendingAccount($organization);
+        $recover = fn (TrustedContext $actor, CanonicalIdentifier $session, CanonicalIdentifier $target) => $this->evaluator
+            ->accountRecovery($actor, $session, self::SECRET, $target);
+
+        $this->deny(fn () => $recover($central, $centralSession, $root->account));
+        self::assertNotNull($recover($root, $rootSession, $subject->account));
+        $this->scopeRow($local, $organization, 'Self');
+        $this->deny(fn () => $recover($local, $localSession, $subject->account));
+        $this->grant($local, 'accounts.recover');
+        self::assertNull($recover($local, $localSession, $subject->account));
+        $this->deny(fn () => $recover($local, $localSession, $local->account));
+        $this->deny(fn () => $recover($local, $localSession, $pending));
+        $this->deny(fn () => $this->evaluator->business($local, $localSession, self::SECRET, 'accounts.recover', $organization->id));
+
+        $this->associate($subject, $unit);
+        $this->deny(fn () => $recover($local, $localSession, $subject->account));
+        $this->associate($local, $unit);
+        $this->scopeRow($local, $unit, 'Selected');
+        self::assertNull($recover($local, $localSession, $subject->account));
+
+        $this->grant($providerActor, 'accounts.recover');
+        $this->scopeRow($providerActor, $organization, 'Selected');
+        $this->deny(fn () => $recover($providerActor, $providerSession, $subject->account));
+
+        DB::table('administrative_designations')->where('business_id', $organization->id->value)
+            ->update(['account_id' => $subject->account->value, 'version' => 2]);
+        $this->deny(fn () => $recover($local, $localSession, $subject->account));
+        $this->grant($central, 'accounts.recover');
+        $this->scopeRow($central, $organization, 'Selected');
+        $this->deny(fn () => $recover($central, $centralSession, $subject->account));
+        $this->scopeRow($central, $unit, 'Selected');
+        self::assertNull($recover($central, $centralSession, $subject->account));
+    }
+
     public function test_provider_relationship_fences_customer_internal_authority(): void
     {
         $provider = $this->business('provider');

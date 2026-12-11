@@ -24,4 +24,12 @@ enum AccountState: string
             self::Terminated => false,
         };
     }
+
+    public function allowsAdministrativeRecovery(): bool
+    {
+        return match ($this) {
+            self::Active, self::Locked, self::Suspended, self::Deactivated => true,
+            self::PendingVerification, self::Terminated => false,
+        };
+    }
 }
