@@ -37,9 +37,9 @@ final class TypedConfiguration
      * supply the current governing value and exact entity override eligibility.
      * The default is an initial value, so it never caps a Main Portal change.
      *
-     * @param array<string, mixed>|null $local
+     * @param  array<string, mixed>|null  $local
      */
-    public function resolveUpperBound(
+    public function validateUpperBoundWrite(
         string $key,
         string $context,
         int $lockedMaximum,
@@ -61,6 +61,36 @@ final class TypedConfiguration
         }
 
         return $effective;
+    }
+
+    /**
+     * Resolve a previously admitted value against today's governing policy.
+     * The inherited value is already bounded by its governing context.
+     *
+     * @param  array<string, mixed>|null  $recorded
+     */
+    public function effectiveUpperBound(
+        string $key,
+        string $context,
+        EffectiveSetting $governing,
+        ?array $recorded,
+        bool $eligible,
+    ): EffectiveSetting {
+        $inherited = $this->resolve($key, $context, $governing);
+        if (! is_int($inherited->value) || $inherited->value < 1 || $context === 'main') {
+            throw new InvalidArgumentException('Invalid governing upper bound.');
+        }
+
+        if (! $eligible || $recorded === null) {
+            return $inherited;
+        }
+
+        $local = $this->resolve($key, $context, $governing, $recorded);
+        if (! is_int($local->value) || $local->value < 1) {
+            throw new InvalidArgumentException('Invalid recorded upper bound.');
+        }
+
+        return $local->value < $inherited->value ? $local : $inherited;
     }
 
     /**

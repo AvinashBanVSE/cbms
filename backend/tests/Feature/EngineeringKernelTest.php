@@ -46,14 +46,19 @@ final class EngineeringKernelTest extends TestCase
     {
         $settings = new TypedConfiguration;
         $settings->register($this->definition());
-        $parent = $settings->resolveUpperBound('security.max_attempts', 'main', 8, local: ['value' => 7, 'version' => 9]);
+        $parent = $settings->validateUpperBoundWrite('security.max_attempts', 'main', 8, local: ['value' => 7, 'version' => 9]);
         $strict = ['value' => 4, 'version' => 10];
-        $this->assertSame(7, $settings->resolveUpperBound('security.max_attempts', 'provider', 8, $parent)->value);
-        $this->assertSame(4, $settings->resolveUpperBound('security.max_attempts', 'provider', 8, $parent, $strict, true)->value);
-        $this->assertRejected(fn () => $settings->resolveUpperBound('security.max_attempts', 'provider', 8, $parent, $strict));
-        $this->assertRejected(fn () => $settings->resolveUpperBound('security.max_attempts', 'provider', 8));
-        $this->assertRejected(fn () => $settings->resolveUpperBound('security.max_attempts', 'provider', 8, $parent, ['value' => 8, 'version' => 10], true));
-        $this->assertRejected(fn () => $settings->resolveUpperBound('security.max_attempts', 'main', 6, local: ['value' => 7, 'version' => 9]));
+        $this->assertSame(7, $settings->validateUpperBoundWrite('security.max_attempts', 'provider', 8, $parent)->value);
+        $this->assertSame(4, $settings->validateUpperBoundWrite('security.max_attempts', 'provider', 8, $parent, $strict, true)->value);
+        $tightened = $settings->resolve('security.max_attempts', 'main', local: ['value' => 3, 'version' => 11]);
+        $underTighterParent = $settings->effectiveUpperBound('security.max_attempts', 'provider', $tightened, $strict, true);
+        $this->assertSame([3, 'inherited', 11], [$underTighterParent->value, $underTighterParent->source, $underTighterParent->valueVersion]);
+        $this->assertSame(4, $settings->effectiveUpperBound('security.max_attempts', 'provider', $parent, $strict, true)->value);
+        $this->assertSame(7, $settings->effectiveUpperBound('security.max_attempts', 'provider', $parent, $strict, false)->value);
+        $this->assertRejected(fn () => $settings->validateUpperBoundWrite('security.max_attempts', 'provider', 8, $parent, $strict));
+        $this->assertRejected(fn () => $settings->validateUpperBoundWrite('security.max_attempts', 'provider', 8));
+        $this->assertRejected(fn () => $settings->validateUpperBoundWrite('security.max_attempts', 'provider', 8, $parent, ['value' => 8, 'version' => 10], true));
+        $this->assertRejected(fn () => $settings->validateUpperBoundWrite('security.max_attempts', 'main', 6, local: ['value' => 7, 'version' => 9]));
     }
 
     public function test_only_canonical_uuid_v7_is_accepted(): void
