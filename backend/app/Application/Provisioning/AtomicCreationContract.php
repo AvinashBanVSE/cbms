@@ -50,13 +50,12 @@ final class AtomicCreationContract
             },
             function (string $attempt) use ($plan, $identityWrite, $accountWrite): string {
                 $business = $identityWrite($attempt);
-                if (! $business instanceof CanonicalIdentifier || $business->value !== $plan->business->value) {
+                if ($business->value !== $plan->business->value) {
                     throw new InvalidArgumentException('Missing exact created identity.');
                 }
                 $this->prerequisites->assertCommercialBeforeAccount($plan, $business, $attempt);
                 $account = $accountWrite($business, $attempt);
-                if (! $account instanceof CanonicalIdentifier ||
-                    ($plan->reuseAccount !== null && $account->value !== $plan->reuseAccount->value)) {
+                if ($plan->reuseAccount !== null && $account->value !== $plan->reuseAccount->value) {
                     throw new InvalidArgumentException('Invalid initial account or reuse.');
                 }
                 $snapshot = $this->records->business($business, $account);

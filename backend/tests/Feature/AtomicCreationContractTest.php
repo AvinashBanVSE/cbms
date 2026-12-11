@@ -12,6 +12,7 @@ use App\Application\Provisioning\AtomicCreationContract;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\CreationPrerequisites;
 use App\Application\Provisioning\StructuralRecordValidator;
+use App\Application\Provisioning\StructuralSnapshot;
 use App\Domain\BusinessIdentity\BusinessKind;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Database\QueryException;
@@ -181,6 +182,13 @@ final class AtomicCreationContractTest extends TestCase
         ]);
         $next = $validator->business($business, $account);
         $validator->assertCausalTransition($prior, $next, $operation);
+        try {
+            $validator->assertCausalTransition(new StructuralSnapshot($business, BusinessKind::Provider,
+                $prior->state, $prior->version, $account, $this->id()), $next, $operation);
+            $this->fail('Fabricated Parent snapshot accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue(true);
+        }
         $this->expectException(InvalidArgumentException::class);
         $validator->assertCurrent($prior);
     }

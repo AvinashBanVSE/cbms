@@ -17,13 +17,14 @@ final class StructuralRecordValidator
     {
         $this->requireTransaction();
         $row = DB::table('business_entities')->where('id', $business->value)->lockForUpdate()->first();
+        $version = $row?->version;
         if ($row === null || ! is_string($row->kind) || ! is_string($row->state) ||
-            ! is_int($row->version) && ! is_numeric($row->version)) {
+            (! is_int($version) && (! is_string($version) || ! ctype_digit($version)))) {
             throw new InvalidArgumentException('Incomplete structural record.');
         }
         $kind = BusinessKind::tryFrom($row->kind);
         $state = BusinessState::tryFrom($row->state);
-        if ($kind === null || $state === null || (int) $row->version < 1 ||
+        if ($kind === null || $state === null || (int) $version < 1 ||
             ! DB::table('credential_identities')->where('user_id', $account->value)->exists()) {
             throw new InvalidArgumentException('Incomplete structural record.');
         }
@@ -53,7 +54,7 @@ final class StructuralRecordValidator
             }
         }
 
-        return new StructuralSnapshot($business, $kind, $state, (int) $row->version, $account,
+        return new StructuralSnapshot($business, $kind, $state, (int) $version, $account,
             is_string($row->parent_organization_id) ? CanonicalIdentifier::fromString($row->parent_organization_id) : null);
     }
 
@@ -77,6 +78,7 @@ final class StructuralRecordValidator
         $this->requireTransaction();
         $row = DB::table('business_entities')->where('id', $snapshot->business->value)->lockForUpdate()->first();
         if ($row === null || $row->kind !== $snapshot->kind->value ||
+            $row->parent_organization_id !== $snapshot->parent?->value ||
             $row->state !== $snapshot->state->value || (int) $row->version !== $snapshot->version) {
             throw new InvalidArgumentException('Stale structural snapshot.');
         }
@@ -87,6 +89,7 @@ final class StructuralRecordValidator
     {
         $this->requireTransaction();
         if ($prior->business->value !== $next->business->value || $prior->kind !== $next->kind ||
+            $prior->parent?->value !== $next->parent?->value ||
             $prior->account->value !== $next->account->value || $prior->version + 1 !== $next->version ||
             ! $prior->state->permits($next->state) ||
             ! DB::table('business_lifecycle_history')->where('operation_id', $operation->value)
