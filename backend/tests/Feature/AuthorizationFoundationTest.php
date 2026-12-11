@@ -225,6 +225,8 @@ final class AuthorizationFoundationTest extends TestCase implements RoleChangeAu
         self::assertSame(4, DB::table('authorization_initial_profiles')->count());
         self::assertSame(0, DB::table('authorization_roles')->count());
         self::assertSame(0, DB::table('authorization_role_assignments')->count());
+        $asNew = new CreationPlan($unit, BusinessKind::Shop, $parent->id, null);
+        $this->rejected(fn () => $selector->forCreation($actor, $asNew, $account, $profile));
         $wrong = TrustedContext::fromVerifiedFacts($account, $account, 'organization', $this->organization()->id, 'provisioning');
         $this->rejected(fn () => $selector->forCreation($wrong, $plan, $account, $profile));
         $copy = $this->templates->create($main, 'Unapproved', $selection['permissions'], globalEligibility: 'shop');
@@ -286,6 +288,9 @@ final class AuthorizationFoundationTest extends TestCase implements RoleChangeAu
             self::assertFalse($second->scalar("SELECT pg_try_advisory_xact_lock($lock)"));
             $different = "hashtextextended('authorization-initial-profiles', 0)";
             self::assertTrue($second->scalar("SELECT pg_try_advisory_xact_lock($different)"));
+            $role = $this->roles->create($this->organization(), 'Contended identity', '', []);
+            self::assertFalse($second->scalar('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))', ['authorization:role:'.$role->value]));
+            self::assertTrue($second->scalar('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))', ['authorization:assignment:'.$role->value]));
         } finally {
             DB::purge('authorization-contention');
         }

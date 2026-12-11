@@ -32,6 +32,10 @@ final class InitialRoleSelection
             || ! $this->creatorMatches($actor, $plan)) {
             throw new InvalidArgumentException('Initial Role target or creator context is ineligible.');
         }
+        $accountState = DB::table('user_masters')->where('id', $account->value)->lockForUpdate()->value('state');
+        if ($accountState !== ($plan->reuseAccount === null ? 'Pending Verification' : 'Active')) {
+            throw new InvalidArgumentException('Initial Role account is ineligible.');
+        }
         $kind = $plan->kind->value;
         if (! DB::table('authorization_initial_profiles')->where('entity_kind', $kind)->where('template_id', $template->id->value)->exists()) {
             throw new InvalidArgumentException('The exact initial administrative profile is required.');
