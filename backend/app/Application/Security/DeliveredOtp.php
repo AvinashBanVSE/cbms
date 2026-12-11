@@ -50,7 +50,7 @@ final class DeliveredOtp
             }
             $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             DB::table('otp_issues')->where('user_id', $account->value)->where('purpose', $purpose)
-                ->whereNull('consumed_at')->update(['consumed_at' => now()]);
+                ->whereNull('consumed_at')->update(['consumed_at' => now(), 'verifier' => str_repeat('0', 64)]);
             DB::table('otp_issues')->insert([
                 'id' => CanonicalIdentifier::generate()->value, 'user_id' => $account->value,
                 'purpose' => $purpose, 'verifier' => $this->verifiers->digest($purpose.':'.$binding, $code),

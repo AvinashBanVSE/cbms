@@ -38,13 +38,8 @@ final class SessionLedger
             $binding = $this->bindings->current($account, $context['kind'], $context['business']);
             /** @var object{password_hash: ?string, generation: int}|null $credential */
             $credential = DB::table('credential_identities')->where('user_id', $user->id)->first();
-            $matchesIdentifier = match ($identifierKind) {
-                'email' => $user->email_verified && $user->email_login_enabled && strcasecmp($user->email, $identifier) === 0,
-                'username' => $user->username_login_enabled && $user->username !== null && strcasecmp($user->username, $identifier) === 0,
-                'mobile' => $user->mobile_verified && $user->mobile_login_enabled && $user->mobile === $identifier,
-                default => false,
-            };
-            if ($user->state !== 'Active' || $user->user_code !== $userCode || ! $matchesIdentifier || $binding === null
+            if ($user->state !== 'Active' || $user->user_code !== $userCode
+                || ! SecurityAccounts::matchesIdentifier($user, $identifierKind, $identifier) || $binding === null
                 || $credential?->password_hash === null || ! password_verify($password, $credential->password_hash)
                 || ! DB::table('account_session_identities')->where('id', $identity->value)->where('user_id', $user->id)
                     ->where('context_kind', $context['kind'])->where('business_id', $context['business'])->exists()) {

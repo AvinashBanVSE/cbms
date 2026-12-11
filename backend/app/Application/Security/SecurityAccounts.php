@@ -9,21 +9,36 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-/** Shared account lock and exact current binding for credential and session changes. */
+/**
+ * Shared account lock and exact current binding for credential and session changes.
+ *
+ * @phpstan-type SecurityAccount object{id: string, user_code: string, state: string, email: string, email_verified: bool, email_login_enabled: bool, username: ?string, username_login_enabled: bool, mobile: ?string, mobile_verified: bool, mobile_login_enabled: bool}
+ */
 final class SecurityAccounts
 {
     /**
-     * @return object{id: string, user_code: string, state: string, email: string, email_verified: bool, email_login_enabled: bool, username: ?string, username_login_enabled: bool, mobile: ?string, mobile_verified: bool, mobile_login_enabled: bool}
+     * @return SecurityAccount
      */
     public static function lock(CanonicalIdentifier $account): object
     {
-        /** @var object{id: string, user_code: string, state: string, email: string, email_verified: bool, email_login_enabled: bool, username: ?string, username_login_enabled: bool, mobile: ?string, mobile_verified: bool, mobile_login_enabled: bool}|null $user */
+        /** @var SecurityAccount|null $user */
         $user = DB::table('user_masters')->where('id', $account->value)->lockForUpdate()->first();
         if ($user === null) {
             throw new InvalidArgumentException('Security operation rejected.');
         }
 
         return $user;
+    }
+
+    /** @param SecurityAccount $user */
+    public static function matchesIdentifier(object $user, string $kind, string $value): bool
+    {
+        return match ($kind) {
+            'email' => $user->email_verified && $user->email_login_enabled && strcasecmp($user->email, $value) === 0,
+            'username' => $user->username_login_enabled && $user->username !== null && strcasecmp($user->username, $value) === 0,
+            'mobile' => $user->mobile_verified && $user->mobile_login_enabled && $user->mobile === $value,
+            default => false,
+        };
     }
 
     /** @return array{kind: string, business: string} */

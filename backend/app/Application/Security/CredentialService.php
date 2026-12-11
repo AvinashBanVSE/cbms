@@ -33,6 +33,17 @@ final class CredentialService
         $this->store($account, $flow, $secret, $password, $policy, initial: false);
     }
 
+    public function recoverPassword(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        PasswordPolicy $policy,
+        PasswordRecoveryBoundary $boundary,
+    ): void {
+        $this->store($account, $flow, $secret, $password, $policy, initial: false, recovery: $boundary);
+    }
+
     private function store(
         CanonicalIdentifier $account,
         CanonicalIdentifier $flow,
@@ -40,8 +51,9 @@ final class CredentialService
         #[SensitiveParameter] string $password,
         PasswordPolicy $policy,
         bool $initial,
+        ?PasswordRecoveryBoundary $recovery = null,
     ): void {
-        DB::transaction(fn () => $this->requireProof($account, $flow, $secret, $initial));
+        DB::transaction(fn () => $this->requireProof($account, $flow, $secret, $initial, $recovery));
         if (SecurityAccounts::isProtected($account->value) && $policy->minimum < 15) {
             throw new InvalidArgumentException('Invalid protected password policy.');
         }
@@ -51,8 +63,8 @@ final class CredentialService
         }
         $hash = password_hash($password, PASSWORD_ARGON2ID);
 
-        DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $policy, $initial): void {
-            $this->requireProof($account, $flow, $secret, $initial);
+        DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $policy, $initial, $recovery): void {
+            $this->requireProof($account, $flow, $secret, $initial, $recovery);
             /** @var object{password_hash: ?string, generation: int}|null $identity */
             $identity = DB::table('credential_identities')->where('user_id', $account->value)->lockForUpdate()->first();
             if ($identity === null || ($identity->password_hash === null) !== $initial) {
@@ -72,15 +84,22 @@ final class CredentialService
                 'id' => CanonicalIdentifier::generate()->value, 'user_id' => $account->value,
                 'hash' => $hash, 'created_at' => now(),
             ]);
-            SecurityAccounts::revokeSessions($account->value, 'Credential changed');
+            SecurityAccounts::revokeSessions($account->value, $recovery === null ? 'Credential changed' : 'Credential recovered');
             $this->proofs->close($account->value);
+            $recovery?->recordPasswordRecovery($account, $flow);
         }, 3);
     }
 
-    private function requireProof(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, bool $initial): void
+    private function requireProof(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, bool $initial, ?PasswordRecoveryBoundary $recovery): void
     {
         if ($initial) {
             $this->proofs->requireSetup($account, $flow, $secret);
+        } elseif ($recovery !== null) {
+            $this->proofs->requirePasswordRecovery($account, $flow, $secret);
+            $context = SecurityAccounts::binding($account->value);
+            if (! $recovery->permitsSelfService($context['kind'], CanonicalIdentifier::fromString($context['business']))) {
+                throw new InvalidArgumentException('Restricted proof rejected.');
+            }
         } else {
             $this->proofs->requirePasswordChange($account, $flow, $secret);
         }

@@ -10,6 +10,7 @@ use App\Application\Security\CredentialService;
 use App\Application\Security\DeliveredOtp;
 use App\Application\Security\HibpBreachChecker;
 use App\Application\Security\PasswordPolicy;
+use App\Application\Security\PasswordRecoveryBoundary;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionBinding;
@@ -297,6 +298,81 @@ final class AuthenticationSecurityTest extends TestCase
         $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Revoked']);
         $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'generation' => 3]);
         $this->denied(fn () => $service->change($account, $flow['id'], $flow['secret'], 'Replayed-Example-254', $policy), 'Restricted proof rejected.');
+    }
+
+    public function test_locked_self_service_recovery_requires_verified_email_and_existing_optional_mfa(): void
+    {
+        $this->freezeTime();
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $enrollment = $this->proofs->beginEnrollment($account, self::PASSWORD);
+        $seed = $this->totp->prepareEnrollment($account, $enrollment['id'], $enrollment['secret']);
+        $this->totp->enroll($account, $enrollment['id'], $enrollment['secret'], $seed, $this->totpCode($seed));
+        $this->travel(30)->seconds();
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $session = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, $this->totpCode($seed));
+        $this->transition($account, 'Active', 'Locked', 3);
+        $this->travel(30)->seconds();
+
+        $boundary = new class implements PasswordRecoveryBoundary
+        {
+            public ?string $otp = null;
+
+            public ?string $recipient = null;
+
+            public bool $effectReady = false;
+
+            public int $effects = 0;
+
+            public function permitsSelfService(string $contextKind, CanonicalIdentifier $business): bool
+            {
+                return $contextKind === 'customer';
+            }
+
+            public function stageEmailOtp(CanonicalIdentifier $account, CanonicalIdentifier $flow, string $verifiedEmail, string $otp): void
+            {
+                $this->recipient = $verifiedEmail;
+                $this->otp = $otp;
+            }
+
+            public function recordPasswordRecovery(CanonicalIdentifier $account, CanonicalIdentifier $flow): void
+            {
+                if (! $this->effectReady) {
+                    throw new InvalidArgumentException('Fixture activation writer unavailable.');
+                }
+                $this->effects++;
+            }
+        };
+        $request = fn (string $address) => $this->proofs->requestPasswordRecovery(
+            CanonicalIdentifier::fromString($business), 'customer', $code, 'email', $address, $boundary,
+        );
+        $decoy = $request('wrong@example.test');
+        self::assertNull($boundary->otp);
+        self::assertSame(64, strlen($decoy['secret']));
+        $flow = $request($email);
+        self::assertSame($email, $boundary->recipient);
+        self::assertIsString($boundary->otp);
+        $otp = $boundary->otp;
+        $recover = fn () => $this->credentials()->recoverPassword(
+            $account, $flow['id'], $flow['secret'], 'New-fixture-password-721', new PasswordPolicy, $boundary,
+        );
+        $this->denied($recover, 'Restricted proof rejected.');
+        self::assertFalse($this->proofs->provePasswordRecovery($account, $flow['id'], $flow['secret'], $otp, null, $this->totp));
+        self::assertTrue($this->proofs->provePasswordRecovery($account, $flow['id'], $flow['secret'], $otp, $this->totpCode($seed), $this->totp));
+        $this->denied($recover, 'Fixture activation writer unavailable.');
+        $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Active']);
+        $boundary->effectReady = true;
+        $recover();
+        self::assertSame(1, $boundary->effects);
+        $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Locked', 'version' => 3]);
+        $this->assertDatabaseHas('totp_authenticators', ['user_id' => $account->value]);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Revoked']);
+        $hash = DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash');
+        self::assertIsString($hash);
+        self::assertTrue(password_verify('New-fixture-password-721', $hash));
+        self::assertFalse(password_verify(self::PASSWORD, $hash));
+        $this->denied($recover, 'Restricted proof rejected.');
     }
 
     public function test_setup_expires_and_wrong_purpose_has_no_credential_effect(): void

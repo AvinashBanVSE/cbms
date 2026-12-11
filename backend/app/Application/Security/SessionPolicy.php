@@ -16,8 +16,9 @@ final readonly class SessionPolicy
         public int $idleMinutes = 30,
         public int $absoluteMinutes = 720,
         public bool $mandatoryMfa = false,
+        public int $recoveryMinutes = 5,
     ) {
-        if (min($web, $desktop, $mobile, $overall, $idleMinutes, $absoluteMinutes) < 1 ||
+        if (min($web, $desktop, $mobile, $overall, $idleMinutes, $absoluteMinutes, $recoveryMinutes) < 1 ||
             $absoluteMinutes < $idleMinutes) {
             throw new InvalidArgumentException('Invalid effective session policy.');
         }

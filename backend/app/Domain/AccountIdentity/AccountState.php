@@ -25,6 +25,11 @@ enum AccountState: string
         };
     }
 
+    public function allowsSelfServiceRecovery(): bool
+    {
+        return $this === self::Active || $this === self::Locked;
+    }
+
     public function allowsAdministrativeRecovery(): bool
     {
         return match ($this) {
