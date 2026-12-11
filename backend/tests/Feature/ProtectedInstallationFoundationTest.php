@@ -256,6 +256,12 @@ final class ProtectedInstallationFoundationTest extends TestCase
             'id' => $this->id(), 'portal_id' => $portal, 'trading_name' => 'Actual trading name',
             'association_reference' => 'verified-association', 'created_at' => now(),
         ]);
+        DB::table('user_masters')->insert([
+            'id' => $account, 'email' => 'owner@example.test', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('main_account_bindings')->insert([
+            'user_id' => $account, 'portal_id' => $portal, 'created_at' => now(),
+        ]);
         DB::table('protected_root_identity')->insert([
             'slot' => 1, 'portal_id' => $portal, 'account_id' => $account,
             'role_id' => $this->id(), 'assignment_id' => $this->id(), 'created_at' => now(),
