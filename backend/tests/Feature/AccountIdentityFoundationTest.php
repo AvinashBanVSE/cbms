@@ -102,6 +102,7 @@ final class AccountIdentityFoundationTest extends TestCase
         DB::table('reserved_usernames')->insert(['name' => 'admin']);
         foreach ([
             fn () => $this->user('FIRST@example.test'),
+            fn () => $this->user('malformed-address'),
             fn () => DB::table('user_masters')->where('id', $first)->update(['username' => 'ADMIN']),
             fn () => $this->bind($this->user('other@example.test'), $organization, 'provider'),
         ] as $invalid) {
@@ -194,11 +195,33 @@ final class AccountIdentityFoundationTest extends TestCase
         } catch (QueryException) {
             $this->assertSame('Pending Verification', DB::table('user_masters')->where('id', $user)->value('state'));
         }
-        DB::table('user_masters')->where('id', $user)->update([
-            'state' => 'Terminated', 'version' => 2, 'lifecycle_operation_id' => $this->id(),
-            'lifecycle_actor' => 'isolated-test-actor', 'lifecycle_reason' => 'Test terminal state',
-            'lifecycle_at' => now(),
+        try {
+            DB::transaction(function () use ($user): void {
+                DB::table('user_masters')->where('id', $user)->update([
+                    'state' => 'Terminated', 'version' => 2, 'lifecycle_operation_id' => $this->id(),
+                    'lifecycle_actor' => 'isolated-test-actor', 'lifecycle_reason' => 'Missing history',
+                    'lifecycle_at' => now(),
+                ]);
+                DB::statement('SET CONSTRAINTS account_history_required IMMEDIATE');
+            });
+            $this->fail('Transition without independent history committed.');
+        } catch (QueryException) {
+            $this->assertSame('Pending Verification', DB::table('user_masters')->where('id', $user)->value('state'));
+        }
+        $operation = $this->id();
+        $effective = now();
+        DB::table('user_account_history')->insert([
+            'operation_id' => $operation, 'user_id' => $user, 'prior_state' => 'Pending Verification',
+            'next_state' => 'Terminated', 'version' => 2, 'actor_reference' => 'isolated-test-actor',
+            'reason' => 'Test terminal state', 'effective_at' => $effective, 'recorded_at' => now(),
         ]);
+        DB::table('user_masters')->where('id', $user)->update([
+            'state' => 'Terminated', 'version' => 2, 'lifecycle_operation_id' => $operation,
+            'lifecycle_actor' => 'isolated-test-actor', 'lifecycle_reason' => 'Test terminal state',
+            'lifecycle_at' => $effective,
+        ]);
+        DB::statement('SET CONSTRAINTS account_history_required IMMEDIATE');
+        $this->assertSame(1, DB::table('user_account_history')->where('user_id', $user)->count());
         $this->expectException(QueryException::class);
         DB::table('user_masters')->where('id', $user)->update([
             'state' => 'Active', 'version' => 3, 'lifecycle_operation_id' => $this->id(),

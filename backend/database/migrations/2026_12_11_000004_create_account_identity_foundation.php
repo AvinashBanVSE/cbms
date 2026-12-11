@@ -34,7 +34,20 @@ return new class extends Migration
         DB::statement('CREATE UNIQUE INDEX user_email_normalized ON user_masters (lower(email))');
         DB::statement('CREATE UNIQUE INDEX user_username_normalized ON user_masters (lower(username)) WHERE username IS NOT NULL');
         DB::statement('CREATE UNIQUE INDEX user_mobile_unique ON user_masters (mobile) WHERE mobile IS NOT NULL');
-        DB::statement("ALTER TABLE user_masters ADD CONSTRAINT user_identity_shape CHECK (length(btrim(email)) > 3 AND email = btrim(email) AND email !~ '[[:space:]]' AND (username IS NULL OR username ~ '^[A-Za-z0-9._-]{3,60}$') AND (mobile IS NULL OR mobile ~ '^[0-9]{10}$') AND (username_login_enabled = false OR username IS NOT NULL) AND (mobile_login_enabled = false OR (mobile IS NOT NULL AND mobile_verified)) AND (email_login_enabled = false OR email_verified OR state IN ('Pending Verification','Terminated')) AND ((email_login_enabled AND email_verified) OR username_login_enabled OR mobile_login_enabled OR state IN ('Pending Verification','Terminated')) AND state IN ('Pending Verification','Active','Locked','Suspended','Deactivated','Terminated') AND version > 0)");
+        DB::statement("ALTER TABLE user_masters ADD CONSTRAINT user_identity_shape CHECK (length(btrim(email)) > 3 AND position('@' in email) > 1 AND position('.' in split_part(email, '@', 2)) > 1 AND email = btrim(email) AND email !~ '[[:space:]]' AND (username IS NULL OR username ~ '^[A-Za-z0-9._-]{3,60}$') AND (mobile IS NULL OR mobile ~ '^[0-9]{10}$') AND (username_login_enabled = false OR username IS NOT NULL) AND (mobile_login_enabled = false OR (mobile IS NOT NULL AND mobile_verified)) AND (email_login_enabled = false OR email_verified OR state IN ('Pending Verification','Terminated')) AND ((email_login_enabled AND email_verified) OR username_login_enabled OR mobile_login_enabled OR state IN ('Pending Verification','Terminated')) AND state IN ('Pending Verification','Active','Locked','Suspended','Deactivated','Terminated') AND version > 0)");
+        Schema::create('user_account_history', function (Blueprint $table): void {
+            $table->uuid('operation_id')->primary();
+            $table->uuid('user_id');
+            $table->string('prior_state', 25);
+            $table->string('next_state', 25);
+            $table->unsignedBigInteger('version');
+            $table->string('actor_reference', 150);
+            $table->string('reason', 500);
+            $table->timestampTz('effective_at', 6);
+            $table->timestampTz('recorded_at', 6);
+            $table->foreign('user_id')->references('id')->on('user_masters')->restrictOnDelete();
+            $table->unique(['user_id', 'version']);
+        });
         Schema::create('reserved_usernames', function (Blueprint $table): void {
             $table->string('name', 60)->primary();
         });
@@ -81,6 +94,19 @@ END $$;
 CREATE TRIGGER user_identity_guard BEFORE INSERT OR UPDATE ON user_masters FOR EACH ROW EXECUTE FUNCTION cbms_user_identity_guard();
 CREATE FUNCTION cbms_user_no_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'User identity is preserved'; END $$;
 CREATE TRIGGER user_identity_preserved BEFORE DELETE ON user_masters FOR EACH ROW EXECUTE FUNCTION cbms_user_no_delete();
+CREATE FUNCTION cbms_account_history_required() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM user_account_history WHERE user_id = NEW.id AND operation_id = NEW.lifecycle_operation_id
+        AND prior_state = OLD.state AND next_state = NEW.state AND version = NEW.version
+        AND actor_reference = NEW.lifecycle_actor AND reason = NEW.lifecycle_reason AND effective_at = NEW.lifecycle_at) THEN
+        RAISE EXCEPTION 'Account transition requires exact independent history';
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER account_history_required AFTER UPDATE ON user_masters DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW WHEN (OLD.state IS DISTINCT FROM NEW.state) EXECUTE FUNCTION cbms_account_history_required();
+CREATE FUNCTION cbms_account_history_preserved() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Account history is append only'; END $$;
+CREATE TRIGGER account_history_preserved BEFORE UPDATE OR DELETE ON user_account_history FOR EACH ROW EXECUTE FUNCTION cbms_account_history_preserved();
 SQL);
         Schema::create('main_account_bindings', function (Blueprint $table): void {
             $table->uuid('user_id')->primary();
@@ -233,7 +259,7 @@ BEGIN
 END $$;
 CREATE TRIGGER session_account_guard BEFORE INSERT OR UPDATE ON account_session_identities FOR EACH ROW EXECUTE FUNCTION cbms_session_account_guard();
 SQL);
-        foreach (['user_masters', 'reserved_usernames', 'main_account_bindings', 'provider_account_bindings', 'customer_account_bindings', 'administrative_designations', 'user_business_associations', 'credential_identities', 'account_session_identities'] as $name) {
+        foreach (['user_masters', 'user_account_history', 'reserved_usernames', 'main_account_bindings', 'provider_account_bindings', 'customer_account_bindings', 'administrative_designations', 'user_business_associations', 'credential_identities', 'account_session_identities'] as $name) {
             DB::statement("ALTER TABLE $name ENABLE ROW LEVEL SECURITY");
         }
     }
@@ -241,10 +267,10 @@ SQL);
     public function down(): void
     {
         DB::statement('ALTER TABLE protected_root_identity DROP CONSTRAINT root_account_binding_fk');
-        foreach (['account_session_identities', 'credential_identities', 'user_business_associations', 'administrative_designations', 'customer_account_bindings', 'provider_account_bindings', 'main_account_bindings', 'reserved_usernames', 'user_masters'] as $name) {
+        foreach (['account_session_identities', 'credential_identities', 'user_business_associations', 'administrative_designations', 'customer_account_bindings', 'provider_account_bindings', 'main_account_bindings', 'reserved_usernames', 'user_account_history', 'user_masters'] as $name) {
             Schema::dropIfExists($name);
         }
-        foreach (['cbms_session_account_guard', 'cbms_unit_association_guard', 'cbms_designation_guard', 'cbms_account_binding_required', 'cbms_account_binding_guard', 'cbms_user_no_delete', 'cbms_user_identity_guard'] as $name) {
+        foreach (['cbms_session_account_guard', 'cbms_unit_association_guard', 'cbms_designation_guard', 'cbms_account_binding_required', 'cbms_account_binding_guard', 'cbms_account_history_preserved', 'cbms_account_history_required', 'cbms_user_no_delete', 'cbms_user_identity_guard'] as $name) {
             DB::statement("DROP FUNCTION IF EXISTS $name() CASCADE");
         }
         DB::statement('DROP SEQUENCE cbms_user_code_sequence');
