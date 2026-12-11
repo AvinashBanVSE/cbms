@@ -101,7 +101,10 @@ final class CentralAuthorization
         return ['permission' => $permission, 'grant' => $this->assertPositive($actor->account, $working, $current, $permission, $root)];
     }
 
-    /** Dedicated non-session security configuration jurisdiction; never a generic business grant. */
+    /**
+     * Dedicated non-session security configuration jurisdiction; never a generic business grant.
+     * @return array{permission: CanonicalIdentifier, grant: EffectiveGrant}
+     */
     public function securityPolicy(
         TrustedContext $actor,
         CanonicalIdentifier $session,

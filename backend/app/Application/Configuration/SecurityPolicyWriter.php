@@ -88,7 +88,7 @@ final readonly class SecurityPolicyWriter
                 },
             );
         }
-        if (($current?->revision ?? 0) !== $change->expectedRevisions[$key]) {
+        if (($current->revision ?? 0) !== $change->expectedRevisions[$key]) {
             throw new InvalidArgumentException('Stale configuration revision.');
         }
         $local = $current?->local_value === null ? null : json_decode($current->local_value, true, 512, JSON_THROW_ON_ERROR);

@@ -15,7 +15,10 @@ final readonly class SecurityPolicyChange
     /** @var array<string, int> */
     public array $expectedRevisions;
 
-    /** @param array<string, bool|int|string|null> $values @param array<string, int> $expectedRevisions */
+    /**
+     * @param array<string, bool|int|string|null> $values
+     * @param array<string, int> $expectedRevisions
+     */
     public function __construct(public SecurityPolicyOperation $operation, array $values, array $expectedRevisions)
     {
         ksort($values);
