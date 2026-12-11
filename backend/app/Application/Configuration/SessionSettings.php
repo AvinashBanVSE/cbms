@@ -184,7 +184,7 @@ final readonly class SessionSettings
     }
 
     /** @return non-empty-list<RoleOwner> */
-    private function chain(CanonicalIdentifier $scope): array
+    public function chain(CanonicalIdentifier $scope): array
     {
         $target = $this->scopes->resolve($scope);
         if ($target->type === 'main') {

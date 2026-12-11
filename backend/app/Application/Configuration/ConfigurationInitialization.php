@@ -19,10 +19,11 @@ final readonly class ConfigurationInitialization
         private InitializationInventory $inventory,
         private AuthorityScope $scopes,
         private SessionSettings $sessions,
+        private SecuritySettings $security,
     ) {}
 
     /**
-     * Exact persisted session facts and fixed boundaries only. Other domain entries need their owner reader.
+     * Exact persisted security facts and fixed boundaries. Other domains need their owner reader.
      * Authorization and permitted disclosure belong to the calling operation.
      *
      * @return list<array<string, mixed>>
@@ -35,9 +36,32 @@ final readonly class ConfigurationInitialization
             $context = in_array($owner->type, ['distributor', 'shop'], true) ? 'unit' : $owner->type;
             $effective = [];
             $metadata = [];
+            $nonSessionKeys = 0;
+            $nonSessionResolved = 0;
             foreach ($this->inventory->settings($context) as $entry) {
                 $key = $entry['key'];
-                if (! is_string($key) || ! str_starts_with($key, 'session.')) {
+                if (! is_string($key) || $entry['owner'] !== 'security') {
+                    continue;
+                }
+                if (! str_starts_with($key, 'session.')) {
+                    $nonSessionKeys++;
+                    try {
+                        $resolved = $this->security->read($key, $scope);
+                    } catch (InvalidArgumentException $error) {
+                        if ($error->getMessage() !== 'Missing security governance.') {
+                            throw $error;
+                        }
+
+                        continue;
+                    }
+                    $nonSessionResolved++;
+                    $current = $this->security->current($key, $owner);
+                    $metadata[$key] = [
+                        'sourceScope' => $resolved['sourceScope'], 'scopeRevisions' => $resolved['revisions'],
+                        'overrideEligible' => $current->override_eligible ?? false,
+                    ];
+                    $effective[$key] = $resolved['setting'];
+
                     continue;
                 }
                 $resolved = $this->sessions->read($key, $scope);
@@ -50,6 +74,9 @@ final readonly class ConfigurationInitialization
                 ];
             }
             $this->sessions->readPolicy($scope);
+            if ($nonSessionResolved === $nonSessionKeys) {
+                $this->security->readPolicy($scope);
+            }
             $entries = [];
             foreach ($this->inventory->settings($context, $effective) as $entry) {
                 $key = $entry['key'];

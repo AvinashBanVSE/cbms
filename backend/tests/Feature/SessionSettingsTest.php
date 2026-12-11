@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Authorization\RoleOwner;
+use App\Application\Configuration\SecuritySettings;
 use App\Application\Configuration\SessionSettings;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
+use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\Identity\CanonicalIdentifier;
 use Closure;
 use Illuminate\Database\QueryException;
@@ -21,6 +23,68 @@ final class SessionSettingsTest extends TestCase
     use DatabaseTransactions;
 
     private const string KEY = 'session.web_limit';
+
+    public function test_non_session_security_revisions_resolve_exact_scope_and_preserve_history(): void
+    {
+        $main = $this->portal();
+        $organization = $this->business('organization')->id;
+        $store = app(SecuritySettings::class);
+        $this->securityAppend($store, 'password.minimum', $main, 0, 10, false);
+        $this->securityAppend($store, 'password.minimum', $organization, 0, 12, true);
+        $this->assertSame(12, $store->read('password.minimum', $organization)['setting']->value);
+        $this->securityAppend($store, 'password.minimum', $main, 1, 15, false);
+        $resolved = $store->read('password.minimum', $organization);
+        $this->assertSame(15, $resolved['setting']->value);
+        $this->assertSame([$main->value => 2, $organization->value => 1], $resolved['revisions']);
+        $this->securityAppend($store, 'password.minimum', $organization, 1, 12, false);
+        $this->assertSame(15, $store->read('password.minimum', $organization)['setting']->value);
+        $this->assertSame([12, 12], DB::table('security_setting_revisions')
+            ->where('scope_id', $organization->value)->orderBy('revision')
+            ->get(['local_value'])->map(fn (object $row): int => json_decode($row->local_value, true, 512, JSON_THROW_ON_ERROR))->all());
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
+    public function test_non_session_security_rejects_unqualified_and_stale_writes(): void
+    {
+        $main = $this->portal();
+        $organization = $this->business('organization')->id;
+        $store = app(SecuritySettings::class);
+        $this->rejected(fn () => $store->read('password.minimum', $main), 'Missing security governance.');
+        $this->securityAppend($store, 'password.minimum', $main, 0, null, false);
+        $this->rejected(fn () => $this->securityAppend($store, 'password.minimum', $main, 0, 9, false), 'Stale configuration revision.');
+        $this->rejected(fn () => $this->securityAppend($store, 'password.minimum', $organization, 0, 9, false), 'Ineligible configuration override.');
+        $this->rejected(fn () => $this->securityAppend($store, 'password.minimum', $organization, 0, 7, true), 'Invalid setting value.');
+        $this->rejected(fn () => $store->read('session.web_limit', $main), 'Setting is outside the non-session security store.');
+        $this->assertSame(1, DB::table('security_setting_revisions')->count());
+    }
+
+    public function test_non_session_policy_rejects_incompatible_password_and_identifier_settings(): void
+    {
+        $main = $this->portal();
+        $store = app(SecuritySettings::class);
+        foreach (app(TypedConfiguration::class)->definitions() as $definition) {
+            if ($definition->owner === 'security' && ! str_starts_with($definition->key, 'session.')) {
+                $this->securityAppend($store, $definition->key, $main, 0, null, false);
+            }
+        }
+        $this->assertSame(8, $store->readPolicy($main)['password.minimum']);
+        $this->rejected(function () use ($store, $main): void {
+            DB::transaction(function () use ($store, $main): void {
+                $this->securityAppend($store, 'password.minimum', $main, 1, 200, false);
+                $store->readPolicy($main);
+            });
+        }, 'Invalid effective password policy.');
+        $this->assertSame(1, $store->current('password.minimum', new RoleOwner('main', $main))->revision);
+        $this->securityAppend($store, 'login.email_enabled', $main, 1, false, false);
+        $this->rejected(fn () => $store->readPolicy($main), 'No enabled login identifier.');
+    }
+
+    private function securityAppend(SecuritySettings $store, string $key, CanonicalIdentifier $scope, int $revision, bool|int|string|null $value, bool $eligible): void
+    {
+        $operation = new ExecutionTransaction(new EventRegistry);
+        $operation->execute('security', 'fixture-security-setting', $scope->value, $this->id(), str_repeat('a', 64), 'fixture',
+            fn (string $attempt): string => (string) $store->append($key, $scope, $revision, $value, $eligible, CanonicalIdentifier::fromString($attempt)));
+    }
 
     public function test_exact_scope_history_recomputes_stricter_bounds_without_overwriting_local_values(): void
     {

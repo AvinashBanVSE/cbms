@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Configuration;
+
+use App\Application\Authorization\RoleOwner;
+use App\Application\Security\PasswordPolicy;
+use App\Shared\Configuration\EffectiveSetting;
+use App\Shared\Configuration\SettingDefinition;
+use App\Shared\Configuration\TypedConfiguration;
+use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/** Internal non-session security revision store; serving mutation needs an owning authorized operation. */
+final readonly class SecuritySettings
+{
+    public function __construct(private SessionSettings $sessions, private TypedConfiguration $configuration) {}
+
+    /** @return array{setting: EffectiveSetting, sourceScope: string, revisions: array<string, int>} */
+    public function read(string $key, CanonicalIdentifier $scope): array
+    {
+        return DB::transaction(function () use ($key, $scope): array {
+            SessionSettings::serializePolicy();
+            $this->definition($key);
+
+            return $this->resolve($key, $this->sessions->chain($scope));
+        });
+    }
+
+    /** @return array<string, bool|int|string> */
+    public function readPolicy(CanonicalIdentifier $scope): array
+    {
+        return DB::transaction(function () use ($scope): array {
+            SessionSettings::serializePolicy();
+            $chain = $this->sessions->chain($scope);
+            $values = [];
+            foreach ($this->configuration->definitions() as $definition) {
+                if ($this->isOwned($definition)) {
+                    $values[$definition->key] = $this->resolve($definition->key, $chain)['setting']->value;
+                }
+            }
+            $minimum = $values['password.minimum'];
+            $maximum = $values['password.maximum'];
+            $history = $values['password.history'];
+            $uppercase = $values['password.uppercase'];
+            $lowercase = $values['password.lowercase'];
+            $number = $values['password.number'];
+            $special = $values['password.special'];
+            if (! is_int($minimum) || ! is_int($maximum) || ! is_int($history)
+                || ! is_bool($uppercase) || ! is_bool($lowercase) || ! is_bool($number) || ! is_bool($special)) {
+                throw new InvalidArgumentException('Invalid security policy types.');
+            }
+            new PasswordPolicy($minimum, $maximum, $history, $uppercase, $lowercase, $number, $special);
+            if (! ($values['login.email_enabled'] || $values['login.mobile_enabled'] || $values['login.username_enabled'])) {
+                throw new InvalidArgumentException('No enabled login identifier.');
+            }
+
+            return $values;
+        });
+    }
+
+    /** @return object{revision:int, definition_version:int, local_value:?string, override_eligible:bool}|null */
+    public function current(string $key, RoleOwner $scope): ?object
+    {
+        SessionSettings::serializePolicy();
+        $this->definition($key);
+
+        return $this->latest($key, $scope);
+    }
+
+    /**
+     * Append only in a pending exact-scope security execution attempt. The owning writer
+     * must authorize and validate every affected complete policy before committing.
+     */
+    public function append(
+        string $key,
+        CanonicalIdentifier $scope,
+        int $expectedRevision,
+        bool|int|string|null $value,
+        bool $eligible,
+        CanonicalIdentifier $attempt,
+    ): int {
+        if (DB::transactionLevel() < 1 || ! DB::table('execution_attempts')->where([
+            'id' => $attempt->value, 'owner' => 'security', 'context_key' => $scope->value, 'status' => 'pending',
+        ])->sharedLock()->first(['id'])) {
+            throw new InvalidArgumentException('Missing owning configuration attempt.');
+        }
+        SessionSettings::serializePolicy();
+        $definition = $this->definition($key);
+        $chain = $this->sessions->chain($scope);
+        $target = array_pop($chain);
+        $current = $this->latest($key, $target);
+        if ($expectedRevision === PHP_INT_MAX || ($current->revision ?? 0) !== $expectedRevision
+            || ($current !== null && $current->definition_version !== $definition->version)) {
+            throw new InvalidArgumentException('Stale configuration revision.');
+        }
+        if ($value !== null) {
+            $definition->validate($value);
+        }
+        if ($target->type === 'main') {
+            if ($eligible) {
+                throw new InvalidArgumentException('Main Portal override eligibility is invalid.');
+            }
+        } elseif ($value !== null && ! $eligible) {
+            // Eligibility may be revoked while retaining a previously recorded override.
+            if ($current === null || $current->local_value === null
+                || $this->decode($current->local_value) !== $value) {
+                throw new InvalidArgumentException('Ineligible configuration override.');
+            }
+        }
+        DB::table('security_setting_revisions')->insert([
+            'scope_id' => $scope->value, 'scope_kind' => $target->type, 'setting_key' => $key,
+            'revision' => $expectedRevision + 1, 'definition_version' => $definition->version,
+            'local_value' => $value === null ? null : json_encode($value, JSON_THROW_ON_ERROR),
+            'override_eligible' => $eligible, 'attempt_id' => $attempt->value, 'recorded_at' => now(),
+        ]);
+
+        return $expectedRevision + 1;
+    }
+
+    /** @param list<RoleOwner> $chain
+     * @return array{setting: EffectiveSetting, sourceScope: string, revisions: array<string, int>}
+     */
+    private function resolve(string $key, array $chain): array
+    {
+        $definition = $this->definition($key);
+        $effective = null;
+        $source = '';
+        $revisions = [];
+        foreach ($chain as $scope) {
+            $row = $this->latest($key, $scope);
+            if ($scope->type === 'main' && $row === null) {
+                throw new InvalidArgumentException('Missing security governance.');
+            }
+            if ($row !== null && $row->definition_version !== $definition->version) {
+                throw new InvalidArgumentException('Stale security definition.');
+            }
+            $revisions[$scope->id->value] = $row->revision ?? 0;
+            $local = $row?->local_value === null ? null : [
+                'value' => $this->decode($row->local_value), 'version' => $row->revision,
+            ];
+            if ($scope->type !== 'main' && ! ($row->override_eligible ?? false)) {
+                $local = null;
+            }
+            $context = in_array($scope->type, ['distributor', 'shop'], true) ? 'unit' : $scope->type;
+            $next = $this->configuration->resolve($key, $context, $effective, $local);
+            if ($effective !== null && $local !== null) {
+                $next = $this->stricter($key, $effective, $next);
+            }
+            if ($next->source !== 'inherited') {
+                $source = $scope->id->value;
+            }
+            $effective = $next;
+        }
+        if ($effective === null) {
+            throw new InvalidArgumentException('Current security policy unavailable.');
+        }
+
+        return ['setting' => $effective, 'sourceScope' => $source, 'revisions' => $revisions];
+    }
+
+    private function stricter(string $key, EffectiveSetting $parent, EffectiveSetting $local): EffectiveSetting
+    {
+        $winner = match ($key) {
+            'password.minimum', 'password.history' => $local->value >= $parent->value,
+            'password.maximum' => $local->value <= $parent->value,
+            'password.uppercase', 'password.lowercase', 'password.number', 'password.special', 'mfa.mandatory' => $local->value || ! $parent->value,
+            default => true,
+        };
+
+        return $winner ? $local : $parent;
+    }
+
+    private function decode(string $value): bool|int|string
+    {
+        $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_bool($decoded) && ! is_int($decoded) && ! is_string($decoded)) {
+            throw new InvalidArgumentException('Invalid recorded security value.');
+        }
+
+        return $decoded;
+    }
+
+    private function definition(string $key): SettingDefinition
+    {
+        $definition = $this->configuration->definition($key);
+        if (! $this->isOwned($definition)) {
+            throw new InvalidArgumentException('Setting is outside the non-session security store.');
+        }
+
+        return $definition;
+    }
+
+    private function isOwned(SettingDefinition $definition): bool
+    {
+        return $definition->owner === 'security'
+            && in_array(explode('.', $definition->key)[0], ['password', 'login', 'mfa', 'credential'], true);
+    }
+
+    /** @return object{revision:int, definition_version:int, local_value:?string, override_eligible:bool}|null */
+    private function latest(string $key, RoleOwner $scope): ?object
+    {
+        /** @var object{revision:int, definition_version:int, local_value:?string, override_eligible:bool}|null $row */
+        $row = DB::table('security_setting_revisions')->where([
+            'setting_key' => $key, 'scope_id' => $scope->id->value, 'scope_kind' => $scope->type,
+        ])->orderByDesc('revision')->first();
+
+        return $row;
+    }
+}
