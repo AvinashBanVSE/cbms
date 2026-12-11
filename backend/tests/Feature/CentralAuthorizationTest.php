@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\AccountIdentity\DesignationReplacement;
 use App\Application\Authorization\AuthenticatedAuthorityChange;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\AuthorityDelegations;
@@ -581,6 +582,49 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $record->value)->value('state'));
     }
 
+    public function test_designation_replacement_requires_current_incumbent_and_rolls_back_on_guard_failure(): void
+    {
+        $organization = $this->business('organization');
+        [$incumbent, $session] = $this->account($organization);
+        [$successor, $successorSession] = $this->account($organization);
+        [$outsider, $outsiderSession] = $this->account($organization);
+        $designation = CanonicalIdentifier::generate()->value;
+        DB::table('administrative_designations')->insert([
+            'id' => $designation, 'context_kind' => 'customer', 'business_id' => $organization->id->value,
+            'account_id' => $incumbent->account->value, 'created_at' => now(),
+        ]);
+        foreach ([$incumbent, $outsider] as $actor) {
+            $this->scopeRow($actor, $organization, 'Self');
+            $this->grant($actor, 'designations.replace');
+        }
+        $writer = new DesignationReplacement($this->evaluator, $this);
+        $replace = fn (TrustedContext $actor, CanonicalIdentifier $actorSession) => $writer->replace(
+            $actor, $actorSession, self::SECRET, $organization->id, $incumbent->account, $successor->account, 1, 'Fixture replacement',
+        );
+        $this->deny(fn () => $replace($incumbent, $session));
+        DB::table('credential_identities')->where('user_id', $successor->account->value)->update([
+            'password_hash' => password_hash('Fixture-credential-291', PASSWORD_ARGON2ID), 'established_at' => now(),
+        ]);
+        $this->deny(fn () => $replace($outsider, $outsiderSession));
+        $this->deny(fn () => $this->evaluator->business($incumbent, $session, self::SECRET, 'designations.replace', $organization->id));
+        $this->governanceAllowed = false;
+        $this->deny(fn () => $replace($incumbent, $session));
+        $this->assertDatabaseHas('administrative_designations', ['id' => $designation, 'account_id' => $incumbent->account->value, 'version' => 1]);
+        $this->assertDatabaseMissing('administrative_designation_history', ['designation_id' => $designation]);
+        $this->governanceAllowed = true;
+        self::assertSame(2, $replace($incumbent, $session));
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+        $this->deny(fn () => $replace($incumbent, $session));
+        $this->assertDatabaseHas('administrative_designations', ['id' => $designation, 'account_id' => $successor->account->value, 'version' => 2]);
+        $this->assertDatabaseHas('administrative_designation_history', [
+            'designation_id' => $designation, 'version' => 2, 'previous_account_id' => $incumbent->account->value,
+            'successor_account_id' => $successor->account->value, 'actor_id' => $incumbent->account->value,
+            'actor_context_id' => $organization->id->value, 'reason' => 'Fixture replacement',
+        ]);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $session->value, 'state' => 'Active']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $successorSession->value, 'state' => 'Active']);
+    }
+
     public function test_termination_closes_security_and_associations_only_for_the_exact_account(): void
     {
         $organization = $this->business('organization');
@@ -628,7 +672,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$local, $localSession] = $this->account($organization);
         [$providerActor, $providerSession] = $this->account($provider);
         [$subject] = $this->account($organization);
-        $pending = $this->pendingAccount($organization);
+        $pending = $this->pendingAccount($organization, designate: false);
         $recover = fn (TrustedContext $actor, CanonicalIdentifier $session, CanonicalIdentifier $target) => $this->evaluator
             ->accountRecovery($actor, $session, self::SECRET, $target);
 
@@ -652,8 +696,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->scopeRow($providerActor, $organization, 'Selected');
         $this->deny(fn () => $recover($providerActor, $providerSession, $subject->account));
 
-        DB::table('administrative_designations')->where('business_id', $organization->id->value)
-            ->update(['account_id' => $subject->account->value, 'version' => 2]);
+        DB::table('administrative_designations')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'context_kind' => 'customer',
+            'business_id' => $organization->id->value, 'account_id' => $subject->account->value, 'created_at' => now(),
+        ]);
         $this->deny(fn () => $recover($local, $localSession, $subject->account));
         $this->grant($central, 'accounts.recover');
         $this->scopeRow($central, $organization, 'Selected');
@@ -745,16 +791,18 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(0, DB::table('pg_policies')->whereIn('tablename', $tables)->count());
     }
 
-    private function pendingAccount(RoleOwner $draft): CanonicalIdentifier
+    private function pendingAccount(RoleOwner $draft, bool $designate = true): CanonicalIdentifier
     {
         $account = CanonicalIdentifier::generate();
         DB::table('user_masters')->insert(['id' => $account->value, 'email' => $account->value.'@example.test']);
         DB::table('customer_account_bindings')->insert(['user_id' => $account->value, 'organization_id' => $draft->id->value, 'created_at' => now()]);
         DB::table('credential_identities')->insert(['user_id' => $account->value]);
-        DB::table('administrative_designations')->insert([
-            'id' => CanonicalIdentifier::generate()->value, 'context_kind' => 'customer', 'business_id' => $draft->id->value,
-            'account_id' => $account->value, 'created_at' => now(),
-        ]);
+        if ($designate) {
+            DB::table('administrative_designations')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'context_kind' => 'customer', 'business_id' => $draft->id->value,
+                'account_id' => $account->value, 'created_at' => now(),
+            ]);
+        }
 
         return $account;
     }

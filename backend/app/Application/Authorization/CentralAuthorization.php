@@ -63,7 +63,7 @@ final class CentralAuthorization
         CanonicalIdentifier $target,
     ): EffectiveGrant {
         [$working, $root] = $this->actor($actor, $session, $secret);
-        if (in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'session_policy.configure'], true)) {
+        if (in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace', 'session_policy.configure'], true)) {
             $this->reject();
         }
         $business = $this->scopes->resolve($target);
@@ -113,6 +113,43 @@ final class CentralAuthorization
         CanonicalIdentifier $account,
     ): ?ProtectedRoleIdentity {
         return $this->accountAuthority($actor, $session, $secret, 'accounts.recover', $account, null);
+    }
+
+    /** Bind a regular replacement to the current designation and exact eligible successor. */
+    public function designationReplacement(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        CanonicalIdentifier $business,
+        CanonicalIdentifier $incumbent,
+        CanonicalIdentifier $successor,
+        int $expectedVersion,
+    ): CanonicalIdentifier {
+        $this->requireTransaction();
+        DB::table('user_masters')->whereIn('id', [$actor->account->value, $incumbent->value, $successor->value])
+            ->orderBy('id')->lockForUpdate()->get(['id']);
+        [$working, $root] = $this->actor($actor, $session, $secret);
+        $target = $this->scopes->resolve($business);
+        if (! in_array($target->type, ['provider', 'organization'], true) || $incumbent->value === $successor->value
+            || ($working->type !== 'main' && ($working->id->value !== $target->id->value || $actor->account->value !== $incumbent->value))) {
+            $this->reject();
+        }
+        $kind = $target->type === 'organization' ? 'customer' : 'provider';
+        $designation = DB::table('administrative_designations')->where('context_kind', $kind)
+            ->where('business_id', $business->value)->where('account_id', $incumbent->value)
+            ->where('version', $expectedVersion)->lockForUpdate()->value('id');
+        if (! is_string($designation) || SecurityAccounts::lock($successor)->state !== 'Active'
+            || SecurityAccounts::binding($successor->value) !== ['kind' => $kind, 'business' => $business->value]
+            || ! DB::table('credential_identities')->where('user_id', $successor->value)->whereNotNull('password_hash')->exists()) {
+            $this->reject();
+        }
+        $permission = $this->permission('designations.replace', $target, $working, $root, null);
+        $grant = $this->assertPositive($actor->account, $working, $target, $permission, $root);
+        if ($working->type !== 'main' && $grant->source === 'delegated') {
+            $this->reject();
+        }
+
+        return CanonicalIdentifier::fromString($designation);
     }
 
     /** Validate exact first provisioning inside the creation transaction, before commit. */
