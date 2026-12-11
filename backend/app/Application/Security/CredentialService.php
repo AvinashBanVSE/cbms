@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
@@ -79,6 +80,9 @@ final class CredentialService
         $hash = password_hash($password, PASSWORD_ARGON2ID);
 
         DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $policy, $initial, $recovery, $administrative, $console): void {
+            if ($recovery !== null || $administrative !== null) {
+                AdministrativeLockout::serializeChange();
+            }
             $purpose = $this->requireProof($account, $flow, $secret, $initial, $recovery, $administrative !== null, $console);
             /** @var object{password_hash: ?string, generation: int}|null $identity */
             $identity = DB::table('credential_identities')->where('user_id', $account->value)->lockForUpdate()->first();

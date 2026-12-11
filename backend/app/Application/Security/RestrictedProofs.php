@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Domain\AccountIdentity\AccountState;
 use App\Shared\DataGovernance\CredentialCleanup;
@@ -241,9 +242,7 @@ final class RestrictedProofs
     /** @return array{id: CanonicalIdentifier, secret: string} Called inside the authorized issuance transaction. */
     public function issueAdministrativeRecovery(CanonicalIdentifier $account, AdministrativeRecoveryPurpose $purpose, ?ProtectedRecoveryAccess $console = null): array
     {
-        if (DB::transactionLevel() < 1) {
-            throw new InvalidArgumentException('Recovery unavailable.');
-        }
+        AdministrativeLockout::serializeChange();
         $console?->assertCurrent($account);
         $user = SecurityAccounts::lock($account);
         /** @var object{password_hash: ?string, generation: int, mfa_reenrollment_required: bool}|null $credential */
@@ -287,12 +286,17 @@ final class RestrictedProofs
         return DB::transaction(function () use ($account, $flow, $temporary, $password, $mfaCode, $totp, $console): ?string {
             $row = $this->locked($account, $flow, $temporary, 'credential-recovery', $console);
             $mode = AdministrativeRecoveryPurpose::tryFrom($row->mode ?? '');
-            if ($mode === null || $row->temporary_verified) {
+            if ($mode === null || $row->temporary_verified || $row->failures >= 5) {
                 throw new InvalidArgumentException('Restricted proof rejected.');
             }
             if ($mode === AdministrativeRecoveryPurpose::Authenticator) {
                 $hash = DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash');
                 if (! is_string($hash) || $password === null || ! password_verify($password, $hash)) {
+                    DB::table('restricted_security_flows')->where('id', $flow->value)->increment('failures');
+                    if ($row->failures === 4) {
+                        $this->invalidateRecovery($account->value);
+                    }
+
                     return null;
                 }
             }
@@ -495,13 +499,13 @@ final class RestrictedProofs
         return ['id' => $id, 'secret' => $secret];
     }
 
-    /** @return object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, temporary_verifier: ?string} */
+    /** @return object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, failures: int, temporary_verifier: ?string} */
     private function locked(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, string $purpose, ?ProtectedRecoveryAccess $console = null): object
     {
         $console?->assertCurrent($account);
         $user = SecurityAccounts::lock($account);
         $binding = SecurityAccounts::binding($user->id);
-        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, temporary_verifier: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
+        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, failures: int, temporary_verifier: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
         $row = DB::table('restricted_security_flows')->where('id', $flow->value)->where('user_id', $user->id)
             ->where('purpose', $purpose)->where('context_kind', $binding['kind'])->where('business_id', $binding['business'])
             ->lockForUpdate()->first();

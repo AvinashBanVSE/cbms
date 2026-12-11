@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -76,6 +77,9 @@ final class TotpAuthenticator
         ?ProtectedRecoveryAccess $console = null,
     ): void {
         $enrolled = DB::transaction(function () use ($account, $flow, $proof, $secret, $code, $purpose, $effects, $console): bool {
+            if ($purpose === 'credential-recovery') {
+                AdministrativeLockout::serializeChange();
+            }
             $recovery = $this->requireSeedFlow($account, $flow, $proof, $purpose, $console);
             $replacement = $purpose === 'mfa-replacement';
             /** @var object{temporary_verifier: ?string, failures: int} $row */

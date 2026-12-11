@@ -404,6 +404,34 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied($seed, 'Restricted proof rejected.');
         $this->travel(30)->seconds();
         self::assertArrayHasKey('id', $ledger->admit($account, $identity, $code, 'email', $email, $password, $this->totpCode($newSeed)));
+
+        $authenticatorOnly = fn () => DB::transaction(fn () => $this->proofs->issueAdministrativeRecovery($account, AdministrativeRecoveryPurpose::Authenticator));
+        $handover = $authenticatorOnly();
+        $tryPassword = fn (array $attempt, string $candidate) => $this->proofs->proveAdministrativeRecovery(
+            $account, $attempt['id'], $attempt['secret'], $candidate, null, $this->totp,
+        );
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            self::assertNull($tryPassword($handover, 'wrong-password'));
+        }
+        $this->denied(fn () => $tryPassword($handover, $password), 'Restricted proof rejected.');
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'mfa_reenrollment_required' => true]);
+        $handover = $authenticatorOnly();
+        $restricted = $tryPassword($handover, $password);
+        self::assertIsString($restricted);
+        $freshSeed = $this->totp->prepareRecoveryEnrollment($account, $handover['id'], $restricted);
+        $this->totp->enrollRecoveredAuthenticator($account, $handover['id'], $restricted, $freshSeed, $this->totpCode($freshSeed), $effects);
+        self::assertSame(AdministrativeRecoveryPurpose::Authenticator, $effects->outcome);
+
+        $this->travel(30)->seconds();
+        $handover = DB::transaction(fn () => $this->proofs->issueAdministrativeRecovery($account, AdministrativeRecoveryPurpose::Password));
+        self::assertNull($this->proofs->proveAdministrativeRecovery($account, $handover['id'], $handover['secret'], null, null, $this->totp));
+        $restricted = $this->proofs->proveAdministrativeRecovery($account, $handover['id'], $handover['secret'], null, $this->totpCode($freshSeed), $this->totp);
+        self::assertIsString($restricted);
+        $this->credentials()->recoverAdministrativePassword(
+            $account, $handover['id'], $restricted, 'Final-fixture-password-012', new PasswordPolicy, $effects,
+        );
+        self::assertSame(AdministrativeRecoveryPurpose::Password, $effects->outcome);
+        $this->assertDatabaseHas('totp_authenticators', ['user_id' => $account->value]);
     }
 
     public function test_identifier_changes_require_current_session_and_exact_verified_destination(): void
@@ -420,7 +448,16 @@ final class AuthenticationSecurityTest extends TestCase
 
             public int $changes = 0;
 
+            public ?string $initialProof = null;
+
             public function verify(CanonicalIdentifier $account, CanonicalIdentifier $session, string $operation, array $proposed): void {}
+
+            public function verifyInitialProof(CanonicalIdentifier $account, CanonicalIdentifier $proof, string $secret): void
+            {
+                if ($proof->value !== $this->initialProof) {
+                    throw new InvalidArgumentException('Fixture initial proof rejected.');
+                }
+            }
 
             public function stageOtp(CanonicalIdentifier $account, string $kind, string $proposedDestination, string $otp): void
             {
@@ -447,6 +484,16 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertSame(2, $boundary->changes);
         $this->denied(fn () => $ledger->admit($account, $identity, $code, 'email', $replacement, self::PASSWORD), 'Normal admission rejected.');
         self::assertArrayHasKey('id', $ledger->admit($account, $identity, $code, 'username', 'ELIGIBLE.USER', self::PASSWORD));
+
+        [$pending] = $this->account();
+        $setup = $this->proofs->beginSetup($pending, 'temporary');
+        $boundary->initialProof = $setup['id']->value;
+        $initial = fn () => $identifiers->requestInitialEmailOtp($pending, $setup['id'], $setup['secret']);
+        $initial();
+        self::assertIsString($boundary->otp);
+        self::assertTrue($identifiers->verifyInitialEmailOtp($pending, $setup['id'], $setup['secret'], $boundary->otp));
+        $this->assertDatabaseHas('user_masters', ['id' => $pending->value, 'email_verified' => true, 'state' => 'Pending Verification']);
+        $this->denied($initial, 'Identifier verification unavailable.');
     }
 
     public function test_recovery_channels_default_to_email_and_bind_the_current_verified_destination(): void
@@ -572,6 +619,25 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertTrue($this->proofs->provePasswordRecovery($account, $flow['id'], $flow['secret'], $otp, $this->totpCode($seed), $this->totp));
         $this->denied($recover, 'Fixture activation writer unavailable.');
         $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Active']);
+        // A separate connection holds the same fence used by an administrative replacement.
+        config(['database.connections.gf03e_recovery_second' => config('database.connections.pgsql')]);
+        $second = DB::connection('gf03e_recovery_second');
+        $second->beginTransaction();
+        try {
+            self::assertNotSame(DB::scalar('SELECT pg_backend_pid()'), $second->scalar('SELECT pg_backend_pid()'));
+            $second->statement("SET LOCAL lock_timeout TO '1s'");
+            $second->select("SELECT pg_advisory_xact_lock(hashtextextended('cbms-independent-administrative-paths', 0))");
+            DB::statement("SET LOCAL lock_timeout TO '100ms'");
+            try {
+                $recover();
+                self::fail('Password completion bypassed the concurrent recovery fence.');
+            } catch (QueryException $error) {
+                self::assertSame('55P03', $error->getCode());
+            }
+        } finally {
+            $second->rollBack();
+            DB::purge('gf03e_recovery_second');
+        }
         $boundary->effectReady = true;
         $recover();
         self::assertSame(1, $boundary->effects);
