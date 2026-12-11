@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Security;
 
 use App\Application\Authorization\AdministrativeLockout;
+use App\Application\Configuration\SecuritySettings;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -84,6 +85,15 @@ final readonly class LoginIdentifiers
         DB::transaction(function () use ($account, $session, $sessionSecret, $username, $emailEnabled, $mobileEnabled, $usernameEnabled): void {
             AdministrativeLockout::serializeChange();
             $this->sessions->assertCurrent($account, $session, $sessionSecret);
+            $binding = SecurityAccounts::binding($account->value);
+            try {
+                $options = app(SecuritySettings::class)->loginOptions(CanonicalIdentifier::fromString($binding['business']));
+            } catch (InvalidArgumentException) {
+                throw new InvalidArgumentException('Identifier options unavailable.');
+            }
+            if (($emailEnabled && ! $options['email']) || ($mobileEnabled && ! $options['mobile']) || ($usernameEnabled && ! $options['username'])) {
+                throw new InvalidArgumentException('Identifier options unavailable.');
+            }
             $options = [
                 'username' => $username === null ? null : strtolower($username), 'username_login_enabled' => $usernameEnabled,
                 'email_login_enabled' => $emailEnabled, 'mobile_login_enabled' => $mobileEnabled,

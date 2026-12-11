@@ -480,10 +480,10 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertTrue($identifiers->completeVerification($account, $session, $issued['secret'], 'email', $replacement, $otp));
         self::assertFalse($identifiers->completeVerification($account, $session, $issued['secret'], 'email', $replacement, $otp));
         $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'email' => $replacement, 'email_verified' => true, 'user_code' => $code]);
-        $identifiers->updateLoginOptions($account, $session, $issued['secret'], 'Eligible.User', false, false, true);
-        self::assertSame(2, $boundary->changes);
-        $this->denied(fn () => $ledger->admit($account, $identity, $code, 'email', $replacement, self::PASSWORD), 'Normal admission rejected.');
-        self::assertArrayHasKey('id', $ledger->admit($account, $identity, $code, 'username', 'ELIGIBLE.USER', self::PASSWORD));
+        $this->denied(fn () => $identifiers->updateLoginOptions($account, $session, $issued['secret'], 'Eligible.User', false, false, true), 'Identifier options unavailable.');
+        self::assertSame(1, $boundary->changes);
+        self::assertArrayHasKey('id', $ledger->admit($account, $identity, $code, 'email', $replacement, self::PASSWORD));
+        $this->denied(fn () => $ledger->admit($account, $identity, $code, 'username', 'ELIGIBLE.USER', self::PASSWORD), 'Normal admission rejected.');
 
         [$pending] = $this->account();
         $setup = $this->proofs->beginSetup($pending, 'temporary');

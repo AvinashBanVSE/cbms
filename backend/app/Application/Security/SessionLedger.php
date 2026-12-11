@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Configuration\SecuritySettings;
 use App\Application\Configuration\SessionSettings;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -40,10 +41,12 @@ final class SessionLedger
         $issued = DB::transaction(function () use ($account, $identity, $userCode, $identifierKind, $identifier, $password, $mfaCode, $requestRestrictedAdmission): ?array {
             $user = $this->lockAccount($account);
             $context = SecurityAccounts::binding($user->id);
+            $security = $this->securityPolicy($context['business']);
             $binding = $this->bindings->current($account, $context['kind'], $context['business']);
             /** @var object{password_hash: ?string, generation: int}|null $credential */
             $credential = DB::table('credential_identities')->where('user_id', $user->id)->first();
             if ($user->state !== 'Active' || $user->user_code !== $userCode
+                || ! $this->identifierEnabled($security, $identifierKind)
                 || ! SecurityAccounts::matchesIdentifier($user, $identifierKind, $identifier) || $binding === null
                 || ! SecurityAccounts::activationCurrent($user->id, $binding)
                 || $credential?->password_hash === null || ! password_verify($password, $credential->password_hash)
@@ -52,7 +55,7 @@ final class SessionLedger
                 return null;
             }
             $hasMfa = DB::table('totp_authenticators')->where('user_id', $user->id)->exists();
-            if ($this->requiresMfa($account)
+            if ($this->requiresMfa($account, $security)
                 && (! $hasMfa || $mfaCode === null || ! $this->totp->challenge($account, $mfaCode))) {
                 return null;
             }
@@ -121,7 +124,7 @@ final class SessionLedger
             ->where('purpose', 'session-admission')->where('context_kind', $context['kind'])
             ->where('business_id', $context['business'])->whereNull('ended_at')->lockForUpdate()->first();
         $generation = DB::table('credential_identities')->where('user_id', $user->id)->value('generation');
-        $requiresMfa = $this->requiresMfa($account);
+        $requiresMfa = $this->requiresMfa($account, $this->securityPolicy($context['business']));
         $limits = $this->limits($account);
         if ($row === null || $binding === null || $user->state !== 'Active' || $row->credential_generation !== $generation
             || ! SecurityAccounts::activationCurrent($user->id, $binding)
@@ -180,7 +183,8 @@ final class SessionLedger
                 ->orWhere('last_activity_at', '<=', $at->subMinutes($limits->idleMinutes));
         })->update(['state' => 'Expired', 'end_reason' => 'Effective deadline', 'ended_at' => $at]);
 
-        if ($this->requiresMfa($account)) {
+        $context = SecurityAccounts::binding($account->value);
+        if ($this->requiresMfa($account, $this->securityPolicy($context['business']))) {
             (clone $active)->where('mfa_proved', false)->update([
                 'state' => 'Revoked', 'end_reason' => 'Current MFA requirement', 'ended_at' => $at,
             ]);
@@ -189,11 +193,28 @@ final class SessionLedger
         return $active;
     }
 
-    private function requiresMfa(CanonicalIdentifier $account): bool
+    /** @param array<string, bool|int|string>|null $security */
+    private function requiresMfa(CanonicalIdentifier $account, ?array $security = null): bool
     {
-        return ($this->policy->mandatoryMfa ?? false) || SecurityAccounts::isProtected($account->value)
+        return (($security['mfa.mandatory'] ?? false) === true) || ($this->policy->mandatoryMfa ?? false) || SecurityAccounts::isProtected($account->value)
             || DB::table('credential_identities')->where('user_id', $account->value)->where('mfa_reenrollment_required', true)->exists()
             || DB::table('totp_authenticators')->where('user_id', $account->value)->exists();
+    }
+
+    /** @return array<string, bool|int|string>|null */
+    private function securityPolicy(string $business): ?array
+    {
+        if ($this->policy !== null) {
+            return null;
+        }
+
+        return app(SecuritySettings::class)->readPolicy(CanonicalIdentifier::fromString($business));
+    }
+
+    /** @param array<string, bool|int|string>|null $security */
+    private function identifierEnabled(?array $security, string $kind): bool
+    {
+        return $security === null || ($security['login.'.$kind.'_enabled'] ?? false) === true;
     }
 
     private function hasCapacity(Builder $active, SessionBinding $binding, SessionPolicy $limits): bool
@@ -429,8 +450,11 @@ final class SessionLedger
     ): bool {
         $hash = DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash');
 
+        $context = SecurityAccounts::binding($account->value);
+
         return is_string($hash) && password_verify($password, $hash)
-            && (! $this->requiresMfa($account) || ($mfaCode !== null && $this->totp->challenge($account, $mfaCode)));
+            && (! $this->requiresMfa($account, $this->securityPolicy($context['business']))
+                || ($mfaCode !== null && $this->totp->challenge($account, $mfaCode)));
     }
 
     /**
@@ -451,7 +475,7 @@ final class SessionLedger
             || $row->instance_key !== $binding->instance || $row->instance_generation !== $binding->instanceGeneration
             || $row->host_key !== $binding->ingress?->host || $row->host_generation !== $binding->ingress?->generation
             || (! $allowIneligible && ($user->state !== 'Active'
-                || ($this->requiresMfa($account) && ! $row->mfa_proved)
+                || ($this->requiresMfa($account, $this->securityPolicy($context['business'])) && ! $row->mfa_proved)
                 || $row->credential_generation !== DB::table('credential_identities')->where('user_id', $user->id)->value('generation')))) {
             throw new InvalidArgumentException('Session binding rejected.');
         }

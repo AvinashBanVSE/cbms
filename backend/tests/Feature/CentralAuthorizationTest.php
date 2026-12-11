@@ -25,6 +25,11 @@ use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
 use App\Application\Configuration\ConfigurationInitialization;
+use App\Application\Configuration\SecurityPolicyChange;
+use App\Application\Configuration\SecurityPolicyOperation;
+use App\Application\Configuration\SecurityPolicySafeguards;
+use App\Application\Configuration\SecurityPolicyWriter;
+use App\Application\Configuration\SecuritySettings;
 use App\Application\Configuration\SessionPolicyChange;
 use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Configuration\SessionPolicySafeguards;
@@ -181,6 +186,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $ledger->assertCurrent($root->account, $session, self::SECRET));
         $writer = $this->policyWriter();
         $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
         $idle = 'session.idle_minutes';
         $absolute = 'session.absolute_minutes';
         $token = 'session.access_token_minutes';
@@ -207,6 +213,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->grant($actor, 'session_policy.configure');
         $writer = $this->policyWriter();
         $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
         $key = 'session.web_limit';
         $this->writeSessionPolicy($writer, $root, $rootSession, $provider, SessionPolicyOperation::SetOverrideEligibility, [$key => true], [$key => 0]);
         $this->writeSessionPolicy($writer, $actor, $oldId, $provider, SessionPolicyOperation::Configure, [$key => 1], [$key => 1]);
@@ -298,6 +305,42 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $writer->execute($actor, $session, self::SECRET, $org, $commit, 'revoked-actor-retry'));
     }
 
+    public function test_non_session_security_writer_authorizes_exact_scope_and_rejects_replay_and_stale_changes(): void
+    {
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $writer = $this->securityWriter();
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
+        $minimum = 'password.minimum';
+        $change = new SecurityPolicyChange(SecurityPolicyOperation::Configure, [$minimum => 12], [$minimum => 1]);
+        $proof = CanonicalIdentifier::generate();
+        $qualified = $this->securityWriter($proof);
+        $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-change');
+        self::assertSame(12, app(SecuritySettings::class)->readPolicy($main->id)[$minimum]);
+
+        $this->deny(fn () => $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-replay'));
+        $this->deny(fn () => $writer->execute($root, $rootSession, self::SECRET, $main,
+            new SecurityPolicyChange(SecurityPolicyOperation::Configure, [$minimum => 13], [$minimum => 1]), 'security-stale'));
+        self::assertSame(2, DB::table('security_setting_revisions')->where('setting_key', $minimum)->count());
+    }
+
+    public function test_non_session_security_writer_rolls_back_incompatible_policy_and_preserves_identifier_access(): void
+    {
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $writer = $this->securityWriter();
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
+
+        $this->deny(fn () => $writer->execute($root, $rootSession, self::SECRET, $main,
+            new SecurityPolicyChange(SecurityPolicyOperation::Configure, [
+                'password.minimum' => 7, 'login.email_enabled' => false,
+                'login.mobile_enabled' => false, 'login.username_enabled' => false,
+            ], ['password.minimum' => 1, 'login.email_enabled' => 1, 'login.mobile_enabled' => 1, 'login.username_enabled' => 1]),
+            'security-incompatible'));
+        self::assertSame(1, DB::table('security_setting_revisions')->where('setting_key', 'password.minimum')->count());
+        self::assertSame(1, DB::table('security_setting_revisions')->where('setting_key', 'login.email_enabled')->count());
+        self::assertSame(8, app(SecuritySettings::class)->readPolicy($main->id)['password.minimum']);
+        self::assertTrue(app(SecuritySettings::class)->readPolicy($main->id)['login.email_enabled']);
+    }
+
     public function test_session_policy_removes_and_revokes_only_exact_local_overrides(): void
     {
         [$main, $root, $rootSession] = $this->policyRoot();
@@ -361,6 +404,18 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ], []);
     }
 
+    private function initialSecurityPolicy(): SecurityPolicyChange
+    {
+        $values = [];
+        foreach (app(TypedConfiguration::class)->definitions() as $definition) {
+            if ($definition->owner === 'security' && ! str_starts_with($definition->key, 'session.')) {
+                $values[$definition->key] = $definition->default;
+            }
+        }
+
+        return new SecurityPolicyChange(SecurityPolicyOperation::Synchronize, $values, []);
+    }
+
     /**
      * @param  array<string, int|bool|null>  $values
      * @param  array<string, int>  $revisions
@@ -413,6 +468,47 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         return new SessionPolicyWriter(app(SessionSettings::class), $this->evaluator, new ExecutionTransaction(new EventRegistry),
             new InitializationSynchronization, $safeguards, new AdministrativeLockout($this->evaluator, $readiness, $this));
+    }
+
+    private function securityWriter(?CanonicalIdentifier $proof = null, bool $console = true, bool $qualified = true): SecurityPolicyWriter
+    {
+        $safeguards = new class($proof, $qualified) implements SecurityPolicySafeguards
+        {
+            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified) {}
+
+            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, SecurityPolicyOperation $operation,
+                RoleOwner $target, string $fingerprint, EffectiveGrant $grant, CanonicalIdentifier $attempt): array
+            {
+                if (! $this->qualified) {
+                    throw new InvalidArgumentException('Fixture safeguard unavailable.');
+                }
+
+                return ['proof' => $this->proof ?? CanonicalIdentifier::generate(), 'approval' => null];
+            }
+        };
+        $readiness = new class($console) implements AdministrativePathReadiness
+        {
+            public function __construct(private bool $console) {}
+
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return true;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return false;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return $this->console;
+            }
+        };
+
+        return new SecurityPolicyWriter(app(SecuritySettings::class), $this->evaluator,
+            new ExecutionTransaction(new EventRegistry), new InitializationSynchronization, $safeguards,
+            new AdministrativeLockout($this->evaluator, $readiness, $this));
     }
 
     public function test_overlapping_denies_exact_parent_aggregate_and_restoration(): void

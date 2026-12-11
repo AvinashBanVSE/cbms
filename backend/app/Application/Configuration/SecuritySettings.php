@@ -61,6 +61,43 @@ final readonly class SecuritySettings
         });
     }
 
+    public function passwordPolicy(CanonicalIdentifier $scope): PasswordPolicy
+    {
+        $values = $this->readPolicy($scope);
+        if (! is_int($values['password.minimum']) || ! is_int($values['password.maximum']) || ! is_int($values['password.history'])
+            || ! is_bool($values['password.uppercase']) || ! is_bool($values['password.lowercase'])
+            || ! is_bool($values['password.number']) || ! is_bool($values['password.special'])) {
+            throw new InvalidArgumentException('Invalid security policy types.');
+        }
+
+        return new PasswordPolicy(
+            $values['password.minimum'], $values['password.maximum'], $values['password.history'],
+            $values['password.uppercase'], $values['password.lowercase'], $values['password.number'], $values['password.special'],
+        );
+    }
+
+    /** @return array{email: bool, mobile: bool, username: bool} */
+    public function loginOptions(CanonicalIdentifier $scope): array
+    {
+        $values = $this->readPolicy($scope);
+        if (! is_bool($values['login.email_enabled']) || ! is_bool($values['login.mobile_enabled']) || ! is_bool($values['login.username_enabled'])) {
+            throw new InvalidArgumentException('Invalid security policy types.');
+        }
+
+        return [
+            'email' => $values['login.email_enabled'],
+            'mobile' => $values['login.mobile_enabled'],
+            'username' => $values['login.username_enabled'],
+        ];
+    }
+
+    public function mandatoryMfa(CanonicalIdentifier $scope): bool
+    {
+        $value = $this->readPolicy($scope)['mfa.mandatory'];
+
+        return is_bool($value) ? $value : throw new InvalidArgumentException('Invalid security policy types.');
+    }
+
     /** Validate the complete effective non-session policy for every affected active scope. */
     public function assertAffectedPolicies(RoleOwner $target): void
     {
