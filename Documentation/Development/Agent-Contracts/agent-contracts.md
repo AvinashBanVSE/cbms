@@ -202,11 +202,12 @@ The package adds no serving administrative mutation, business route, positive ca
 
 `AuthenticatedAuthorityChange` composes the owning transaction, current actor, full affected governance scope and distinct restriction, Exception and delegation capabilities with required owning proof, approval, lockout, audit and disclosure. No default safeguard implementation or live operation route is bound. Concrete production eligibility decisions, protected and ordinary live outcome audit, clearance and entitlement composition, safe live SES history/export, Mapping and Support record adapters, qualified runtime-role policies and integrated race and ASVS evidence remain with the owning packages and independent Backend acceptance. A default-ineligible catalogue entry cannot become enabled through ordinary role, Permission category or runtime configuration changes.
 
-### GF-03E Backend administrative recovery authorization checkpoint
+### GF-03E Backend lifecycle and recovery candidate checkpoints
 
 | Requirement allocation | Source and evidence |
 |---|---|
 | Master §§15.12.4–15.12.6, Group 05 §3 | `FoundationAuthorization` registers the Sensitive `accounts.recover` capability. `CentralAuthorization::accountRecovery` binds the current session, locked actor and subject, eligible subject state, exact jurisdiction, designation and complete affected scope. The dedicated entry rejects generic business evaluation, self-recovery and ordinary access to protected Owner recovery. The existing central evaluator remains responsible for current Permission, restrictions and effective grant. |
 | Group 05 §3, authorized-jurisdiction scenarios | `CentralAuthorizationTest::test_recovery_requires_exact_jurisdiction_and_complete_scope` covers an ordinary local grant, incomplete affected scope, administrative self-recovery, Pending Verification, Provider-to-Customer denial, and Main Portal exclusivity for designated-account recovery. |
+| Master §15.12.3, Group 05 §4, SES.R021 | Migration 000026 closes exact account associations, clears the current password verifier, advances credential generation and removes the live authenticator in the termination transaction. It reconciles older terminal rows and retains account, lifecycle and association history. The PostgreSQL regression verifies suspension preserves associations and the authenticator, then checks final termination and isolation from a peer account. |
 
-This checkpoint supplies an authorization decision inside the owning transaction. Recovery proof, approval, credential and state writers, security effects and serving prerequisites remain open.
+The recovery authorization entry supplies a decision inside the owning transaction. Recovery proof, approval, the remaining credential and state writers, User-bound activation effects and serving prerequisites remain open.

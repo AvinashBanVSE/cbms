@@ -581,6 +581,41 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $record->value)->value('state'));
     }
 
+    public function test_termination_closes_security_and_associations_only_for_the_exact_account(): void
+    {
+        $organization = $this->business('organization');
+        $unit = $this->business('shop', $organization);
+        [$subject, $session] = $this->account($organization);
+        [$other, $otherSession] = $this->account($organization);
+        $this->associate($subject, $unit);
+        $this->associate($other, $unit);
+        $account = $subject->account->value;
+        $code = DB::table('user_masters')->where('id', $account)->value('user_code');
+        DB::table('credential_identities')->where('user_id', $account)->update([
+            'password_hash' => password_hash('Fixture-credential-708', PASSWORD_ARGON2ID), 'established_at' => now(),
+        ]);
+        DB::table('totp_authenticators')->insert([
+            'user_id' => $account, 'encrypted_secret' => 'isolated nonfunctional fixture', 'enrolled_at' => now(),
+        ]);
+
+        $this->accountState($subject, 'Active', 'Suspended', 3);
+        $this->assertDatabaseHas('user_business_associations', ['user_id' => $account, 'ended_at' => null]);
+        $this->assertDatabaseHas('totp_authenticators', ['user_id' => $account]);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $session->value, 'state' => 'Revoked']);
+
+        $this->accountState($subject, 'Suspended', 'Terminated', 4);
+        $this->assertDatabaseHas('user_masters', ['id' => $account, 'user_code' => $code, 'state' => 'Terminated']);
+        $this->assertDatabaseHas('user_account_history', ['user_id' => $account, 'next_state' => 'Terminated']);
+        $this->assertDatabaseHas('credential_identities', [
+            'user_id' => $account, 'password_hash' => null, 'established_at' => null, 'generation' => 2,
+        ]);
+        $this->assertDatabaseMissing('totp_authenticators', ['user_id' => $account]);
+        $this->assertDatabaseMissing('user_business_associations', ['user_id' => $account, 'ended_at' => null]);
+        $this->assertDatabaseHas('user_business_associations', ['user_id' => $other->account->value, 'ended_at' => null]);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $otherSession->value, 'state' => 'Active']);
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
     public function test_recovery_requires_exact_jurisdiction_and_complete_scope(): void
     {
         $main = $this->portal();
