@@ -14,6 +14,7 @@ use App\Application\Security\DeliveredOtp;
 use App\Application\Security\HibpBreachChecker;
 use App\Application\Security\PasswordPolicy;
 use App\Application\Security\PasswordRecoveryBoundary;
+use App\Application\Security\RecoveryChannel;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionBinding;
@@ -403,6 +404,67 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertArrayHasKey('id', $ledger->admit($account, $identity, $code, 'email', $email, $password, $this->totpCode($newSeed)));
     }
 
+    public function test_recovery_channels_default_to_email_and_bind_the_current_verified_destination(): void
+    {
+        $this->freezeTime();
+        [$account, , $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $mobile = '9876543210';
+        DB::table('user_masters')->where('id', $account->value)->update(['mobile' => $mobile, 'mobile_verified' => true]);
+        $boundary = new class implements PasswordRecoveryBoundary
+        {
+            public ?string $otp = null;
+
+            public ?string $destination = null;
+
+            public function permitsSelfService(string $contextKind, CanonicalIdentifier $business, RecoveryChannel $channel): bool
+            {
+                return true;
+            }
+
+            public function stageOtp(CanonicalIdentifier $account, CanonicalIdentifier $flow, RecoveryChannel $channel, string $verifiedDestination, string $otp): void
+            {
+                $this->otp = $otp;
+                $this->destination = $verifiedDestination;
+            }
+
+            public function recordPasswordRecovery(CanonicalIdentifier $account, CanonicalIdentifier $flow): void {}
+        };
+        $request = fn (RestrictedProofs $proofs, RecoveryChannel $channel) => $proofs->requestPasswordRecovery(
+            CanonicalIdentifier::fromString($business), 'customer', $code, 'email', $email, $boundary, $channel,
+        );
+        $defaultSms = $request($this->proofs, RecoveryChannel::Sms);
+        $defaultWa = $request($this->proofs, RecoveryChannel::WhatsApp);
+        self::assertNull($boundary->otp);
+        $this->assertDatabaseMissing('restricted_security_flows', ['id' => $defaultSms['id']->value]);
+        $this->assertDatabaseMissing('restricted_security_flows', ['id' => $defaultWa['id']->value]);
+
+        $policy = new SessionPolicy(smsRecovery: true, whatsAppRecovery: true);
+        $proofs = new RestrictedProofs($this->verifiers, new DeliveredOtp($this->verifiers), $policy);
+        $sms = $request($proofs, RecoveryChannel::Sms);
+        self::assertSame($mobile, $boundary->destination);
+        $this->assertDatabaseHas('restricted_security_flows', ['id' => $sms['id']->value, 'recovery_channel' => 'sms']);
+        $this->travel(60)->seconds();
+        $wa = $request($proofs, RecoveryChannel::WhatsApp);
+        $this->assertDatabaseHas('restricted_security_flows', ['id' => $sms['id']->value, 'recovery_destination_verifier' => null]);
+        $this->assertDatabaseHas('restricted_security_flows', ['id' => $wa['id']->value, 'recovery_channel' => 'whatsapp']);
+        self::assertIsString($boundary->otp);
+        $currentOtp = $boundary->otp;
+        DB::table('user_masters')->where('id', $account->value)->update(['mobile' => '9876543211', 'mobile_verified' => true]);
+        $this->denied(fn () => $proofs->provePasswordRecovery($account, $wa['id'], $wa['secret'], $currentOtp, null, $this->totp), 'Restricted proof rejected.');
+        $this->assertDatabaseHas('otp_channels', ['user_id' => $account->value, 'purpose' => 'credential-recovery', 'resends' => 1]);
+        self::assertFalse($proofs->expireRecovery($account, $sms['id']));
+        self::assertFalse($proofs->expireRecovery($account, $wa['id']));
+        $this->travel(300)->seconds();
+        self::assertTrue($proofs->expireRecovery($account, $wa['id']));
+        self::assertFalse($proofs->expireRecovery($account, $wa['id']));
+        $this->assertDatabaseHas('restricted_security_flows', [
+            'id' => $wa['id']->value, 'secret_verifier' => str_repeat('0', 64), 'recovery_destination_verifier' => null,
+        ]);
+        $this->assertDatabaseHas('otp_channels', ['user_id' => $account->value, 'purpose' => 'credential-recovery', 'resends' => 1]);
+    }
+
     public function test_locked_self_service_recovery_requires_verified_email_and_existing_optional_mfa(): void
     {
         $this->freezeTime();
@@ -428,14 +490,14 @@ final class AuthenticationSecurityTest extends TestCase
 
             public int $effects = 0;
 
-            public function permitsSelfService(string $contextKind, CanonicalIdentifier $business): bool
+            public function permitsSelfService(string $contextKind, CanonicalIdentifier $business, RecoveryChannel $channel): bool
             {
                 return $contextKind === 'customer';
             }
 
-            public function stageEmailOtp(CanonicalIdentifier $account, CanonicalIdentifier $flow, string $verifiedEmail, string $otp): void
+            public function stageOtp(CanonicalIdentifier $account, CanonicalIdentifier $flow, RecoveryChannel $channel, string $verifiedDestination, string $otp): void
             {
-                $this->recipient = $verifiedEmail;
+                $this->recipient = $verifiedDestination;
                 $this->otp = $otp;
             }
 

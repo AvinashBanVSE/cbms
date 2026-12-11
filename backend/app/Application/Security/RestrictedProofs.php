@@ -142,11 +142,12 @@ final class RestrictedProofs
         string $identifierKind,
         string $identifier,
         PasswordRecoveryBoundary $boundary,
+        RecoveryChannel $channel = RecoveryChannel::Email,
     ): array {
         $flow = CanonicalIdentifier::generate();
         try {
-            $issued = DB::transaction(function () use ($business, $contextKind, $userCode, $identifierKind, $identifier, $boundary, $flow): ?array {
-                if (! $boundary->permitsSelfService($contextKind, $business)) {
+            $issued = DB::transaction(function () use ($business, $contextKind, $userCode, $identifierKind, $identifier, $boundary, $flow, $channel): ?array {
+                if (! $this->policy->allowsRecoveryChannel($channel) || ! $boundary->permitsSelfService($contextKind, $business, $channel)) {
                     return null;
                 }
                 $id = DB::table('user_masters')->where('user_code', $userCode)->value('id');
@@ -155,8 +156,9 @@ final class RestrictedProofs
                 }
                 $account = CanonicalIdentifier::fromString($id);
                 $user = SecurityAccounts::lock($account);
+                $destination = SecurityAccounts::recoveryDestination($user, $channel);
                 if (! AccountState::from($user->state)->allowsSelfServiceRecovery()
-                    || SecurityAccounts::isProtected($user->id) || ! $user->email_verified
+                    || SecurityAccounts::isProtected($user->id) || $destination === null
                     || ! SecurityAccounts::matchesIdentifier($user, $identifierKind, $identifier)
                     || SecurityAccounts::binding($user->id) !== ['kind' => $contextKind, 'business' => $business->value]) {
                     return null;
@@ -170,8 +172,8 @@ final class RestrictedProofs
                 if ($code === null) {
                     return null;
                 }
-                $proof = $this->issue($id, 'credential-recovery', $credential->generation, 'self-password', id: $flow);
-                $boundary->stageEmailOtp($account, $flow, $user->email, $code);
+                $proof = $this->issue($id, 'credential-recovery', $credential->generation, 'self-password', id: $flow, channel: $channel, destination: $destination);
+                $boundary->stageOtp($account, $flow, $channel, $destination, $code);
 
                 return $proof;
             }, 3);
@@ -192,9 +194,7 @@ final class RestrictedProofs
     ): bool {
         return DB::transaction(function () use ($account, $flow, $secret, $otp, $mfaCode, $totp): bool {
             $proof = $this->locked($account, $flow, $secret, 'credential-recovery');
-            if ($proof->mode !== 'self-password') {
-                throw new InvalidArgumentException('Restricted proof rejected.');
-            }
+            $this->requireCurrentRecoveryDestination($account, $flow, $proof->mode, $proof->recovery_channel, $proof->recovery_destination_verifier);
             $needsMfa = $this->needsRecoveryMfa($account);
             $otpVerified = $proof->otp_verified || $this->otp->verify($account, 'credential-recovery', $otp, $flow->value);
             $mfaVerified = $proof->recovery_mfa_verified || ($otpVerified && $needsMfa && $mfaCode !== null
@@ -207,13 +207,35 @@ final class RestrictedProofs
         }, 3);
     }
 
-    public function requirePasswordRecovery(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret): void
+    public function requirePasswordRecovery(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret): RecoveryChannel
     {
         $proof = $this->locked($account, $flow, $secret, 'credential-recovery');
-        if ($proof->mode !== 'self-password' || ! $proof->otp_verified
+        $channel = $this->requireCurrentRecoveryDestination($account, $flow, $proof->mode, $proof->recovery_channel, $proof->recovery_destination_verifier);
+        if (! $proof->otp_verified
             || ($this->needsRecoveryMfa($account) && ! $proof->recovery_mfa_verified)) {
             throw new InvalidArgumentException('Restricted proof rejected.');
         }
+
+        return $channel;
+    }
+
+    private function requireCurrentRecoveryDestination(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        ?string $mode,
+        ?string $channelName,
+        ?string $verifier,
+    ): RecoveryChannel {
+        $channel = RecoveryChannel::tryFrom($channelName ?? '');
+        if ($mode !== 'self-password' || $channel === null || $verifier === null || ! $this->policy->allowsRecoveryChannel($channel)) {
+            throw new InvalidArgumentException('Restricted proof rejected.');
+        }
+        $destination = SecurityAccounts::recoveryDestination(SecurityAccounts::lock($account), $channel);
+        if ($destination === null || ! $this->verifiers->matches('recovery-destination:'.$flow->value, $destination, $verifier)) {
+            throw new InvalidArgumentException('Restricted proof rejected.');
+        }
+
+        return $channel;
     }
 
     /** @return array{id: CanonicalIdentifier, secret: string} Called inside the authorized issuance transaction. */
@@ -395,6 +417,28 @@ final class RestrictedProofs
         $this->locked($account, $flow, $secret, 'mfa-enrollment');
     }
 
+    /** Expiry is effective at its deadline, with cleanup fenced to the exact still-open recovery. */
+    public function expireRecovery(CanonicalIdentifier $account, CanonicalIdentifier $flow): bool
+    {
+        return DB::transaction(function () use ($account, $flow): bool {
+            SecurityAccounts::lock($account);
+            $at = now();
+            $expired = DB::table('restricted_security_flows')->where('user_id', $account->value)
+                ->where('id', $flow->value)->where('purpose', 'credential-recovery')->whereNull('ended_at')
+                ->where('expires_at', '<=', $at)->update([
+                    'ended_at' => $at, 'secret_verifier' => str_repeat('0', 64), 'temporary_verifier' => null,
+                ]);
+            if ($expired === 0) {
+                return false;
+            }
+
+            DB::table('otp_issues')->where('user_id', $account->value)->where('purpose', 'credential-recovery')
+                ->whereNull('consumed_at')->update(['consumed_at' => $at, 'verifier' => str_repeat('0', 64)]);
+
+            return true;
+        }, 3);
+    }
+
     /** Preserve nonsecret flow evidence while invalidating verifier material. */
     public function close(string $user, ?string $purpose = null): void
     {
@@ -420,7 +464,7 @@ final class RestrictedProofs
     }
 
     /** @return array{id: CanonicalIdentifier, secret: string} */
-    private function issue(string $user, string $purpose, int $generation, ?string $mode = null, #[SensitiveParameter] ?string $temporary = null, ?CanonicalIdentifier $id = null): array
+    private function issue(string $user, string $purpose, int $generation, ?string $mode = null, #[SensitiveParameter] ?string $temporary = null, ?CanonicalIdentifier $id = null, ?RecoveryChannel $channel = null, ?string $destination = null): array
     {
         $binding = SecurityAccounts::binding($user);
         $this->close($user, $purpose);
@@ -430,7 +474,8 @@ final class RestrictedProofs
             'id' => $id->value, 'user_id' => $user, 'purpose' => $purpose,
             'context_kind' => $binding['kind'], 'business_id' => $binding['business'],
             'secret_verifier' => $this->verifiers->digest($purpose.':'.$id->value, $secret),
-            'credential_generation' => $generation, 'mode' => $mode,
+            'credential_generation' => $generation, 'mode' => $mode, 'recovery_channel' => $channel?->value,
+            'recovery_destination_verifier' => $destination === null ? null : $this->verifiers->digest('recovery-destination:'.$id->value, $destination),
             'temporary_verifier' => $temporary === null ? null : $this->verifiers->digest('temporary:'.$id->value, $temporary),
             'expires_at' => now()->addMinutes(match ($purpose) {
                 'initial-setup' => 15,
@@ -442,13 +487,13 @@ final class RestrictedProofs
         return ['id' => $id, 'secret' => $secret];
     }
 
-    /** @return object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, temporary_verifier: ?string} */
+    /** @return object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, temporary_verifier: ?string} */
     private function locked(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, string $purpose, ?ProtectedRecoveryAccess $console = null): object
     {
         $console?->assertCurrent($account);
         $user = SecurityAccounts::lock($account);
         $binding = SecurityAccounts::binding($user->id);
-        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, temporary_verifier: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
+        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, temporary_verifier: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
         $row = DB::table('restricted_security_flows')->where('id', $flow->value)->where('user_id', $user->id)
             ->where('purpose', $purpose)->where('context_kind', $binding['kind'])->where('business_id', $binding['business'])
             ->lockForUpdate()->first();

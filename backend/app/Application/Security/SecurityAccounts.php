@@ -41,6 +41,15 @@ final class SecurityAccounts
         };
     }
 
+    /** @param SecurityAccount $user */
+    public static function recoveryDestination(object $user, RecoveryChannel $channel): ?string
+    {
+        return match ($channel) {
+            RecoveryChannel::Email => $user->email_verified ? $user->email : null,
+            RecoveryChannel::Sms, RecoveryChannel::WhatsApp => $user->mobile_verified ? $user->mobile : null,
+        };
+    }
+
     /** @return array{kind: string, business: string} */
     public static function binding(string $user): array
     {

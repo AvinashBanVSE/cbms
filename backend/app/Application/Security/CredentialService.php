@@ -126,9 +126,9 @@ final class CredentialService
         if ($initial) {
             $this->proofs->requireSetup($account, $flow, $secret);
         } elseif ($recovery !== null) {
-            $this->proofs->requirePasswordRecovery($account, $flow, $secret);
+            $channel = $this->proofs->requirePasswordRecovery($account, $flow, $secret);
             $context = SecurityAccounts::binding($account->value);
-            if (! $recovery->permitsSelfService($context['kind'], CanonicalIdentifier::fromString($context['business']))) {
+            if (! $recovery->permitsSelfService($context['kind'], CanonicalIdentifier::fromString($context['business']), $channel)) {
                 throw new InvalidArgumentException('Restricted proof rejected.');
             }
         } else {
