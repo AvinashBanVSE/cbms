@@ -66,11 +66,11 @@ final readonly class SessionSettings
         });
     }
 
-    /** Validate inherited policy effects for every currently eligible affected scope. */
-    public function assertAffectedPolicies(RoleOwner $target): void
+    /** @param callable(CanonicalIdentifier, array<string, int>): void $apply */
+    public function assertAffectedPolicies(RoleOwner $target, callable $apply): void
     {
         self::serializePolicy();
-        $this->resolvePolicy($target->id);
+        $apply($target->id, $this->resolvePolicy($target->id));
         if (in_array($target->type, ['main', 'organization'], true)) {
             $children = DB::table('business_entities')->where('state', 'Active');
             if ($target->type === 'organization') {
@@ -79,7 +79,8 @@ final readonly class SessionSettings
             /** @var list<string> $ids */
             $ids = $children->orderBy('id')->sharedLock()->pluck('id')->all();
             foreach ($ids as $id) {
-                $this->resolvePolicy(CanonicalIdentifier::fromString($id));
+                $scope = CanonicalIdentifier::fromString($id);
+                $apply($scope, $this->resolvePolicy($scope));
             }
         }
     }

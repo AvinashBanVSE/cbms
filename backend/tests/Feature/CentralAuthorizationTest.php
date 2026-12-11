@@ -55,6 +55,7 @@ use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionBinding;
 use App\Application\Security\SessionBindingProvider;
 use App\Application\Security\SessionLedger;
+use App\Application\Security\SessionPolicy;
 use App\Application\Security\TotpAuthenticator;
 use App\Domain\AccountIdentity\AccountState;
 use App\Domain\AccountIdentity\AssociationAction;
@@ -97,7 +98,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->scope = new AuthorityScope;
         $this->verifier = new SecretVerifier;
         $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
-        $ledger = new SessionLedger($this->verifier, new TotpAuthenticator($proofs, $this->verifier), $this);
+        $ledger = new SessionLedger($this->verifier, new TotpAuthenticator($proofs, $this->verifier), $this, new SessionPolicy);
         $this->evaluator = new CentralAuthorization($this->registry, $this->catalogue, $this->scope, $ledger);
     }
 
@@ -151,6 +152,67 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
         $this->deny(fn () => $evaluate(SessionPolicyOperation::Configure, $provider));
+    }
+
+    public function test_persisted_session_policy_limits_token_deadline_and_cannot_revive_session_after_relaxation(): void
+    {
+        $this->freezeTime();
+        [$main, $root, $session] = $this->policyRoot();
+        $ledger = new SessionLedger($this->verifier, new TotpAuthenticator(new RestrictedProofs($this->verifier,
+            new DeliveredOtp($this->verifier)), $this->verifier), $this);
+        $this->deny(fn () => $ledger->assertCurrent($root->account, $session, self::SECRET));
+        $writer = $this->policyWriter();
+        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $idle = 'session.idle_minutes';
+        $absolute = 'session.absolute_minutes';
+        $token = 'session.access_token_minutes';
+        $this->writeSessionPolicy($writer, $root, $session, $main, SessionPolicyOperation::Configure,
+            [$idle => 2, $absolute => 3, $token => 1], [$idle => 1, $absolute => 1, $token => 1]);
+        self::assertTrue($ledger->accessTokenDeadline($root->account, $session, self::SECRET)->equalTo(now()->addMinute()));
+        $this->travel(1)->minutes();
+        $ledger->continueSession($root->account, $session, self::SECRET);
+        $this->writeSessionPolicy($writer, $root, $session, $main, SessionPolicyOperation::Configure,
+            [$idle => 30, $absolute => 720], [$idle => 2, $absolute => 2]);
+        $this->travel(2)->minutes();
+        $this->deny(fn () => $ledger->refresh($root->account, $session, self::SECRET));
+        self::assertSame('Expired', DB::table('normal_sessions')->where('id', $session->value)->value('state'));
+    }
+
+    public function test_persisted_provider_cap_limits_only_its_own_full_and_restricted_admission(): void
+    {
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $provider = $this->business('provider');
+        $peer = $this->business('provider');
+        [$actor, $oldId] = $this->account($provider);
+        [$other] = $this->account($peer);
+        $this->scopeRow($actor, $provider, 'Self');
+        $this->grant($actor, 'session_policy.configure');
+        $writer = $this->policyWriter();
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $key = 'session.web_limit';
+        $this->writeSessionPolicy($writer, $root, $rootSession, $provider, SessionPolicyOperation::SetOverrideEligibility, [$key => true], [$key => 0]);
+        $this->writeSessionPolicy($writer, $actor, $oldId, $provider, SessionPolicyOperation::Configure, [$key => 1], [$key => 1]);
+
+        $ledger = new SessionLedger($this->verifier, new TotpAuthenticator(new RestrictedProofs($this->verifier,
+            new DeliveredOtp($this->verifier)), $this->verifier), $this);
+        $admit = function (TrustedContext $subject, bool $restricted) use ($ledger): array {
+            $id = $subject->account;
+            $password = 'Synthetic admission fixture';
+            DB::table('credential_identities')->where('user_id', $id->value)->update(['password_hash' => password_hash($password, PASSWORD_BCRYPT), 'established_at' => now()]);
+            $identity = DB::table('account_session_identities')->where('user_id', $id->value)->value('id');
+            $code = DB::table('user_masters')->where('id', $id->value)->value('user_code');
+
+            return $ledger->admit($id, CanonicalIdentifier::fromString($identity), $code, 'email', $id->value.'@example.test', $password,
+                requestRestrictedAdmission: $restricted);
+        };
+
+        $this->deny(fn () => $admit($actor, false));
+        $flow = $admit($actor, true);
+        self::assertTrue($flow['restricted']);
+        self::assertArrayNotHasKey('restricted', $admit($other, false));
+        self::assertSame('Active', DB::table('normal_sessions')->where('id', $oldId->value)->value('state'));
+        $new = $ledger->admitAfterSelection($actor->account, CanonicalIdentifier::fromString($flow['id']), $flow['secret'], $oldId);
+        self::assertSame('Active', DB::table('normal_sessions')->where('id', $new['id'])->value('state'));
     }
 
     public function test_session_policy_synchronizes_absent_settings_and_audits_actual_authority(): void

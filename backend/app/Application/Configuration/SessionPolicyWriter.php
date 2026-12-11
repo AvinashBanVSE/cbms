@@ -11,6 +11,7 @@ use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
 use App\Application\Execution\InitializationSynchronization;
 use App\Application\Execution\TrustedContext;
+use App\Application\Security\SessionLedger;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -57,7 +58,7 @@ final readonly class SessionPolicyWriter
                     foreach ($change->values as $key => $value) {
                         $revisions[$key] = $this->apply($target, $key, $value, $change, $attempt);
                     }
-                    $this->settings->assertAffectedPolicies($target);
+                    $this->settings->assertAffectedPolicies($target, SessionLedger::applyPolicyDeadlines(...));
                     $this->lockout->assertPreserved();
 
                     return new ExecutionOutcome($id, [

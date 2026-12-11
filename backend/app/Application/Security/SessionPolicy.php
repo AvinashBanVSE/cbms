@@ -33,8 +33,9 @@ final readonly class SessionPolicy
         public bool $emailRecovery = true,
         public bool $smsRecovery = false,
         public bool $whatsAppRecovery = false,
+        public int $accessTokenMinutes = 15,
     ) {
-        if (min($web, $desktop, $mobile, $overall, $recoveryMinutes) < 1) {
+        if (min($web, $desktop, $mobile, $overall, $recoveryMinutes, $accessTokenMinutes) < 1) {
             throw new InvalidArgumentException('Invalid effective session policy.');
         }
         self::assertCompatibleDurations($idleMinutes, $absoluteMinutes);

@@ -290,7 +290,7 @@ final class AuthenticationSecurityTest extends TestCase
         [$account, $identity, $code, $email, $business] = $this->account();
         $this->establish($account);
         $this->transition($account, 'Pending Verification', 'Active', 2);
-        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
         $session = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $this->denied(fn () => $this->proofs->beginPasswordChange($account, 'wrong', null, $this->totp), 'Credential change unavailable.');
         $flow = $this->proofs->beginPasswordChange($account, self::PASSWORD, null, $this->totp);
@@ -322,7 +322,7 @@ final class AuthenticationSecurityTest extends TestCase
         };
         $mobile = new SessionBinding('mobile', 'fixture-mobile', 1, null, 1);
         $desktop = new SessionBinding('desktop', 'fixture-tenant-desktop', 7, null);
-        $ledger = new SessionLedger($this->verifiers, $this->totp, $binding);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $binding, new SessionPolicy);
         $admit = fn () => $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $binding->binding = $mobile;
         $oldMobile = $admit();
@@ -355,7 +355,7 @@ final class AuthenticationSecurityTest extends TestCase
         $oldSeed = $this->totp->prepareEnrollment($account, $initial['id'], $initial['secret']);
         $this->totp->enroll($account, $initial['id'], $initial['secret'], $oldSeed, $this->totpCode($oldSeed));
         $this->travel(30)->seconds();
-        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
         $old = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, $this->totpCode($oldSeed));
 
         $effects = new class implements AdministrativeRecoveryEffects
@@ -439,7 +439,7 @@ final class AuthenticationSecurityTest extends TestCase
         [$account, $identity, $code, $email, $business] = $this->account();
         $this->establish($account);
         $this->transition($account, 'Pending Verification', 'Active', 2);
-        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
         $issued = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $session = CanonicalIdentifier::fromString($issued['id']);
         $boundary = new class implements IdentifierChangeBoundary
@@ -567,7 +567,7 @@ final class AuthenticationSecurityTest extends TestCase
         $seed = $this->totp->prepareEnrollment($account, $enrollment['id'], $enrollment['secret']);
         $this->totp->enroll($account, $enrollment['id'], $enrollment['secret'], $seed, $this->totpCode($seed));
         $this->travel(30)->seconds();
-        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
         $session = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, $this->totpCode($seed));
         $this->transition($account, 'Active', 'Locked', 3);
         $this->travel(30)->seconds();
@@ -676,7 +676,7 @@ final class AuthenticationSecurityTest extends TestCase
         $flow = $this->proofs->beginEnrollment($account, self::PASSWORD);
         $seed = $this->totp->prepareEnrollment($account, $flow['id'], $flow['secret']);
         $this->totp->enroll($account, $flow['id'], $flow['secret'], $seed, $this->totpCode($seed));
-        $ledger = new SessionLedger($this->verifiers, $this->totp, $resolver);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $resolver, new SessionPolicy);
         $this->travel(30)->seconds();
         $this->denied(fn () => $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD), 'Normal admission rejected.');
         $session = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, $this->totpCode($seed));
@@ -715,7 +715,7 @@ final class AuthenticationSecurityTest extends TestCase
         $oldSeed = $this->totp->prepareEnrollment($account, $enrollment['id'], $enrollment['secret']);
         $this->totp->enroll($account, $enrollment['id'], $enrollment['secret'], $oldSeed, $this->totpCode($oldSeed));
         $this->travel(30)->seconds();
-        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
         $session = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, $this->totpCode($oldSeed));
         $maintenance = fn (string $purpose, string $seed) => $this->proofs->beginAuthenticatorMaintenance(
             $account, $purpose, self::PASSWORD, $this->totpCode($seed), $this->totp);
@@ -747,8 +747,8 @@ final class AuthenticationSecurityTest extends TestCase
         $this->establish($foreign);
         $this->transition($account, 'Pending Verification', 'Active', 2);
         $this->transition($foreign, 'Pending Verification', 'Active', 2);
-        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business));
-        $foreignLedger = new SessionLedger($this->verifiers, $this->totp, $this->binding($foreignBusiness));
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
+        $foreignLedger = new SessionLedger($this->verifiers, $this->totp, $this->binding($foreignBusiness), new SessionPolicy);
         $holder = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $target = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $outside = $foreignLedger->admit($foreign, $foreignIdentity, $foreignCode, 'email', $foreignEmail, self::PASSWORD);
@@ -816,7 +816,7 @@ final class AuthenticationSecurityTest extends TestCase
         $this->establish($account);
         $this->transition($account, 'Pending Verification', 'Active', 2);
         $binding = $this->binding($business);
-        $optional = new SessionLedger($this->verifiers, $this->totp, $binding);
+        $optional = new SessionLedger($this->verifiers, $this->totp, $binding, new SessionPolicy);
         $session = $optional->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $mandatory = new SessionLedger($this->verifiers, $this->totp, $binding, new SessionPolicy(mandatoryMfa: true));
         $id = CanonicalIdentifier::fromString($session['id']);

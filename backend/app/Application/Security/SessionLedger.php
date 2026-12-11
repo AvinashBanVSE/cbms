@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Configuration\SessionSettings;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -11,14 +12,18 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
 
-/** Non-serving session ledger. All mutable admission and rotation decisions share the account lock. */
+/**
+ * Non-serving ledger. Admission and rotation share the account lock.
+ *
+ * @phpstan-import-type SecurityAccount from SecurityAccounts
+ */
 final class SessionLedger
 {
     public function __construct(
         private readonly SecretVerifier $verifiers,
         private readonly TotpAuthenticator $totp,
         private readonly SessionBindingProvider $bindings,
-        private readonly SessionPolicy $policy = new SessionPolicy,
+        private readonly ?SessionPolicy $policy = null,
     ) {}
 
     /** @return array{id: string, secret: string, restricted?: true} */
@@ -33,7 +38,7 @@ final class SessionLedger
         bool $requestRestrictedAdmission = false,
     ): array {
         $issued = DB::transaction(function () use ($account, $identity, $userCode, $identifierKind, $identifier, $password, $mfaCode, $requestRestrictedAdmission): ?array {
-            $user = SecurityAccounts::lock($account);
+            $user = $this->lockAccount($account);
             $context = SecurityAccounts::binding($user->id);
             $binding = $this->bindings->current($account, $context['kind'], $context['business']);
             /** @var object{password_hash: ?string, generation: int}|null $credential */
@@ -51,7 +56,7 @@ final class SessionLedger
                 && (! $hasMfa || $mfaCode === null || ! $this->totp->challenge($account, $mfaCode))) {
                 return null;
             }
-            if (! $this->hasCapacity($this->activeSessions($account), $binding)) {
+            if (! $this->hasCapacity($this->activeSessions($account), $binding, $this->limits($account))) {
                 if (! $requestRestrictedAdmission) {
                     return null;
                 }
@@ -59,7 +64,7 @@ final class SessionLedger
                 return $this->issueAdmissionFlow($account, $identity, $context, $binding, $credential->generation, $hasMfa);
             }
 
-            return $this->issueSession($identity, $binding, $credential->generation, $hasMfa);
+            return $this->issueSession($identity, $binding, $credential->generation, $hasMfa, $this->limits($account));
         }, 3);
 
         return $issued ?? throw new InvalidArgumentException('Normal admission rejected.');
@@ -91,7 +96,7 @@ final class SessionLedger
                 throw new InvalidArgumentException('Admission selection rejected.');
             }
             $this->end($selected, 'Revoked', 'Holder admission selection');
-            if (! $this->hasCapacity($active, $binding)) {
+            if (! $this->hasCapacity($active, $binding, $this->limits($account))) {
                 throw new InvalidArgumentException('Admission selection rejected.');
             }
             DB::table('restricted_security_flows')->where('id', $flow->value)->update([
@@ -100,7 +105,7 @@ final class SessionLedger
 
             return $this->issueSession(
                 CanonicalIdentifier::fromString($row->admission_identity_id), $binding, $row->credential_generation,
-                $row->admission_mfa, CarbonImmutable::parse($row->created_at),
+                $row->admission_mfa, $this->limits($account), CarbonImmutable::parse($row->created_at),
             );
         }, 3);
     }
@@ -108,7 +113,7 @@ final class SessionLedger
     /** @return array{object{admission_identity_id: string, credential_generation: int, admission_mfa: bool, created_at: string}, SessionBinding} */
     private function verifyAdmissionFlow(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret): array
     {
-        $user = SecurityAccounts::lock($account);
+        $user = $this->lockAccount($account);
         $context = SecurityAccounts::binding($user->id);
         $binding = $this->bindings->current($account, $context['kind'], $context['business']);
         /** @var object{admission_identity_id: string, credential_generation: int, admission_binding: string, admission_mfa: bool, created_at: string, expires_at: string, secret_verifier: string}|null $row */
@@ -117,11 +122,12 @@ final class SessionLedger
             ->where('business_id', $context['business'])->whereNull('ended_at')->lockForUpdate()->first();
         $generation = DB::table('credential_identities')->where('user_id', $user->id)->value('generation');
         $requiresMfa = $this->requiresMfa($account);
+        $limits = $this->limits($account);
         if ($row === null || $binding === null || $user->state !== 'Active' || $row->credential_generation !== $generation
             || ! SecurityAccounts::activationCurrent($user->id, $binding)
             || ($requiresMfa && ! $row->admission_mfa) || $binding->digest() !== $row->admission_binding
             || now()->gte(CarbonImmutable::parse($row->expires_at))
-            || now()->gte(CarbonImmutable::parse($row->created_at)->addMinutes($this->policy->absoluteMinutes))
+            || now()->gte(CarbonImmutable::parse($row->created_at)->addMinutes($limits->absoluteMinutes))
             || ! DB::table('account_session_identities')->where('id', $row->admission_identity_id)->where('user_id', $user->id)
                 ->where('context_kind', $context['kind'])->where('business_id', $context['business'])->exists()
             || ! $this->verifiers->matches('session-admission:'.$flow->value, $secret, $row->secret_verifier)) {
@@ -143,6 +149,7 @@ final class SessionLedger
         bool $provedMfa,
     ): array {
         $at = now();
+        $limits = $this->limits($account);
         DB::table('restricted_security_flows')->where('user_id', $account->value)
             ->where('purpose', 'session-admission')->whereNull('ended_at')->update([
                 'ended_at' => $at, 'secret_verifier' => str_repeat('0', 64),
@@ -155,7 +162,7 @@ final class SessionLedger
             'admission_identity_id' => $identity->value, 'admission_binding' => $binding->digest(),
             'admission_mfa' => $provedMfa, 'credential_generation' => $credentialGeneration,
             'secret_verifier' => $this->verifiers->digest('session-admission:'.$id, $secret),
-            'created_at' => $at, 'expires_at' => $at->copy()->addMinutes(5),
+            'created_at' => $at, 'expires_at' => $at->copy()->addMinutes(min(5, $limits->absoluteMinutes)),
         ]);
 
         return ['id' => $id, 'secret' => $secret, 'restricted' => true];
@@ -164,12 +171,13 @@ final class SessionLedger
     private function activeSessions(CanonicalIdentifier $account): Builder
     {
         $at = CarbonImmutable::now();
+        $limits = $this->limits($account);
         $active = DB::table('normal_sessions')->whereIn('identity_id', DB::table('account_session_identities')
             ->select('id')->where('user_id', $account->value))->where('state', 'Active');
-        (clone $active)->where(function (Builder $query) use ($at): void {
-            $query->where('idle_deadline', '<=', $at)->orWhere('absolute_deadline', '<=', $at)
-                ->orWhere('authenticated_at', '<=', $at->subMinutes($this->policy->absoluteMinutes))
-                ->orWhere('last_activity_at', '<=', $at->subMinutes($this->policy->idleMinutes));
+        (clone $active)->where(function (Builder $query) use ($at, $limits): void {
+            $query->where('idle_deadline', '<=', $at)->orWhere('absolute_deadline', '<=', $at)->orWhere('policy_absolute_deadline', '<=', $at)
+                ->orWhere('authenticated_at', '<=', $at->subMinutes($limits->absoluteMinutes))
+                ->orWhere('last_activity_at', '<=', $at->subMinutes($limits->idleMinutes));
         })->update(['state' => 'Expired', 'end_reason' => 'Effective deadline', 'ended_at' => $at]);
 
         if ($this->requiresMfa($account)) {
@@ -183,21 +191,21 @@ final class SessionLedger
 
     private function requiresMfa(CanonicalIdentifier $account): bool
     {
-        return $this->policy->mandatoryMfa || SecurityAccounts::isProtected($account->value)
+        return ($this->policy->mandatoryMfa ?? false) || SecurityAccounts::isProtected($account->value)
             || DB::table('credential_identities')->where('user_id', $account->value)->where('mfa_reenrollment_required', true)->exists()
             || DB::table('totp_authenticators')->where('user_id', $account->value)->exists();
     }
 
-    private function hasCapacity(Builder $active, SessionBinding $binding): bool
+    private function hasCapacity(Builder $active, SessionBinding $binding, SessionPolicy $limits): bool
     {
         $limit = match ($binding->client) {
-            'web' => $this->policy->web,
-            'desktop' => $this->policy->desktop,
-            'mobile' => $this->policy->mobile,
+            'web' => $limits->web,
+            'desktop' => $limits->desktop,
+            'mobile' => $limits->mobile,
             default => 0,
         };
 
-        return (clone $active)->count() < $this->policy->overall
+        return (clone $active)->count() < $limits->overall
             && (clone $active)->where('client', $binding->client)->count() < $limit;
     }
 
@@ -207,11 +215,12 @@ final class SessionLedger
         SessionBinding $binding,
         int $credentialGeneration,
         bool $provedMfa,
+        SessionPolicy $limits,
         ?CarbonImmutable $authenticatedAt = null,
     ): array {
         $at = CarbonImmutable::now();
         $authenticatedAt ??= $at;
-        $absolute = $authenticatedAt->addMinutes($this->policy->absoluteMinutes);
+        $absolute = $authenticatedAt->addMinutes($limits->absoluteMinutes);
         $id = CanonicalIdentifier::generate()->value;
         $secret = bin2hex(random_bytes(32));
         DB::table('normal_sessions')->insert([
@@ -221,7 +230,7 @@ final class SessionLedger
             'credential_generation' => $credentialGeneration, 'mfa_proved' => $provedMfa,
             'secret_verifier' => $this->verifiers->digest($id, $secret), 'state' => 'Active',
             'authenticated_at' => $authenticatedAt, 'last_activity_at' => $at,
-            'idle_deadline' => min($at->addMinutes($this->policy->idleMinutes), $absolute),
+            'idle_deadline' => min($at->addMinutes($limits->idleMinutes), $absolute),
             'absolute_deadline' => $absolute,
         ]);
 
@@ -232,7 +241,7 @@ final class SessionLedger
     {
         $next = DB::transaction(function () use ($account, $id, $secret): ?string {
             $row = $this->lockedSession($account, $id);
-            if ($row->state !== 'Active' || $this->expire($id, $row)) {
+            if ($row->state !== 'Active' || $this->expire($id, $row, $this->limits($account))) {
                 return null;
             }
             if (! $this->verifiers->matches($id->value, $secret, $row->secret_verifier)) {
@@ -264,7 +273,7 @@ final class SessionLedger
             if (! $this->verifiers->matches($id->value, $secret, $row->secret_verifier)) {
                 throw new InvalidArgumentException('Session credential rejected.');
             }
-            if ($row->state === 'Active' && ! $this->expire($id, $row)) {
+            if ($row->state === 'Active' && ! $this->expire($id, $row, $this->limits($account))) {
                 $this->end($id, 'Logged Out', 'Holder logout');
             }
         }, 3);
@@ -277,23 +286,34 @@ final class SessionLedger
             throw new InvalidArgumentException('Session verification requires the owning transaction.');
         }
         $row = $this->lockedSession($account, $id);
-        if ($row->state !== 'Active' || now()->gte($this->effectiveDeadline($row))
+        if ($row->state !== 'Active' || now()->gte($this->effectiveDeadline($row, $this->limits($account)))
             || ! $this->verifiers->matches($id->value, $secret, $row->secret_verifier)) {
             throw new InvalidArgumentException('Session credential rejected.');
         }
+    }
+
+    /** Upper deadline for a qualified token issuer operating in this same transaction. */
+    public function accessTokenDeadline(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): CarbonImmutable
+    {
+        $this->assertCurrent($account, $id, $secret);
+        $session = $this->lockedSession($account, $id);
+        $limits = $this->limits($account);
+
+        return min(CarbonImmutable::now()->addMinutes($limits->accessTokenMinutes), $this->effectiveDeadline($session, $limits));
     }
 
     public function continueSession(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): void
     {
         $continued = DB::transaction(function () use ($account, $id, $secret): bool {
             $row = $this->lockedSession($account, $id);
-            if ($row->state !== 'Active' || $this->expire($id, $row)
+            if ($row->state !== 'Active' || $this->expire($id, $row, $this->limits($account))
                 || ! $this->verifiers->matches($id->value, $secret, $row->secret_verifier)) {
                 return false;
             }
             $at = CarbonImmutable::now();
-            $deadline = min($at->addMinutes($this->policy->idleMinutes), CarbonImmutable::parse($row->absolute_deadline),
-                CarbonImmutable::parse($row->authenticated_at)->addMinutes($this->policy->absoluteMinutes));
+            $limits = $this->limits($account);
+            $deadline = min($at->addMinutes($limits->idleMinutes), CarbonImmutable::parse($row->policy_absolute_deadline ?? $row->absolute_deadline), CarbonImmutable::parse($row->absolute_deadline),
+                CarbonImmutable::parse($row->authenticated_at)->addMinutes($limits->absoluteMinutes));
             DB::table('normal_sessions')->where('id', $id->value)->update([
                 'last_activity_at' => $at, 'idle_deadline' => $deadline,
             ]);
@@ -310,7 +330,7 @@ final class SessionLedger
     {
         $sessions = DB::transaction(function () use ($account, $current, $secret): ?array {
             $holder = $this->lockedSession($account, $current);
-            if ($holder->state !== 'Active' || $this->expire($current, $holder)
+            if ($holder->state !== 'Active' || $this->expire($current, $holder, $this->limits($account))
                 || ! $this->verifiers->matches($current->value, $secret, $holder->secret_verifier)) {
                 return null;
             }
@@ -341,7 +361,7 @@ final class SessionLedger
             if ($holder->state === 'Logged Out') {
                 return $holder->end_reason === 'Holder logout all';
             }
-            if ($holder->state !== 'Active' || $this->expire($current, $holder)
+            if ($holder->state !== 'Active' || $this->expire($current, $holder, $this->limits($account))
                 || ! $this->verifyFreshFactors($account, $password, $mfaCode)) {
                 return false;
             }
@@ -373,7 +393,7 @@ final class SessionLedger
     ): void {
         $revoked = DB::transaction(function () use ($account, $current, $secret, $password, $mfaCode, $targets): bool {
             $holder = $this->lockedSession($account, $current);
-            if ($holder->state !== 'Active' || $this->expire($current, $holder)
+            if ($holder->state !== 'Active' || $this->expire($current, $holder, $this->limits($account))
                 || ! $this->verifiers->matches($current->value, $secret, $holder->secret_verifier)) {
                 return false;
             }
@@ -381,7 +401,7 @@ final class SessionLedger
             if (in_array($current->value, $ids, true)) {
                 return false;
             }
-            /** @var list<object{id: string, state: string, idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string}> $sessions */
+            /** @var list<object{id: string, state: string, idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string}> $sessions */
             $sessions = DB::table('normal_sessions')->whereIn('id', $ids)
                 ->whereIn('identity_id', DB::table('account_session_identities')->select('id')->where('user_id', $account->value))
                 ->orderBy('id')->lockForUpdate()->get()->all();
@@ -390,7 +410,7 @@ final class SessionLedger
             }
             foreach ($sessions as $session) {
                 $id = CanonicalIdentifier::fromString($session->id);
-                if ($session->state === 'Active' && ! $this->expire($id, $session)) {
+                if ($session->state === 'Active' && ! $this->expire($id, $session, $this->limits($account))) {
                     $this->end($id, 'Revoked', 'Holder selected revocation');
                 }
             }
@@ -414,14 +434,14 @@ final class SessionLedger
     }
 
     /**
-     * @return object{state: string, end_reason: ?string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string}
+     * @return object{state: string, end_reason: ?string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string}
      */
     private function lockedSession(CanonicalIdentifier $account, CanonicalIdentifier $id, bool $allowIneligible = false): object
     {
-        $user = SecurityAccounts::lock($account);
+        $user = $this->lockAccount($account);
         $context = SecurityAccounts::binding($user->id);
         $binding = $this->bindings->current($account, $context['kind'], $context['business']);
-        /** @var object{state: string, end_reason: ?string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string, client: string, instance_key: ?string, instance_generation: ?int, host_key: ?string, host_generation: ?int, credential_generation: int, mfa_proved: bool}|null $row */
+        /** @var object{state: string, end_reason: ?string, secret_verifier: string, generation: int, idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string, client: string, instance_key: ?string, instance_generation: ?int, host_key: ?string, host_generation: ?int, credential_generation: int, mfa_proved: bool}|null $row */
         $row = DB::table('normal_sessions')->where('id', $id->value)->whereIn('identity_id',
             DB::table('account_session_identities')->select('id')->where('user_id', $user->id)
                 ->where('context_kind', $context['kind'])->where('business_id', $context['business']))
@@ -439,10 +459,10 @@ final class SessionLedger
         return $row;
     }
 
-    /** @param object{idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string} $row */
-    private function expire(CanonicalIdentifier $id, object $row): bool
+    /** @param object{idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string} $row */
+    private function expire(CanonicalIdentifier $id, object $row, SessionPolicy $limits): bool
     {
-        if (now()->lt($this->effectiveDeadline($row))) {
+        if (now()->lt($this->effectiveDeadline($row, $limits))) {
             return false;
         }
         $this->end($id, 'Expired', 'Effective deadline');
@@ -450,12 +470,68 @@ final class SessionLedger
         return true;
     }
 
-    /** @param object{idle_deadline: string, absolute_deadline: string, authenticated_at: string, last_activity_at: string} $row */
-    private function effectiveDeadline(object $row): CarbonImmutable
+    /** @param object{idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string} $row */
+    private function effectiveDeadline(object $row, SessionPolicy $limits): CarbonImmutable
     {
-        return min(CarbonImmutable::parse($row->idle_deadline), CarbonImmutable::parse($row->absolute_deadline),
-            CarbonImmutable::parse($row->authenticated_at)->addMinutes($this->policy->absoluteMinutes),
-            CarbonImmutable::parse($row->last_activity_at)->addMinutes($this->policy->idleMinutes));
+        return min(CarbonImmutable::parse($row->idle_deadline), CarbonImmutable::parse($row->policy_absolute_deadline ?? $row->absolute_deadline), CarbonImmutable::parse($row->absolute_deadline),
+            CarbonImmutable::parse($row->authenticated_at)->addMinutes($limits->absoluteMinutes),
+            CarbonImmutable::parse($row->last_activity_at)->addMinutes($limits->idleMinutes));
+    }
+
+    /** @return SecurityAccount */
+    private function lockAccount(CanonicalIdentifier $account): object
+    {
+        if ($this->policy === null) {
+            SessionSettings::serializePolicy();
+        }
+
+        return SecurityAccounts::lock($account);
+    }
+
+    private function limits(CanonicalIdentifier $account): SessionPolicy
+    {
+        if ($this->policy !== null) {
+            return $this->policy;
+        }
+        $context = SecurityAccounts::binding($account->value);
+        $values = app(SessionSettings::class)->readPolicy(CanonicalIdentifier::fromString($context['business']));
+
+        return new SessionPolicy(
+            web: $values['session.web_limit'], desktop: $values['session.desktop_limit'],
+            mobile: $values['session.mobile_limit'], overall: $values['session.overall_limit'],
+            idleMinutes: $values['session.idle_minutes'], absoluteMinutes: $values['session.absolute_minutes'],
+            accessTokenMinutes: $values['session.access_token_minutes'],
+        );
+    }
+
+    /**
+     * Preserve tighter deadlines even if the policy is relaxed before the holder returns.
+     * Called for each affected exact scope before the policy writer commits.
+     *
+     * @param  array<string, int>  $limits
+     */
+    public static function applyPolicyDeadlines(CanonicalIdentifier $scope, array $limits): void
+    {
+        SessionSettings::serializePolicy();
+        DB::update(<<<'SQL'
+UPDATE normal_sessions AS session
+SET idle_deadline = LEAST(idle_deadline, last_activity_at + (? * interval '1 minute')),
+    policy_absolute_deadline = LEAST(absolute_deadline, policy_absolute_deadline, authenticated_at + (? * interval '1 minute'))
+WHERE state = 'Active' AND identity_id IN (
+    SELECT id FROM account_session_identities WHERE business_id = ?
+)
+AND (
+    idle_deadline > last_activity_at + (? * interval '1 minute')
+    OR LEAST(absolute_deadline, policy_absolute_deadline) > authenticated_at + (? * interval '1 minute')
+)
+SQL, [$limits['session.idle_minutes'], $limits['session.absolute_minutes'], $scope->value,
+            $limits['session.idle_minutes'], $limits['session.absolute_minutes']]);
+        DB::update(<<<'SQL'
+UPDATE restricted_security_flows
+SET expires_at = created_at + (? * interval '1 minute')
+WHERE purpose = 'session-admission' AND business_id = ? AND ended_at IS NULL
+AND expires_at > created_at + (? * interval '1 minute')
+SQL, [$limits['session.absolute_minutes'], $scope->value, $limits['session.absolute_minutes']]);
     }
 
     private function end(CanonicalIdentifier $id, string $state, string $reason): void
