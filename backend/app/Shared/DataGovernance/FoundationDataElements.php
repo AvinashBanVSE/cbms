@@ -97,6 +97,96 @@ final class FoundationDataElements
         'authenticator_history.recorded_at' => 'foundation.authenticator-history.recorded-at',
     ];
 
+    /** @var array<string, string> Explicit development-controlled baseline for each inventoried field. */
+    private const BASELINES = [
+        'credential_identities.user_id' => 'sensitive',
+        'credential_identities.password_hash' => 'sensitive',
+        'credential_identities.established_at' => 'sensitive',
+        'credential_identities.generation' => 'sensitive',
+        'credential_identities.mfa_reenrollment_required' => 'sensitive',
+        'credential_identities.user_activation_generation' => 'sensitive',
+        'password_history.id' => 'sensitive',
+        'password_history.user_id' => 'sensitive',
+        'password_history.hash' => 'sensitive',
+        'password_history.created_at' => 'sensitive',
+        'otp_channels.user_id' => 'sensitive',
+        'otp_channels.purpose' => 'sensitive',
+        'otp_channels.resends' => 'sensitive',
+        'otp_channels.last_issued_at' => 'sensitive',
+        'otp_channels.blocked_until' => 'sensitive',
+        'otp_issues.id' => 'sensitive',
+        'otp_issues.user_id' => 'sensitive',
+        'otp_issues.purpose' => 'sensitive',
+        'otp_issues.verifier' => 'sensitive',
+        'otp_issues.wrong_attempts' => 'sensitive',
+        'otp_issues.expires_at' => 'sensitive',
+        'otp_issues.consumed_at' => 'sensitive',
+        'otp_issues.created_at' => 'sensitive',
+        'restricted_security_flows.id' => 'sensitive',
+        'restricted_security_flows.user_id' => 'sensitive',
+        'restricted_security_flows.purpose' => 'sensitive',
+        'restricted_security_flows.context_kind' => 'sensitive',
+        'restricted_security_flows.business_id' => 'sensitive',
+        'restricted_security_flows.secret_verifier' => 'sensitive',
+        'restricted_security_flows.mode' => 'sensitive',
+        'restricted_security_flows.otp_verified' => 'sensitive',
+        'restricted_security_flows.temporary_verified' => 'sensitive',
+        'restricted_security_flows.temporary_verifier' => 'sensitive',
+        'restricted_security_flows.credential_generation' => 'sensitive',
+        'restricted_security_flows.failures' => 'sensitive',
+        'restricted_security_flows.expires_at' => 'sensitive',
+        'restricted_security_flows.ended_at' => 'sensitive',
+        'restricted_security_flows.created_at' => 'sensitive',
+        'restricted_security_flows.admission_identity_id' => 'sensitive',
+        'restricted_security_flows.admission_binding' => 'sensitive',
+        'restricted_security_flows.admission_mfa' => 'sensitive',
+        'restricted_security_flows.recovery_mfa_verified' => 'sensitive',
+        'restricted_security_flows.recovery_password_completed' => 'sensitive',
+        'restricted_security_flows.recovery_channel' => 'sensitive',
+        'restricted_security_flows.recovery_destination_verifier' => 'sensitive',
+        'restricted_security_flows.temporary_expires_at' => 'sensitive',
+        'restricted_security_flows.setup_policy' => 'sensitive',
+        'totp_authenticators.user_id' => 'sensitive',
+        'totp_authenticators.encrypted_secret' => 'sensitive',
+        'totp_authenticators.last_step' => 'sensitive',
+        'totp_authenticators.enrolled_at' => 'sensitive',
+        'totp_challenge_state.user_id' => 'sensitive',
+        'totp_challenge_state.failed_attempts' => 'sensitive',
+        'totp_challenge_state.window_started_at' => 'sensitive',
+        'totp_challenge_state.blocked_until' => 'sensitive',
+        'totp_challenge_state.last_success_at' => 'sensitive',
+        'normal_sessions.id' => 'sensitive',
+        'normal_sessions.identity_id' => 'sensitive',
+        'normal_sessions.client' => 'normal',
+        'normal_sessions.instance_key' => 'sensitive',
+        'normal_sessions.host_key' => 'sensitive',
+        'normal_sessions.host_generation' => 'sensitive',
+        'normal_sessions.secret_verifier' => 'sensitive',
+        'normal_sessions.generation' => 'sensitive',
+        'normal_sessions.credential_generation' => 'sensitive',
+        'normal_sessions.instance_generation' => 'sensitive',
+        'normal_sessions.mfa_proved' => 'sensitive',
+        'normal_sessions.state' => 'sensitive',
+        'normal_sessions.authenticated_at' => 'sensitive',
+        'normal_sessions.last_activity_at' => 'sensitive',
+        'normal_sessions.idle_deadline' => 'sensitive',
+        'normal_sessions.absolute_deadline' => 'sensitive',
+        'normal_sessions.policy_absolute_deadline' => 'sensitive',
+        'normal_sessions.ended_at' => 'sensitive',
+        'normal_sessions.end_reason' => 'sensitive',
+        'retired_session_verifiers.session_id' => 'sensitive',
+        'retired_session_verifiers.verifier' => 'sensitive',
+        'retired_session_verifiers.retired_at' => 'sensitive',
+        'account_session_identities.id' => 'sensitive',
+        'account_session_identities.user_id' => 'sensitive',
+        'account_session_identities.context_kind' => 'sensitive',
+        'account_session_identities.business_id' => 'sensitive',
+        'account_session_identities.created_at' => 'sensitive',
+        'authenticator_history.flow_id' => 'sensitive',
+        'authenticator_history.event' => 'sensitive',
+        'authenticator_history.recorded_at' => 'sensitive',
+    ];
+
     public static function registry(): DataElementRegistry
     {
         $registry = new DataElementRegistry;
@@ -132,8 +222,8 @@ final class FoundationDataElements
 
         foreach ($definitions as $resource => $fields) {
             foreach ($fields as $field => $nonDisclosable) {
-                // The protocol's client label is operational metadata; its authenticated session data remains Sensitive.
-                $classification = $resource === 'normal_sessions' && $field === 'client' ? 'normal' : 'sensitive';
+                $classification = self::BASELINES[$resource.'.'.$field]
+                    ?? throw new \LogicException('Foundation data element has no explicit baseline classification.');
                 $identity = self::IDENTITIES[$resource.'.'.$field]
                     ?? throw new \LogicException('Foundation data element has no stable semantic identity.');
                 $registry->register(new DataElement($resource, $field, $classification, $nonDisclosable, $identity));
