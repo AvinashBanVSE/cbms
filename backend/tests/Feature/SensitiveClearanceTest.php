@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\DataProtection\ClearanceRestorationCause;
@@ -113,6 +114,23 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
         foreach ($registry->all() as $element) {
             self::assertContains($element->baseline, ['normal', 'sensitive']);
             self::assertNotSame('', $element->identity);
+        }
+    }
+
+    public function test_classification_and_clearance_writers_share_an_exclusive_policy_fence(): void
+    {
+        config(['database.connections.clearance_race' => config('database.connections.pgsql')]);
+        $second = DB::connection('clearance_race');
+        $second->beginTransaction();
+        try {
+            AdministrativeLockout::serializeChange();
+            $result = $second->selectOne(
+                "SELECT pg_try_advisory_xact_lock(hashtextextended('cbms-independent-administrative-paths', 0)) AS acquired",
+            );
+            self::assertFalse($result->acquired);
+        } finally {
+            $second->rollBack();
+            DB::purge('clearance_race');
         }
     }
 
