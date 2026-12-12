@@ -25,6 +25,7 @@ final class DatabaseEffectiveClassificationResolver
         if (DB::transactionLevel() < 1) {
             throw new InvalidArgumentException('Classification resolution requires the owning transaction.');
         }
+        DB::select("SELECT pg_advisory_xact_lock_shared(hashtextextended('cbms-independent-administrative-paths', 0))");
 
         $element = $this->elements->get($resource, $field);
         $boundaries = $this->elements->boundaries($resource, $record);
@@ -33,7 +34,9 @@ final class DatabaseEffectiveClassificationResolver
         if ($row === null && (new AuthorityScope)->resolve(CanonicalIdentifier::fromString($business))->type === 'main') {
             return $this->resolver->resolve($element, $boundaries);
         }
-        if ($row === null || $row->state !== 'Active') {
+        // Business eligibility belongs to the owning operation. Classification must
+        // continue to protect already-held records during suspension or closure.
+        if ($row === null) {
             throw new InvalidArgumentException('Classification context is unavailable.');
         }
 

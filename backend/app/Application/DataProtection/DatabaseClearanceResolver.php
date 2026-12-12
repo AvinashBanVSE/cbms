@@ -29,6 +29,9 @@ final class DatabaseClearanceResolver
         if (DB::transactionLevel() < 1 || ! $context->eligible) {
             return new EffectiveClearance(false, false);
         }
+        // Share the policy/association writer fence before reading eligibility and loss
+        // evidence, so a successful read is ordered before or after the complete change.
+        DB::select("SELECT pg_advisory_xact_lock_shared(hashtextextended('cbms-independent-administrative-paths', 0))");
 
         // A grant is usable only while its principal and exact governing business
         // boundary remain current. Do not infer eligibility from the caller's

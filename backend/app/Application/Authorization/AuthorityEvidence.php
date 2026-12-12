@@ -31,7 +31,7 @@ final class AuthorityEvidence
         ]);
     }
 
-    /** @return list<object{version: int, action: string, effective_at: string}> Safe summary after the owning guard. */
+    /** @return list<object> Safe summary after the owning guard. */
     public static function history(CanonicalIdentifier $id): array
     {
         $elements = FoundationDataElements::registry();

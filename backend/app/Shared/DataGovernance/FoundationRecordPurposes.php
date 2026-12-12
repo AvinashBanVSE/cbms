@@ -7,6 +7,35 @@ namespace App\Shared\DataGovernance;
 /** Actual GF-01C common tables only; later business owners register their own exact types. */
 final class FoundationRecordPurposes
 {
+    /** Current Account, authentication and Session records; validity is separate from retention. */
+    public static function security(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([
+            ['account.identity', 8, 'user_masters', 'exclusive User identity and lifecycle', 'business_lifetime', false],
+            ['account.history', 4, 'user_account_history', 'immutable Account lifecycle', 'created', false],
+            ['account.association_history', 4, 'user_business_association_history', 'immutable exact unit association and Scope loss', 'created', false],
+            ['security.credential', 9, 'credential_identities', 'current password identity and generation', 'effective_end', false],
+            ['security.password_history', 4, 'password_history', 'credential reuse prevention evidence', 'created', false],
+            ['security.otp_channel', 9, 'otp_channels', 'rate and channel state', 'effective_end', false],
+            ['security.otp_issue', 10, 'otp_issues', 'temporary protected proof', 'effective_end', true],
+            ['security.restricted_flow', 10, 'restricted_security_flows', 'temporary restricted proof protocol', 'effective_end', true],
+            ['security.totp_authenticator', 9, 'totp_authenticators', 'current protected authenticator', 'effective_end', false],
+            ['security.totp_challenge', 9, 'totp_challenge_state', 'account-wide attempt evidence', 'effective_end', false],
+            ['security.session', 9, 'normal_sessions', 'bounded active and ended Session', 'effective_end', false],
+            ['security.retired_verifier', 10, 'retired_session_verifiers', 'protected replay prevention material', 'effective_end', true],
+            ['security.session_identity', 8, 'account_session_identities', 'exact Account Context identity', 'business_lifetime', false],
+            ['security.authenticator_history', 4, 'authenticator_history', 'immutable authenticator lifecycle', 'created', false],
+        ] as [$code, $category, $table, $purpose, $anchor, $nonDisclosable]) {
+            $registry->register(new RecordPurpose('foundation.'.$code, $category, 'Account and Security',
+                'Foundation '.$table.' / Group 13 §§13.04–13.05', $purpose, 'sensitive', $nonDisclosable,
+                ['main', 'organization'], $anchor, storage: 'PostgreSQL',
+                access: 'exact Account or protected proof operation', acceptance: 'GF-04B metadata; GF-10A retention'));
+        }
+
+        return $registry;
+    }
+
     /** GF-04B protected governing records; no unqualified retention or disposal policy is inferred. */
     public static function dataProtection(): RecordPurposeRegistry
     {

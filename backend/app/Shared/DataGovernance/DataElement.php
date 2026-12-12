@@ -40,13 +40,9 @@ final readonly class DataElement
         $history = $baselineHistory === []
             ? [['version' => 1, 'classification' => $baseline, 'provenance' => 'development:initial-registration']]
             : $baselineHistory;
-        if (! array_is_list($history)) {
-            throw new InvalidArgumentException('Invalid development baseline revision history.');
-        }
         foreach ($history as $index => $revision) {
-            if (($revision['version'] ?? null) !== $index + 1
-                || ! in_array($revision['classification'] ?? null, ['normal', 'sensitive'], true)
-                || ! is_string($revision['provenance'] ?? null)
+            if ($revision['version'] !== $index + 1
+                || ! in_array($revision['classification'], ['normal', 'sensitive'], true)
                 || trim($revision['provenance']) === '') {
                 throw new InvalidArgumentException('Invalid development baseline revision history.');
             }

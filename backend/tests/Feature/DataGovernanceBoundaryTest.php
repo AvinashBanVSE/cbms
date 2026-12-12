@@ -53,6 +53,18 @@ final class DataGovernanceBoundaryTest extends TestCase
         $this->assertSame(17, $registry->get('data_protection.clearance.association_review', 'organization')->category);
     }
 
+    public function test_security_purposes_distinguish_credential_validity_from_retention(): void
+    {
+        $registry = FoundationRecordPurposes::security();
+        $this->assertCount(14, $registry->all());
+        $proof = $registry->get('foundation.security.otp_issue', 'organization');
+        $this->assertSame(10, $proof->category);
+        $this->assertTrue($proof->nonDisclosable);
+        $this->assertNull($proof->policyCode);
+        $this->assertFalse(DisposalEligibility::eligible($proof, $this->completeEvidence()));
+        $this->assertSame(4, $registry->get('foundation.account.association_history', 'organization')->category);
+    }
+
     public function test_registration_rejects_duplicate_and_inapplicable_purposes(): void
     {
         $registry = new RecordPurposeRegistry;

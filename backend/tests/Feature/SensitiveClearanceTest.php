@@ -159,6 +159,36 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         }
     }
 
+    public function test_restoration_reader_and_writer_fence_serializes_both_lock_orders(): void
+    {
+        config(['database.connections.clearance_race' => config('database.connections.pgsql')]);
+        $second = DB::connection('clearance_race');
+        $second->beginTransaction();
+        try {
+            $second->select("SELECT pg_advisory_xact_lock(hashtextextended('cbms-independent-administrative-paths', 0))");
+            $blocked = DB::selectOne(
+                "SELECT pg_try_advisory_xact_lock_shared(hashtextextended('cbms-independent-administrative-paths', 0)) AS acquired",
+            );
+            self::assertFalse($blocked->acquired);
+        } finally {
+            $second->commit();
+        }
+        $available = DB::selectOne(
+            "SELECT pg_try_advisory_xact_lock_shared(hashtextextended('cbms-independent-administrative-paths', 0)) AS acquired",
+        );
+        self::assertTrue($available->acquired);
+        $second->beginTransaction();
+        try {
+            $blocked = $second->selectOne(
+                "SELECT pg_try_advisory_xact_lock(hashtextextended('cbms-independent-administrative-paths', 0)) AS acquired",
+            );
+            self::assertFalse($blocked->acquired);
+        } finally {
+            $second->rollBack();
+            DB::purge('clearance_race');
+        }
+    }
+
     public function test_organization_classification_is_exact_versioned_and_removal_preserves_history(): void
     {
         $organizationId = $this->activeOrganization();
@@ -208,11 +238,24 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         $owner = new RoleOwner('organization', $targetId);
         $actor = $this->activeAccount();
         $registry = new DataElementRegistry;
+        $registry->registerResource('contact_records', 'normal');
+        $registry->registerResource('credentials', 'sensitive');
+        $registry->registerResource('protected_records', 'sensitive');
         $registry->register(new DataElement('contact_records', 'email_address', 'normal', identity: 'customer.contact-address',
             customerCustomizable: true));
         $registry->register(new DataElement('credentials', 'password_hash', 'sensitive', true,
             identity: 'security.password-verifier'));
+        $registry->register(new DataElement('protected_records', 'caption', 'normal',
+            identity: 'customer.protected-caption', customerCustomizable: true));
         $writer = new OrganizationClassificationGovernance($registry);
+
+        try {
+            $writer->strengthen($owner, 'customer.protected-caption', $targetId, 0, $actor,
+                'Already protected by Resource', $this);
+            self::fail('A Sensitive Resource accepted redundant customer strengthening.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('organization_data_classifications')->count());
+        }
 
         try {
             $writer->strengthen($owner, 'security.password-verifier', $targetId, 0, $actor, 'Invalid sensitive field', $this);
