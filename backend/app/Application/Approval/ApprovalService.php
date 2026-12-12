@@ -392,6 +392,6 @@ final class ApprovalService
     private function voteExists(string $stageId, string $reviewerReference): bool
     {
         return DB::table('approval_request_decisions')->where('stage_id', $stageId)
-            ->where('reviewer_reference', $reviewerReference)->exists();
+            ->where('reviewer_reference', $reviewerReference)->count() > 0;
     }
 }
