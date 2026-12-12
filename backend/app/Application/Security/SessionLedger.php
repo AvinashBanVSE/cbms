@@ -370,7 +370,9 @@ final class SessionLedger
             /** @var list<object{id: string, client: string}> $active */
             $active = $this->activeSessions($account)->select('id', 'client')->orderBy('id')->get()->all();
 
-            return $this->ownSessionProjection($account, $active, $current);
+            $projected = $this->ownSessionProjection($account, $active, $current);
+
+            return array_map(static fn (array $row): array => [...$row, 'current' => $row['id'] === $current->value], $projected);
         }, 3);
 
         return $sessions ?? throw new InvalidArgumentException('Session access rejected.');
@@ -382,7 +384,7 @@ final class SessionLedger
      * remains optional and respects stronger current Organization protection on its source.
      *
      * @param list<object{id: string, client: string}> $rows
-     * @return list<array{id: string, client?: string, current?: bool}>
+     * @return list<array{id: string, client?: string}>
      */
     private function ownSessionProjection(CanonicalIdentifier $account, array $rows, ?CanonicalIdentifier $current = null): array
     {
@@ -409,7 +411,6 @@ final class SessionLedger
                     'own_session_projection', 'current', $row->id), true, false)) {
                     throw new InvalidArgumentException('Session access rejected.');
                 }
-                $projected['current'] = $row->id === $current->value;
             }
             $output[] = $projected;
         }

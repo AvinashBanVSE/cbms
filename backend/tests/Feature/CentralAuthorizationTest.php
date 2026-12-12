@@ -660,7 +660,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $rules->change($this, $parent, 1, 'revoke', 'End Parent', $governor->account);
         self::assertSame('Terminated', DB::table('authorization_restrictions')->where('id', $carve->value)->value('state'));
         self::assertNull($check());
-        self::assertCount(5, $rules->history($this, $governor->account, $carve));
+        $history = $rules->history($this, $governor->account, $carve);
+        self::assertCount(5, $history);
+        self::assertSame(['version', 'action', 'effective_at'], array_keys(get_object_vars($history[0])));
     }
 
     public function test_session_restriction_checks_registered_record_and_never_matches_an_unrelated_session(): void
@@ -855,7 +857,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             operationalPermissions: [$two->value]);
         self::assertSame($delegation->value, $check('roles.revise')->id);
         $this->deny(fn () => $check('accounts.create'));
-        self::assertCount(3, $engine->history($this, $issuer->account, $delegation));
+        $history = $engine->history($this, $issuer->account, $delegation);
+        self::assertCount(3, $history);
+        self::assertSame(['version', 'action', 'effective_at'], array_keys(get_object_vars($history[0])));
     }
 
     public function test_restriction_governance_requires_the_distinct_current_capability_and_safeguards(): void

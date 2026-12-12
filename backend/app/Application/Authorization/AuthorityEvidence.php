@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Authorization;
 
+use App\Shared\DataGovernance\DataProtection;
+use App\Shared\DataGovernance\EffectiveClassificationResolver;
+use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -28,11 +31,21 @@ final class AuthorityEvidence
         ]);
     }
 
-    /** @return list<object> Immutable evidence, projected by the owning disclosure guard. */
+    /** @return list<object{version: int, action: string, effective_at: string}> Safe summary after the owning guard. */
     public static function history(CanonicalIdentifier $id): array
     {
+        $elements = FoundationDataElements::registry();
+        $resolver = new EffectiveClassificationResolver;
+        foreach (['version', 'action', 'effective_at'] as $field) {
+            $element = $elements->get('authority_history_projection', $field);
+            $classification = $resolver->resolve($element, $elements->boundaries('authority_history_projection', $id->value));
+            if (! DataProtection::canDiscloseElement($element, $classification, true, false)) {
+                throw new InvalidArgumentException('Authority history projection is unavailable.');
+            }
+        }
         /** @var list<object> $rows */
-        $rows = DB::table('authorization_authority_history')->where('authority_id', $id->value)->orderBy('version')->get()->all();
+        $rows = DB::table('authorization_authority_history')->where('authority_id', $id->value)
+            ->orderBy('version')->get(['version', 'action', 'effective_at'])->all();
 
         return $rows;
     }

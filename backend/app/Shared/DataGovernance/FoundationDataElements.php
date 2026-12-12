@@ -332,6 +332,7 @@ final class FoundationDataElements
         $registry->registerResource('clearance_history_projection', 'normal');
         $registry->registerResource('classification_history_projection', 'normal');
         $registry->registerResource('remaining_clearance_source_projection', 'normal');
+        $registry->registerResource('authority_history_projection', 'normal');
         $registry->register(new DataElement('own_session_projection', 'id', 'normal',
             identity: 'foundation.own-session-projection.id'));
         $registry->register(new DataElement('own_session_projection', 'client', 'normal',
@@ -350,6 +351,9 @@ final class FoundationDataElements
             self::registerSafeProjection($registry, 'classification_history_projection', $field);
         }
         self::registerSafeProjection($registry, 'remaining_clearance_source_projection', 'id');
+        foreach (['version', 'action', 'effective_at'] as $field) {
+            self::registerSafeProjection($registry, 'authority_history_projection', $field);
+        }
 
         return $registry;
     }
