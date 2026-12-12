@@ -272,6 +272,7 @@ final class ApprovalOperationFake implements ApprovalOperationContract
     {
         return $this->binding;
     }
+
     public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}
 
     public function revalidate(ApprovalResolutionContext $context, array $payload): void {}
