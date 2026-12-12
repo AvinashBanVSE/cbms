@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AppApplicationApproval;
+namespace App\Application\Approval;
 
 /** GF-04D supplies current data-protection and reviewer authority; booleans are not accepted here. */
 interface ApprovalProjectionAccess

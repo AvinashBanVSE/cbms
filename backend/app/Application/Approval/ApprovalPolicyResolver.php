@@ -52,10 +52,12 @@ final class ApprovalPolicyResolver
                 $allNone = $allNone && ! $policy->isRequired();
             }
             if ($allNone) {
-                return new ApprovalResolution(true, false, $selected, []);
+                /** @var list<ApprovalStage> $noStages */
+                $noStages = [];
+
+                return new ApprovalResolution(true, false, $selected, $noStages);
             }
             /** @var list<ApprovalStage> $stages */
-            $stages = [];
             $stages = $this->qualifiedStages($selected);
             if ($stages === []) {
                 throw new InvalidArgumentException('Conflicting role approval composition.');
@@ -70,6 +72,7 @@ final class ApprovalPolicyResolver
     /** @param list<ApprovalPolicy> $policies @return list<ApprovalStage> */
     private function qualifiedStages(array $policies): array
     {
+        /** @var list<ApprovalStage> $stages */
         $stages = [];
         foreach ($policies as $policy) {
             foreach ($policy->stages as $stage) {

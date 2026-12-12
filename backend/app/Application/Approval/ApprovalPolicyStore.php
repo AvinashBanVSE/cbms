@@ -11,7 +11,7 @@ use InvalidArgumentException;
 /**
  * Versioned persistence adapter. Policy identity remains stable while configuration versions and history advance.
  *
- * @phpstan-type PolicyRow object{id:string, governing_entity:string, account_context:string, business_context:string, source:string, subject_reference:?string, operation:string, target_boundary:string, configuration:string, version:int, state:string, creator_reference:string, provenance:string}
+ * @phpstan-type PolicyRow object{id:string, governing_entity:string, account_context:string, business_context:string, source:string, subject_reference:?string, operation:string, target_boundary:string, configuration:string, version:int, state:string, creator_reference:string, provenance:string, created_at:string, updated_at:string}
  * @phpstan-type ConditionRow object{condition_key:string, value_type:string, comparison:string, expected_value:string, joiner:string}
  * @phpstan-type StageRow object{stage_key:string, ordinal:int, required_count:int, reviewer_selectors:string, mode:string}
  */
@@ -144,11 +144,11 @@ final class ApprovalPolicyStore
 
         $conditions = DB::table('approval_policy_conditions')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('condition_key')->get()->map(static fn (object $condition): array => [
             'key' => $condition->condition_key, 'type' => $condition->value_type, 'operator' => $condition->comparison,
-            'expected' => json_decode($condition->expected_value, true, flags: JSON_THROW_ON_ERROR), 'joiner' => $condition->joiner,
+            'expected' => json_decode((string) $condition->expected_value, true, flags: JSON_THROW_ON_ERROR), 'joiner' => $condition->joiner,
         ])->all();
         $stages = DB::table('approval_policy_stages')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('ordinal')->get()->map(static fn (object $stage): array => [
             'key' => $stage->stage_key, 'ordinal' => (int) $stage->ordinal, 'required_count' => (int) $stage->required_count,
-            'mode' => $stage->mode, 'reviewer_selectors' => json_decode($stage->reviewer_selectors, true, flags: JSON_THROW_ON_ERROR),
+            'mode' => (string) $stage->mode, 'reviewer_selectors' => json_decode((string) $stage->reviewer_selectors, true, flags: JSON_THROW_ON_ERROR),
         ])->all();
         DB::table('approval_policy_revisions')->insert([
             'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $row->id, 'version' => $row->version,
@@ -210,7 +210,7 @@ final class ApprovalPolicyStore
             'operation' => $policy->operation, 'target_boundary' => json_encode($policy->targetBoundary, JSON_THROW_ON_ERROR),
             'configuration' => json_encode(['condition_joiner' => $policy->conditionJoiner], JSON_THROW_ON_ERROR),
             'version' => $policy->version, 'state' => $policy->state->value, 'creator_reference' => $policy->creatorReference,
-            'provenance' => json_encode($policy->provenance, JSON_THROW_ON_ERROR), 'created_at' => $existing?->created_at ?? now(), 'updated_at' => now(),
+            'provenance' => json_encode($policy->provenance, JSON_THROW_ON_ERROR), 'created_at' => $existing === null ? now() : $existing->created_at, 'updated_at' => now(),
         ];
     }
 
