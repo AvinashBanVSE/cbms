@@ -394,14 +394,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->scopeRow($providerActor, $provider, 'Self');
         $this->grant($providerActor, SecurityPolicyOperation::Configure->value);
         $override = new SecurityPolicyChange(SecurityPolicyOperation::Configure,
-            ['credential.setup_session_minutes' => 5], ['credential.setup_session_minutes' => 0]);
+            ['credential.setup_session_minutes' => 5], ['credential.setup_session_minutes' => 1]);
         $this->securityWriter()->execute($providerActor, $providerSession, self::SECRET, $provider, $override, 'security-validity-override');
         self::assertSame(5, $settings->minutes($provider->id));
         $this->deny(fn () => $this->securityWriter()->execute($providerActor, $providerSession, self::SECRET, $provider,
             new SecurityPolicyChange(SecurityPolicyOperation::Configure,
-                ['credential.setup_session_minutes' => 16], ['credential.setup_session_minutes' => 1]), 'security-validity-out-of-range'));
+                ['credential.setup_session_minutes' => 16], ['credential.setup_session_minutes' => 2]), 'security-validity-out-of-range'));
         $revokeEligibility = new SecurityPolicyChange(SecurityPolicyOperation::SetOverrideEligibility,
-            ['credential.setup_session_minutes' => false], ['credential.setup_session_minutes' => 1]);
+            ['credential.setup_session_minutes' => false], ['credential.setup_session_minutes' => 2]);
         $this->securityWriter()->execute($root, $rootSession, self::SECRET, $provider, $revokeEligibility, 'security-validity-revoke-eligibility');
         self::assertSame(10, $settings->minutes($provider->id));
         self::assertSame(5, json_decode($settings->current('credential.setup_session_minutes', $this->scope->resolve($provider->id))->local_value, true));
