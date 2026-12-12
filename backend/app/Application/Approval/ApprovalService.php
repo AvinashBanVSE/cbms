@@ -304,9 +304,9 @@ final class ApprovalService
         /** @var list<CandidateRow> $candidates */
         $candidates = DB::table('approval_request_candidates')->where('request_id', $request->id)->get()->all();
         foreach ($candidates as $candidate) {
-            $hasVote = DB::table('approval_request_decisions')->where('stage_id', $candidate->stage_id)->where('reviewer_reference', $candidate->reviewer_reference)->exists();
-            $eligible = $binding->isEligible($candidate->reviewer_reference, $context, $request->target_reference, $request->operation)
-                && $candidate->reviewer_reference !== $request->requester_reference && ! in_array($candidate->reviewer_reference, $beneficiaries, true);
+            $hasVote = (bool) DB::table('approval_request_decisions')->where('stage_id', $candidate->stage_id)->where('reviewer_reference', $candidate->reviewer_reference)->exists();
+            $eligible = (bool) ($binding->isEligible($candidate->reviewer_reference, $context, $request->target_reference, $request->operation)
+                && $candidate->reviewer_reference !== $request->requester_reference && ! in_array($candidate->reviewer_reference, $beneficiaries, true));
             if ($eligible === false && $hasVote) {
                 $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'recorded_reviewer_lost_eligibility');
                 return ApprovalRequestState::INVALIDATED;
