@@ -80,7 +80,9 @@ final class CredentialService
         $hash = password_hash($password, PASSWORD_ARGON2ID);
 
         DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $initial, $recovery, $administrative, $console, $scope, $protectedOwner): void {
-            AdministrativeLockout::serializeChange();
+            if ($recovery !== null || $administrative !== null) {
+                AdministrativeLockout::serializeChange();
+            }
             SecurityAccounts::lock($account);
             if (SecurityAccounts::binding($account->value)['business'] !== $scope->value
                 || SecurityAccounts::isProtected($account->value) !== $protectedOwner) {

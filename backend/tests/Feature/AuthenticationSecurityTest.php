@@ -857,6 +857,13 @@ final class AuthenticationSecurityTest extends TestCase
         $mandatoryProofs = new RestrictedProofs($this->verifiers, new DeliveredOtp($this->verifiers));
         $mandatory = new TotpAuthenticator($mandatoryProofs, $this->verifiers);
         $this->denied(fn () => $mandatory->disable($account, $disable['id'], $disable['secret']), 'Mandatory authenticator cannot be disabled.');
+        app()->instance(\App\Application\Security\MandatoryMfaPolicyResolver::class, new class implements \App\Application\Security\MandatoryMfaPolicyResolver
+        {
+            public function mandatoryMfa(CanonicalIdentifier $scope): bool
+            {
+                return false;
+            }
+        });
         $this->totp->disable($account, $disable['id'], $disable['secret']);
         $this->assertDatabaseMissing('totp_authenticators', ['user_id' => $account->value]);
         $this->assertDatabaseHas('authenticator_history', ['flow_id' => $disable['id']->value, 'event' => 'Authenticator disabled']);
