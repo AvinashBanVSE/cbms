@@ -244,7 +244,7 @@ final class ApprovalService
         $binding = hash('sha256', 'approval-request:'.$requestId);
         try {
             return $this->execution->execute('Approval', $operation->identity(), $request->business_context, $request->request_key,
-                $request->payload_hash, $context->actorReference, function (string $attemptId) use ($requestId, $operation, $context, $binding): ExecutionOutcome {
+                $request->payload_hash, $context->actorReference, function (string $attemptId) use ($requestId, $operation, $context): ExecutionOutcome {
                     $this->lockFrozenPolicies($requestId);
                     /** @var RequestRow|null $fresh */
                     $fresh = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
@@ -547,7 +547,6 @@ final class ApprovalService
         return DB::table('approval_request_terminal_events')->where('request_id', $requestId)->where('effective_at', '<=', $at)->exists();
     }
 
-    /** @return object|null */
     private function firstTerminalEvent(string $requestId): ?object
     {
         /** @var TerminalRow|null $terminal */

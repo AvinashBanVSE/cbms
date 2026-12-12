@@ -16,6 +16,7 @@ use App\Application\Approval\ApprovalPolicySource;
 use App\Application\Approval\ApprovalPolicyState;
 use App\Application\Approval\ApprovalPolicyStore;
 use App\Application\Approval\ApprovalProjection;
+use App\Application\Approval\ApprovalProjectionAccess;
 use App\Application\Approval\ApprovalRequestInput;
 use App\Application\Approval\ApprovalRequestLifecycle;
 use App\Application\Approval\ApprovalRequestState;
@@ -260,7 +261,7 @@ final class ApprovalArchitectureTest extends TestCase
     }
 }
 
-final class ApprovalProjectionAccessFake implements \App\Application\Approval\ApprovalProjectionAccess
+final class ApprovalProjectionAccessFake implements ApprovalProjectionAccess
 {
     public bool $summary = true;
 
