@@ -9,7 +9,12 @@ use InvalidArgumentException;
 /** Stable policy identity and versioned, source-scoped configuration. */
 final readonly class ApprovalPolicy
 {
-    /** @param array<string,mixed> $targetBoundary @param list<ApprovalCondition> $conditions @param list<ApprovalStage> $stages @param array<string,mixed> $provenance */
+    /**
+     * @param array<string,mixed> $targetBoundary
+     * @param list<ApprovalCondition> $conditions
+     * @param list<ApprovalStage> $stages
+     * @param array<string,mixed> $provenance
+     */
     public function __construct(
         public string $id,
         public string $governingEntity,
@@ -40,11 +45,17 @@ final readonly class ApprovalPolicy
         if ($stages === [] && $this->isRequired()) {
             throw new InvalidArgumentException('Approval Required policy needs a stage.');
         }
-        $keys = array_map(static fn (ApprovalCondition $condition): string => $condition->key, $conditions);
+        $keys = [];
+        foreach ($conditions as $condition) {
+            $keys[] = $condition->key;
+        }
         if (count($keys) !== count(array_unique($keys))) {
             throw new InvalidArgumentException('Duplicate approval condition.');
         }
-        $ordinals = array_map(static fn (ApprovalStage $stage): int => $stage->ordinal, $stages);
+        $ordinals = [];
+        foreach ($stages as $stage) {
+            $ordinals[] = $stage->ordinal;
+        }
         if (count($ordinals) !== count(array_unique($ordinals))) {
             throw new InvalidArgumentException('Duplicate approval stage.');
         }

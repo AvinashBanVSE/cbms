@@ -52,7 +52,7 @@ final class ApprovalService
             $candidates = $binding->resolveCandidates($stage, $input->context);
             $unique = [];
             foreach ($candidates as $candidate) {
-                if (($candidate['kind'] ?? null) !== 'user' || ($candidate['reference'] ?? '') === '') {
+                if ($candidate['kind'] !== 'user' || $candidate['reference'] === '') {
                     throw new InvalidArgumentException('Reviewer binding did not resolve individual candidates.');
                 }
                 if ($candidate['reference'] === $input->context->actorReference
@@ -132,7 +132,7 @@ final class ApprovalService
             if ($candidate === null || $reviewerReference !== $context->actorReference
                 || ! $binding->isEligible($reviewerReference, $context, $request->target_reference, $request->operation)
                 || $reviewerReference === $request->requester_reference
-                || in_array($reviewerReference, json_decode($request->beneficiary_references, true, flags: JSON_THROW_ON_ERROR), true)) {
+                || in_array($reviewerReference, $this->decodeStringList($request->beneficiary_references), true)) {
                 throw new ApprovalSecureError;
             }
             try {
@@ -187,7 +187,7 @@ final class ApprovalService
     {
         /** @var RequestRow|null $request */
         $request = DB::table('approval_requests')->where('id', $requestId)->first();
-        if ($request === null || $request->operation !== $operation->identity() || $request->state !== ApprovalRequestState::APPROVED
+        if ($request === null || $request->operation !== $operation->identity() || $request->state !== ApprovalRequestState::APPROVED->value
             || ! in_array($request->execution_control, [ApprovalExecutionControl::READY->value, ApprovalExecutionControl::RECONCILED->value], true)
             || CarbonImmutable::parse((string) $request->valid_until)->lessThanOrEqualTo(CarbonImmutable::now())) {
             throw new ApprovalSecureError;
@@ -297,6 +297,7 @@ final class ApprovalService
             'stages' => array_map(static fn (ApprovalStage $stage): array => ['key' => $stage->key, 'ordinal' => $stage->ordinal, 'required_count' => $stage->requiredCount, 'mode' => $stage->mode], $stages)];
     }
 
+    /** @param RequestRow $request */
     private function revalidateCandidatesAndVotes(object $request, ReviewerAuthorityBinding $binding, ApprovalResolutionContext $context): ?ApprovalRequestState
     {
         $beneficiaries = $this->decodeStringList($request->beneficiary_references);
@@ -340,7 +341,10 @@ final class ApprovalService
         }, 3);
     }
 
-    /** @param array<string,mixed> $facts */
+    /**
+     * @param RequestRow $request
+     * @param array<string,mixed> $facts
+     */
     private function transitionRequest(object $request, ApprovalRequestState $to, string $actor, string $event, ?\DateTimeInterface $at = null, array $facts = []): void
     {
         $from = ApprovalRequestState::from($request->state);

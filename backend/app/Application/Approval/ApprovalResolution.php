@@ -9,7 +9,10 @@ use InvalidArgumentException;
 /** Deterministic result of central policy resolution; it never represents Permission or execution authority. */
 final readonly class ApprovalResolution
 {
-    /** @param list<ApprovalPolicy> $policies @param list<ApprovalStage> $stages */
+    /**
+     * @param list<ApprovalPolicy> $policies
+     * @param list<ApprovalStage> $stages
+     */
     public function __construct(
         public bool $configured,
         public bool $required,

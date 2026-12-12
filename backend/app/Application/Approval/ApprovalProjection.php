@@ -7,7 +7,10 @@ namespace App\Application\Approval;
 /** Protected, purpose-specific projections; frozen payload and reviewer source records never leak by default. */
 final class ApprovalProjection
 {
-    /** @param object|array<string,mixed> $request @return array<string,mixed> */
+    /**
+     * @param object|array<string,mixed> $request
+     * @return array<string,mixed>
+     */
     public function safeSummary(object|array $request, bool $authorized): array
     {
         if (! $authorized) {
@@ -20,7 +23,10 @@ final class ApprovalProjection
         ]));
     }
 
-    /** @param iterable<object|array<string,mixed>> $events @return list<array<string,mixed>> */
+    /**
+     * @param iterable<object|array<string,mixed>> $events
+     * @return list<array<string,mixed>>
+     */
     public function safeHistory(iterable $events, bool $authorized): array
     {
         if (! $authorized) {
@@ -35,7 +41,10 @@ final class ApprovalProjection
         return $result;
     }
 
-    /** @param object|array<string,mixed> $request @return array<string,mixed> */
+    /**
+     * @param object|array<string,mixed> $request
+     * @return array<string,mixed>
+     */
     public function reviewerView(object|array $request, ReviewerAuthorityBinding $binding, ApprovalResolutionContext $context, bool $authorized): array
     {
         $summary = $this->safeSummary($request, $authorized);

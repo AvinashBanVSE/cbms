@@ -25,7 +25,12 @@ final class ApprovalPolicyResolver
 
         foreach ([ApprovalPolicySource::USER, ApprovalPolicySource::ROLE, ApprovalPolicySource::BUSINESS, ApprovalPolicySource::INHERITED] as $source) {
             /** @var list<ApprovalPolicy> $sourcePolicies */
-            $sourcePolicies = array_values(array_filter($applicable, static fn (ApprovalPolicy $policy): bool => $policy->source === $source));
+            $sourcePolicies = [];
+            foreach ($applicable as $policy) {
+                if ($policy->source === $source) {
+                    $sourcePolicies[] = $policy;
+                }
+            }
             if ($sourcePolicies === []) {
                 continue;
             }
@@ -81,6 +86,7 @@ final class ApprovalPolicyResolver
     /** @param list<ApprovalPolicy> $policies @return list<ApprovalPolicy> */
     private function selectRoles(array $policies): array
     {
+        /** @var array<string,list<ApprovalPolicy>> $byRole */
         $byRole = [];
         foreach ($policies as $policy) {
             $byRole[$policy->subjectReference ?? ''] ??= [];
@@ -116,6 +122,7 @@ final class ApprovalPolicyResolver
         if ($policy->conditions === []) {
             return true;
         }
+        /** @var list<bool> $results */
         $results = [];
         foreach ($policy->conditions as $condition) {
             if (! array_key_exists($condition->key, $facts)) {

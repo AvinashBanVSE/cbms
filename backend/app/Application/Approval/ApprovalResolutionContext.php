@@ -7,7 +7,11 @@ namespace App\Application\Approval;
 /** Server-resolved request facts. Callers cannot use this value object to supply authority claims. */
 final readonly class ApprovalResolutionContext
 {
-    /** @param list<string> $roleReferences @param list<string> $beneficiaryReferences @param array<string,mixed> $facts */
+    /**
+     * @param list<string> $roleReferences
+     * @param list<string> $beneficiaryReferences
+     * @param array<string,mixed> $facts
+     */
     public function __construct(
         public string $actorReference,
         public string $accountContext,

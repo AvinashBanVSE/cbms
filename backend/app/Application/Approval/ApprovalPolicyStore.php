@@ -78,7 +78,12 @@ final class ApprovalPolicyStore
         /** @var list<PolicyRow> $rows */
         $rows = DB::table('approval_policies')->orderBy('id')->get()->all();
 
-        return array_values(array_map(fn (object $row): ApprovalPolicy => $this->hydrate($row), $rows));
+        $policies = [];
+        foreach ($rows as $row) {
+            $policies[] = $this->hydrate($row);
+        }
+
+        return $policies;
     }
 
     private function insert(ApprovalPolicy $policy): void
