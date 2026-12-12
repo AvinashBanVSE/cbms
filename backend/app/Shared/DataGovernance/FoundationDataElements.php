@@ -309,7 +309,7 @@ final class FoundationDataElements
         foreach ($definitions as $resource => $fields) {
             // No current Foundation Resource minimum exceeds its independently classified fields.
             // Register the boundary explicitly so future Resource strengthening cannot be skipped.
-            $registry->registerResource($resource, 'normal');
+            $registry->registerResource($resource, 'normal', source: 'GF-04B Foundation Resource '.$resource);
             foreach ($fields as $field => $nonDisclosable) {
                 $key = $resource.'.'.$field;
                 $classification = self::required(self::BASELINES, $key, 'Foundation data element has no explicit baseline classification.');
@@ -322,26 +322,30 @@ final class FoundationDataElements
                 // Session client is Normal operational metadata eligible for exact Organization strengthening.
                 $registry->register(new DataElement($resource, $field, $classification, $nonDisclosable, $identity,
                     customerCustomizable: $resource === 'normal_sessions' && $field === 'client',
-                    clearanceOperations: $operations));
+                    clearanceOperations: $operations,
+                    source: 'GF-04B Foundation '.$resource,
+                    use: $nonDisclosable ? 'protected proof or verifier material' : 'exact '.$resource.' operational field'));
             }
         }
 
         // The own-session projection is a safe, account-bound operational view. It exposes
         // only sessions selected for the authenticated holder, never a bearer verifier.
-        $registry->registerResource('own_session_projection', 'normal');
-        $registry->registerResource('clearance_history_projection', 'normal');
-        $registry->registerResource('classification_history_projection', 'normal');
-        $registry->registerResource('remaining_clearance_source_projection', 'normal');
-        $registry->registerResource('authority_history_projection', 'normal');
+        $registry->registerResource('own_session_projection', 'normal', source: 'GF-04B own-session projection');
+        $registry->registerResource('clearance_history_projection', 'normal', source: 'GF-04B clearance history summary');
+        $registry->registerResource('classification_history_projection', 'normal', source: 'GF-04B classification history summary');
+        $registry->registerResource('remaining_clearance_source_projection', 'normal', source: 'GF-04B remaining source summary');
+        $registry->registerResource('authority_history_projection', 'normal', source: 'GF-04B authority history summary');
         $registry->register(new DataElement('own_session_projection', 'id', 'normal',
-            identity: 'foundation.own-session-projection.id'));
+            identity: 'foundation.own-session-projection.id', source: 'GF-04B own-session projection',
+            use: 'authenticated holder Session selection'));
         $registry->register(new DataElement('own_session_projection', 'client', 'normal',
-            identity: 'foundation.own-session-projection.client'));
+            identity: 'foundation.own-session-projection.client', source: 'GF-04B own-session projection',
+            use: 'optional authenticated holder client label'));
         $registry->register(new DataElement('own_session_projection', 'current', 'normal',
             identity: 'foundation.own-session-projection.current', baselineHistory: [
                 ['version' => 1, 'classification' => 'sensitive', 'provenance' => 'GF-04B initial marker'],
                 ['version' => 2, 'classification' => 'normal', 'provenance' => 'GF-04B exact own-session safe projection'],
-            ]));
+            ], source: 'GF-04B own-session projection', use: 'current authenticated Session marker'));
         // Safe management summaries contain no protected source snapshot, actor, reason,
         // secret or subject data. Exact current management/review authority still gates them.
         foreach (['version', 'event', 'state', 'recorded_at'] as $field) {
@@ -364,7 +368,7 @@ final class FoundationDataElements
         $registry->register(new DataElement($resource, $field, 'normal', identity: $identity, baselineHistory: [
             ['version' => 1, 'classification' => 'sensitive', 'provenance' => 'GF-04B initial projection'],
             ['version' => 2, 'classification' => 'normal', 'provenance' => 'GF-04B exact authorized safe summary'],
-        ]));
+        ], source: 'GF-04B bounded management projection', use: 'authorized safe summary '.$resource.'.'.$field));
     }
 
     /** @param array<string, string> $definitions */

@@ -21,23 +21,49 @@ final class DataElementRegistry
     /** @var array<string, array<string, string>> Exact Record minimums; never inherited by peers. */
     private array $records = [];
 
-    public function registerResource(string $resource, string $classification): void
+    /** @var array<string, non-empty-list<array{version: int, classification: string, provenance: string}>> */
+    private array $resourceHistory = [];
+
+    /** @var array<string, array<string, non-empty-list<array{version: int, classification: string, provenance: string}>>> */
+    private array $recordHistory = [];
+
+    /** @param  list<array{version: int, classification: string, provenance: string}>  $baselineHistory */
+    public function registerResource(string $resource, string $classification, array $baselineHistory = [],
+        string $source = 'development:resource-registration'): void
     {
         if (preg_match('/^[a-z][a-z0-9_.]*$/D', $resource) !== 1
             || ! in_array($classification, ['normal', 'sensitive'], true) || isset($this->resources[$resource])) {
             throw new InvalidArgumentException('Invalid or duplicate Resource classification.');
         }
+        $this->resourceHistory[$resource] = DevelopmentBaselineRevisions::validated($classification, $baselineHistory, $source);
         $this->resources[$resource] = $classification;
     }
 
-    public function registerRecord(string $resource, string $record, string $classification): void
+    /** @param  list<array{version: int, classification: string, provenance: string}>  $baselineHistory */
+    public function registerRecord(string $resource, string $record, string $classification, array $baselineHistory = [],
+        string $source = 'development:record-registration'): void
     {
         if (! isset($this->resources[$resource]) || trim($record) === ''
             || ! in_array($classification, ['normal', 'sensitive'], true)
             || isset($this->records[$resource][$record])) {
             throw new InvalidArgumentException('Invalid or duplicate Record classification.');
         }
+        $this->recordHistory[$resource][$record] = DevelopmentBaselineRevisions::validated($classification, $baselineHistory, $source);
         $this->records[$resource][$record] = $classification;
+    }
+
+    /** @return non-empty-list<array{version: int, classification: string, provenance: string}> */
+    public function resourceBaselineHistory(string $resource): array
+    {
+        return $this->resourceHistory[$resource]
+            ?? throw new InvalidArgumentException('Resource baseline is unregistered.');
+    }
+
+    /** @return non-empty-list<array{version: int, classification: string, provenance: string}> */
+    public function recordBaselineHistory(string $resource, string $record): array
+    {
+        return $this->recordHistory[$resource][$record]
+            ?? throw new InvalidArgumentException('Record baseline is unregistered.');
     }
 
     /** @return list<string> */

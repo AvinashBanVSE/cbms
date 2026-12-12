@@ -93,7 +93,7 @@ final class ClearanceScopeRestoration
             ->where('unit.parent_organization_id', $context)
             ->whereIn('history.action', ['suspend', 'revoke'])
             ->where(fn (Builder $query) => $query->where('history.scope_lost', true)->orWhereNull('history.scope_lost'))
-            ->where('history.recorded_at', '>=', $createdAt)->orderByDesc('history.recorded_at')->orderByDesc('history.version')
+            ->where('history.recorded_at', '>=', $createdAt)->orderByDesc('history.version')->orderByDesc('history.recorded_at')
             ->sharedLock()->first(['history.association_id', 'history.version', 'history.recorded_at']);
 
         $reviews = [];

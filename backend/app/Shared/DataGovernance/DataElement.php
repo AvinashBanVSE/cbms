@@ -27,6 +27,8 @@ final readonly class DataElement
         public bool $customerCustomizable = false,
         public array $clearanceOperations = [],
         array $baselineHistory = [],
+        public string $source = 'development-registration',
+        public string $use = 'classified Resource field',
     ) {
         $this->identity = $identity ?? $resource.'.'.$field;
         if (preg_match('/^[a-z][a-z0-9_.]*$/D', $resource) !== 1
@@ -34,23 +36,11 @@ final readonly class DataElement
             || preg_match('/^[a-z][a-z0-9_.-]*$/D', $this->identity) !== 1
             || ! in_array($baseline, ['normal', 'sensitive'], true)
             || ($nonDisclosable && $baseline !== 'sensitive')
-            || ($customerCustomizable && $baseline !== 'normal')) {
+            || ($customerCustomizable && $baseline !== 'normal')
+            || trim($source) === '' || trim($use) === '') {
             throw new InvalidArgumentException('Invalid data element definition.');
         }
-        $history = $baselineHistory === []
-            ? [['version' => 1, 'classification' => $baseline, 'provenance' => 'development:initial-registration']]
-            : $baselineHistory;
-        foreach ($history as $index => $revision) {
-            if ($revision['version'] !== $index + 1
-                || ! in_array($revision['classification'], ['normal', 'sensitive'], true)
-                || trim($revision['provenance']) === '') {
-                throw new InvalidArgumentException('Invalid development baseline revision history.');
-            }
-        }
-        if ($history[count($history) - 1]['classification'] !== $baseline) {
-            throw new InvalidArgumentException('Current baseline must match its latest development revision.');
-        }
-        $this->baselineHistory = $history;
+        $this->baselineHistory = DevelopmentBaselineRevisions::validated($baseline, $baselineHistory, $source);
     }
 
     /** @param list<string> $applicableBoundaries */

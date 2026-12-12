@@ -90,6 +90,8 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         $registry->registerResource('contacts', 'normal');
         $registry->register(new DataElement('contacts', 'label', 'normal'));
         $registry->registerRecord('contacts', 'record-one', 'sensitive');
+        self::assertSame(1, $registry->resourceBaselineHistory('contacts')[0]['version']);
+        self::assertSame('sensitive', $registry->recordBaselineHistory('contacts', 'record-one')[0]['classification']);
         $element = $registry->get('contacts', 'label');
         $resolver = new EffectiveClassificationResolver;
         self::assertSame('sensitive', $resolver->resolve($element, $registry->boundaries('contacts', 'record-one')));
@@ -101,7 +103,11 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         } catch (InvalidArgumentException) {
             self::assertTrue(true);
         }
-        $registry->registerResource('history', 'sensitive');
+        $registry->registerResource('history', 'sensitive', [
+            ['version' => 1, 'classification' => 'normal', 'provenance' => 'initial development definition'],
+            ['version' => 2, 'classification' => 'sensitive', 'provenance' => 'approved Resource strengthening'],
+        ]);
+        self::assertSame(2, $registry->resourceBaselineHistory('history')[1]['version']);
         $registry->register(new DataElement('history', 'label', 'normal'));
         self::assertSame('sensitive', $resolver->resolve($registry->get('history', 'label'), $registry->resourceBoundary('history')));
     }
@@ -145,6 +151,8 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         foreach ($registry->all() as $element) {
             self::assertContains($element->baseline, ['normal', 'sensitive']);
             self::assertNotSame('', $element->identity);
+            self::assertNotSame('', $element->source);
+            self::assertNotSame('', $element->use);
         }
     }
 
