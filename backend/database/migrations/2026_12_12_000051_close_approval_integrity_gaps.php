@@ -50,7 +50,8 @@ return new class extends Migration
             $table->char('request_fingerprint', 64)->nullable();
             $table->string('current_stage_key', 260)->nullable();
         });
-        DB::statement("UPDATE approval_requests SET request_fingerprint = encode(digest(concat_ws('|', operation, governing_entity, account_context, business_context, target_reference, payload_hash, frozen_contract::text), 'sha256'), 'hex') WHERE request_fingerprint IS NULL");
+        // Existing rows predate the corrective fingerprint contract. Their equivalent-request
+        // relationship is intentionally unknown and is not reconstructed from incomplete evidence.
         DB::statement("CREATE UNIQUE INDEX approval_request_equivalent_active ON approval_requests (operation, request_fingerprint) WHERE state IN ('pending', 'approved')");
 
         Schema::table('approval_request_stages', function (Blueprint $table): void {
