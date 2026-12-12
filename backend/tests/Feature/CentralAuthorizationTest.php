@@ -200,7 +200,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($main->id->value, $entries['session.web_limit']['sourceScope']);
         self::assertSame([$main->id->value => 1, $provider->id->value => 1], $entries['session.web_limit']['scopeRevisions']);
         self::assertTrue($entries['platform.currency']['currentResolved']);
-        self::assertFalse($entries['credential.setup_mode']['currentResolved']);
+        self::assertTrue($entries['credential.setup_mode']['currentResolved']);
+        self::assertSame($main->id->value, $entries['credential.setup_mode']['sourceScope']);
+        self::assertTrue($entries['credential.setup_channel']['currentResolved']);
+        self::assertSame($main->id->value, $entries['credential.setup_channel']['sourceScope']);
         self::assertSame(8, DB::table('session_setting_revisions')->count());
     }
 
