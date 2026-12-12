@@ -62,11 +62,12 @@ final class FoundationAuthorization
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all, 'Group 04 §8.16');
         }
         foreach (['clearances.view', 'clearances.grant', 'clearances.modify', 'clearances.expand', 'clearances.suspend', 'clearances.restore',
-            'clearances.revoke', 'clearances.review', 'classifications.view', 'classifications.customize',
-            'classifications.review'] as $key) {
+            'clearances.revoke', 'clearances.review', 'classifications.view', 'classifications.review'] as $key) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all,
                 'Master §§11.17–11.20; Group 10 §§2,5,6', 'DataProtection');
         }
+        $permissions[] = self::permission($operations, 'classifications.customize', 'Sensitive', ['organization'],
+            'Master §11.17; Group 10 §§1,2', 'DataProtection');
         foreach (SessionPolicyOperation::cases() as $operation) {
             $permissions[] = self::permission($operations, $operation->value,
                 $operation === SessionPolicyOperation::View ? 'Normal' : 'Sensitive',

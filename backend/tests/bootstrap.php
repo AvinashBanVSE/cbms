@@ -40,13 +40,20 @@ if (is_file($cachePath)) {
     throw new RuntimeException('Tests refuse to run with cached Laravel configuration.');
 }
 
+$testMode = getenv('CBMS_TEST_DB_MODE') ?: 'fixture';
+$testRole = match ($testMode) {
+    'fixture' => 'cbms_test_fixture',
+    'runtime' => 'cbms_test_runner',
+    default => throw new RuntimeException('Tests require an explicit fixture or runtime database identity.'),
+};
+
 $required = [
     'APP_ENV' => 'testing',
     'DB_CONNECTION' => 'pgsql',
     'DB_HOST' => getenv('DB_HOST') ?: 'cbms-postgres',
     'DB_PORT' => getenv('DB_PORT') ?: '5432',
     'DB_DATABASE' => 'cbms_test',
-    'DB_USERNAME' => 'cbms_test_runner',
+    'DB_USERNAME' => $testRole,
 ];
 
 if (($developmentEnvironment['DB_DATABASE'] ?? null) === $required['DB_DATABASE']) {

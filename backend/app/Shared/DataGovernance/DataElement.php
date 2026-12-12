@@ -9,16 +9,23 @@ use InvalidArgumentException;
 /** Stable semantic identity and development-controlled minimum for one classified element. */
 final readonly class DataElement
 {
+    public string $identity;
+
     public function __construct(
         public string $resource,
         public string $field,
         public string $baseline,
         public bool $nonDisclosable = false,
+        ?string $identity = null,
+        public bool $customerCustomizable = false,
     ) {
+        $this->identity = $identity ?? $resource.'.'.$field;
         if (preg_match('/^[a-z][a-z0-9_.]*$/D', $resource) !== 1
             || preg_match('/^[a-z][a-z0-9_.]*$/D', $field) !== 1
+            || preg_match('/^[a-z][a-z0-9_.-]*$/D', $this->identity) !== 1
             || ! in_array($baseline, ['normal', 'sensitive'], true)
-            || ($nonDisclosable && $baseline !== 'sensitive')) {
+            || ($nonDisclosable && $baseline !== 'sensitive')
+            || ($customerCustomizable && $baseline !== 'normal')) {
             throw new InvalidArgumentException('Invalid data element definition.');
         }
     }

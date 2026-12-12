@@ -21,6 +21,7 @@ final class DataProtectionAccess
     public function __construct(
         private readonly CentralAuthorization $authorization,
         private readonly DatabaseClearanceResolver $clearance,
+        private readonly DatabaseEffectiveClassificationResolver $classification,
         private readonly DataElementRegistry $elements,
     ) {}
 
@@ -44,7 +45,8 @@ final class DataProtectionAccess
         $context = new ClearanceContext($business->value, $resource, $operation, $field, $target, true);
         $root = $grant->protected !== null;
         $cleared = $root || $this->clearance->resolve($context, $actor->account->value, new DateTimeImmutable)->sensitive;
+        $effectiveClassification = $this->classification->resolve($business->value, $resource, $field);
 
-        return DataProtection::canDiscloseElement($element, $element->baseline, true, $cleared);
+        return DataProtection::canDiscloseElement($element, $effectiveClassification, true, $cleared);
     }
 }

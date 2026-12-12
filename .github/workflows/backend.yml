@@ -14,13 +14,13 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_DB: cbms_test
-          POSTGRES_USER: cbms_test_runner
-          POSTGRES_PASSWORD: cbms_test_runner_password
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: cbms_test_admin_password
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U cbms_test_runner -d cbms_test"
+          --health-cmd "pg_isready -U postgres -d postgres"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -29,9 +29,7 @@ jobs:
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
-      DB_DATABASE: cbms_test
-      DB_USERNAME: cbms_test_runner
-      DB_PASSWORD: cbms_test_runner_password
+      APP_ENV: testing
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
@@ -42,25 +40,97 @@ jobs:
       - uses: ramsey/composer-install@a8d0d959dab41457692a5e2041bd9b757a119e3f
         with:
           working-directory: backend
-      - name: Configure testing environment
+      - name: Provision isolated PostgreSQL roles
+        shell: bash
+        run: |
+          set -euo pipefail
+          runner_password=$(openssl rand -hex 32)
+          migrator_password=$(openssl rand -hex 32)
+          fixture_password=$(openssl rand -hex 32)
+          marker="cbms-isolated-test-v1:$(openssl rand -hex 16)"
+          for value in "$runner_password" "$migrator_password" "$fixture_password"; do
+            echo "::add-mask::$value"
+          done
+          {
+            echo "CBMS_TEST_DB_PASSWORD=$runner_password"
+            echo "CBMS_TEST_MIGRATOR_PASSWORD=$migrator_password"
+            echo "CBMS_TEST_FIXTURE_PASSWORD=$fixture_password"
+            echo "CBMS_TEST_DB_MARKER=$marker"
+            echo "CBMS_TEST_DB_NAME=cbms_test"
+            echo "DB_DATABASE=cbms_test"
+          } >> "$GITHUB_ENV"
+          PGPASSWORD=cbms_test_admin_password psql -X -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d postgres \
+            --set=runner_password="$runner_password" \
+            --set=migrator_password="$migrator_password" \
+            --set=fixture_password="$fixture_password" \
+            --set=marker="$marker" <<'SQL'
+          CREATE ROLE cbms_test_migrator LOGIN PASSWORD :'migrator_password'
+              NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE cbms_test_fixture LOGIN PASSWORD :'fixture_password'
+              NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE cbms_test_runner LOGIN PASSWORD :'runner_password'
+              NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE DATABASE cbms_test OWNER postgres;
+          REVOKE ALL ON DATABASE cbms_test FROM PUBLIC;
+          GRANT CONNECT ON DATABASE cbms_test TO cbms_test_migrator, cbms_test_fixture, cbms_test_runner;
+          COMMENT ON DATABASE cbms_test IS :'marker';
+          \connect cbms_test postgres
+          REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+          GRANT USAGE, CREATE ON SCHEMA public TO cbms_test_migrator;
+          GRANT USAGE ON SCHEMA public TO cbms_test_fixture, cbms_test_runner;
+          SQL
+      - name: Configure owner-authorized test fixture environment
         run: |
           cp .env.example .env.testing
           sed -i \
             -e 's/^APP_ENV=.*/APP_ENV=testing/' \
             -e 's/^DB_HOST=.*/DB_HOST=127.0.0.1/' \
             -e 's/^DB_DATABASE=.*/DB_DATABASE=cbms_test/' \
-            -e 's/^DB_USERNAME=.*/DB_USERNAME=cbms_test_runner/' \
-            -e 's/^# DB_PASSWORD=.*/DB_PASSWORD=cbms_test_runner_password/' \
-            -e 's/^DB_PASSWORD=.*/DB_PASSWORD=cbms_test_runner_password/' \
+            -e 's/^DB_USERNAME=.*/DB_USERNAME=cbms_test_fixture/' \
+            -e 's/^# DB_PASSWORD=.*/DB_PASSWORD=/' \
+            -e 's/^DB_PASSWORD=.*/DB_PASSWORD=/' \
             .env.testing
+          printf '\nDB_PASSWORD=%s\n' "$CBMS_TEST_FIXTURE_PASSWORD" >> .env.testing
           php artisan key:generate --env=testing
       - run: bash -n tools/prepublish.sh
       - run: php tools/check-test-database-guard.php
+        env:
+          CBMS_TEST_DB_ROLE: cbms_test_runner
       - run: composer check-platform-reqs
       - run: composer validate --no-check-publish
       - run: composer audit --locked --no-interaction
-      - run: php artisan migrate --force
-      - run: composer test
-      - run: composer test:coverage
-      - run: composer pint
-      - run: composer phpstan
+      - name: Verify migration identity and apply migrations
+        run: DB_USERNAME=cbms_test_migrator DB_PASSWORD="$CBMS_TEST_MIGRATOR_PASSWORD" CBMS_TEST_DB_MODE=migration CBMS_TEST_DB_ROLE=cbms_test_migrator bash tools/prepublish.sh --migrate
+        env:
+          APP_ENV: testing
+          CBMS_TEST_DB_MODE: migration
+          CBMS_TEST_DB_ROLE: cbms_test_migrator
+      - name: Transfer schema ownership to isolated fixture identity
+        run: |
+          set -euo pipefail
+          PGPASSWORD=cbms_test_admin_password psql -X -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d cbms_test <<'SQL'
+          REASSIGN OWNED BY cbms_test_migrator TO cbms_test_fixture;
+          ALTER SCHEMA public OWNER TO cbms_test_fixture;
+          REVOKE CREATE ON SCHEMA public FROM cbms_test_migrator;
+          SQL
+      - name: Run owner-authorized schema and integrity suite
+        run: bash tools/prepublish.sh --fixture
+        env:
+          APP_ENV: testing
+          CBMS_TEST_DB_MODE: fixture
+          CBMS_TEST_DB_ROLE: cbms_test_fixture
+      - name: Configure restricted runtime identity
+        run: |
+          sed -i \
+            -e 's/^DB_USERNAME=.*/DB_USERNAME=cbms_test_runner/' \
+            -e 's/^DB_PASSWORD=.*/DB_PASSWORD=/' \
+            .env.testing
+          printf '\nDB_PASSWORD=%s\n' "$CBMS_TEST_DB_PASSWORD" >> .env.testing
+      - name: Run attested non-owner runtime security suite
+        run: bash tools/prepublish.sh --runtime
+        env:
+          APP_ENV: testing
+          CBMS_TEST_DB_MODE: runtime
+          CBMS_TEST_DB_ROLE: cbms_test_runner

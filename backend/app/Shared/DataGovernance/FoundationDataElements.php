@@ -44,7 +44,8 @@ final class FoundationDataElements
             foreach ($fields as $field => $nonDisclosable) {
                 // The protocol's client label is operational metadata; its authenticated session data remains Sensitive.
                 $classification = $resource === 'normal_sessions' && $field === 'client' ? 'normal' : 'sensitive';
-                $registry->register(new DataElement($resource, $field, $classification, $nonDisclosable));
+                $identity = 'foundation.'.str_replace('_', '-', $resource).'.'.str_replace('_', '-', $field);
+                $registry->register(new DataElement($resource, $field, $classification, $nonDisclosable, $identity));
             }
         }
 

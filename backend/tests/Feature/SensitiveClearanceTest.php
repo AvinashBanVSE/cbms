@@ -9,17 +9,21 @@ use App\Application\Authorization\RoleOwner;
 use App\Application\DataProtection\ClearanceRestorationCause;
 use App\Application\DataProtection\ClearanceRestorationEvidence;
 use App\Application\DataProtection\ClearanceRestorationReadiness;
+use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
+use App\Application\DataProtection\OrganizationClassificationGovernance;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Shared\DataGovernance\ClearanceContext;
 use App\Shared\DataGovernance\ClearanceLifecycle;
 use App\Shared\DataGovernance\DataElement;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\DataProtection;
+use App\Shared\DataGovernance\EffectiveClassificationResolver;
 use App\Shared\DataGovernance\EffectiveClearanceResolver;
 use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\DataGovernance\SensitiveClearanceGrant;
 use App\Shared\Identity\CanonicalIdentifier;
 use DateTimeImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -36,8 +40,13 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
 
     private bool $restorationReady = false;
 
+    private bool $rejectGovernance = false;
+
     public function assertCurrent(string $operation, RoleOwner $owner, CanonicalIdentifier $record, array $before, array $after, array $affectedAccounts): void
     {
+        if ($this->rejectGovernance) {
+            throw new InvalidArgumentException('Current management authority was withdrawn.');
+        }
         $this->governedOperations[] = $operation;
     }
 
@@ -79,8 +88,121 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
         $registry->register(new DataElement('accounts', 'email', 'normal'));
         self::assertSame('sensitive', $registry->get('accounts', 'email')->effective(['sensitive']));
         self::assertSame('normal', $registry->get('accounts', 'email')->effective());
+        $renamed = new DataElement('account_records', 'primary_email', 'normal', identity: 'customer.contact-address');
+        $renamedRegistry = new DataElementRegistry;
+        $renamedRegistry->register($renamed);
+        self::assertSame('customer.contact-address', $renamedRegistry->getByIdentity('customer.contact-address')->identity);
+        self::assertSame('sensitive', (new EffectiveClassificationResolver)->resolve($renamed, ['normal', 'sensitive']));
         $this->expectException(InvalidArgumentException::class);
         $registry->get('accounts', 'unregistered');
+    }
+
+    public function test_organization_classification_is_exact_versioned_and_removal_preserves_history(): void
+    {
+        $organizationId = $this->activeOrganization();
+        $targetId = CanonicalIdentifier::fromString($organizationId);
+        $owner = new RoleOwner('organization', $targetId);
+        $actor = $this->activeAccount();
+        $element = new DataElement('contact_records', 'email_address', 'normal', identity: 'customer.contact-address',
+            customerCustomizable: true);
+        $registry = new DataElementRegistry;
+        $registry->register($element);
+        $writer = new OrganizationClassificationGovernance($registry);
+        $resolver = new DatabaseEffectiveClassificationResolver($registry);
+
+        self::assertSame('normal', $resolver->resolve($organizationId, 'contact_records', 'email_address'));
+        self::assertSame(1, $writer->strengthen($owner, $element->identity, $targetId, 0, $actor,
+            'Strengthen contact protection', $this));
+        self::assertSame('sensitive', $resolver->resolve($organizationId, 'contact_records', 'email_address'));
+        self::assertSame(2, $writer->remove($owner, $element->identity, $targetId, 1, $actor,
+            'Remove additional protection', $this));
+        self::assertSame('normal', $resolver->resolve($organizationId, 'contact_records', 'email_address'));
+        self::assertSame(3, $writer->strengthen($owner, $element->identity, $targetId, 2, $actor,
+            'Restore additional protection', $this));
+        self::assertSame('sensitive', $resolver->resolve($organizationId, 'contact_records', 'email_address'));
+        self::assertSame(['Strengthened', 'Removed', 'Restored'], DB::table('organization_data_classification_history')
+            ->orderBy('version')->pluck('event')->all());
+        self::assertSame(['classifications.customize', 'classifications.customize', 'classifications.customize'],
+            $this->governedOperations);
+
+        try {
+            $writer->remove($owner, $element->identity, $targetId, 1, $actor, 'Stale removal', $this);
+            self::fail('Stale classification removal was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(3, DB::table('organization_data_classifications')->value('version'));
+        }
+        $this->expectException(QueryException::class);
+        DB::table('organization_data_classification_history')->where('version', 1)->update(['reason' => 'rewrite']);
+    }
+
+    public function test_organization_classification_rejects_ineligible_elements_targets_and_withdrawn_authority(): void
+    {
+        $organizationId = $this->activeOrganization();
+        $targetId = CanonicalIdentifier::fromString($organizationId);
+        $owner = new RoleOwner('organization', $targetId);
+        $actor = $this->activeAccount();
+        $registry = new DataElementRegistry;
+        $registry->register(new DataElement('contact_records', 'email_address', 'normal', identity: 'customer.contact-address',
+            customerCustomizable: true));
+        $registry->register(new DataElement('credentials', 'password_hash', 'sensitive', true,
+            identity: 'security.password-verifier'));
+        $writer = new OrganizationClassificationGovernance($registry);
+
+        try {
+            $writer->strengthen($owner, 'security.password-verifier', $targetId, 0, $actor, 'Invalid sensitive field', $this);
+            self::fail('A non-disclosable field accepted customer classification management.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('organization_data_classifications')->count());
+        }
+        try {
+            $this->rejectGovernance = true;
+            $writer->strengthen($owner, 'customer.contact-address', $targetId, 0, $actor,
+                'Authority revoked during request', $this);
+            self::fail('Withdrawn classification authority was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('organization_data_classifications')->count());
+        } finally {
+            $this->rejectGovernance = false;
+        }
+
+        $other = $this->activeOrganization();
+        try {
+            $writer->strengthen($owner, 'customer.contact-address', CanonicalIdentifier::fromString($other), 0,
+                $actor, 'Cross-organization target', $this);
+            self::fail('Organization configuration crossed the exact owner boundary.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('organization_data_classifications')->count());
+        }
+        try {
+            $writer->strengthen(new RoleOwner('distributor', $targetId), 'customer.contact-address', $targetId, 0,
+                $actor, 'Wrong governing context', $this);
+            self::fail('A unit received Organization classification authority.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('organization_data_classifications')->count());
+        }
+    }
+
+    private function activeOrganization(): string
+    {
+        $id = CanonicalIdentifier::generate()->value;
+        $professional = CanonicalIdentifier::generate()->value;
+        DB::table('business_professional_identities')->insert([
+            'id' => $professional, 'trading_name' => 'Classification test organization',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('business_entities')->insert([
+            'id' => $id, 'kind' => 'organization', 'parent_organization_id' => null,
+            'professional_identity_id' => $professional, 'state' => 'Draft', 'version' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $operation = CanonicalIdentifier::generate()->value;
+        DB::table('business_entities')->where('id', $id)->update([
+            'state' => 'Active', 'version' => 2, 'lifecycle_operation_id' => $operation,
+            'lifecycle_actor' => 'test', 'lifecycle_reason' => 'Verified classification fixture',
+            'lifecycle_effective_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $id;
     }
 
     public function test_foundation_session_and_credential_inventory_marks_security_material_non_disclosable(): void
