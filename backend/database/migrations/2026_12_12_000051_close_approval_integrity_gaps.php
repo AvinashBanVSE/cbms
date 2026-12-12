@@ -62,8 +62,8 @@ return new class extends Migration
             $table->string('reviewer_constraint', 40)->default('distinct_per_stage');
         });
         DB::statement("UPDATE approval_request_stages SET qualified_key = concat('legacy:', stage_key) WHERE qualified_key IS NULL");
-        DB::statement('DROP INDEX approval_request_stage_identity');
-        DB::statement('DROP INDEX approval_request_stage_order');
+        DB::statement('ALTER TABLE approval_request_stages DROP CONSTRAINT approval_request_stage_identity');
+        DB::statement('ALTER TABLE approval_request_stages DROP CONSTRAINT approval_request_stage_order');
         DB::statement('CREATE UNIQUE INDEX approval_request_qualified_stage_identity ON approval_request_stages (request_id, qualified_key)');
         DB::statement("ALTER TABLE approval_request_stages ADD CONSTRAINT approval_request_stage_mode CHECK (mode IN ('single', 'multiple', 'parallel', 'sequential', 'one_of_two', 'all_eligible', 'count'))");
         DB::statement("ALTER TABLE approval_request_stages ADD CONSTRAINT approval_request_stage_reviewer_constraint CHECK (reviewer_constraint IN ('distinct_per_stage', 'distinct_across_request', 'same_across_stages'))");
