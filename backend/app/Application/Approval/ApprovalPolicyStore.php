@@ -161,6 +161,7 @@ final class ApprovalPolicyStore
         $targetBoundary = json_decode($row->target_boundary, true, flags: JSON_THROW_ON_ERROR);
         /** @var array<string,mixed> $provenance */
         $provenance = json_decode($row->provenance, true, flags: JSON_THROW_ON_ERROR);
+
         return new ApprovalPolicy($row->id, $row->governing_entity, $row->account_context, $row->business_context,
             ApprovalPolicySource::from($row->source), $row->subject_reference, $row->operation,
             $targetBoundary, $conditions, $stages, (int) $row->version,

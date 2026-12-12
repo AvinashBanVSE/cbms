@@ -10,8 +10,8 @@ use InvalidArgumentException;
 final readonly class ApprovalResolution
 {
     /**
-     * @param list<ApprovalPolicy> $policies
-     * @param list<ApprovalStage> $stages
+     * @param  list<ApprovalPolicy>  $policies
+     * @param  list<ApprovalStage>  $stages
      */
     public function __construct(
         public bool $configured,

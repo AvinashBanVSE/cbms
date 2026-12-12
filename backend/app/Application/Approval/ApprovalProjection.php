@@ -8,7 +8,7 @@ namespace App\Application\Approval;
 final class ApprovalProjection
 {
     /**
-     * @param object|array<string,mixed> $request
+     * @param  object|array<string,mixed>  $request
      * @return array<string,mixed>
      */
     public function safeSummary(object|array $request, bool $authorized): array
@@ -24,7 +24,7 @@ final class ApprovalProjection
     }
 
     /**
-     * @param iterable<object|array<string,mixed>> $events
+     * @param  iterable<object|array<string,mixed>>  $events
      * @return list<array<string,mixed>>
      */
     public function safeHistory(iterable $events, bool $authorized): array
@@ -42,7 +42,7 @@ final class ApprovalProjection
     }
 
     /**
-     * @param object|array<string,mixed> $request
+     * @param  object|array<string,mixed>  $request
      * @return array<string,mixed>
      */
     public function reviewerView(object|array $request, ReviewerAuthorityBinding $binding, ApprovalResolutionContext $context, bool $authorized): array

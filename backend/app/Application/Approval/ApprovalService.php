@@ -15,6 +15,7 @@ use Throwable;
 
 /**
  * Central Approval coordinator. Domain validation and mutation remain with the supplied operation contract.
+ *
  * @phpstan-type RequestRow object{id:string, operation:string, state:string, execution_control:string, current_stage:int|null, target_reference:string, requester_reference:string, beneficiary_references:string, business_context:string, request_key:string, payload_hash:string, frozen_payload:string, valid_until:string, execution_attempt_id:?string}
  * @phpstan-type StageRow object{id:string, ordinal:int, required_count:int, status:string}
  * @phpstan-type CandidateRow object{id:string, stage_id:string, reviewer_reference:string, status:string}
@@ -276,6 +277,7 @@ final class ApprovalService
         if (! $context->protectedOwner || $context->operation !== $operation->identity()) {
             throw new ApprovalSecureError;
         }
+
         return $this->execution->execute('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint,
             $context->actorReference, function (string $attemptId) use ($operation, $context): ExecutionOutcome {
                 $operation->revalidate($context, []);
@@ -312,6 +314,7 @@ final class ApprovalService
             }
             if ($hasVote) {
                 $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'recorded_reviewer_lost_eligibility');
+
                 return ApprovalRequestState::INVALIDATED;
             }
             if ($candidate->status === 'frozen') {
@@ -325,6 +328,7 @@ final class ApprovalService
             $available = DB::table('approval_request_candidates')->where('stage_id', $stage->id)->where('status', 'frozen')->count();
             if ($approved + $available < $stage->required_count) {
                 $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'quorum_no_longer_feasible');
+
                 return ApprovalRequestState::INVALIDATED;
             }
         }
@@ -345,8 +349,8 @@ final class ApprovalService
     }
 
     /**
-     * @param RequestRow $request
-     * @param array<string,mixed> $facts
+     * @param  RequestRow  $request
+     * @param  array<string,mixed>  $facts
      */
     private function transitionRequest(object $request, ApprovalRequestState $to, string $actor, string $event, ?\DateTimeInterface $at = null, array $facts = []): void
     {

@@ -9,7 +9,6 @@ use InvalidArgumentException;
 /** A development-registered, typed predicate; expected values are configuration, never executable code. */
 final readonly class ApprovalCondition
 {
-    /** @param mixed $expected */
     public function __construct(
         public string $key,
         public ApprovalConditionType $type,
@@ -23,7 +22,6 @@ final readonly class ApprovalCondition
         $this->assertType($expected, $type, $operator);
     }
 
-    /** @param mixed $actual */
     public function matches(mixed $actual): bool
     {
         if ($this->operator === ApprovalConditionOperator::EXISTS) {
@@ -57,7 +55,6 @@ final readonly class ApprovalCondition
         }
     }
 
-    /** @param mixed $value */
     private function assertType(mixed $value, ApprovalConditionType $type, ApprovalConditionOperator $operator): void
     {
         if ($operator === ApprovalConditionOperator::EXISTS) {

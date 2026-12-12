@@ -84,7 +84,7 @@ final class ApprovalPolicyResolver
     }
 
     /**
-     * @param list<ApprovalPolicy> $policies
+     * @param  list<ApprovalPolicy>  $policies
      * @return list<ApprovalPolicy>
      */
     private function selectRoles(array $policies): array

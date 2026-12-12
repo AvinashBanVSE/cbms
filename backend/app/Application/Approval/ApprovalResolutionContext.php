@@ -8,9 +8,9 @@ namespace App\Application\Approval;
 final readonly class ApprovalResolutionContext
 {
     /**
-     * @param list<string> $roleReferences
-     * @param list<string> $beneficiaryReferences
-     * @param array<string,mixed> $facts
+     * @param  list<string>  $roleReferences
+     * @param  list<string>  $beneficiaryReferences
+     * @param  array<string,mixed>  $facts
      */
     public function __construct(
         public string $actorReference,
