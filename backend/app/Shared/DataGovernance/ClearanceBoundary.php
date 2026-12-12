@@ -42,6 +42,44 @@ final readonly class ClearanceBoundary
         }
     }
 
+    /** @return array<string, mixed> */
+    public function snapshot(): array
+    {
+        return ['business' => $this->business, 'resource' => $this->resource, 'selector' => $this->selector,
+            'elements' => $this->elements, 'operations' => $this->operations, 'targets' => $this->targets,
+            'starts_at' => $this->startsAt->format('Y-m-d\TH:i:s.uP'), 'ends_at' => $this->endsAt?->format('Y-m-d\TH:i:s.uP')];
+    }
+
+    public static function fromJson(string $json): self
+    {
+        $value = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($value)) {
+            throw new InvalidArgumentException('Invalid persisted ceiling.');
+        }
+        foreach (['business', 'resource', 'selector', 'starts_at'] as $key) {
+            if (! isset($value[$key]) || ! is_string($value[$key])) {
+                throw new InvalidArgumentException('Incomplete persisted ceiling.');
+            }
+        }
+        foreach (['elements', 'operations', 'targets'] as $key) {
+            if (! isset($value[$key]) || ! is_array($value[$key]) || ! array_is_list($value[$key])) {
+                throw new InvalidArgumentException('Invalid ceiling selection.');
+            }
+            foreach ($value[$key] as $entry) {
+                if (! is_string($entry)) {
+                    throw new InvalidArgumentException('Invalid ceiling selection identity.');
+                }
+            }
+        }
+        if (! array_key_exists('ends_at', $value) || ($value['ends_at'] !== null && ! is_string($value['ends_at']))) {
+            throw new InvalidArgumentException('Invalid ceiling validity.');
+        }
+
+        return new self($value['business'], $value['resource'], $value['selector'], $value['elements'],
+            $value['operations'], $value['targets'], new DateTimeImmutable($value['starts_at']),
+            $value['ends_at'] === null ? null : new DateTimeImmutable($value['ends_at']));
+    }
+
     /** Dynamic coverage requires the same explicit anchor and independently registered eligibility. */
     public function contains(self $proposed): bool
     {

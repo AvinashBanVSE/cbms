@@ -35,6 +35,10 @@ use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Configuration\SessionPolicySafeguards;
 use App\Application\Configuration\SessionPolicyWriter;
 use App\Application\Configuration\SessionSettings;
+use App\Application\DataProtection\AuthenticatedDataProtectionChange;
+use App\Application\DataProtection\ClearanceManagementCeilings;
+use App\Application\DataProtection\DataProtectionChange;
+use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
@@ -71,6 +75,9 @@ use App\Domain\AccountIdentity\AccountState;
 use App\Domain\AccountIdentity\AssociationAction;
 use App\Domain\BusinessIdentity\BusinessKind;
 use App\Shared\Configuration\TypedConfiguration;
+use App\Shared\DataGovernance\ClearanceBoundary;
+use App\Shared\DataGovernance\FoundationDataElements;
+use App\Shared\DataGovernance\SensitiveClearanceGrant;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -1661,6 +1668,57 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $tables = ['authorization_scope_mappings', 'authorization_direct_grants'];
         self::assertSame(2, DB::table('pg_class')->whereIn('relname', $tables)->where('relrowsecurity', true)->count());
         self::assertSame(0, DB::table('pg_policies')->whereIn('tablename', $tables)->count());
+    }
+
+    public function test_persisted_clearance_ceiling_provisioning_and_current_source_revocation(): void
+    {
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $organization = $this->business('organization');
+        [$manager, $session] = $this->account($organization);
+        $this->scopeRow($manager, $organization, 'Self');
+        $source = $this->grant($manager, 'clearances.grant');
+        $ceilings = new ClearanceManagementCeilings($this->evaluator);
+        $boundary = new ClearanceBoundary($organization->id->value,
+            'normal_sessions', 'Selected', ['foundation.normal-sessions.state'], ['sessions.view_other'],
+            ['exact-target'], new \DateTimeImmutable('-1 minute'), new \DateTimeImmutable('+1 day'));
+        $check = fn () => $ceilings->assertCovers($manager, $session, self::SECRET, 'clearances.grant', $organization, $boundary);
+        $this->deny($check);
+        $id = $ceilings->provision($root, $rootSession, self::SECRET, $organization,
+            CanonicalIdentifier::fromString($source), $boundary, 'Exact management ceiling', $this);
+        self::assertDatabaseHas('clearance_management_ceilings', ['id' => $id->value, 'authority_source_id' => $source]);
+        $check();
+        self::assertSame($source, $this->evaluator->dataProtectionManagement($manager, $session,
+            self::SECRET, 'clearances.grant', $organization)->id);
+        $this->deny(fn () => $ceilings->assertCovers($manager, $session, self::SECRET, 'clearances.modify', $organization, $boundary));
+        $adapter = new AuthenticatedDataProtectionChange($this->evaluator, $ceilings,
+            FoundationDataElements::registry(), $manager, $session, self::SECRET, $this);
+        $snapshot = json_encode(['business_id' => $organization->id->value, 'resource_key' => 'normal_sessions',
+            'field_key' => 'state', 'operation_key' => 'sessions.view_other', 'target_key' => 'exact-target',
+            'starts_at' => $boundary->startsAt->format('Y-m-d\TH:i:s.uP'),
+            'ends_at' => $boundary->endsAt?->format('Y-m-d\TH:i:s.uP')], JSON_THROW_ON_ERROR);
+        $change = new DataProtectionChange('clearances.grant', $organization,
+            CanonicalIdentifier::generate(), [], [$snapshot], []);
+        $adapter->authorize($change);
+        [$beneficiary] = $this->account($organization);
+        $grantId = CanonicalIdentifier::generate();
+        $writer = new SensitiveClearanceGovernance(
+            FoundationDataElements::registry());
+        $writer->grant($organization, new SensitiveClearanceGrant($grantId->value,
+            'user', $beneficiary->account->value, $organization->id->value, 'normal_sessions', 'sessions.view_other',
+            'state', 'exact-target', 'Active', $boundary->startsAt, $boundary->endsAt), $manager->account,
+            'Grant under current persisted ceiling', $adapter);
+        self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $grantId->value, 'issuer_id' => $manager->account->value]);
+
+        $this->governanceAllowed = false;
+        $this->deny(fn () => $adapter->authorize($change));
+        $this->governanceAllowed = true;
+        $self = new DataProtectionChange('clearances.grant', $organization,
+            CanonicalIdentifier::generate(), [], [$snapshot], [$manager->account->value]);
+        $this->deny(fn () => $adapter->authorize($self));
+
+        DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
+        $this->deny($check);
+        self::assertDatabaseHas('clearance_management_ceilings', ['id' => $id->value]);
     }
 
     private function pendingAccount(RoleOwner $draft, bool $designate = true): CanonicalIdentifier

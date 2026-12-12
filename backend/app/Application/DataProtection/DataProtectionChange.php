@@ -22,6 +22,7 @@ final readonly class DataProtectionChange
         public array $before,
         public array $after,
         public array $affectedAccounts,
+        public ?CanonicalIdentifier $actor = null,
     ) {
         if (! in_array($operation, ['clearances.grant', 'clearances.modify', 'clearances.expand',
             'clearances.suspend', 'clearances.restore', 'clearances.revoke', 'classifications.customize'], true)) {

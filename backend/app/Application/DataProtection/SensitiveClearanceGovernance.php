@@ -42,10 +42,10 @@ final class SensitiveClearanceGovernance
             $accounts = $this->beneficiaries($governing, $grant, $actor);
             $snapshot = $this->snapshot($grant, $governing, $reason);
             $authority->authorize(new DataProtectionChange('clearances.grant', $governing, CanonicalIdentifier::fromString($grant->id), [],
-                [$this->encode($snapshot)], $accounts));
+                [$this->encode($snapshot)], $accounts, $actor));
             if ($grant->subjectKind === 'role') {
                 $authority->authorize(new DataProtectionChange('clearances.expand', $governing, CanonicalIdentifier::fromString($grant->id), [],
-                    [$this->encode($snapshot)], $accounts));
+                    [$this->encode($snapshot)], $accounts, $actor));
             }
 
             DB::table('sensitive_clearance_grants')->insert([
@@ -132,7 +132,7 @@ final class SensitiveClearanceGovernance
                         || ($key === 'ends_at' && $value !== null && ! $value instanceof DateTimeImmutable)) {
                         throw new InvalidArgumentException('Clearance validity changes require UTC timestamps.');
                     }
-                    $normalized = $value instanceof DateTimeImmutable ? $value->format(DATE_ATOM) : '';
+                    $normalized = $value instanceof DateTimeImmutable ? $value->format('Y-m-d\TH:i:s.uP') : '';
                 } else {
                     if (! is_string($value) || trim($value) !== $value || $value === '') {
                         throw new InvalidArgumentException('Clearance boundary changes require canonical values.');
@@ -156,10 +156,10 @@ final class SensitiveClearanceGovernance
             }
             $after['version'] = $expectedVersion + 1;
             $authority->authorize(new DataProtectionChange('clearances.modify', $governing, $grantId, [$this->encode($before)],
-                [$this->encode($after)], $accounts));
+                [$this->encode($after)], $accounts, $actor));
             if ($row->subject_kind === 'role') {
                 $authority->authorize(new DataProtectionChange('clearances.expand', $governing, $grantId, [$this->encode($before)],
-                    [$this->encode($after)], $accounts));
+                    [$this->encode($after)], $accounts, $actor));
             }
             $snapshot = [...$after, 'reason' => $reason];
             $this->history($grantId->value, $expectedVersion + 1, 'Modified', $actor, $reason, $snapshot);
@@ -227,7 +227,7 @@ final class SensitiveClearanceGovernance
             };
             if ($operation !== null) {
                 $authority->authorize(new DataProtectionChange($operation, $governing, $grantId, [$this->encode($before)],
-                    [$this->encode($after)], $accounts));
+                    [$this->encode($after)], $accounts, $actor));
             }
             $restoration = null;
             if ($next === 'Active') {
@@ -396,8 +396,8 @@ final class SensitiveClearanceGovernance
             'subject_kind' => $grant->subjectKind, 'subject_id' => $grant->subject,
             'business_id' => $grant->business, 'resource_key' => $grant->resource,
             'operation_key' => $grant->operation, 'field_key' => $grant->field, 'target_key' => $grant->target,
-            'state' => $grant->state, 'starts_at' => $grant->startsAt->format(DATE_ATOM),
-            'ends_at' => $grant->endsAt?->format(DATE_ATOM) ?? '', 'version' => 1, 'reason' => $reason];
+            'state' => $grant->state, 'starts_at' => $grant->startsAt->format('Y-m-d\TH:i:s.uP'),
+            'ends_at' => $grant->endsAt?->format('Y-m-d\TH:i:s.uP') ?? '', 'version' => 1, 'reason' => $reason];
     }
 
     /** @param array<string, mixed> $snapshot

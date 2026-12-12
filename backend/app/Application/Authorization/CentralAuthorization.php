@@ -77,6 +77,38 @@ final class CentralAuthorization
         return $this->assertPositive($actor->account, $working, $business, $permission, $root);
     }
 
+    /** Dedicated current management authority; operational delegation cannot supply it. */
+    public function dataProtectionManagement(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        string $operation,
+        RoleOwner $owner,
+        ?string $exactSource = null,
+    ): EffectiveGrant {
+        [$working, $root] = $this->actor($actor, $session, $secret);
+        $target = $this->scopes->resolve($owner->id);
+        if ($target->type !== $owner->type || ! in_array($operation, ['clearances.grant', 'clearances.modify',
+            'clearances.expand', 'clearances.suspend', 'clearances.restore', 'clearances.revoke',
+            'clearances.review', 'classifications.customize', 'classifications.review'], true)) {
+            $this->reject();
+        }
+        $permission = $this->permission($operation, $target, $working, $root, null);
+        if ($root !== null) {
+            return new EffectiveGrant('protected', $root->assignment->value, $root);
+        }
+        if (! $this->independent->inScope($actor->account, $working, $target)
+            || $this->restrictions->blocks($actor->account, $working, $target, $permission)) {
+            $this->reject();
+        }
+        $source = $this->independent->source($actor->account, $working, $permission, exactSource: $exactSource);
+        if ($source === null) {
+            $this->reject();
+        }
+
+        return new EffectiveGrant('independent', $source);
+    }
+
     /**
      * Configuration jurisdiction is independent of positive grants, target applicability
      * and per-setting eligibility. Only the owning transaction may use the result.
