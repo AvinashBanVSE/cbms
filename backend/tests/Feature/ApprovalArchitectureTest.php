@@ -322,9 +322,7 @@ final class ApprovalArchitectureTest extends TestCase
         }
         CarbonImmutable::setTestNow(CarbonImmutable::now()->addMinutes(2));
         try {
-            $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']));
-            $this->fail('Expired decision was accepted.');
-        } catch (ApprovalSecureError) {
+            $this->assertSame(ApprovalRequestState::EXPIRED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'])));
             $this->assertSame('expired', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
         } finally {
             CarbonImmutable::setTestNow();

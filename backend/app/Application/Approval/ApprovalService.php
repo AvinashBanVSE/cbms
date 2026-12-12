@@ -139,6 +139,8 @@ final class ApprovalService
             if (! $this->withinValidity($request, $now)) {
                 if ($now->greaterThanOrEqualTo(CarbonImmutable::parse((string) $request->valid_until))) {
                     $this->transitionRequest($request, ApprovalRequestState::EXPIRED, $context->actorReference, 'expired_at_decision', $now);
+
+                    return ApprovalRequestState::EXPIRED;
                 }
                 throw new ApprovalSecureError;
             }
@@ -246,6 +248,10 @@ final class ApprovalService
             throw new ApprovalSecureError;
         }
         $this->assertRequestBinding($request, $operation, $context);
+        if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $request->valid_until))) {
+            $this->transitionById($requestId, ApprovalRequestState::EXPIRED, $context, 'expired_at_execution', CarbonImmutable::parse((string) $request->valid_until));
+            throw new ApprovalSecureError;
+        }
         if ($request->execution_control === ApprovalExecutionControl::RECONCILED->value && ! $controlledRetry) {
             throw new ApprovalSecureError;
         }
@@ -264,7 +270,7 @@ final class ApprovalService
                     $this->assertRequestBinding($fresh, $operation, $context);
                     if (! $this->withinValidity($fresh, CarbonImmutable::now())) {
                         if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $fresh->valid_until))) {
-                            $this->transitionRequest($fresh, ApprovalRequestState::EXPIRED, $context->actorReference, 'expired_at_execution', CarbonImmutable::now());
+                            throw new ApprovalExecutionCutoff;
                         }
                         throw new InvalidArgumentException('Approval request is outside its validity window.');
                     }
@@ -277,7 +283,7 @@ final class ApprovalService
                     // This lock and validation are held until the operation contract returns: withdrawal,
                     // expiry, invalidation and relevant policy changes serialize behind the mutation boundary.
                     if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $fresh->valid_until))) {
-                        throw new InvalidArgumentException('Approval request cutoff reached.');
+                        throw new ApprovalExecutionCutoff;
                     }
                     $outcome = $operation->execute($context, $payload, $attemptId);
                     $this->assertRequestBinding($fresh, $operation, $context);
@@ -285,6 +291,9 @@ final class ApprovalService
 
                     return new ExecutionOutcome($outcome->key, ['approval_request' => $requestId, 'attempt_id' => $attemptId]);
                 }, $binding, $controlledRetry);
+        } catch (ApprovalExecutionCutoff) {
+            $this->transitionById($requestId, ApprovalRequestState::EXPIRED, $context, 'expired_at_execution', CarbonImmutable::parse((string) $request->valid_until));
+            throw new ApprovalSecureError;
         } catch (UncertainExecution) {
             $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $request->business_context, $request->request_key, $request->payload_hash, $binding);
             DB::table('approval_requests')->where('id', $requestId)->update([
