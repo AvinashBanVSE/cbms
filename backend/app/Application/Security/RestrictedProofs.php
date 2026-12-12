@@ -26,15 +26,11 @@ final class RestrictedProofs
     /**
      * Called by the authorized ordinary provisioning operation with its resolved effective mode.
      *
-     * @return array{id: CanonicalIdentifier, secret: string, temporary: ?string}
+     * @return array{id: CanonicalIdentifier, secret: string, temporary: ?string, mode:string, channel:string}
      */
-    public function beginSetup(CanonicalIdentifier $account, string $mode): array
+    public function beginSetup(CanonicalIdentifier $account): array
     {
-        if (! in_array($mode, ['otp', 'temporary', 'both'], true)) {
-            throw new InvalidArgumentException('Setup policy unavailable.');
-        }
-
-        return DB::transaction(function () use ($account, $mode): array {
+        return DB::transaction(function () use ($account): array {
             $user = SecurityAccounts::lock($account);
             if ($user->state !== 'Pending Verification' || SecurityAccounts::isProtected($user->id)) {
                 throw new InvalidArgumentException('Initial setup unavailable.');
@@ -45,6 +41,8 @@ final class RestrictedProofs
                 throw new InvalidArgumentException('Initial setup unavailable.');
             }
             $context = SecurityAccounts::binding($user->id);
+            $setup = app(CredentialSetupPolicyResolver::class)->resolveOrdinarySetup(CanonicalIdentifier::fromString($context['business']));
+            $mode = $setup['mode'];
             $validity = app(SetupSessionValidityResolver::class)->minutes(CanonicalIdentifier::fromString($context['business']));
             if ($validity < 1) {
                 throw new InvalidArgumentException('Setup session validity unavailable.');
@@ -52,7 +50,7 @@ final class RestrictedProofs
             $temporary = $mode === 'otp' ? null : bin2hex(random_bytes(16));
             $flow = $this->issue($user->id, 'initial-setup', $credential->generation, $mode, $temporary, validityMinutes: $validity);
 
-            return [...$flow, 'temporary' => $temporary];
+            return [...$flow, 'temporary' => $temporary, 'mode' => $mode, 'channel' => $setup['channel']];
         }, 3);
     }
 

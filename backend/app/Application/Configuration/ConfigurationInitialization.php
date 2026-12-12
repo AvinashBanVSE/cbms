@@ -7,13 +7,14 @@ namespace App\Application\Configuration;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Execution\InitializationInventory;
 use App\Application\Security\CredentialSetupMode;
+use App\Application\Security\CredentialSetupPolicyResolver;
 use App\Shared\Configuration\EffectiveSetting;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /** Trusted internal composition of MPI.R004–R008 inventory and current owning configuration. */
-final readonly class ConfigurationInitialization
+final readonly class ConfigurationInitialization implements CredentialSetupPolicyResolver
 {
     public function __construct(
         private InitializationInventory $inventory,
@@ -124,5 +125,22 @@ final readonly class ConfigurationInitialization
         $selected = CredentialSetupMode::requireExplicit((string) $mode->value);
 
         return ['mode' => $selected->ordinaryMode(), 'channel' => (string) $channel->value];
+    }
+
+    /**
+     * Resolve and validate the current effective mode/channel for one exact setup subject.
+     *
+     * @return array{mode:string, channel:string}
+     */
+    public function resolveOrdinarySetup(CanonicalIdentifier $scope): array
+    {
+        return DB::transaction(function () use ($scope): array {
+            $settings = [
+                'credential.setup_mode' => $this->security->read('credential.setup_mode', $scope)['setting'],
+                'credential.setup_channel' => $this->security->read('credential.setup_channel', $scope)['setting'],
+            ];
+
+            return $this->ordinarySetup($settings);
+        });
     }
 }

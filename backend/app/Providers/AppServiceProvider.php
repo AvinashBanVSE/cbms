@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Configuration\PlatformSettingDefinitions;
-use App\Application\Security\CredentialSetupDefinitions;
-use App\Application\Security\NonSessionSecurityDefinitions;
 use App\Application\Configuration\SecuritySettings;
-use App\Application\Security\PasswordPolicyResolver;
+use App\Application\Security\CredentialSetupDefinitions;
+use App\Application\Security\CredentialSetupPolicyResolver;
 use App\Application\Security\MandatoryMfaPolicyResolver;
+use App\Application\Security\NonSessionSecurityDefinitions;
+use App\Application\Security\PasswordPolicyResolver;
+use App\Application\Security\SessionSettingDefinitions;
 use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpChallengePolicyResolver;
-use App\Application\Security\SessionSettingDefinitions;
 use App\Shared\Configuration\TypedConfiguration;
 use Illuminate\Support\ServiceProvider;
 
@@ -36,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(MandatoryMfaPolicyResolver::class, SecuritySettings::class);
         $this->app->bind(SetupSessionValidityResolver::class, SecuritySettings::class);
         $this->app->bind(TotpChallengePolicyResolver::class, SecuritySettings::class);
+        $this->app->bind(CredentialSetupPolicyResolver::class, ConfigurationInitialization::class);
     }
 
     /**

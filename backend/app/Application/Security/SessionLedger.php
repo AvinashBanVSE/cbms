@@ -22,7 +22,7 @@ final class SessionLedger
 {
     private readonly ?SessionPolicy $policy;
 
-    /** @param SessionPolicy|null $policy Explicit fixture override; production passes null to resolve canonical settings. */
+    /** @param object|null $policy Explicit SessionPolicy fixture override; production passes null to resolve canonical settings. */
     public function __construct(
         private readonly SecretVerifier $verifiers,
         private readonly TotpAuthenticator $totp,

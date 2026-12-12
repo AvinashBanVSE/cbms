@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Application\Configuration;
 
 use App\Application\Authorization\RoleOwner;
+use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\PasswordPolicy;
 use App\Application\Security\PasswordPolicyResolver;
-use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpChallengePolicyResolver;
 use App\Shared\Configuration\EffectiveSetting;
@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /** Internal non-session security revision store; serving mutation needs an owning authorized operation. */
-final readonly class SecuritySettings implements PasswordPolicyResolver, MandatoryMfaPolicyResolver, SetupSessionValidityResolver, TotpChallengePolicyResolver
+final readonly class SecuritySettings implements MandatoryMfaPolicyResolver, PasswordPolicyResolver, SetupSessionValidityResolver, TotpChallengePolicyResolver
 {
     public function __construct(private SessionSettings $sessions, private TypedConfiguration $configuration) {}
 

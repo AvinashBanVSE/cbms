@@ -55,14 +55,18 @@ use App\Application\Security\AdministrativeRecoveryPurpose;
 use App\Application\Security\BreachChecker;
 use App\Application\Security\CredentialService;
 use App\Application\Security\DeliveredOtp;
+use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\PasswordPolicy;
+use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionBinding;
 use App\Application\Security\SessionBindingProvider;
 use App\Application\Security\SessionLedger;
 use App\Application\Security\SessionPolicy;
+use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpAuthenticator;
+use App\Application\Security\TotpChallengePolicyResolver;
 use App\Domain\AccountIdentity\AccountState;
 use App\Domain\AccountIdentity\AssociationAction;
 use App\Domain\BusinessIdentity\BusinessKind;
@@ -103,21 +107,21 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->catalogue->synchronizeFoundation($this->registry);
         $this->scope = new AuthorityScope;
         $this->verifier = new SecretVerifier;
-        app()->instance(\App\Application\Security\MandatoryMfaPolicyResolver::class, new class implements \App\Application\Security\MandatoryMfaPolicyResolver
+        app()->instance(MandatoryMfaPolicyResolver::class, new class implements MandatoryMfaPolicyResolver
         {
             public function mandatoryMfa(CanonicalIdentifier $scope): bool
             {
                 return false;
             }
         });
-        app()->instance(\App\Application\Security\SetupSessionValidityResolver::class, new class implements \App\Application\Security\SetupSessionValidityResolver
+        app()->instance(SetupSessionValidityResolver::class, new class implements SetupSessionValidityResolver
         {
             public function minutes(CanonicalIdentifier $scope): int
             {
                 return 15;
             }
         });
-        app()->instance(\App\Application\Security\TotpChallengePolicyResolver::class, new class implements \App\Application\Security\TotpChallengePolicyResolver
+        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
         {
             public function limits(CanonicalIdentifier $scope): array
             {
@@ -187,6 +191,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $provider = $this->business('provider');
         $writer = $this->policyWriter();
         $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
+        self::assertSame(['mode' => 'otp', 'channel' => 'email'], app(ConfigurationInitialization::class)->resolveOrdinarySetup($provider->id));
         $this->writeSessionPolicy($writer, $root, $session, $provider, SessionPolicyOperation::SetOverrideEligibility,
             ['session.web_limit' => true], ['session.web_limit' => 0]);
         $entries = array_column(app(ConfigurationInitialization::class)->settings($provider->id), null, 'key');
@@ -331,7 +337,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$main, $root, $rootSession] = $this->policyRoot();
         $writer = $this->securityWriter();
         $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
-        $settings = app(\App\Application\Configuration\SecuritySettings::class);
+        $settings = app(SecuritySettings::class);
         self::assertSame(8, $settings->passwordPolicy($main->id)->minimum);
         self::assertSame(15, $settings->passwordPolicy($main->id, protectedOwner: true)->minimum);
         self::assertFalse($settings->mandatoryMfa($main->id));
@@ -1522,7 +1528,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             {
                 return false;
             }
-        }, $proofs, new class implements \App\Application\Security\PasswordPolicyResolver
+        }, $proofs, new class implements PasswordPolicyResolver
         {
             public function passwordPolicy(CanonicalIdentifier $scope, bool $protectedOwner = false): PasswordPolicy
             {

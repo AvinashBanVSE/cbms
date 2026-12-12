@@ -10,11 +10,14 @@ use App\Application\Security\AdministrativeRecoveryEffects;
 use App\Application\Security\AdministrativeRecoveryPurpose;
 use App\Application\Security\BreachChecker;
 use App\Application\Security\CredentialService;
+use App\Application\Security\CredentialSetupPolicyResolver;
 use App\Application\Security\DeliveredOtp;
 use App\Application\Security\HibpBreachChecker;
 use App\Application\Security\IdentifierChangeBoundary;
 use App\Application\Security\LoginIdentifiers;
+use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\PasswordPolicy;
+use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\PasswordRecoveryBoundary;
 use App\Application\Security\RecoveryChannel;
 use App\Application\Security\RestrictedProofs;
@@ -23,7 +26,9 @@ use App\Application\Security\SessionBinding;
 use App\Application\Security\SessionBindingProvider;
 use App\Application\Security\SessionLedger;
 use App\Application\Security\SessionPolicy;
+use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpAuthenticator;
+use App\Application\Security\TotpChallengePolicyResolver;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -51,21 +56,22 @@ final class AuthenticationSecurityTest extends TestCase
         $this->verifiers = new SecretVerifier;
         $this->proofs = new RestrictedProofs($this->verifiers, new DeliveredOtp($this->verifiers));
         $this->totp = new TotpAuthenticator($this->proofs, $this->verifiers);
-        app()->instance(\App\Application\Security\MandatoryMfaPolicyResolver::class, new class implements \App\Application\Security\MandatoryMfaPolicyResolver
+        app()->instance(MandatoryMfaPolicyResolver::class, new class implements MandatoryMfaPolicyResolver
         {
             public function mandatoryMfa(CanonicalIdentifier $scope): bool
             {
                 return false;
             }
         });
-        app()->instance(\App\Application\Security\SetupSessionValidityResolver::class, new class implements \App\Application\Security\SetupSessionValidityResolver
+        app()->instance(SetupSessionValidityResolver::class, new class implements SetupSessionValidityResolver
         {
             public function minutes(CanonicalIdentifier $scope): int
             {
                 return 15;
             }
         });
-        app()->instance(\App\Application\Security\TotpChallengePolicyResolver::class, new class implements \App\Application\Security\TotpChallengePolicyResolver
+        $this->setupPolicy('temporary');
+        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
         {
             public function limits(CanonicalIdentifier $scope): array
             {
@@ -139,7 +145,7 @@ final class AuthenticationSecurityTest extends TestCase
             {
                 return $this->breached;
             }
-        }, $this->proofs, new class implements \App\Application\Security\PasswordPolicyResolver
+        }, $this->proofs, new class implements PasswordPolicyResolver
         {
             public function passwordPolicy(CanonicalIdentifier $scope, bool $protectedOwner = false): PasswordPolicy
             {
@@ -150,9 +156,22 @@ final class AuthenticationSecurityTest extends TestCase
 
     private function establish(CanonicalIdentifier $account): void
     {
-        $flow = $this->proofs->beginSetup($account, 'temporary');
+        $flow = $this->proofs->beginSetup($account);
         $this->assertTrue($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], null, $flow['temporary']));
         $this->credentials()->establish($account, $flow['id'], $flow['secret'], self::PASSWORD);
+    }
+
+    private function setupPolicy(string $mode): void
+    {
+        app()->instance(CredentialSetupPolicyResolver::class, new class($mode) implements CredentialSetupPolicyResolver
+        {
+            public function __construct(private readonly string $mode) {}
+
+            public function resolveOrdinarySetup(CanonicalIdentifier $scope): array
+            {
+                return ['mode' => $this->mode, 'channel' => 'email'];
+            }
+        });
     }
 
     private function denied(callable $call, string $message): void
@@ -169,8 +188,9 @@ final class AuthenticationSecurityTest extends TestCase
     {
         [$account] = $this->account();
         [$other] = $this->account();
-        $old = $this->proofs->beginSetup($account, 'both');
-        $flow = $this->proofs->beginSetup($account, 'both');
+        $this->setupPolicy('both');
+        $old = $this->proofs->beginSetup($account);
+        $flow = $this->proofs->beginSetup($account);
         $call = fn () => $this->credentials()->establish($account, $flow['id'], $flow['secret'], self::PASSWORD);
         $this->denied(fn () => $this->proofs->proveSetup($account, $old['id'], $old['secret'], null, $old['temporary']), 'Restricted proof rejected.');
         $this->denied(fn () => $this->proofs->proveSetup($other, $flow['id'], $flow['secret'], null, $flow['temporary']), 'Restricted proof rejected.');
@@ -191,9 +211,9 @@ final class AuthenticationSecurityTest extends TestCase
     public function test_credential_write_resolves_policy_for_account_and_rechecks_it_at_commit(): void
     {
         [$account, , , , $business] = $this->account();
-        $flow = $this->proofs->beginSetup($account, 'temporary');
+        $flow = $this->proofs->beginSetup($account);
         self::assertTrue($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], null, $flow['temporary']));
-        $resolver = new class implements \App\Application\Security\PasswordPolicyResolver
+        $resolver = new class implements PasswordPolicyResolver
         {
             public int $calls = 0;
 
@@ -225,17 +245,17 @@ final class AuthenticationSecurityTest extends TestCase
     public function test_missing_setup_validity_and_totp_rate_governance_block_only_dependent_flows(): void
     {
         [$account] = $this->account();
-        app()->instance(\App\Application\Security\SetupSessionValidityResolver::class, new class implements \App\Application\Security\SetupSessionValidityResolver
+        app()->instance(SetupSessionValidityResolver::class, new class implements SetupSessionValidityResolver
         {
             public function minutes(CanonicalIdentifier $scope): int
             {
                 throw new InvalidArgumentException('Setup session validity governance unavailable.');
             }
         });
-        $this->denied(fn () => $this->proofs->beginSetup($account, 'otp'), 'Setup session validity governance unavailable.');
+        $this->denied(fn () => $this->proofs->beginSetup($account), 'Setup session validity governance unavailable.');
         $this->assertDatabaseMissing('restricted_security_flows', ['user_id' => $account->value, 'purpose' => 'initial-setup']);
 
-        app()->instance(\App\Application\Security\TotpChallengePolicyResolver::class, new class implements \App\Application\Security\TotpChallengePolicyResolver
+        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
         {
             public function limits(CanonicalIdentifier $scope): array
             {
@@ -254,7 +274,7 @@ final class AuthenticationSecurityTest extends TestCase
         $flow = $this->proofs->beginEnrollment($account, self::PASSWORD);
         $seed = $this->totp->prepareEnrollment($account, $flow['id'], $flow['secret']);
         $this->totp->enroll($account, $flow['id'], $flow['secret'], $seed, $this->totpCode($seed));
-        app()->instance(\App\Application\Security\TotpChallengePolicyResolver::class, new class implements \App\Application\Security\TotpChallengePolicyResolver
+        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
         {
             public function limits(CanonicalIdentifier $scope): array
             {
@@ -269,7 +289,7 @@ final class AuthenticationSecurityTest extends TestCase
         $this->travel(90)->seconds();
         self::assertFalse($this->totp->challenge($account, $wrongCode));
         $this->assertDatabaseHas('totp_authenticators', ['user_id' => $account->value, 'failed_attempts' => 1]);
-        app()->instance(\App\Application\Security\TotpChallengePolicyResolver::class, new class implements \App\Application\Security\TotpChallengePolicyResolver
+        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
         {
             public function limits(CanonicalIdentifier $scope): array
             {
@@ -283,14 +303,15 @@ final class AuthenticationSecurityTest extends TestCase
     {
         $this->freezeTime();
         [$account] = $this->account();
-        $flow = $this->proofs->beginSetup($account, 'otp');
+        $this->setupPolicy('otp');
+        $flow = $this->proofs->beginSetup($account);
         $otp = $this->proofs->issueSetupOtp($account, $flow['id'], $flow['secret']);
         $this->denied(fn () => $this->proofs->issueSetupOtp($account, $flow['id'], $flow['secret']), 'OTP resend interval.');
         for ($n = 0; $n < 5; $n++) {
             $this->assertFalse($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], 'bad', null));
         }
         $this->assertFalse($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], $otp, null));
-        $replacement = $this->proofs->beginSetup($account, 'otp');
+        $replacement = $this->proofs->beginSetup($account);
         for ($n = 0; $n < 3; $n++) {
             $this->travel(60)->seconds();
             $this->proofs->issueSetupOtp($account, $replacement['id'], $replacement['secret']);
@@ -602,7 +623,7 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied(fn () => $ledger->admit($account, $identity, $code, 'username', 'ELIGIBLE.USER', self::PASSWORD), 'Normal admission rejected.');
 
         [$pending] = $this->account();
-        $setup = $this->proofs->beginSetup($pending, 'temporary');
+        $setup = $this->proofs->beginSetup($pending);
         $boundary->initialProof = $setup['id']->value;
         $initial = fn () => $identifiers->requestInitialEmailOtp($pending, $setup['id'], $setup['secret']);
         $initial();
@@ -772,7 +793,7 @@ final class AuthenticationSecurityTest extends TestCase
     {
         $this->freezeTime();
         [$account] = $this->account();
-        $proof = $this->proofs->beginSetup($account, 'temporary');
+        $proof = $this->proofs->beginSetup($account);
         $this->denied(fn () => $this->proofs->issueSetupOtp($account, $proof['id'], $proof['secret']), 'OTP not applicable.');
         $this->denied(fn () => $this->totp->prepareEnrollment($account, $proof['id'], $proof['secret']), 'Restricted proof rejected.');
         $this->travel(15)->minutes();
@@ -810,7 +831,7 @@ final class AuthenticationSecurityTest extends TestCase
             $second->statement('LOCK TABLE user_masters IN EXCLUSIVE MODE');
             DB::statement("SET LOCAL lock_timeout TO '100ms'");
             try {
-                $this->proofs->beginSetup(CanonicalIdentifier::generate(), 'otp');
+                $this->proofs->beginSetup(CanonicalIdentifier::generate());
                 $this->fail('A security operation bypassed a competing database lock.');
             } catch (QueryException $error) {
                 $this->assertSame('55P03', $error->getCode());
@@ -847,7 +868,7 @@ final class AuthenticationSecurityTest extends TestCase
         $this->assertDatabaseHas('authenticator_history', ['flow_id' => $replace['id']->value, 'event' => 'Authenticator replaced']);
         $this->travel(30)->seconds();
         $disable = $maintenance('mfa-disable', $newSeed);
-        app()->instance(\App\Application\Security\MandatoryMfaPolicyResolver::class, new class implements \App\Application\Security\MandatoryMfaPolicyResolver
+        app()->instance(MandatoryMfaPolicyResolver::class, new class implements MandatoryMfaPolicyResolver
         {
             public function mandatoryMfa(CanonicalIdentifier $scope): bool
             {
@@ -857,7 +878,7 @@ final class AuthenticationSecurityTest extends TestCase
         $mandatoryProofs = new RestrictedProofs($this->verifiers, new DeliveredOtp($this->verifiers));
         $mandatory = new TotpAuthenticator($mandatoryProofs, $this->verifiers);
         $this->denied(fn () => $mandatory->disable($account, $disable['id'], $disable['secret']), 'Mandatory authenticator cannot be disabled.');
-        app()->instance(\App\Application\Security\MandatoryMfaPolicyResolver::class, new class implements \App\Application\Security\MandatoryMfaPolicyResolver
+        app()->instance(MandatoryMfaPolicyResolver::class, new class implements MandatoryMfaPolicyResolver
         {
             public function mandatoryMfa(CanonicalIdentifier $scope): bool
             {
