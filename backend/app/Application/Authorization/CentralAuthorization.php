@@ -124,6 +124,20 @@ final class CentralAuthorization
         return new EffectiveGrant('independent', $source);
     }
 
+    /** A unit-specific Restoration Review also requires current authority Scope for the affected unit. */
+    public function assertClearanceReviewScope(TrustedContext $actor, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, RoleOwner $owner, CanonicalIdentifier $affectedUnit): void
+    {
+        [$working, $root] = $this->actor($actor, $session, $secret);
+        $target = $this->scopes->resolve($affectedUnit);
+        $permission = $this->permission('clearances.review', $owner, $working, $root, null);
+        if (! $this->scopes->isDirectChild($owner, $target)
+            || ($root === null && (! $this->independent->inScope($actor->account, $working, $target)
+                || $this->restrictions->blocks($actor->account, $working, $target, $permission)))) {
+            $this->reject();
+        }
+    }
+
     /** @return list<string> Current eligible administrative Delegations for one Clearance capability. */
     public function clearanceDelegations(
         TrustedContext $actor,

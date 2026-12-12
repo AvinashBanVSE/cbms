@@ -34,11 +34,16 @@ final class DatabaseClearanceResolver
         // boundary remain current. Do not infer eligibility from the caller's
         // context flag: the account and business records are authoritative.
         try {
-            $business = (new AuthorityScope)->resolve(CanonicalIdentifier::fromString($context->business));
+            $scopes = new AuthorityScope;
+            $business = $scopes->resolve(CanonicalIdentifier::fromString($context->business));
             $registry = $this->elements ?? FoundationDataElements::registry();
             $element = $registry->get($context->resource, $context->field);
             $targetAccount = $context->resource === 'normal_sessions'
-                ? ClearanceTarget::sessionAccount($business, $context->target)->value : null;
+                ? ClearanceTarget::sessionAccount($business, $context->target) : null;
+            $scopeTargets = [$context->business];
+            if ($targetAccount !== null && $business->type === 'organization') {
+                array_push($scopeTargets, ...$scopes->affectedUnits($targetAccount, $business));
+            }
         } catch (InvalidArgumentException) {
             return new EffectiveClearance(false, false);
         }
@@ -98,11 +103,15 @@ final class DatabaseClearanceResolver
                 default => false,
             };
             if (! $matches || ! ClearanceAccountRestoration::allows($row->id, $row->version, $account, $row->created_at)
-                || ($targetAccount !== null && $targetAccount !== $account
-                    && ! ClearanceAccountRestoration::allows($row->id, $row->version, $targetAccount, $row->created_at))
-                || ! ClearanceScopeRestoration::allows($row->id, $row->version, $account,
-                    $context->workingContext ?? $context->business, $context->business, $row->created_at)) {
+                || ($targetAccount !== null && $targetAccount->value !== $account
+                    && ! ClearanceAccountRestoration::allows($row->id, $row->version, $targetAccount->value, $row->created_at))) {
                 continue;
+            }
+            foreach ($scopeTargets as $scopeTarget) {
+                if (! ClearanceScopeRestoration::allows($row->id, $row->version, $account,
+                    $context->workingContext ?? $context->business, $scopeTarget, $row->created_at)) {
+                    continue 2;
+                }
             }
             if ($row->subject_kind === 'role') {
                 $reviewed = false;

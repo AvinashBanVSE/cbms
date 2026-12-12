@@ -1996,6 +1996,60 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseHas('clearance_scope_restoration_reviews', ['grant_id' => $grant->value, 'grant_version' => 1]);
     }
 
+    public function test_association_reactivation_requires_review_for_the_exact_affected_session_scope(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        $unit = $this->business('shop', $owner);
+        [$actor, $session] = $this->account($owner);
+        [$subject, $record] = $this->account($owner);
+        [$other, $otherRecord] = $this->account($owner);
+        $this->grant($actor, 'sessions.view_other');
+        $this->scopeRow($actor, $owner, 'Self');
+        $this->scopeRow($actor, $unit, 'Selected');
+        $this->associate($actor, $unit);
+        $this->associate($subject, $unit);
+        $elements = FoundationDataElements::registry();
+        $writer = new SensitiveClearanceGovernance($elements);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        $issue = function (CanonicalIdentifier $target) use ($writer, $owner, $actor, $root, $authority): CanonicalIdentifier {
+            $grant = CanonicalIdentifier::generate();
+            $writer->grant($owner, new SensitiveClearanceGrant($grant->value, 'user', $actor->account->value,
+                $owner->id->value, 'normal_sessions', 'sessions.view_other', 'id', $target->value,
+                'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Scoped grant', $authority);
+
+            return $grant;
+        };
+        $grant = $issue($record);
+        $otherGrant = $issue($otherRecord);
+        $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $project = fn () => $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]);
+        $unrelated = fn () => $access->sessionProjection($actor, $session, self::SECRET, $other->account, [$otherRecord]);
+        self::assertSame($record->value, $project()[0]['id']);
+        $association = new UnitAssociationLifecycle($this->evaluator, $this);
+        $change = fn (AssociationAction $action, int $version) => $association->change($root, $rootSession, self::SECRET,
+            $actor->account, $unit->id, $action, $version, 'Fixture association');
+        $loss = $change(AssociationAction::Suspend, 1);
+        $this->deny($project);
+        $change(AssociationAction::Activate, 2);
+        $this->deny($project);
+        self::assertSame($otherRecord->value, $unrelated()[0]['id']);
+        $review = fn (CanonicalIdentifier $source) => (new ClearanceScopeRestoration)->review($owner, $source, 1, $actor->account,
+            $owner, $root->account, 'Review the affected unit', $authority, $unit->id);
+        $this->deny(fn () => $review($otherGrant));
+        $review($grant);
+        self::assertSame($record->value, $project()[0]['id']);
+        self::assertDatabaseHas('clearance_association_restoration_reviews',
+            ['grant_id' => $grant->value, 'association_id' => $loss->value, 'association_version' => 2]);
+        $change(AssociationAction::Suspend, 3);
+        $change(AssociationAction::Activate, 4);
+        $this->deny($project);
+        $review($grant);
+        self::assertSame($record->value, $project()[0]['id']);
+    }
+
     public function test_closed_business_reconciles_only_its_dependent_clearance(): void
     {
         [, $root, $session] = $this->policyRoot();

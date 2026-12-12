@@ -46,6 +46,10 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
             }
         }
         if (str_starts_with($change->operation, 'clearances.')) {
+            if ($change->operation === 'clearances.review' && $change->targetBusiness !== null) {
+                $this->authorization->assertClearanceReviewScope($this->actor, $this->session, $this->secret,
+                    $change->owner, $change->targetBusiness);
+            }
             $boundaries = [];
             foreach ([...$change->before, ...$change->after] as $evidence) {
                 if (str_starts_with($evidence, '{')) {
@@ -110,6 +114,7 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
         }
         $this->safeguards->verify($change->operation, $this->actor->account,
             ['records' => $change->before], ['records' => $change->after, 'governing_id' => $change->owner->id->value,
-                'record_id' => $change->record->value, 'affected_accounts' => $change->affectedAccounts, 'authority' => $authority], $change->reason);
+                'record_id' => $change->record->value, 'affected_accounts' => $change->affectedAccounts,
+                'target_business' => $change->targetBusiness?->value, 'authority' => $authority], $change->reason);
     }
 }
