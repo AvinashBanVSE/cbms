@@ -7,6 +7,4 @@ namespace App\Application\Approval;
 use RuntimeException;
 
 /** Internal control flow: rollback execution before expiry is committed separately. */
-final class ApprovalExecutionCutoff extends RuntimeException
-{
-}
+final class ApprovalExecutionCutoff extends RuntimeException {}
