@@ -349,6 +349,27 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
+    public function test_execution_cutoff_is_rechecked_at_the_mutation_boundary(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $until = CarbonImmutable::now()->addMinute();
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'boundary-race'), $requestContext, [], CarbonImmutable::now(), $until, 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->advanceAtRevalidate = $until->addSecond();
+        try {
+            $service->execute($submission->requestId, $operation, $reviewContext);
+            $this->fail('The mutation-boundary cutoff was bypassed.');
+        } catch (ApprovalSecureError) {
+            $this->assertSame('expired', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+            $this->assertSame(0, $operation->calls);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     public function test_reconciliation_preserves_uncertainty_and_records_definitive_failure(): void
     {
         $service = $this->service();
@@ -420,6 +441,26 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertSame('approved', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
         $this->assertSame('integrity_incident', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
         $this->assertSame(1, DB::table('approval_integrity_incidents')->where('request_id', $submission->requestId)->count());
+    }
+
+    public function test_unauthorized_mutation_evidence_opens_an_independent_integrity_incident(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'unauthorized-reconciliation'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($submission->requestId, $operation, $reviewContext);
+        } catch (ApprovalSecureError) {
+        }
+        $operation->evidence = ExecutionEvidence::unauthorizedMutation(CarbonImmutable::now(), 'unauthorized-commit');
+        $service->reconcile($submission->requestId, $operation, $reviewContext);
+        $this->assertSame('approved', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+        $this->assertSame('integrity_incident', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
+        $this->assertSame('unauthorized_mutation', DB::table('approval_integrity_incidents')->where('request_id', $submission->requestId)->value('kind'));
     }
 
     public function test_execution_fence_serializes_against_a_second_postgresql_connection(): void
@@ -548,6 +589,8 @@ final class ApprovalOperationFake implements ApprovalOperationContract
 
     public ?ExecutionEvidence $evidence = null;
 
+    public ?CarbonImmutable $advanceAtRevalidate = null;
+
     public function __construct()
     {
         $this->binding = new ApprovalBindingFake;
@@ -575,7 +618,12 @@ final class ApprovalOperationFake implements ApprovalOperationContract
 
     public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}
 
-    public function revalidate(ApprovalResolutionContext $context, array $payload): void {}
+    public function revalidate(ApprovalResolutionContext $context, array $payload): void
+    {
+        if ($this->advanceAtRevalidate !== null) {
+            CarbonImmutable::setTestNow($this->advanceAtRevalidate);
+        }
+    }
 
     public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
     {
