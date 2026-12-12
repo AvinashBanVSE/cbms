@@ -144,7 +144,7 @@ final readonly class SecuritySettings implements MandatoryMfaPolicyResolver, Pas
     public function limits(CanonicalIdentifier $scope): array
     {
         $chain = $this->sessions->chain($scope);
-        $main = $chain[0] ?? throw new InvalidArgumentException('TOTP challenge rate governance unavailable.');
+        $main = $chain[0];
         if ($main->type !== 'main') {
             throw new InvalidArgumentException('TOTP challenge rate governance unavailable.');
         }

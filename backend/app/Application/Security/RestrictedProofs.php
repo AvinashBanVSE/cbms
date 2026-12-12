@@ -487,6 +487,7 @@ final class RestrictedProofs
     }
 
     /** @return array{id: CanonicalIdentifier, secret: string} */
+    /** @param array<string, mixed>|null $setupPolicy */
     private function issue(string $user, string $purpose, int $generation, ?string $mode = null, #[SensitiveParameter] ?string $temporary = null, ?CanonicalIdentifier $id = null, ?RecoveryChannel $channel = null, ?string $destination = null, ?int $validityMinutes = null, ?int $temporaryValidityMinutes = null, ?array $setupPolicy = null): array
     {
         $binding = SecurityAccounts::binding($user);
@@ -520,7 +521,7 @@ final class RestrictedProofs
         $console?->assertCurrent($account);
         $user = SecurityAccounts::lock($account);
         $binding = SecurityAccounts::binding($user->id);
-        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, failures: int, temporary_verifier: ?string, temporary_expires_at: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
+        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, failures: int, temporary_verifier: ?string, temporary_expires_at: ?string, setup_policy: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
         $row = DB::table('restricted_security_flows')->where('id', $flow->value)->where('user_id', $user->id)
             ->where('purpose', $purpose)->where('context_kind', $binding['kind'])->where('business_id', $binding['business'])
             ->lockForUpdate()->first();
