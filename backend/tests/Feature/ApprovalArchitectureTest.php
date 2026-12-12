@@ -367,7 +367,7 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertSame('uncertain', $service->reconcile($uncertain->requestId, $operation, $reviewContext)->outcome);
         $this->assertSame('uncertain', DB::table('approval_requests')->where('id', $uncertain->requestId)->value('execution_control'));
 
-        $failed = $service->submit(new ApprovalRequestInput(hash('sha256', 'reconcile-failed'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $failed = $service->submit(new ApprovalRequestInput(hash('sha256', 'reconcile-failed'), $requestContext, ['case' => 'failed'], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $service->decide($failed->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         $operation->evidence = ExecutionEvidence::definitiveFailure(CarbonImmutable::now(), 'failed');
         try {
