@@ -322,9 +322,11 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
             $byResource[$element->resource][] = $element->field;
         }
         $projections = [
-            'own_session_projection' => ['current'],
+            'own_session_projection' => ['id', 'client', 'current'],
             'clearance_history_projection' => ['version', 'event', 'state', 'recorded_at'],
             'classification_history_projection' => ['version', 'event', 'recorded_at'],
+            'remaining_clearance_source_projection' => ['id'],
+            'authority_history_projection' => ['version', 'action', 'effective_at'],
         ];
         foreach ($byResource as $resource => $fields) {
             sort($fields);

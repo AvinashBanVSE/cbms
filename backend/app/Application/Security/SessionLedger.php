@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
-use App\Application\Authorization\AuthorityScope;
 use App\Application\Configuration\SecuritySettings;
 use App\Application\Configuration\SessionSettings;
 use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
@@ -390,24 +389,24 @@ final class SessionLedger
     {
         $elements = FoundationDataElements::registry();
         $classification = new DatabaseEffectiveClassificationResolver($elements);
-        $business = (new AuthorityScope)->accountContext($account);
+        $business = SecurityAccounts::binding($account->value)['business'];
         $id = $elements->get('own_session_projection', 'id');
         $client = $elements->get('own_session_projection', 'client');
         $marker = $elements->get('own_session_projection', 'current');
         $output = [];
         foreach ($rows as $row) {
-            if (! DataProtection::canDiscloseElement($id, $classification->resolve($business->id->value,
+            if (! DataProtection::canDiscloseElement($id, $classification->resolve($business,
                 'own_session_projection', 'id', $row->id), true, false)) {
                 throw new InvalidArgumentException('Session access rejected.');
             }
             $projected = ['id' => $row->id];
-            if ($classification->resolve($business->id->value, 'normal_sessions', 'client', $row->id) === 'normal'
-                && DataProtection::canDiscloseElement($client, $classification->resolve($business->id->value,
+            if ($classification->resolve($business, 'normal_sessions', 'client', $row->id) === 'normal'
+                && DataProtection::canDiscloseElement($client, $classification->resolve($business,
                     'own_session_projection', 'client', $row->id), true, false)) {
                 $projected['client'] = $row->client;
             }
             if ($current !== null) {
-                if (! DataProtection::canDiscloseElement($marker, $classification->resolve($business->id->value,
+                if (! DataProtection::canDiscloseElement($marker, $classification->resolve($business,
                     'own_session_projection', 'current', $row->id), true, false)) {
                     throw new InvalidArgumentException('Session access rejected.');
                 }

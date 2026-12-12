@@ -96,6 +96,24 @@ jobs:
       - run: composer check-platform-reqs
       - run: composer validate --no-check-publish
       - run: composer audit --locked --no-interaction
+      - name: Verify populated GF-04B migration upgrade
+        run: |
+          set -euo pipefail
+          DB_USERNAME=cbms_test_migrator DB_PASSWORD="$CBMS_TEST_MIGRATOR_PASSWORD" \
+            CBMS_TEST_DB_MODE=migration CBMS_TEST_DB_ROLE=cbms_test_migrator \
+            bash tools/verify-gf04b-populated-upgrade.sh
+          PGPASSWORD=cbms_test_admin_password psql -X -v ON_ERROR_STOP=1 \
+            -h 127.0.0.1 -U postgres -d postgres --set=marker="$CBMS_TEST_DB_MARKER" <<'SQL'
+          DROP DATABASE cbms_test WITH (FORCE);
+          CREATE DATABASE cbms_test OWNER postgres;
+          REVOKE ALL ON DATABASE cbms_test FROM PUBLIC;
+          GRANT CONNECT ON DATABASE cbms_test TO cbms_test_migrator, cbms_test_fixture, cbms_test_runner;
+          COMMENT ON DATABASE cbms_test IS :'marker';
+          \connect cbms_test postgres
+          REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+          GRANT USAGE, CREATE ON SCHEMA public TO cbms_test_migrator;
+          GRANT USAGE ON SCHEMA public TO cbms_test_fixture, cbms_test_runner;
+          SQL
       - name: Verify migration identity and apply migrations
         run: DB_USERNAME=cbms_test_migrator DB_PASSWORD="$CBMS_TEST_MIGRATOR_PASSWORD" CBMS_TEST_DB_MODE=migration CBMS_TEST_DB_ROLE=cbms_test_migrator bash tools/prepublish.sh --migrate
         env:
