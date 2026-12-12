@@ -185,7 +185,7 @@ final class ApprovalPolicyStore
             $requirements = json_decode((string) $row->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
             $affected = false;
             foreach ($requirements['policies'] ?? [] as $policy) {
-                if (($policy['id'] ?? null) === $policyId && ($policy['version'] ?? 0) <= $policyVersion) {
+                if ($policy['id'] === $policyId && $policy['version'] <= $policyVersion) {
                     $affected = true;
                     break;
                 }
