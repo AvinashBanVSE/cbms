@@ -354,6 +354,27 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertSame('uncertain', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
     }
 
+    public function test_success_evidence_after_a_terminal_event_opens_an_integrity_incident(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'terminal-success'), $requestContext, [], CarbonImmutable::now()->subHour(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($submission->requestId, $operation, $reviewContext);
+        } catch (ApprovalSecureError) {
+        }
+        $service->withdraw($submission->requestId, $requestContext);
+        $operation->evidence = ExecutionEvidence::success(CarbonImmutable::now(), CarbonImmutable::now()->addMinute(), 'late-commit');
+        $service->reconcile($submission->requestId, $operation, $reviewContext);
+        $this->assertSame('approved', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+        $this->assertSame('integrity_incident', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
+        $this->assertSame(1, DB::table('approval_integrity_incidents')->where('request_id', $submission->requestId)->count());
+    }
+
     public function test_execution_fence_serializes_against_a_second_postgresql_connection(): void
     {
         $service = $this->service();
@@ -399,6 +420,19 @@ final class ApprovalArchitectureTest extends TestCase
         $store->modify($revised, 'admin-1', 'relevant');
         $this->assertSame('invalidated', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
         $this->assertSame(2, DB::table('approval_policy_revisions')->where('policy_id', $policy->id)->count());
+    }
+
+    public function test_equivalent_request_cannot_bypass_idempotency_with_a_new_request_key(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
+        $from = CarbonImmutable::now();
+        $until = $from->addHour();
+        $service->submit(new ApprovalRequestInput(hash('sha256', 'equivalent-one'), $context, ['same' => true], $from, $until, 'requester-1'), $operation, [$policy]);
+        $this->expectException(ApprovalSecureError::class);
+        $service->submit(new ApprovalRequestInput(hash('sha256', 'equivalent-two'), $context, ['same' => true], $from, $until, 'requester-1'), $operation, [$policy]);
     }
 
     private function service(): ApprovalService

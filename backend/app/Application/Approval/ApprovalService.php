@@ -419,7 +419,6 @@ final class ApprovalService
             'account_context' => $input->context->accountContext, 'business_context' => $input->context->businessContext,
             'target' => $input->context->targetReference, 'roles' => $input->context->roleReferences,
             'beneficiaries' => $input->context->beneficiaryReferences, 'payload_hash' => $payloadHash,
-            'valid_from' => $input->validFrom->format(DATE_ATOM), 'valid_until' => $input->validUntil->format(DATE_ATOM),
             'policy_signature' => $this->policySignature($resolution),
         ], JSON_THROW_ON_ERROR));
     }
