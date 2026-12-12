@@ -307,6 +307,9 @@ final class FoundationDataElements
         ];
 
         foreach ($definitions as $resource => $fields) {
+            // No current Foundation Resource minimum exceeds its independently classified fields.
+            // Register the boundary explicitly so future Resource strengthening cannot be skipped.
+            $registry->registerResource($resource, 'normal');
             foreach ($fields as $field => $nonDisclosable) {
                 $key = $resource.'.'.$field;
                 $classification = self::required(self::BASELINES, $key, 'Foundation data element has no explicit baseline classification.');
@@ -323,25 +326,41 @@ final class FoundationDataElements
             }
         }
 
-        // Derived Session marker and the exact managed History projections are separately classified.
-        $registry->register(new DataElement('own_session_projection', 'current', 'sensitive',
-            identity: 'foundation.own-session-projection.current'));
-        $registry->register(new DataElement('clearance_history_projection', 'version', 'sensitive',
-            identity: 'foundation.clearance-history-projection.version'));
-        $registry->register(new DataElement('clearance_history_projection', 'event', 'sensitive',
-            identity: 'foundation.clearance-history-projection.event'));
-        $registry->register(new DataElement('clearance_history_projection', 'state', 'sensitive',
-            identity: 'foundation.clearance-history-projection.state'));
-        $registry->register(new DataElement('clearance_history_projection', 'recorded_at', 'sensitive',
-            identity: 'foundation.clearance-history-projection.recorded-at'));
-        $registry->register(new DataElement('classification_history_projection', 'version', 'sensitive',
-            identity: 'foundation.classification-history-projection.version'));
-        $registry->register(new DataElement('classification_history_projection', 'event', 'sensitive',
-            identity: 'foundation.classification-history-projection.event'));
-        $registry->register(new DataElement('classification_history_projection', 'recorded_at', 'sensitive',
-            identity: 'foundation.classification-history-projection.recorded-at'));
+        // The own-session projection is a safe, account-bound operational view. It exposes
+        // only sessions selected for the authenticated holder, never a bearer verifier.
+        $registry->registerResource('own_session_projection', 'normal');
+        $registry->registerResource('clearance_history_projection', 'normal');
+        $registry->registerResource('classification_history_projection', 'normal');
+        $registry->registerResource('remaining_clearance_source_projection', 'normal');
+        $registry->register(new DataElement('own_session_projection', 'id', 'normal',
+            identity: 'foundation.own-session-projection.id'));
+        $registry->register(new DataElement('own_session_projection', 'client', 'normal',
+            identity: 'foundation.own-session-projection.client'));
+        $registry->register(new DataElement('own_session_projection', 'current', 'normal',
+            identity: 'foundation.own-session-projection.current', baselineHistory: [
+                ['version' => 1, 'classification' => 'sensitive', 'provenance' => 'GF-04B initial marker'],
+                ['version' => 2, 'classification' => 'normal', 'provenance' => 'GF-04B exact own-session safe projection'],
+            ]));
+        // Safe management summaries contain no protected source snapshot, actor, reason,
+        // secret or subject data. Exact current management/review authority still gates them.
+        foreach (['version', 'event', 'state', 'recorded_at'] as $field) {
+            self::registerSafeProjection($registry, 'clearance_history_projection', $field);
+        }
+        foreach (['version', 'event', 'recorded_at'] as $field) {
+            self::registerSafeProjection($registry, 'classification_history_projection', $field);
+        }
+        self::registerSafeProjection($registry, 'remaining_clearance_source_projection', 'id');
 
         return $registry;
+    }
+
+    private static function registerSafeProjection(DataElementRegistry $registry, string $resource, string $field): void
+    {
+        $identity = 'foundation.'.str_replace('_', '-', $resource).'.'.str_replace('_', '-', $field);
+        $registry->register(new DataElement($resource, $field, 'normal', identity: $identity, baselineHistory: [
+            ['version' => 1, 'classification' => 'sensitive', 'provenance' => 'GF-04B initial projection'],
+            ['version' => 2, 'classification' => 'normal', 'provenance' => 'GF-04B exact authorized safe summary'],
+        ]));
     }
 
     /** @param array<string, string> $definitions */

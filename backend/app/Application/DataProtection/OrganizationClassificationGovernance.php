@@ -143,6 +143,8 @@ final class OrganizationClassificationGovernance
             if (! is_string($id)) {
                 return [];
             }
+            (new SafeManagementProjection($this->elements))->requireFields('classification_history_projection',
+                $id, ['version', 'event', 'recorded_at']);
             /** @var list<object{version: int, event: string, recorded_at: string}> $rows */
             $rows = DB::table('organization_data_classification_history')->where('configuration_id', $id)
                 ->orderBy('version')->sharedLock()->get(['version', 'event', 'recorded_at'])->all();

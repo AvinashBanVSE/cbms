@@ -10,6 +10,7 @@ use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
 use App\Application\DataProtection\DataProtectionChange;
 use App\Application\DataProtection\DataProtectionChangeAuthority;
 use App\Application\DataProtection\OrganizationClassificationGovernance;
+use App\Application\DataProtection\SafeManagementProjection;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Shared\DataGovernance\ClearanceContext;
 use App\Shared\DataGovernance\ClearanceLifecycle;
@@ -83,6 +84,45 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         (new EffectiveClassificationResolver)->resolve(new DataElement('contacts', 'email', 'normal'), [null]);
     }
 
+    public function test_resource_record_and_field_boundaries_compose_without_peer_inheritance(): void
+    {
+        $registry = new DataElementRegistry;
+        $registry->registerResource('contacts', 'normal');
+        $registry->register(new DataElement('contacts', 'label', 'normal'));
+        $registry->registerRecord('contacts', 'record-one', 'sensitive');
+        $element = $registry->get('contacts', 'label');
+        $resolver = new EffectiveClassificationResolver;
+        self::assertSame('sensitive', $resolver->resolve($element, $registry->boundaries('contacts', 'record-one')));
+        self::assertSame('normal', $resolver->resolve($element, $registry->boundaries('contacts', 'record-two')));
+        self::assertSame('normal', $resolver->resolve($element, $registry->boundaries('contacts')));
+        $registry->registerResource('history', 'sensitive');
+        $registry->register(new DataElement('history', 'label', 'normal'));
+        self::assertSame('sensitive', $resolver->resolve($registry->get('history', 'label'), $registry->boundaries('history')));
+    }
+
+    public function test_development_baseline_revisions_preserve_provenance_and_current_minimum(): void
+    {
+        $element = new DataElement('contacts', 'email', 'sensitive', baselineHistory: [
+            ['version' => 1, 'classification' => 'normal', 'provenance' => 'initial registration'],
+            ['version' => 2, 'classification' => 'sensitive', 'provenance' => 'approved development change'],
+        ]);
+        self::assertSame(2, $element->baselineHistory[1]['version']);
+        self::assertSame('sensitive', $element->effective(['normal']));
+        $this->expectException(InvalidArgumentException::class);
+        new DataElement('contacts', 'email', 'normal', baselineHistory: $element->baselineHistory);
+    }
+
+    public function test_safe_management_projection_rejects_independent_record_protection(): void
+    {
+        $registry = FoundationDataElements::registry();
+        $projection = new SafeManagementProjection($registry);
+        $projection->requireFields('clearance_history_projection', 'grant-one', ['version', 'event', 'state', 'recorded_at']);
+        $registry->registerRecord('clearance_history_projection', 'grant-two', 'sensitive');
+        $projection->requireFields('clearance_history_projection', 'grant-one', ['version']);
+        $this->expectException(InvalidArgumentException::class);
+        $projection->requireFields('clearance_history_projection', 'grant-two', ['version']);
+    }
+
     public function test_foundation_inventory_uses_explicit_stable_semantic_identities(): void
     {
         $registry = FoundationDataElements::registry();
@@ -95,7 +135,7 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         $renamedRegistry->register($renamed);
         self::assertSame($original->identity, $renamedRegistry->getByIdentity($original->identity)->identity);
         self::assertSame('credential_store', $renamedRegistry->getByIdentity($original->identity)->resource);
-        self::assertCount(121, $registry->all());
+        self::assertCount(124, $registry->all());
         foreach ($registry->all() as $element) {
             self::assertContains($element->baseline, ['normal', 'sensitive']);
             self::assertNotSame('', $element->identity);
@@ -128,11 +168,15 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         $element = new DataElement('contact_records', 'email_address', 'normal', identity: 'customer.contact-address',
             customerCustomizable: true);
         $registry = new DataElementRegistry;
+        $registry->registerResource('contact_records', 'normal');
         $registry->register($element);
         $writer = new OrganizationClassificationGovernance($registry);
         $resolver = new DatabaseEffectiveClassificationResolver($registry);
 
         self::assertSame('normal', $resolver->resolve($organizationId, 'contact_records', 'email_address'));
+        $registry->registerRecord('contact_records', 'protected-record', 'sensitive');
+        self::assertSame('sensitive', $resolver->resolve($organizationId, 'contact_records', 'email_address', 'protected-record'));
+        self::assertSame('normal', $resolver->resolve($organizationId, 'contact_records', 'email_address', 'other-record'));
         self::assertSame(1, $writer->strengthen($owner, $element->identity, $targetId, 0, $actor,
             'Strengthen contact protection', $this));
         self::assertSame('sensitive', $resolver->resolve($organizationId, 'contact_records', 'email_address'));

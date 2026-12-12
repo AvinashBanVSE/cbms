@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Authorization\AuthorityScope;
 use App\Application\Configuration\SecuritySettings;
 use App\Application\Configuration\SessionSettings;
+use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
+use App\Shared\DataGovernance\DataProtection;
+use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -81,7 +85,7 @@ final class SessionLedger
         return $issued ?? throw new InvalidArgumentException('Normal admission rejected.');
     }
 
-    /** @return list<array{id: string, client: string}> */
+    /** @return list<array{id: string, client?: string}> */
     public function restrictedSelection(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret): array
     {
         return DB::transaction(function () use ($account, $flow, $secret): array {
@@ -89,7 +93,7 @@ final class SessionLedger
             /** @var list<object{id: string, client: string}> $sessions */
             $sessions = $this->activeSessions($account)->select('id', 'client')->orderBy('id')->get()->all();
 
-            return array_map(fn (object $row): array => ['id' => $row->id, 'client' => $row->client], $sessions);
+            return $this->ownSessionProjection($account, $sessions);
         }, 3);
     }
 
@@ -354,7 +358,7 @@ final class SessionLedger
         }
     }
 
-    /** @return list<array{id: string, client: string, current: bool}> */
+    /** @return list<array{id: string, client?: string, current: bool}> */
     public function ownActive(CanonicalIdentifier $account, CanonicalIdentifier $current, #[SensitiveParameter] string $secret): array
     {
         $sessions = DB::transaction(function () use ($account, $current, $secret): ?array {
@@ -366,12 +370,51 @@ final class SessionLedger
             /** @var list<object{id: string, client: string}> $active */
             $active = $this->activeSessions($account)->select('id', 'client')->orderBy('id')->get()->all();
 
-            return array_map(fn (object $row): array => [
-                'id' => $row->id, 'client' => $row->client, 'current' => $row->id === $current->value,
-            ], $active);
+            return $this->ownSessionProjection($account, $active, $current);
         }, 3);
 
         return $sessions ?? throw new InvalidArgumentException('Session access rejected.');
+    }
+
+    /**
+     * The caller has already verified the holder's exact live session or restricted proof.
+     * The ID/current marker is a development-defined safe own-account projection. Client
+     * remains optional and respects stronger current Organization protection on its source.
+     *
+     * @param list<object{id: string, client: string}> $rows
+     * @return list<array{id: string, client?: string, current?: bool}>
+     */
+    private function ownSessionProjection(CanonicalIdentifier $account, array $rows, ?CanonicalIdentifier $current = null): array
+    {
+        $elements = FoundationDataElements::registry();
+        $classification = new DatabaseEffectiveClassificationResolver($elements);
+        $business = (new AuthorityScope)->accountContext($account);
+        $id = $elements->get('own_session_projection', 'id');
+        $client = $elements->get('own_session_projection', 'client');
+        $marker = $elements->get('own_session_projection', 'current');
+        $output = [];
+        foreach ($rows as $row) {
+            if (! DataProtection::canDiscloseElement($id, $classification->resolve($business->id->value,
+                'own_session_projection', 'id', $row->id), true, false)) {
+                throw new InvalidArgumentException('Session access rejected.');
+            }
+            $projected = ['id' => $row->id];
+            if ($classification->resolve($business->id->value, 'normal_sessions', 'client', $row->id) === 'normal'
+                && DataProtection::canDiscloseElement($client, $classification->resolve($business->id->value,
+                    'own_session_projection', 'client', $row->id), true, false)) {
+                $projected['client'] = $row->client;
+            }
+            if ($current !== null) {
+                if (! DataProtection::canDiscloseElement($marker, $classification->resolve($business->id->value,
+                    'own_session_projection', 'current', $row->id), true, false)) {
+                    throw new InvalidArgumentException('Session access rejected.');
+                }
+                $projected['current'] = $row->id === $current->value;
+            }
+            $output[] = $projected;
+        }
+
+        return $output;
     }
 
     /** Own account-wide logout requires fresh authentication and abandons outstanding admission only. */

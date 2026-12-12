@@ -96,7 +96,7 @@ final class DataProtectionAccess
         string $operation, CanonicalIdentifier $record, string $field): bool
     {
         $element = $this->elements->get('normal_sessions', $field);
-        $classification = $this->classification->resolve($business->id->value, 'normal_sessions', $field);
+        $classification = $this->classification->resolve($business->id->value, 'normal_sessions', $field, $record->value);
         $clearance = $protected !== null || $classification === 'normal'
             || $this->clearance->resolve(new ClearanceContext($business->id->value, 'normal_sessions',
                 $operation, $field, $record->value, true, $actor->context->value), $actor->account->value, new DateTimeImmutable)->sensitive;

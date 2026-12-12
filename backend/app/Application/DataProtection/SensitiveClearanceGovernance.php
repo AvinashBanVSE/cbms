@@ -219,6 +219,8 @@ final class SensitiveClearanceGovernance
             $rows = DB::table('sensitive_clearance_history')->where('grant_id', $grant->value)->orderBy('version')->sharedLock()->get()->all();
             $authority->authorize(new DataProtectionChange('clearances.view', $owner, $grant, [],
                 array_map(static fn (object $row): string => $row->snapshot, $rows), []));
+            (new SafeManagementProjection($this->elements))->requireFields('clearance_history_projection',
+                $grant->value, ['version', 'event', 'state', 'recorded_at']);
             $projection = [];
             foreach ($rows as $row) {
                 $snapshot = json_decode($row->snapshot, true, flags: JSON_THROW_ON_ERROR);
@@ -272,6 +274,8 @@ final class SensitiveClearanceGovernance
             $access = new ClearanceContext($owner->id->value, $grant->resource_key, $grant->operation_key,
                 $field, $grant->target_key, true, $context->id->value);
             $remaining = (new DatabaseClearanceResolver(elements: $this->elements))->resolve($access, $account->value, new DateTimeImmutable);
+            (new SafeManagementProjection($this->elements))->requireFields('remaining_clearance_source_projection',
+                $revoked->value, ['id']);
             $visible = [];
             foreach ($remaining->grantIds as $source) {
                 try {

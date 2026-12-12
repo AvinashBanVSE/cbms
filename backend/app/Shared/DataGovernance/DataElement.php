@@ -11,6 +11,9 @@ final readonly class DataElement
 {
     public string $identity;
 
+    /** @var non-empty-list<array{version: int, classification: string, provenance: string}> */
+    public array $baselineHistory;
+
     /** @param list<string> $clearanceOperations */
     public function __construct(
         public string $resource,
@@ -20,6 +23,7 @@ final readonly class DataElement
         ?string $identity = null,
         public bool $customerCustomizable = false,
         public array $clearanceOperations = [],
+        array $baselineHistory = [],
     ) {
         $this->identity = $identity ?? $resource.'.'.$field;
         if (preg_match('/^[a-z][a-z0-9_.]*$/D', $resource) !== 1
@@ -30,6 +34,24 @@ final readonly class DataElement
             || ($customerCustomizable && $baseline !== 'normal')) {
             throw new InvalidArgumentException('Invalid data element definition.');
         }
+        $history = $baselineHistory === []
+            ? [['version' => 1, 'classification' => $baseline, 'provenance' => 'development:initial-registration']]
+            : $baselineHistory;
+        if (! array_is_list($history)) {
+            throw new InvalidArgumentException('Invalid development baseline revision history.');
+        }
+        foreach ($history as $index => $revision) {
+            if (($revision['version'] ?? null) !== $index + 1
+                || ! in_array($revision['classification'] ?? null, ['normal', 'sensitive'], true)
+                || ! is_string($revision['provenance'] ?? null)
+                || trim($revision['provenance']) === '') {
+                throw new InvalidArgumentException('Invalid development baseline revision history.');
+            }
+        }
+        if ($history[count($history) - 1]['classification'] !== $baseline) {
+            throw new InvalidArgumentException('Current baseline must match its latest development revision.');
+        }
+        $this->baselineHistory = $history;
     }
 
     /** @param list<string> $applicableBoundaries */

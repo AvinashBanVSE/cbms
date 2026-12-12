@@ -10,8 +10,10 @@ return new class extends Migration
     public function up(): void
     {
         DB::unprepared(<<<'SQL'
-ALTER TABLE user_business_association_history ADD COLUMN scope_lost boolean NOT NULL DEFAULT false
-    CHECK (NOT scope_lost OR action IN ('suspend', 'revoke'));
+-- NULL marks pre-upgrade evidence whose actual Scope effect cannot be reconstructed.
+-- It remains review-required without rewriting or asserting a fabricated historical fact.
+ALTER TABLE user_business_association_history ADD COLUMN scope_lost boolean
+    CHECK (scope_lost IS NULL OR NOT scope_lost OR action IN ('suspend', 'revoke'));
 
 CREATE TABLE clearance_association_restoration_reviews (
     grant_id uuid NOT NULL REFERENCES sensitive_clearance_grants(id),

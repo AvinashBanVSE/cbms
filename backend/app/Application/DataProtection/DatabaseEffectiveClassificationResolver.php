@@ -20,24 +20,24 @@ final class DatabaseEffectiveClassificationResolver
         private readonly EffectiveClassificationResolver $resolver = new EffectiveClassificationResolver,
     ) {}
 
-    public function resolve(string $business, string $resource, string $field): string
+    public function resolve(string $business, string $resource, string $field, ?string $record = null): string
     {
         if (DB::transactionLevel() < 1) {
             throw new InvalidArgumentException('Classification resolution requires the owning transaction.');
         }
 
         $element = $this->elements->get($resource, $field);
+        $boundaries = $this->elements->boundaries($resource, $record);
         $row = DB::table('business_entities')->where('id', $business)->sharedLock()
             ->first(['id', 'kind', 'state', 'parent_organization_id']);
         if ($row === null && (new AuthorityScope)->resolve(CanonicalIdentifier::fromString($business))->type === 'main') {
-            return $this->resolver->resolve($element);
+            return $this->resolver->resolve($element, $boundaries);
         }
         if ($row === null || $row->state !== 'Active') {
             throw new InvalidArgumentException('Classification context is unavailable.');
         }
 
         $organization = $row->kind === 'organization' ? $row->id : $row->parent_organization_id;
-        $boundaries = [];
         if (is_string($organization) && $organization !== '') {
             /** @var object{organization_id: string, element_identity: string, target_business_id: string,
              * classification: string, version: int, state: string}|null $configurationRow

@@ -8,7 +8,6 @@ use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\RoleOwner;
 use App\Shared\Identity\CanonicalIdentifier;
-use DateTimeImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -19,10 +18,14 @@ final class ClearanceScopeRestoration
     public static function allows(string $grant, int $version, string $account, string $context, string $target,
         string $createdAt): bool
     {
-        $review = self::reviewForLoss($account, $context, $target, $createdAt);
+        foreach (self::reviewsForLoss($account, $context, $target, $createdAt) as $review) {
+            if (! DB::table($review['table'])->where('grant_id', $grant)
+                ->where('grant_version', $version)->where($review['evidence'])->sharedLock()->exists()) {
+                return false;
+            }
+        }
 
-        return $review === null || DB::table($review['table'])->where('grant_id', $grant)
-            ->where('grant_version', $version)->where($review['evidence'])->sharedLock()->exists();
+        return true;
     }
 
     public function review(RoleOwner $owner, CanonicalIdentifier $grant, int $version, CanonicalIdentifier $account,
@@ -57,22 +60,24 @@ final class ClearanceScopeRestoration
                 : DB::table('authorization_role_assignments as assignment')->join('authorization_roles as role', 'role.id', '=', 'assignment.role_id')
                     ->where('role.id', $source->subject_id)->where('role.state', 'Active')->where('role.owner_id', $owner->id->value)
                     ->where('assignment.account_id', $account->value)->whereNull('assignment.ended_at')->sharedLock()->exists();
-            $review = self::reviewForLoss($account->value, $context->id->value, $scopeTarget->id->value, $source->created_at);
-            if (! $affected || $review === null) {
+            $reviews = self::reviewsForLoss($account->value, $context->id->value, $scopeTarget->id->value, $source->created_at);
+            if (! $affected || $reviews === []) {
                 throw new InvalidArgumentException('Clearance scope review has no affected source.');
             }
 
             $authority->authorize(new DataProtectionChange('clearances.review', $owner, $grant, [], [$grant->value],
                 [$account->value], $reviewer, $reason, $affectedUnit));
-            DB::table($review['table'])->insertOrIgnore([
-                'grant_id' => $grant->value, 'grant_version' => $version, ...$review['evidence'],
-                'reviewer_id' => $reviewer->value, 'reason' => $reason, 'reviewed_at' => now(),
-            ]);
+            foreach ($reviews as $review) {
+                DB::table($review['table'])->insertOrIgnore([
+                    'grant_id' => $grant->value, 'grant_version' => $version, ...$review['evidence'],
+                    'reviewer_id' => $reviewer->value, 'reason' => $reason, 'reviewed_at' => now(),
+                ]);
+            }
         }, 3);
     }
 
-    /** @return array{table: string, evidence: array<string, int|string>}|null */
-    private static function reviewForLoss(string $account, string $context, string $target, string $createdAt): ?array
+    /** @return list<array{table: string, evidence: array<string, int|string>}> */
+    private static function reviewsForLoss(string $account, string $context, string $target, string $createdAt): array
     {
         /** @var object{scope_id: string, recorded_at: string}|null $loss */
         $loss = DB::table('clearance_scope_losses as loss')
@@ -85,15 +90,21 @@ final class ClearanceScopeRestoration
             ->join('user_business_associations as association', 'association.id', '=', 'history.association_id')
             ->join('business_entities as unit', 'unit.id', '=', 'association.unit_id')
             ->where('association.user_id', $account)->where('association.unit_id', $target)
-            ->where('unit.parent_organization_id', $context)->where('history.scope_lost', true)
+            ->where('unit.parent_organization_id', $context)
+            ->whereIn('history.action', ['suspend', 'revoke'])
+            ->where(fn (Builder $query) => $query->where('history.scope_lost', true)->orWhereNull('history.scope_lost'))
             ->where('history.recorded_at', '>=', $createdAt)->orderByDesc('history.recorded_at')->orderByDesc('history.version')
             ->sharedLock()->first(['history.association_id', 'history.version', 'history.recorded_at']);
 
-        if ($association !== null && ($loss === null || new DateTimeImmutable($association->recorded_at) >= new DateTimeImmutable($loss->recorded_at))) {
-            return ['table' => 'clearance_association_restoration_reviews',
+        $reviews = [];
+        if ($loss !== null) {
+            $reviews[] = ['table' => 'clearance_scope_restoration_reviews', 'evidence' => ['scope_loss_id' => $loss->scope_id]];
+        }
+        if ($association !== null) {
+            $reviews[] = ['table' => 'clearance_association_restoration_reviews',
                 'evidence' => ['association_id' => $association->association_id, 'association_version' => $association->version]];
         }
 
-        return $loss === null ? null : ['table' => 'clearance_scope_restoration_reviews', 'evidence' => ['scope_loss_id' => $loss->scope_id]];
+        return $reviews;
     }
 }

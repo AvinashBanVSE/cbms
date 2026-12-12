@@ -1846,6 +1846,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'Strengthen the exact client projection', $authority);
         self::assertSame([['id' => $record->value]],
             $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]));
+        $ledger = new SessionLedger($this->verifier,
+            new TotpAuthenticator(new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier)), $this->verifier),
+            $this, new SessionPolicy);
+        self::assertSame([['id' => $session->value, 'current' => true]],
+            $ledger->ownActive($actor->account, $session, self::SECRET));
         $configuration->remove($organization, $client, $organization->id, 1, $root->account,
             'Remove authorized Organization strengthening', $authority);
         self::assertSame(['Strengthened', 'Removed'],
@@ -2039,6 +2044,15 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $review = fn (CanonicalIdentifier $source) => (new ClearanceScopeRestoration)->review($owner, $source, 1, $actor->account,
             $owner, $root->account, 'Review the affected unit', $authority, $unit->id);
         $this->deny(fn () => $review($otherGrant));
+        try {
+            DB::transaction(function () use ($review, $grant): void {
+                $review($grant);
+                throw new \InvalidArgumentException('Roll back the exact association review.');
+            });
+        } catch (\InvalidArgumentException) {
+            self::assertDatabaseMissing('clearance_association_restoration_reviews', ['grant_id' => $grant->value]);
+        }
+        $this->deny($project);
         $review($grant);
         self::assertSame($record->value, $project()[0]['id']);
         self::assertDatabaseHas('clearance_association_restoration_reviews',
