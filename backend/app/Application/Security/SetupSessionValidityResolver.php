@@ -10,4 +10,9 @@ use App\Shared\Identity\CanonicalIdentifier;
 interface SetupSessionValidityResolver
 {
     public function minutes(CanonicalIdentifier $scope): int;
+
+    public function temporaryPasswordMinutes(CanonicalIdentifier $scope): int;
+
+    /** @return array{sessionMinutes:int, temporaryPasswordMinutes:int, provenance:array<string, mixed>} */
+    public function policy(CanonicalIdentifier $scope): array;
 }

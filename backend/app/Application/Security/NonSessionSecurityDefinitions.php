@@ -33,5 +33,18 @@ final class NonSessionSecurityDefinitions
                 authority: 'Master §§10.5–10.8', acceptance: 'Group 04 security policy',
             ));
         }
+
+        foreach ([
+            'mfa.challenge_attempts' => [5, 3, 5],
+            'mfa.challenge_window_seconds' => [60, 60, 300],
+        ] as $key => [$default, $minimum, $maximum]) {
+            $configuration->register(new SettingDefinition(
+                key: $key, owner: 'security', source: 'Master §15.11.5', type: 'int', default: $default,
+                contexts: ['main'], inheritable: false, overridable: false, version: 1,
+                minimum: $minimum, maximum: $maximum,
+                authority: 'Main Portal only; account-wide TOTP challenge security control',
+                acceptance: 'Group 04 TOTP challenge rate limit',
+            ));
+        }
     }
 }

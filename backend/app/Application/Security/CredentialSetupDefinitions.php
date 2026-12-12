@@ -25,5 +25,15 @@ final class CredentialSetupDefinitions
                 allowedValues: $allowed,
             ));
         }
+
+        foreach (['credential.temporary_password_minutes', 'credential.setup_session_minutes'] as $key) {
+            $configuration->register(new SettingDefinition(
+                key: $key, owner: 'security', source: 'Master §15.11.4', type: 'int', default: 15,
+                contexts: ['main', 'provider', 'organization', 'unit'], inheritable: true, overridable: true,
+                version: 1, minimum: 5, maximum: 15,
+                authority: 'Main Portal security governance; exact applicable scope and approved eligibility',
+                acceptance: 'Group 04 restricted initial credential establishment',
+            ));
+        }
     }
 }

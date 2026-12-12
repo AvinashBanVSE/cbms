@@ -100,13 +100,14 @@ final class TotpAuthenticator
             }
             $attributes = [
                 'encrypted_secret' => Crypt::encryptString($secret), 'last_step' => $step,
-                'failed_attempts' => 0, 'window_started_at' => null, 'enrolled_at' => now(),
+                'enrolled_at' => now(),
             ];
             if ($replacement) {
                 DB::table('totp_authenticators')->where('user_id', $account->value)->update($attributes);
             } else {
                 DB::table('totp_authenticators')->insert(['user_id' => $account->value, ...$attributes]);
             }
+            DB::table('totp_challenge_state')->insertOrIgnore(['user_id' => $account->value]);
             if ($recovery === null) {
                 $this->finish($account, $flow, $replacement ? 'Authenticator replaced' : 'Authenticator enrolled');
             } else {
@@ -162,17 +163,34 @@ final class TotpAuthenticator
             SecurityAccounts::lock($account);
             $context = SecurityAccounts::binding($account->value);
             $limits = app(TotpChallengePolicyResolver::class)->limits(CanonicalIdentifier::fromString($context['business']));
-            if ($limits['attempts'] < 1 || $limits['windowSeconds'] < 1) {
+            if ($limits['attempts'] < 3 || $limits['attempts'] > 5
+                || $limits['windowSeconds'] < 60 || $limits['windowSeconds'] > 300) {
                 throw new InvalidArgumentException('TOTP challenge rate governance unavailable.');
             }
-            /** @var object{last_step: ?int, window_started_at: ?string, failed_attempts: int, encrypted_secret: string}|null $row */
+            /** @var object{last_step: ?int, encrypted_secret: string}|null $row */
             $row = DB::table('totp_authenticators')->where('user_id', $account->value)->lockForUpdate()->first();
             if ($row === null) {
                 return false;
             }
-            $windowEnds = $row->window_started_at === null ? null
-                : CarbonImmutable::parse($row->window_started_at)->addSeconds($limits['windowSeconds']);
-            if ($windowEnds !== null && now()->lt($windowEnds) && $row->failed_attempts >= $limits['attempts']) {
+            DB::table('totp_challenge_state')->insertOrIgnore(['user_id' => $account->value]);
+            /** @var object{window_started_at: ?string, blocked_until: ?string, failed_attempts: int} $state */
+            $state = DB::table('totp_challenge_state')->where('user_id', $account->value)->lockForUpdate()->firstOrFail();
+            $windowEnds = $state->window_started_at === null ? null
+                : CarbonImmutable::parse($state->window_started_at)->addSeconds($limits['windowSeconds']);
+            $blockedUntil = $state->blocked_until === null ? null : CarbonImmutable::parse($state->blocked_until);
+            if ($blockedUntil !== null && now()->lt($blockedUntil)) {
+                if ($windowEnds !== null && now()->lt($windowEnds) && $state->failed_attempts >= $limits['attempts']
+                    && $windowEnds->gt($blockedUntil)) {
+                    DB::table('totp_challenge_state')->where('user_id', $account->value)->update(['blocked_until' => $windowEnds]);
+                }
+
+                return false;
+            }
+            if ($windowEnds !== null && now()->lt($windowEnds) && $state->failed_attempts >= $limits['attempts']) {
+                if ($blockedUntil === null || $windowEnds->gt($blockedUntil)) {
+                    DB::table('totp_challenge_state')->where('user_id', $account->value)->update(['blocked_until' => $windowEnds]);
+                }
+
                 return false;
             }
             $current = intdiv(now()->getTimestamp(), 30);
@@ -180,17 +198,23 @@ final class TotpAuthenticator
             $secret = Crypt::decryptString($row->encrypted_secret);
             foreach ([$current - 1, $current, $current + 1] as $step) {
                 if ($step > $last && $this->matches($secret, $code, $step)) {
-                    DB::table('totp_authenticators')->where('user_id', $account->value)->update([
-                        'last_step' => $step, 'failed_attempts' => 0, 'window_started_at' => null,
+                    DB::table('totp_authenticators')->where('user_id', $account->value)->update(['last_step' => $step]);
+                    DB::table('totp_challenge_state')->where('user_id', $account->value)->update([
+                        'failed_attempts' => 0, 'window_started_at' => null, 'blocked_until' => null,
                     ]);
 
                     return true;
                 }
             }
             $newWindow = $windowEnds === null || now()->gte($windowEnds);
-            DB::table('totp_authenticators')->where('user_id', $account->value)->update([
-                'failed_attempts' => $newWindow ? 1 : ($row->failed_attempts + 1),
-                'window_started_at' => $newWindow ? now() : $row->window_started_at,
+            $attempts = $newWindow ? 1 : $state->failed_attempts + 1;
+            $exhaustedAt = $attempts >= $limits['attempts']
+                ? ($newWindow ? now()->addSeconds($limits['windowSeconds']) : $windowEnds)
+                : ($blockedUntil !== null && now()->lt($blockedUntil) ? $blockedUntil : null);
+            DB::table('totp_challenge_state')->where('user_id', $account->value)->update([
+                'failed_attempts' => $attempts,
+                'window_started_at' => $newWindow ? now() : $state->window_started_at,
+                'blocked_until' => $exhaustedAt,
             ]);
 
             return false;

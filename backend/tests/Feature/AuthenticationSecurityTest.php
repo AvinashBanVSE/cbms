@@ -30,6 +30,7 @@ use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpAuthenticator;
 use App\Application\Security\TotpChallengePolicyResolver;
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,16 @@ final class AuthenticationSecurityTest extends TestCase
             public function minutes(CanonicalIdentifier $scope): int
             {
                 return 15;
+            }
+
+            public function temporaryPasswordMinutes(CanonicalIdentifier $scope): int
+            {
+                return 15;
+            }
+
+            public function policy(CanonicalIdentifier $scope): array
+            {
+                return ['sessionMinutes' => 15, 'temporaryPasswordMinutes' => 15, 'provenance' => []];
             }
         });
         $this->setupPolicy('temporary');
@@ -208,6 +219,39 @@ final class AuthenticationSecurityTest extends TestCase
         $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Pending Verification']);
     }
 
+    public function test_temporary_password_and_setup_session_have_independent_deadlines(): void
+    {
+        $this->freezeTime();
+        [$account] = $this->account();
+        $this->setupPolicy('temporary');
+        app()->instance(SetupSessionValidityResolver::class, new class implements SetupSessionValidityResolver
+        {
+            public function minutes(CanonicalIdentifier $scope): int { return 15; }
+            public function temporaryPasswordMinutes(CanonicalIdentifier $scope): int { return 5; }
+            public function policy(CanonicalIdentifier $scope): array
+            {
+                return ['sessionMinutes' => 15, 'temporaryPasswordMinutes' => 5, 'provenance' => ['source' => 'test']];
+            }
+        });
+        $flow = $this->proofs->beginSetup($account);
+        $row = DB::table('restricted_security_flows')->where('id', $flow['id']->value)->first();
+        self::assertSame(now()->addMinutes(15)->toDateTimeString(), CarbonImmutable::parse($row->expires_at)->toDateTimeString());
+        self::assertSame(now()->addMinutes(5)->toDateTimeString(), CarbonImmutable::parse($row->temporary_expires_at)->toDateTimeString());
+        self::assertSame('5', (string) json_decode($row->setup_policy, true)['temporaryPasswordMinutes']);
+        try {
+            DB::transaction(fn () => DB::table('restricted_security_flows')->where('id', $flow['id']->value)
+                ->update(['expires_at' => now()->addHour()]));
+            self::fail('An issued setup deadline was extended.');
+        } catch (QueryException) {
+            self::assertDatabaseHas('restricted_security_flows', ['id' => $flow['id']->value, 'expires_at' => $row->expires_at]);
+        }
+
+        $this->travel(5)->minutes();
+        self::assertFalse($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], null, $flow['temporary']));
+        $this->travel(10)->minutes();
+        $this->denied(fn () => $this->proofs->proveSetup($account, $flow['id'], $flow['secret'], null, null), 'Restricted proof rejected.');
+    }
+
     public function test_credential_write_resolves_policy_for_account_and_rechecks_it_at_commit(): void
     {
         [$account, , , , $business] = $this->account();
@@ -251,6 +295,16 @@ final class AuthenticationSecurityTest extends TestCase
             {
                 throw new InvalidArgumentException('Setup session validity governance unavailable.');
             }
+
+            public function temporaryPasswordMinutes(CanonicalIdentifier $scope): int
+            {
+                throw new InvalidArgumentException('Temporary Password validity governance unavailable.');
+            }
+
+            public function policy(CanonicalIdentifier $scope): array
+            {
+                throw new InvalidArgumentException('Setup session validity governance unavailable.');
+            }
         });
         $this->denied(fn () => $this->proofs->beginSetup($account), 'Setup session validity governance unavailable.');
         $this->assertDatabaseMissing('restricted_security_flows', ['user_id' => $account->value, 'purpose' => 'initial-setup']);
@@ -278,25 +332,90 @@ final class AuthenticationSecurityTest extends TestCase
         {
             public function limits(CanonicalIdentifier $scope): array
             {
-                return ['attempts' => 1, 'windowSeconds' => 90];
+                return ['attempts' => 5, 'windowSeconds' => 60];
             }
         });
         $wrongCode = $this->totpCode($seed) === '000000' ? '000001' : '000000';
 
         self::assertFalse($this->totp->challenge($account, $wrongCode));
         self::assertFalse($this->totp->challenge($account, $wrongCode));
-        $this->assertDatabaseHas('totp_authenticators', ['user_id' => $account->value, 'failed_attempts' => 1]);
-        $this->travel(90)->seconds();
-        self::assertFalse($this->totp->challenge($account, $wrongCode));
-        $this->assertDatabaseHas('totp_authenticators', ['user_id' => $account->value, 'failed_attempts' => 1]);
         app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
         {
             public function limits(CanonicalIdentifier $scope): array
             {
-                return ['attempts' => 0, 'windowSeconds' => 60];
+                return ['attempts' => 3, 'windowSeconds' => 300];
+            }
+        });
+        self::assertFalse($this->totp->challenge($account, $wrongCode));
+        self::assertFalse($this->totp->challenge($account, $wrongCode));
+        $this->assertDatabaseHas('totp_challenge_state', ['user_id' => $account->value, 'failed_attempts' => 3]);
+        try {
+            DB::transaction(fn () => DB::table('totp_challenge_state')->where('user_id', $account->value)
+                ->update(['blocked_until' => null]));
+            self::fail('An active account-wide TOTP block was cleared.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('totp_challenge_state', ['user_id' => $account->value, 'failed_attempts' => 3]);
+        }
+        $authenticator = DB::table('totp_authenticators')->where('user_id', $account->value)->first();
+        DB::table('totp_authenticators')->where('user_id', $account->value)->delete();
+        DB::table('totp_authenticators')->insert([
+            'user_id' => $account->value, 'encrypted_secret' => $authenticator->encrypted_secret,
+            'last_step' => $authenticator->last_step, 'enrolled_at' => $authenticator->enrolled_at,
+        ]);
+        self::assertFalse($this->totp->challenge($account, $wrongCode));
+        $this->assertDatabaseHas('totp_challenge_state', ['user_id' => $account->value, 'failed_attempts' => 3]);
+        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
+        {
+            public function limits(CanonicalIdentifier $scope): array
+            {
+                return ['attempts' => 5, 'windowSeconds' => 60];
+            }
+        });
+        self::assertFalse($this->totp->challenge($account, $wrongCode));
+        $this->assertDatabaseHas('totp_challenge_state', ['user_id' => $account->value, 'failed_attempts' => 3]);
+        $this->travel(60)->seconds();
+        self::assertFalse($this->totp->challenge($account, $wrongCode));
+        $this->travel(240)->seconds();
+        self::assertFalse($this->totp->challenge($account, $wrongCode));
+        $this->assertDatabaseHas('totp_challenge_state', ['user_id' => $account->value, 'failed_attempts' => 1]);
+        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
+        {
+            public function limits(CanonicalIdentifier $scope): array
+            {
+                return ['attempts' => 2, 'windowSeconds' => 60];
             }
         });
         $this->denied(fn () => $this->totp->challenge($account, $wrongCode), 'TOTP challenge rate governance unavailable.');
+    }
+
+    public function test_totp_challenge_serializes_counter_updates_across_postgresql_connections(): void
+    {
+        $this->freezeTime();
+        [$account] = $this->account();
+        $this->establish($account);
+        $flow = $this->proofs->beginEnrollment($account, self::PASSWORD);
+        $seed = $this->totp->prepareEnrollment($account, $flow['id'], $flow['secret']);
+        $this->totp->enroll($account, $flow['id'], $flow['secret'], $seed, $this->totpCode($seed));
+        $wrong = $this->totpCode($seed) === '000000' ? '000001' : '000000';
+        config(['database.connections.gf04a_totp_second' => config('database.connections.pgsql')]);
+        $second = DB::connection('gf04a_totp_second');
+        $second->beginTransaction();
+        try {
+            $second->table('user_masters')->where('id', $account->value)->lockForUpdate()->firstOrFail();
+            DB::statement("SET LOCAL lock_timeout TO '100ms'");
+            try {
+                $this->totp->challenge($account, $wrong);
+                self::fail('A TOTP challenge bypassed the account-wide serialization lock.');
+            } catch (QueryException $error) {
+                self::assertSame('55P03', $error->getCode());
+            }
+            $this->assertDatabaseMissing('totp_challenge_state', ['user_id' => $account->value, 'failed_attempts' => 1]);
+        } finally {
+            $second->rollBack();
+            DB::purge('gf04a_totp_second');
+        }
+        self::assertFalse($this->totp->challenge($account, $wrong));
+        $this->assertDatabaseHas('totp_challenge_state', ['user_id' => $account->value, 'failed_attempts' => 1]);
     }
 
     public function test_otp_resend_timers_and_wrong_attempts_use_the_same_counters_after_replacement(): void

@@ -120,6 +120,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             {
                 return 15;
             }
+
+            public function temporaryPasswordMinutes(CanonicalIdentifier $scope): int
+            {
+                return 15;
+            }
+
+            public function policy(CanonicalIdentifier $scope): array
+            {
+                return ['sessionMinutes' => 15, 'temporaryPasswordMinutes' => 15, 'provenance' => []];
+            }
         });
         app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
         {
@@ -204,6 +214,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($main->id->value, $entries['credential.setup_mode']['sourceScope']);
         self::assertTrue($entries['credential.setup_channel']['currentResolved']);
         self::assertSame($main->id->value, $entries['credential.setup_channel']['sourceScope']);
+        self::assertSame($main->id->value, $entries['credential.temporary_password_minutes']['sourceScope']);
+        self::assertSame($main->id->value, $entries['credential.setup_session_minutes']['sourceScope']);
+        self::assertArrayNotHasKey('mfa.challenge_attempts', $entries);
+        self::assertSame(['attempts' => 5, 'windowSeconds' => 60], app(SecuritySettings::class)->limits($provider->id));
+        $mainEntries = array_column(app(ConfigurationInitialization::class)->settings($main->id), null, 'key');
+        self::assertSame(5, $mainEntries['mfa.challenge_attempts']['effective']);
+        self::assertSame(60, $mainEntries['mfa.challenge_window_seconds']['effective']);
+        self::assertTrue($mainEntries['mfa.challenge_attempts']['currentResolved']);
         self::assertSame(8, DB::table('session_setting_revisions')->count());
     }
 
@@ -344,18 +362,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(8, $settings->passwordPolicy($main->id)->minimum);
         self::assertSame(15, $settings->passwordPolicy($main->id, protectedOwner: true)->minimum);
         self::assertFalse($settings->mandatoryMfa($main->id));
-        try {
-            $settings->minutes($main->id);
-            self::fail('Setup validity must remain unavailable without owner-governed parameters.');
-        } catch (InvalidArgumentException $error) {
-            self::assertSame('Setup session validity governance unavailable.', $error->getMessage());
-        }
-        try {
-            $settings->limits($main->id);
-            self::fail('TOTP rate limits must remain unavailable without owner-governed parameters.');
-        } catch (InvalidArgumentException $error) {
-            self::assertSame('TOTP challenge rate governance unavailable.', $error->getMessage());
-        }
+        self::assertSame(15, $settings->minutes($main->id));
+        self::assertSame(15, $settings->temporaryPasswordMinutes($main->id));
+        self::assertSame(['attempts' => 5, 'windowSeconds' => 60], $settings->limits($main->id));
         $minimum = 'password.minimum';
         $change = new SecurityPolicyChange(SecurityPolicyOperation::Configure, [$minimum => 12], [$minimum => 1]);
         $proof = CanonicalIdentifier::generate();
@@ -363,6 +372,42 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-change');
         self::assertSame(12, app(SecuritySettings::class)->readPolicy($main->id)[$minimum]);
         self::assertSame(12, $settings->passwordPolicy($main->id)->minimum);
+
+        $validity = new SecurityPolicyChange(SecurityPolicyOperation::Configure,
+            ['credential.setup_session_minutes' => 10, 'credential.temporary_password_minutes' => 5],
+            ['credential.setup_session_minutes' => 1, 'credential.temporary_password_minutes' => 1]);
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $validity, 'security-validity-change');
+        self::assertSame(10, $settings->minutes($main->id));
+        self::assertSame(5, $settings->temporaryPasswordMinutes($main->id));
+
+        $rate = new SecurityPolicyChange(SecurityPolicyOperation::Configure,
+            ['mfa.challenge_attempts' => 3, 'mfa.challenge_window_seconds' => 300],
+            ['mfa.challenge_attempts' => 1, 'mfa.challenge_window_seconds' => 1]);
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $rate, 'security-totp-governance-change');
+        self::assertSame(['attempts' => 3, 'windowSeconds' => 300], $settings->limits($main->id));
+
+        $provider = $this->business('provider');
+        $eligibility = new SecurityPolicyChange(SecurityPolicyOperation::SetOverrideEligibility,
+            ['credential.setup_session_minutes' => true], ['credential.setup_session_minutes' => 0]);
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $provider, $eligibility, 'security-validity-eligibility');
+        [$providerActor, $providerSession] = $this->account($provider);
+        $this->scopeRow($providerActor, $provider, 'Self');
+        $this->grant($providerActor, SecurityPolicyOperation::Configure->value);
+        $override = new SecurityPolicyChange(SecurityPolicyOperation::Configure,
+            ['credential.setup_session_minutes' => 5], ['credential.setup_session_minutes' => 0]);
+        $this->securityWriter()->execute($providerActor, $providerSession, self::SECRET, $provider, $override, 'security-validity-override');
+        self::assertSame(5, $settings->minutes($provider->id));
+        $this->deny(fn () => $this->securityWriter()->execute($providerActor, $providerSession, self::SECRET, $provider,
+            new SecurityPolicyChange(SecurityPolicyOperation::Configure,
+                ['credential.setup_session_minutes' => 16], ['credential.setup_session_minutes' => 1]), 'security-validity-out-of-range'));
+        $revokeEligibility = new SecurityPolicyChange(SecurityPolicyOperation::SetOverrideEligibility,
+            ['credential.setup_session_minutes' => false], ['credential.setup_session_minutes' => 1]);
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $provider, $revokeEligibility, 'security-validity-revoke-eligibility');
+        self::assertSame(10, $settings->minutes($provider->id));
+        self::assertSame(5, json_decode($settings->current('credential.setup_session_minutes', $this->scope->resolve($provider->id))->local_value, true));
+        $this->deny(fn () => $this->securityWriter()->execute($providerActor, $providerSession, self::SECRET, $provider,
+            new SecurityPolicyChange(SecurityPolicyOperation::Configure,
+                ['mfa.challenge_attempts' => 3], ['mfa.challenge_attempts' => 0]), 'security-totp-subordinate-override'));
 
         $this->deny(fn () => $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-replay'));
         $this->deny(fn () => $writer->execute($root, $rootSession, self::SECRET, $main,

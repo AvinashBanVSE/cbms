@@ -43,12 +43,16 @@ final class RestrictedProofs
             $context = SecurityAccounts::binding($user->id);
             $setup = app(CredentialSetupPolicyResolver::class)->resolveOrdinarySetup(CanonicalIdentifier::fromString($context['business']));
             $mode = $setup['mode'];
-            $validity = app(SetupSessionValidityResolver::class)->minutes(CanonicalIdentifier::fromString($context['business']));
+            $validityPolicy = app(SetupSessionValidityResolver::class)->policy(CanonicalIdentifier::fromString($context['business']));
+            $validity = $validityPolicy['sessionMinutes'];
+            $temporaryValidity = $validityPolicy['temporaryPasswordMinutes'];
             if ($validity < 1) {
                 throw new InvalidArgumentException('Setup session validity unavailable.');
             }
             $temporary = $mode === 'otp' ? null : bin2hex(random_bytes(16));
-            $flow = $this->issue($user->id, 'initial-setup', $credential->generation, $mode, $temporary, validityMinutes: $validity);
+            $flow = $this->issue($user->id, 'initial-setup', $credential->generation, $mode, $temporary,
+                validityMinutes: $validity, temporaryValidityMinutes: $temporary === null ? null : $temporaryValidity,
+                setupPolicy: ['sessionMinutes' => $validity, 'temporaryPasswordMinutes' => $temporaryValidity] + $validityPolicy['provenance']);
 
             return [...$flow, 'temporary' => $temporary, 'mode' => $mode, 'channel' => $setup['channel']];
         }, 3);
@@ -77,7 +81,8 @@ final class RestrictedProofs
             $row = $this->locked($account, $flow, $secret, 'initial-setup');
             $otpVerified = $row->otp_verified || ($row->mode !== 'temporary' && $otp !== null
                 && $this->otp->verify($account, 'initial-setup', $otp, $flow->value));
-            $temporaryVerified = $row->temporary_verified || ($temporary !== null && $row->temporary_verifier !== null
+            $temporaryCurrent = $row->temporary_expires_at !== null && now()->lt(CarbonImmutable::parse($row->temporary_expires_at));
+            $temporaryVerified = $row->temporary_verified || ($temporaryCurrent && $temporary !== null && $row->temporary_verifier !== null
                 && $this->verifiers->matches('temporary:'.$flow->value, $temporary, $row->temporary_verifier));
             DB::table('restricted_security_flows')->where('id', $flow->value)->update([
                 'otp_verified' => $otpVerified,
@@ -482,12 +487,13 @@ final class RestrictedProofs
     }
 
     /** @return array{id: CanonicalIdentifier, secret: string} */
-    private function issue(string $user, string $purpose, int $generation, ?string $mode = null, #[SensitiveParameter] ?string $temporary = null, ?CanonicalIdentifier $id = null, ?RecoveryChannel $channel = null, ?string $destination = null, ?int $validityMinutes = null): array
+    private function issue(string $user, string $purpose, int $generation, ?string $mode = null, #[SensitiveParameter] ?string $temporary = null, ?CanonicalIdentifier $id = null, ?RecoveryChannel $channel = null, ?string $destination = null, ?int $validityMinutes = null, ?int $temporaryValidityMinutes = null, ?array $setupPolicy = null): array
     {
         $binding = SecurityAccounts::binding($user);
         $this->close($user, $purpose);
         $id ??= CanonicalIdentifier::generate();
         $secret = bin2hex(random_bytes(32));
+        $issuedAt = now();
         DB::table('restricted_security_flows')->insert([
             'id' => $id->value, 'user_id' => $user, 'purpose' => $purpose,
             'context_kind' => $binding['kind'], 'business_id' => $binding['business'],
@@ -495,23 +501,26 @@ final class RestrictedProofs
             'credential_generation' => $generation, 'mode' => $mode, 'recovery_channel' => $channel?->value,
             'recovery_destination_verifier' => $destination === null ? null : $this->verifiers->digest('recovery-destination:'.$id->value, $destination),
             'temporary_verifier' => $temporary === null ? null : $this->verifiers->digest('temporary:'.$id->value, $temporary),
-            'expires_at' => now()->addMinutes(match ($purpose) {
+            'expires_at' => $issuedAt->copy()->addMinutes(match ($purpose) {
                 'initial-setup' => $validityMinutes ?? throw new InvalidArgumentException('Setup session validity unavailable.'),
                 'credential-recovery' => $this->policy->recoveryMinutes,
                 default => 5,
-            }), 'created_at' => now(),
+            }), 'temporary_expires_at' => $temporary === null ? null : $issuedAt->copy()->addMinutes(
+                $temporaryValidityMinutes ?? throw new InvalidArgumentException('Temporary Password validity unavailable.')),
+            'setup_policy' => $setupPolicy === null ? null : json_encode($setupPolicy, JSON_THROW_ON_ERROR),
+            'created_at' => $issuedAt,
         ]);
 
         return ['id' => $id, 'secret' => $secret];
     }
 
-    /** @return object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, failures: int, temporary_verifier: ?string} */
+    /** @return object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, failures: int, temporary_verifier: ?string, temporary_expires_at: ?string, setup_policy: ?string} */
     private function locked(CanonicalIdentifier $account, CanonicalIdentifier $flow, #[SensitiveParameter] string $secret, string $purpose, ?ProtectedRecoveryAccess $console = null): object
     {
         $console?->assertCurrent($account);
         $user = SecurityAccounts::lock($account);
         $binding = SecurityAccounts::binding($user->id);
-        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, failures: int, temporary_verifier: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
+        /** @var object{mode: ?string, otp_verified: bool, temporary_verified: bool, recovery_mfa_verified: bool, recovery_password_completed: bool, recovery_channel: ?string, recovery_destination_verifier: ?string, failures: int, temporary_verifier: ?string, temporary_expires_at: ?string, ended_at: ?string, expires_at: string, secret_verifier: string, credential_generation: int}|null $row */
         $row = DB::table('restricted_security_flows')->where('id', $flow->value)->where('user_id', $user->id)
             ->where('purpose', $purpose)->where('context_kind', $binding['kind'])->where('business_id', $binding['business'])
             ->lockForUpdate()->first();

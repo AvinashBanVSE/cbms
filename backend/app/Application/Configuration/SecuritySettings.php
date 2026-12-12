@@ -39,9 +39,13 @@ final readonly class SecuritySettings implements MandatoryMfaPolicyResolver, Pas
         return DB::transaction(function () use ($scope): array {
             SessionSettings::serializePolicy();
             $chain = $this->sessions->chain($scope);
+            $context = $this->context($scope);
             $values = [];
             foreach ($this->configuration->definitions() as $definition) {
                 if ($this->isOwned($definition)) {
+                    if (! in_array($context, $definition->contexts, true)) {
+                        continue;
+                    }
                     $values[$definition->key] = $this->resolve($definition->key, $chain)['setting']->value;
                 }
             }
@@ -106,13 +110,51 @@ final readonly class SecuritySettings implements MandatoryMfaPolicyResolver, Pas
 
     public function minutes(CanonicalIdentifier $scope): int
     {
-        throw new InvalidArgumentException('Setup session validity governance unavailable.');
+        $value = $this->read('credential.setup_session_minutes', $scope)['setting']->value;
+
+        return is_int($value) ? $value : throw new InvalidArgumentException('Setup session validity governance unavailable.');
+    }
+
+    public function temporaryPasswordMinutes(CanonicalIdentifier $scope): int
+    {
+        $value = $this->read('credential.temporary_password_minutes', $scope)['setting']->value;
+
+        return is_int($value) ? $value : throw new InvalidArgumentException('Temporary Password validity governance unavailable.');
+    }
+
+    public function policy(CanonicalIdentifier $scope): array
+    {
+        $session = $this->read('credential.setup_session_minutes', $scope);
+        $temporary = $this->read('credential.temporary_password_minutes', $scope);
+        if (! is_int($session['setting']->value) || ! is_int($temporary['setting']->value)) {
+            throw new InvalidArgumentException('Initial credential validity governance unavailable.');
+        }
+
+        return [
+            'sessionMinutes' => $session['setting']->value,
+            'temporaryPasswordMinutes' => $temporary['setting']->value,
+            'provenance' => [
+                'setupSession' => ['sourceScope' => $session['sourceScope'], 'revisions' => $session['revisions'], 'valueVersion' => $session['setting']->valueVersion],
+                'temporaryPassword' => ['sourceScope' => $temporary['sourceScope'], 'revisions' => $temporary['revisions'], 'valueVersion' => $temporary['setting']->valueVersion],
+            ],
+        ];
     }
 
     /** @return array{attempts:int, windowSeconds:int} */
     public function limits(CanonicalIdentifier $scope): array
     {
-        throw new InvalidArgumentException('TOTP challenge rate governance unavailable.');
+        $chain = $this->sessions->chain($scope);
+        $main = $chain[0] ?? throw new InvalidArgumentException('TOTP challenge rate governance unavailable.');
+        if ($main->type !== 'main') {
+            throw new InvalidArgumentException('TOTP challenge rate governance unavailable.');
+        }
+        $attempts = $this->read('mfa.challenge_attempts', $main->id)['setting']->value;
+        $window = $this->read('mfa.challenge_window_seconds', $main->id)['setting']->value;
+        if (! is_int($attempts) || ! is_int($window)) {
+            throw new InvalidArgumentException('TOTP challenge rate governance unavailable.');
+        }
+
+        return ['attempts' => $attempts, 'windowSeconds' => $window];
     }
 
     /** Validate the complete effective non-session policy for every affected active scope. */
@@ -242,6 +284,8 @@ final readonly class SecuritySettings implements MandatoryMfaPolicyResolver, Pas
         $winner = match ($key) {
             'password.minimum', 'password.history' => $local->value >= $parent->value,
             'password.maximum' => $local->value <= $parent->value,
+            'credential.temporary_password_minutes', 'credential.setup_session_minutes', 'mfa.challenge_attempts' => $local->value <= $parent->value,
+            'mfa.challenge_window_seconds' => $local->value >= $parent->value,
             'password.uppercase', 'password.lowercase', 'password.number', 'password.special', 'mfa.mandatory' => $local->value || ! $parent->value,
             default => true,
         };
@@ -273,6 +317,14 @@ final readonly class SecuritySettings implements MandatoryMfaPolicyResolver, Pas
     {
         return $definition->owner === 'security'
             && in_array(explode('.', $definition->key)[0], ['password', 'login', 'mfa', 'credential'], true);
+    }
+
+    private function context(CanonicalIdentifier $scope): string
+    {
+        $chain = $this->sessions->chain($scope);
+        $owner = $chain[array_key_last($chain)] ?? throw new InvalidArgumentException('Unknown security scope.');
+
+        return in_array($owner->type, ['distributor', 'shop'], true) ? 'unit' : $owner->type;
     }
 
     /** @return object{revision:int, definition_version:int, local_value:?string, override_eligible:bool}|null */
