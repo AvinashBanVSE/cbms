@@ -209,7 +209,7 @@ final class TotpAuthenticator
             $newWindow = $windowEnds === null || now()->gte($windowEnds);
             $attempts = $newWindow ? 1 : $state->failed_attempts + 1;
             $exhaustedAt = $attempts >= $limits['attempts']
-                ? ($newWindow ? now()->addSeconds($limits['windowSeconds']) : $windowEnds)
+                ? $windowEnds
                 : ($blockedUntil !== null && now()->lt($blockedUntil) ? $blockedUntil : null);
             DB::table('totp_challenge_state')->where('user_id', $account->value)->update([
                 'failed_attempts' => $attempts,
