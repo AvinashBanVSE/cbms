@@ -26,17 +26,24 @@ $environment = [
     'CBMS_TEST_DB_MODE' => 'runtime', 'DB_URL' => false,
 ];
 
-$run = static function (array $env): int {
+$run = static function (array $env): array {
     $process = new Process([PHP_BINARY, 'tools/verify-test-database.php'], dirname(__DIR__), $env);
     $process->run();
 
-    return $process->getExitCode() ?? 1;
+    return [$process->getExitCode() ?? 1, trim($process->getOutput()), trim($process->getErrorOutput())];
 };
 
-if ($run($environment) !== 0
-    || $run([...$environment, 'CBMS_TEST_DB_MARKER' => 'cbms-isolated-test-v1:'.str_repeat('0', 32)]) !== 2
-    || $run([...$environment, 'DB_USERNAME' => 'postgres', 'CBMS_TEST_DB_ROLE' => 'postgres']) !== 2) {
-    throw new RuntimeException('The runtime database guard did not distinguish the attested non-owner role.');
+$positive = $run($environment);
+$wrongMarker = $run([...$environment, 'CBMS_TEST_DB_MARKER' => 'cbms-isolated-test-v1:'.str_repeat('0', 32)]);
+$wrongRole = $run([...$environment, 'DB_USERNAME' => 'postgres', 'DB_PASSWORD' => 'cbms_test_admin_password',
+    'CBMS_TEST_DB_ROLE' => 'postgres']);
+
+if ($positive[0] !== 0 || $wrongMarker[0] !== 2 || $wrongRole[0] !== 2) {
+    throw new RuntimeException(sprintf(
+        'Runtime test database guard outcomes were positive=%d (%s), wrong-marker=%d (%s), wrong-role=%d (%s).',
+        $positive[0], $positive[1].' '.$positive[2], $wrongMarker[0], $wrongMarker[1].' '.$wrongMarker[2],
+        $wrongRole[0], $wrongRole[1].' '.$wrongRole[2],
+    ));
 }
 
 fwrite(STDOUT, "Test database guard accepted only the attested non-owner runtime identity.\n");
