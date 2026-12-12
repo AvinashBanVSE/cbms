@@ -31,7 +31,7 @@ final class ApprovalPolicyStore
     public function transition(string $id, ApprovalPolicyState $to, string $actorReference, string $reason): ApprovalPolicyState
     {
         return DB::transaction(function () use ($id, $to, $actorReference, $reason): ApprovalPolicyState {
-            /** @var self::PolicyRow|null $row */
+            /** @var PolicyRow|null $row */
             $row = DB::table('approval_policies')->where('id', $id)->lockForUpdate()->first();
             if ($row === null) {
                 throw new InvalidArgumentException('Approval policy is unavailable.');
@@ -48,7 +48,7 @@ final class ApprovalPolicyStore
     public function modify(ApprovalPolicy $policy, string $actorReference, string $reason): void
     {
         DB::transaction(function () use ($policy, $actorReference, $reason): void {
-            /** @var self::PolicyRow|null $row */
+            /** @var PolicyRow|null $row */
             $row = DB::table('approval_policies')->where('id', $policy->id)->lockForUpdate()->first();
             if ($row === null || ApprovalPolicyState::from((string) $row->state) === ApprovalPolicyState::ARCHIVED || $policy->version <= (int) $row->version) {
                 throw new InvalidArgumentException('Approval policy modification is unavailable.');
@@ -63,7 +63,7 @@ final class ApprovalPolicyStore
 
     public function get(string $id): ApprovalPolicy
     {
-        /** @var self::PolicyRow|null $row */
+        /** @var PolicyRow|null $row */
         $row = DB::table('approval_policies')->where('id', $id)->first();
         if ($row === null) {
             throw new InvalidArgumentException('Approval policy is unavailable.');
@@ -75,7 +75,7 @@ final class ApprovalPolicyStore
     /** @return list<ApprovalPolicy> */
     public function all(): array
     {
-        /** @var list<self::PolicyRow> $rows */
+        /** @var list<PolicyRow> $rows */
         $rows = DB::table('approval_policies')->orderBy('id')->get()->all();
 
         return array_values(array_map(fn (object $row): ApprovalPolicy => $this->hydrate($row), $rows));
@@ -132,17 +132,17 @@ final class ApprovalPolicyStore
         $this->history($id, $version, $action, $from, $to, $actor, $reason);
     }
 
-    /** @param self::PolicyRow $row */
+    /** @param PolicyRow $row */
     private function hydrate(object $row): ApprovalPolicy
     {
         $conditions = [];
-        /** @var list<self::ConditionRow> $conditionRows */
+        /** @var list<ConditionRow> $conditionRows */
         $conditionRows = DB::table('approval_policy_conditions')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('condition_key')->get()->all();
         foreach ($conditionRows as $condition) {
             $conditions[] = new ApprovalCondition($condition->condition_key, ApprovalConditionType::from($condition->value_type), ApprovalConditionOperator::from($condition->comparison), json_decode($condition->expected_value, true, flags: JSON_THROW_ON_ERROR), $condition->joiner);
         }
         $stages = [];
-        /** @var list<self::StageRow> $stageRows */
+        /** @var list<StageRow> $stageRows */
         $stageRows = DB::table('approval_policy_stages')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('ordinal')->get()->all();
         foreach ($stageRows as $stage) {
             /** @var list<array{kind:string,reference:string}> $selectors */

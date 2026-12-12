@@ -27,6 +27,7 @@ final class ApprovalService
         private readonly AttemptReconciler $reconciler,
     ) {}
 
+    /** @param iterable<ApprovalPolicy> $policies */
     public function submit(ApprovalRequestInput $input, ApprovalOperationContract $operation, iterable $policies): ApprovalSubmission
     {
         if ($input->context->operation !== $operation->identity()) {
@@ -42,8 +43,12 @@ final class ApprovalService
         }
 
         $binding = $operation->reviewerBinding();
+        /** @var list<ApprovalStage> $stages */
+        $stages = $resolution->stages;
+        /** @var array<string,list<array{kind:string,reference:string}>> $stageCandidates */
         $stageCandidates = [];
-        foreach ($resolution->stages as $stage) {
+        foreach ($stages as $stage) {
+            /** @var list<array{kind:string,reference:string}> $candidates */
             $candidates = $binding->resolveCandidates($stage, $input->context);
             $unique = [];
             foreach ($candidates as $candidate) {
@@ -64,7 +69,7 @@ final class ApprovalService
 
         $id = CanonicalIdentifier::generate()->value;
         $payloadHash = hash('sha256', json_encode($input->payload, JSON_THROW_ON_ERROR));
-        DB::transaction(function () use ($input, $operation, $resolution, $stageCandidates, $id, $payloadHash): void {
+        DB::transaction(function () use ($input, $operation, $resolution, $stages, $stageCandidates, $id, $payloadHash): void {
             $now = now();
             $request = [
                 'id' => $id, 'request_key' => $input->requestKey,
@@ -82,7 +87,7 @@ final class ApprovalService
                 'current_stage' => 0, 'created_at' => $now, 'updated_at' => $now,
             ];
             DB::table('approval_requests')->insert($request);
-            foreach ($resolution->stages as $stage) {
+            foreach ($stages as $stage) {
                 $stageId = CanonicalIdentifier::generate()->value;
                 DB::table('approval_request_stages')->insert([
                     'id' => $stageId, 'request_id' => $id, 'stage_key' => $stage->key, 'ordinal' => $stage->ordinal,
@@ -105,7 +110,7 @@ final class ApprovalService
     public function decide(string $requestId, string $reviewerReference, ApprovalDecision $decision, ApprovalOperationContract $operation, ApprovalResolutionContext $context): ApprovalRequestState
     {
         return DB::transaction(function () use ($requestId, $reviewerReference, $decision, $operation, $context): ApprovalRequestState {
-            /** @var self::RequestRow|null $request */
+            /** @var RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
             if ($request === null || $request->operation !== $operation->identity() || $request->state !== ApprovalRequestState::PENDING->value
                 || $request->execution_control !== ApprovalExecutionControl::READY->value) {
@@ -116,12 +121,12 @@ final class ApprovalService
             if ($revalidation !== null) {
                 return $revalidation;
             }
-            /** @var self::StageRow|null $stage */
+            /** @var StageRow|null $stage */
             $stage = DB::table('approval_request_stages')->where('request_id', $requestId)->where('ordinal', $request->current_stage)->lockForUpdate()->first();
             if ($stage === null) {
                 throw new ApprovalSecureError;
             }
-            /** @var self::CandidateRow|null $candidate */
+            /** @var CandidateRow|null $candidate */
             $candidate = DB::table('approval_request_candidates')->where('stage_id', $stage->id)
                 ->where('reviewer_reference', $reviewerReference)->where('status', 'frozen')->first();
             if ($candidate === null || $reviewerReference !== $context->actorReference
@@ -180,7 +185,7 @@ final class ApprovalService
     /** Execute only an Approved request through the existing idempotency and audit envelope. */
     public function execute(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, bool $controlledRetry = false): string
     {
-        /** @var self::RequestRow|null $request */
+        /** @var RequestRow|null $request */
         $request = DB::table('approval_requests')->where('id', $requestId)->first();
         if ($request === null || $request->operation !== $operation->identity() || $request->state !== ApprovalRequestState::APPROVED
             || ! in_array($request->execution_control, [ApprovalExecutionControl::READY->value, ApprovalExecutionControl::RECONCILED->value], true)
@@ -195,7 +200,7 @@ final class ApprovalService
                     $payload = $this->decodePayload($request->frozen_payload);
                     $operation->revalidate($context, $payload);
                     $outcome = $operation->execute($context, $payload, $attemptId);
-                    /** @var self::RequestRow|null $fresh */
+                    /** @var RequestRow|null $fresh */
                     $fresh = DB::table('approval_requests')->where('id', $request->id)->lockForUpdate()->first();
                     if ($fresh === null || $fresh->state !== ApprovalRequestState::APPROVED || $fresh->execution_control === ApprovalExecutionControl::INTEGRITY_INCIDENT->value) {
                         throw new InvalidArgumentException('Approval request is no longer executable.');
@@ -217,7 +222,7 @@ final class ApprovalService
     public function reconcile(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, bool $retryPermitted = false): ExecutionEvidence
     {
         return DB::transaction(function () use ($requestId, $operation, $context, $retryPermitted): ExecutionEvidence {
-            /** @var self::RequestRow|null $request */
+            /** @var RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
             if ($request === null || $request->execution_control !== ApprovalExecutionControl::UNCERTAIN->value || $request->execution_attempt_id === null) {
                 throw new ApprovalSecureError;
@@ -283,14 +288,19 @@ final class ApprovalService
     /** @return array<string,mixed> */
     private function frozenRequirements(ApprovalResolution $resolution): array
     {
-        return ['policies' => array_map(static fn (ApprovalPolicy $policy): array => ['id' => $policy->id, 'version' => $policy->version], $resolution->policies),
-            'stages' => array_map(static fn (ApprovalStage $stage): array => ['key' => $stage->key, 'ordinal' => $stage->ordinal, 'required_count' => $stage->requiredCount, 'mode' => $stage->mode], $resolution->stages)];
+        /** @var list<ApprovalPolicy> $policies */
+        $policies = $resolution->policies;
+        /** @var list<ApprovalStage> $stages */
+        $stages = $resolution->stages;
+
+        return ['policies' => array_map(static fn (ApprovalPolicy $policy): array => ['id' => $policy->id, 'version' => $policy->version], $policies),
+            'stages' => array_map(static fn (ApprovalStage $stage): array => ['key' => $stage->key, 'ordinal' => $stage->ordinal, 'required_count' => $stage->requiredCount, 'mode' => $stage->mode], $stages)];
     }
 
     private function revalidateCandidatesAndVotes(object $request, ReviewerAuthorityBinding $binding, ApprovalResolutionContext $context): ?ApprovalRequestState
     {
         $beneficiaries = $this->decodeStringList($request->beneficiary_references);
-        /** @var list<self::CandidateRow> $candidates */
+        /** @var list<CandidateRow> $candidates */
         $candidates = DB::table('approval_request_candidates')->where('request_id', $request->id)->get()->all();
         foreach ($candidates as $candidate) {
             $hasVote = DB::table('approval_request_decisions')->where('stage_id', $candidate->stage_id)->where('reviewer_reference', $candidate->reviewer_reference)->exists();
@@ -304,9 +314,9 @@ final class ApprovalService
                 DB::table('approval_request_candidates')->where('id', $candidate->id)->update(['status' => 'excluded', 'exclusion_reason' => 'current_eligibility_lost', 'excluded_at' => now()]);
             }
         }
-        /** @var list<self::StageRow> $stages */
-        $stages = DB::table('approval_request_stages')->where('request_id', $request->id)->where('status', 'pending')->get()->all();
-        foreach ($stages as $stage) {
+        /** @var list<StageRow> $pendingStages */
+        $pendingStages = DB::table('approval_request_stages')->where('request_id', $request->id)->where('status', 'pending')->get()->all();
+        foreach ($pendingStages as $stage) {
             $approved = DB::table('approval_request_decisions')->where('stage_id', $stage->id)->where('decision', 'approve')->count();
             $available = DB::table('approval_request_candidates')->where('stage_id', $stage->id)->where('status', 'frozen')->count();
             if ($approved + $available < $stage->required_count) {
@@ -321,7 +331,7 @@ final class ApprovalService
     private function transitionById(string $id, ApprovalRequestState $to, string $actor, string $event, ?CarbonImmutable $at = null): void
     {
         DB::transaction(function () use ($id, $to, $actor, $event, $at): void {
-            /** @var self::RequestRow|null $request */
+            /** @var RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $id)->lockForUpdate()->first();
             if ($request === null) {
                 throw new ApprovalSecureError;

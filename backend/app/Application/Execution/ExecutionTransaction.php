@@ -30,6 +30,7 @@ final class ExecutionTransaction
         return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $actor, $work, $requestBinding, $controlledRetry): string {
             $identity = hash('sha256', json_encode([$owner, $operation, $context, $key], JSON_THROW_ON_ERROR));
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$identity]);
+            /** @var object{id:string, fingerprint:string, request_binding:?string, status:string, outcome_key:?string, retry_count:int}|null $attempt */
             $attempt = DB::table('execution_attempts')->where('owner', $owner)->where('operation', $operation)
                 ->where('context_key', $context)->where('request_key', $key)->lockForUpdate()->first();
 

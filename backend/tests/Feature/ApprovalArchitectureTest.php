@@ -29,6 +29,7 @@ use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
+use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -208,7 +209,7 @@ final class ApprovalArchitectureTest extends TestCase
     /** @param list<ApprovalStage> $stages @param array<string,mixed> $target @param list<ApprovalCondition> $conditions */
     private function policy(ApprovalPolicySource $source, ?string $subject, array $stages, array $target = [], array $conditions = []): ApprovalPolicy
     {
-        return new ApprovalPolicy('policy-'.uniqid(), 'business-1', 'account-1', 'business-1', $source, $subject, 'orders.change', $target, $conditions, $stages, 1, ApprovalPolicyState::ACTIVE, 'creator-1');
+        return new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-1', 'account-1', 'business-1', $source, $subject, 'orders.change', $target, $conditions, $stages, 1, ApprovalPolicyState::ACTIVE, 'creator-1');
     }
 
     private function stage(string $key, int $ordinal, int $required): \App\Application\Approval\ApprovalStage
