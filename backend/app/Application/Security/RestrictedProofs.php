@@ -487,7 +487,7 @@ final class RestrictedProofs
     }
 
     /**
-     * @param array<string, mixed>|null $setupPolicy
+     * @param  array<string, mixed>|null  $setupPolicy
      * @return array{id: CanonicalIdentifier, secret: string}
      */
     private function issue(string $user, string $purpose, int $generation, ?string $mode = null, #[SensitiveParameter] ?string $temporary = null, ?CanonicalIdentifier $id = null, ?RecoveryChannel $channel = null, ?string $destination = null, ?int $validityMinutes = null, ?int $temporaryValidityMinutes = null, ?array $setupPolicy = null): array
