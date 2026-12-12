@@ -222,14 +222,24 @@ final class FoundationDataElements
 
         foreach ($definitions as $resource => $fields) {
             foreach ($fields as $field => $nonDisclosable) {
-                $classification = self::BASELINES[$resource.'.'.$field]
-                    ?? throw new \LogicException('Foundation data element has no explicit baseline classification.');
-                $identity = self::IDENTITIES[$resource.'.'.$field]
-                    ?? throw new \LogicException('Foundation data element has no stable semantic identity.');
+                $key = $resource.'.'.$field;
+                $classification = self::required(self::BASELINES, $key, 'Foundation data element has no explicit baseline classification.');
+                $identity = self::required(self::IDENTITIES, $key, 'Foundation data element has no stable semantic identity.');
                 $registry->register(new DataElement($resource, $field, $classification, $nonDisclosable, $identity));
             }
         }
 
         return $registry;
+    }
+
+    /** @param array<string, string> $definitions */
+    private static function required(array $definitions, string $key, string $message): string
+    {
+        $value = $definitions[$key] ?? null;
+        if (! is_string($value)) {
+            throw new \LogicException($message);
+        }
+
+        return $value;
     }
 }
