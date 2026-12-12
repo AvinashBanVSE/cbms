@@ -211,7 +211,7 @@ final class ApprovalService
                     return new ExecutionOutcome($outcome->key, ['approval_request' => $request->id, 'attempt_id' => $attemptId]);
                 }, $binding, $controlledRetry);
         } catch (UncertainExecution) {
-            $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $request->business_context, $request->request_key, $request->payload_hash);
+            $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $request->business_context, $request->request_key, $request->payload_hash, $binding);
             DB::table('approval_requests')->where('id', $requestId)->update([
                 'execution_control' => ApprovalExecutionControl::UNCERTAIN->value, 'execution_attempt_id' => $attemptId, 'updated_at' => now(),
             ]);
