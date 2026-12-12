@@ -99,6 +99,12 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
         $registry->get('accounts', 'unregistered');
     }
 
+    public function test_unresolved_applicable_classification_boundary_cannot_lower_protection(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new EffectiveClassificationResolver)->resolve(new DataElement('contacts', 'email', 'normal'), [null]);
+    }
+
     public function test_foundation_inventory_uses_explicit_stable_semantic_identities(): void
     {
         $registry = FoundationDataElements::registry();
