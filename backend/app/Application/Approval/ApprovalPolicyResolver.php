@@ -83,10 +83,10 @@ final class ApprovalPolicyResolver
             }
         }
 
-        /** @var list<ApprovalStage> $result */
-        $result = $stages;
+        usort($stages, static fn (ApprovalStage $left, ApprovalStage $right): int => $left->ordinal <=> $right->ordinal
+            ?: $left->qualifiedKey() <=> $right->qualifiedKey());
 
-        return $result;
+        return $stages;
     }
 
     /** @param list<ApprovalPolicy> $policies */
@@ -118,6 +118,7 @@ final class ApprovalPolicyResolver
         foreach ($byRole as $rolePolicies) {
             $selected[] = $this->selectSpecific($rolePolicies);
         }
+        usort($selected, static fn (ApprovalPolicy $left, ApprovalPolicy $right): int => $left->id <=> $right->id);
 
         return $selected;
     }

@@ -70,7 +70,7 @@ final class ApprovalService
 
         $id = CanonicalIdentifier::generate()->value;
         $payloadHash = hash('sha256', json_encode($input->payload, JSON_THROW_ON_ERROR));
-        $requestFingerprint = $this->requestFingerprint($input->context, $operation, $payloadHash, $resolution);
+        $requestFingerprint = $this->requestFingerprint($input, $operation, $payloadHash, $resolution);
         $policySignature = $this->policySignature($resolution);
         DB::transaction(function () use ($input, $operation, $resolution, $stages, $stageCandidates, $id, $payloadHash, $requestFingerprint, $policySignature): void {
             $now = now();
@@ -403,13 +403,15 @@ final class ApprovalService
         ];
     }
 
-    private function requestFingerprint(ApprovalResolutionContext $context, ApprovalOperationContract $operation, string $payloadHash, ApprovalResolution $resolution): string
+    private function requestFingerprint(ApprovalRequestInput $input, ApprovalOperationContract $operation, string $payloadHash, ApprovalResolution $resolution): string
     {
         return hash('sha256', json_encode([
             'operation' => $operation->identity(), 'version' => $operation->version(), 'permission' => $operation->permissionReference(),
-            'governing_entity' => $context->governingEntity, 'account_context' => $context->accountContext,
-            'business_context' => $context->businessContext, 'target' => $context->targetReference,
-            'beneficiaries' => $context->beneficiaryReferences, 'payload_hash' => $payloadHash,
+            'actor' => $input->context->actorReference, 'governing_entity' => $input->context->governingEntity,
+            'account_context' => $input->context->accountContext, 'business_context' => $input->context->businessContext,
+            'target' => $input->context->targetReference, 'roles' => $input->context->roleReferences,
+            'beneficiaries' => $input->context->beneficiaryReferences, 'payload_hash' => $payloadHash,
+            'valid_from' => $input->validFrom->format(DATE_ATOM), 'valid_until' => $input->validUntil->format(DATE_ATOM),
             'policy_signature' => $this->policySignature($resolution),
         ], JSON_THROW_ON_ERROR));
     }
