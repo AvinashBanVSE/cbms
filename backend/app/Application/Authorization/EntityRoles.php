@@ -75,6 +75,7 @@ final class EntityRoles
             $next = $expectedVersion + 1;
             $this->record($role, $next, $name, $description, $row->state, $ids, $refreshFrom ?? $this->provenance($previous));
             DB::table('authorization_roles')->where('id', $role->value)->update(['name' => $name, 'version' => $next]);
+            ClearanceRoleReviews::carryCurrent($role, $expectedVersion, $next);
             $this->lockout?->assertPreserved();
 
             return $next;
@@ -153,8 +154,14 @@ final class EntityRoles
                 if ($this->clearanceAuthority === null) {
                     throw new InvalidArgumentException('Role clearance expansion requires its independent authority.');
                 }
+                $grantIds = array_map(static fn (object $grant): string => $grant->id, $clearanceGrants);
                 $this->clearanceAuthority->authorize(new DataProtectionChange('clearances.expand', $owner, $role, [],
-                    array_map(static fn (object $grant): string => $grant->id, $clearanceGrants), [$account->value]));
+                    $grantIds, [$account->value]));
+                if (DB::table('authorization_role_assignments')->where('role_id', $role->value)
+                    ->where('account_id', $account->value)->whereNotNull('ended_at')->exists()) {
+                    $this->clearanceAuthority->authorize(new DataProtectionChange('clearances.restore', $owner, $role, [],
+                        $grantIds, [$account->value]));
+                }
             }
             $assignment = CanonicalIdentifier::generate();
             DB::table('authorization_role_assignments')->insert([

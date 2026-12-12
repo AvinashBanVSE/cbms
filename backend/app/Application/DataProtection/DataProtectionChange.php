@@ -24,9 +24,10 @@ final readonly class DataProtectionChange
         public array $affectedAccounts,
         public ?CanonicalIdentifier $actor = null,
         public string $reason = 'Data protection management',
+        public ?CanonicalIdentifier $targetBusiness = null,
     ) {
         if (! in_array($operation, ['clearances.grant', 'clearances.modify', 'clearances.expand',
-            'clearances.suspend', 'clearances.restore', 'clearances.revoke', 'clearances.review', 'classifications.customize'], true)) {
+            'clearances.suspend', 'clearances.restore', 'clearances.revoke', 'clearances.review', 'clearances.view', 'classifications.customize', 'classifications.view'], true)) {
             throw new InvalidArgumentException('Invalid data protection management operation.');
         }
     }

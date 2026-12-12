@@ -16,6 +16,7 @@ final readonly class ClearanceContext
         public string $field,
         public string $target,
         public bool $eligible,
+        public ?string $workingContext = null,
     ) {
         foreach ([$business, $resource, $operation, $field, $target] as $value) {
             if ($value === '') {

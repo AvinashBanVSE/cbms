@@ -6,9 +6,6 @@ namespace Tests\Feature;
 
 use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\RoleOwner;
-use App\Application\DataProtection\ClearanceRestorationCause;
-use App\Application\DataProtection\ClearanceRestorationEvidence;
-use App\Application\DataProtection\ClearanceRestorationReadiness;
 use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
 use App\Application\DataProtection\DataProtectionChange;
 use App\Application\DataProtection\DataProtectionChangeAuthority;
@@ -33,14 +30,12 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-final class SensitiveClearanceTest extends TestCase implements ClearanceRestorationReadiness, DataProtectionChangeAuthority
+final class SensitiveClearanceTest extends TestCase implements DataProtectionChangeAuthority
 {
     use DatabaseTransactions;
 
     /** @var list<string> */
     private array $governedOperations = [];
-
-    private bool $restorationReady = false;
 
     private bool $rejectGovernance = false;
 
@@ -50,23 +45,6 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
             throw new InvalidArgumentException('Current management authority was withdrawn.');
         }
         $this->governedOperations[] = $change->operation;
-    }
-
-    public function evaluate(
-        RoleOwner $governing,
-        CanonicalIdentifier $grant,
-        int $expectedVersion,
-        CanonicalIdentifier $actor,
-        array $grantSnapshot,
-        array $affectedAccounts,
-    ): ClearanceRestorationEvidence {
-        if (! $this->restorationReady) {
-            throw new InvalidArgumentException('Test restoration evidence is unavailable.');
-        }
-
-        return new ClearanceRestorationEvidence($grant, $expectedVersion, $governing->type, $governing->id,
-            $actor, ClearanceRestorationCause::ExplicitClearanceSuspension, $grant, null, $expectedVersion,
-            new DateTimeImmutable);
     }
 
     private function context(bool $eligible = true): ClearanceContext
@@ -117,7 +95,7 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
         $renamedRegistry->register($renamed);
         self::assertSame($original->identity, $renamedRegistry->getByIdentity($original->identity)->identity);
         self::assertSame('credential_store', $renamedRegistry->getByIdentity($original->identity)->resource);
-        self::assertCount(113, $registry->all());
+        self::assertCount(121, $registry->all());
         foreach ($registry->all() as $element) {
             self::assertContains($element->baseline, ['normal', 'sensitive']);
             self::assertNotSame('', $element->identity);
@@ -256,9 +234,14 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
         foreach ($registry->all() as $element) {
             $byResource[$element->resource][] = $element->field;
         }
+        $projections = [
+            'own_session_projection' => ['current'],
+            'clearance_history_projection' => ['version', 'event', 'state', 'recorded_at'],
+            'classification_history_projection' => ['version', 'event', 'recorded_at'],
+        ];
         foreach ($byResource as $resource => $fields) {
             sort($fields);
-            $columns = Schema::getColumnListing($resource);
+            $columns = $projections[$resource] ?? Schema::getColumnListing($resource);
             sort($columns);
             self::assertSame($columns, $fields, 'Classification inventory must exactly match '.$resource.' schema.');
         }
@@ -377,7 +360,7 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
             ->orderByDesc('version')->value('event'));
     }
 
-    public function test_suspended_grant_cannot_restore_from_requested_state_without_external_readiness(): void
+    public function test_suspended_grant_cannot_restore_without_current_owner_eligibility(): void
     {
         $owner = new RoleOwner('organization', CanonicalIdentifier::generate());
         $actor = CanonicalIdentifier::generate();
@@ -395,19 +378,7 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
         } catch (InvalidArgumentException) {
             self::assertSame(2, DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->value('version'));
         }
-        try {
-            $writer->transition($owner, $grantId, 2, 'Active', $actor, 'Unavailable readiness', $this, $this);
-            self::fail('Unavailable restoration evidence was accepted.');
-        } catch (InvalidArgumentException) {
-            self::assertSame('Suspended', DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->value('state'));
-        }
-
-        $this->restorationReady = true;
-        self::assertSame(3, $writer->transition($owner, $grantId, 2, 'Active', $actor,
-            'Restoration with independently evaluated readiness', $this, $this));
-        $restoration = DB::table('sensitive_clearance_history')->where('grant_id', $grantId->value)
-            ->where('version', 3)->value('snapshot');
-        self::assertSame('explicit_clearance_suspension', json_decode($restoration, true)['restoration']['cause']);
+        self::assertSame('Suspended', DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->value('state'));
     }
 
     private function activeAccount(): CanonicalIdentifier

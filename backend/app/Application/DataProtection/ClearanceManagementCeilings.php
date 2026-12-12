@@ -13,6 +13,7 @@ use App\Application\Authorization\CentralAuthorization;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Execution\TrustedContext;
 use App\Shared\DataGovernance\ClearanceBoundary;
+use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
@@ -51,6 +52,7 @@ final readonly class ClearanceManagementCeilings
                 ->join('authorization_delegations as delegation', 'delegation.id', '=', 'binding.delegation_id')
                 ->join('clearance_management_ceilings as ceiling', 'ceiling.id', '=', 'binding.ceiling_id')
                 ->where('binding.delegation_id', $id)->where('ceiling.governing_id', $owner->id->value)
+                ->whereNotIn('binding.ceiling_id', DB::table('clearance_ceiling_withdrawals')->select('ceiling_id'))
                 ->where('ceiling.operation_key', $operation)
                 ->whereColumn('ceiling.account_id', 'delegation.issuer_id')
                 ->whereColumn('ceiling.context_id', 'delegation.issuer_context_id')
@@ -90,6 +92,7 @@ final readonly class ClearanceManagementCeilings
                 || $boundary->endsAt === null || $boundary->endsAt > $ends) {
                 throw new InvalidArgumentException('Administrative Clearance Delegation requires a bounded independent ceiling.');
             }
+            ClearanceTarget::validateBoundary($owner, $boundary, FoundationDataElements::registry(), $operation !== 'clearances.view');
             $issuerContext = (new AuthorityScope)->resolve($issuer->context);
             $permission = DB::table('authorization_permissions')->where('operation_key', $operation)->value('id');
             if (! is_string($permission)) {
@@ -97,11 +100,8 @@ final readonly class ClearanceManagementCeilings
             }
             $guard = new AuthenticatedAuthorityChange($this->authorization, $issuer, $session, $secret, $issuerContext, $safeguards);
             $id = (new AuthorityDelegations)->create($guard, $issuer->account, $issuerContext, $recipient, $recipientContext,
-                $owner, CanonicalIdentifier::fromString($permission), 'administrative', [$permission], $starts, $ends, $reason);
-            if (! DB::table('authorization_delegations')->where('id', $id->value)
-                ->where('operation_source_id', $source['id'])->exists()) {
-                throw new InvalidArgumentException('Delegation selected a different source from the ceiling source.');
-            }
+                $owner, CanonicalIdentifier::fromString($permission), 'administrative', [$permission], $starts, $ends, $reason,
+                exactOperationSource: CanonicalIdentifier::fromString($source['id']));
             DB::table('clearance_delegation_ceilings')->insert([
                 'delegation_id' => $id->value, 'ceiling_id' => $source['ceiling_id'],
                 'boundary' => json_encode($boundary->snapshot(), JSON_THROW_ON_ERROR),
@@ -133,7 +133,9 @@ final readonly class ClearanceManagementCeilings
         /** @var list<object{id: string, boundary: string, authority_source_id: string}> $rows */
         $rows = DB::table('clearance_management_ceilings')->where('account_id', $actor->account->value)
             ->where('context_id', $actor->context->value)->where('governing_id', $owner->id->value)
-            ->where('operation_key', $operation)->orderBy('id')->sharedLock()->get(['id', 'boundary', 'authority_source_id'])->all();
+            ->where('operation_key', $operation)
+            ->whereNotIn('id', DB::table('clearance_ceiling_withdrawals')->select('ceiling_id'))
+            ->orderBy('id')->sharedLock()->get(['id', 'boundary', 'authority_source_id'])->all();
         foreach ($rows as $row) {
             if (! $this->covers($row->boundary, $boundaries)) {
                 continue;
@@ -184,10 +186,20 @@ final readonly class ClearanceManagementCeilings
                 || ! DB::table('user_masters')->where('id', $row->account_id)->where('state', 'Active')->sharedLock()->exists()) {
                 throw new InvalidArgumentException('Clearance ceiling provisioning target is ineligible.');
             }
+            $scope = new AuthorityScope;
+            $recipient = CanonicalIdentifier::fromString($row->account_id);
+            $context = $scope->resolve(CanonicalIdentifier::fromString($row->context_id));
+            $home = $scope->accountContext($recipient);
+            if (($home->id->value !== $context->id->value
+                    && (! $scope->isDirectChild($home, $context) || ! $scope->associated($recipient, $context)))
+                || ! $scope->available($context, $owner) || ! $scope->assigned($recipient, $context, $owner)) {
+                throw new InvalidArgumentException('Clearance ceiling recipient lacks current exact Scope.');
+            }
             $provenance = $this->independentCeiling($actor, $session, $secret, $row->operation_key, $owner, [$boundary]);
             if ($provenance === null) {
                 throw new InvalidArgumentException('Provisioning requires an independently held ceiling.');
             }
+            ClearanceTarget::validateBoundary($owner, $boundary, FoundationDataElements::registry(), $row->operation_key !== 'clearances.view');
             $this->authorization->grantCeiling($actor, $session, $secret, $owner->id, [$row->permission_id]);
             $id = CanonicalIdentifier::generate();
             $snapshot = ['id' => $id->value, 'account_id' => $row->account_id, 'context_id' => $row->context_id,
@@ -200,6 +212,40 @@ final readonly class ClearanceManagementCeilings
                 'actor_id' => $actor->account->value, 'reason' => $reason, 'created_at' => now()]);
 
             return $id;
+        }, 3);
+    }
+
+    /** Withdraw one ceiling without rewriting its source or transferring authority to another ceiling. */
+    public function withdraw(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        RoleOwner $owner, CanonicalIdentifier $ceiling, string $reason, AuthorityChangeGuard $safeguards): void
+    {
+        DB::transaction(function () use ($actor, $session, $secret, $owner, $ceiling, $reason, $safeguards): void {
+            AdministrativeLockout::serializeChange();
+            /** @var object{account_id: string, operation_key: string, boundary: string, authority_source_id: string}|null $record */
+            $record = DB::table('clearance_management_ceilings')->where('id', $ceiling->value)
+                ->where('governing_id', $owner->id->value)->lockForUpdate()->first();
+            if ($record === null || trim($reason) === ''
+                || DB::table('clearance_ceiling_withdrawals')->where('ceiling_id', $ceiling->value)->exists()) {
+                throw new InvalidArgumentException('Clearance ceiling withdrawal is unavailable.');
+            }
+            $boundary = ClearanceBoundary::fromJson($record->boundary);
+            $authority = $this->independentCeiling($actor, $session, $secret, $record->operation_key, $owner, [$boundary]);
+            if ($authority === null) {
+                throw new InvalidArgumentException('Withdrawal requires an independently held ceiling.');
+            }
+            $permission = DB::table('authorization_permissions')->where('operation_key', $record->operation_key)->value('id');
+            if (! is_string($permission)) {
+                throw new InvalidArgumentException('Clearance management Permission is unavailable.');
+            }
+            $this->authorization->grantCeiling($actor, $session, $secret, $owner->id, [$permission]);
+            $snapshot = ['id' => $ceiling->value, 'account_id' => $record->account_id, 'governing_id' => $owner->id->value,
+                'authority_source_id' => $record->authority_source_id, 'boundary' => $boundary->snapshot()];
+            $safeguards->verify($record->operation_key, $actor->account, $snapshot,
+                [...$snapshot, 'withdrawn' => true, 'authority' => $authority], $reason);
+            DB::table('clearance_ceiling_withdrawals')->insert([
+                'ceiling_id' => $ceiling->value, 'actor_id' => $actor->account->value, 'reason' => $reason,
+                'authority' => json_encode($authority, JSON_THROW_ON_ERROR), 'recorded_at' => now(),
+            ]);
         }, 3);
     }
 }

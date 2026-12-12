@@ -311,12 +311,35 @@ final class FoundationDataElements
                 $key = $resource.'.'.$field;
                 $classification = self::required(self::BASELINES, $key, 'Foundation data element has no explicit baseline classification.');
                 $identity = self::required(self::IDENTITIES, $key, 'Foundation data element has no stable semantic identity.');
-                $operations = $resource === 'normal_sessions' && in_array($field, ['id', 'client', 'state'], true)
-                    ? ['sessions.view_other'] : [];
+                $operations = $resource !== 'normal_sessions' ? [] : match ($field) {
+                    'id', 'client' => ['sessions.view_other'],
+                    'state' => ['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke'],
+                    default => [],
+                };
+                // Session client is Normal operational metadata eligible for exact Organization strengthening.
                 $registry->register(new DataElement($resource, $field, $classification, $nonDisclosable, $identity,
+                    customerCustomizable: $resource === 'normal_sessions' && $field === 'client',
                     clearanceOperations: $operations));
             }
         }
+
+        // Derived Session marker and the exact managed History projections are separately classified.
+        $registry->register(new DataElement('own_session_projection', 'current', 'sensitive',
+            identity: 'foundation.own-session-projection.current'));
+        $registry->register(new DataElement('clearance_history_projection', 'version', 'sensitive',
+            identity: 'foundation.clearance-history-projection.version'));
+        $registry->register(new DataElement('clearance_history_projection', 'event', 'sensitive',
+            identity: 'foundation.clearance-history-projection.event'));
+        $registry->register(new DataElement('clearance_history_projection', 'state', 'sensitive',
+            identity: 'foundation.clearance-history-projection.state'));
+        $registry->register(new DataElement('clearance_history_projection', 'recorded_at', 'sensitive',
+            identity: 'foundation.clearance-history-projection.recorded-at'));
+        $registry->register(new DataElement('classification_history_projection', 'version', 'sensitive',
+            identity: 'foundation.classification-history-projection.version'));
+        $registry->register(new DataElement('classification_history_projection', 'event', 'sensitive',
+            identity: 'foundation.classification-history-projection.event'));
+        $registry->register(new DataElement('classification_history_projection', 'recorded_at', 'sensitive',
+            identity: 'foundation.classification-history-projection.recorded-at'));
 
         return $registry;
     }

@@ -86,15 +86,29 @@ final class CentralAuthorization
         string $operation,
         RoleOwner $owner,
         ?string $exactSource = null,
+        ?CanonicalIdentifier $classificationTarget = null,
     ): EffectiveGrant {
         [$working, $root] = $this->actor($actor, $session, $secret);
         $target = $this->scopes->resolve($owner->id);
         if ($target->type !== $owner->type || ! in_array($operation, ['clearances.grant', 'clearances.modify',
             'clearances.expand', 'clearances.suspend', 'clearances.restore', 'clearances.revoke',
-            'clearances.review', 'classifications.customize', 'classifications.review'], true)) {
+            'clearances.review', 'clearances.view', 'classifications.customize', 'classifications.review', 'classifications.view'], true)) {
             $this->reject();
         }
         $permission = $this->permission($operation, $target, $working, $root, null);
+        if (str_starts_with($operation, 'classifications.')) {
+            if ($classificationTarget === null || $target->type !== 'organization') {
+                $this->reject();
+            }
+            $affected = $this->scopes->resolve($classificationTarget);
+            if ($affected->id->value !== $target->id->value && ! $this->scopes->isDirectChild($target, $affected)) {
+                $this->reject();
+            }
+            if ($root === null && (! $this->independent->inScope($actor->account, $working, $affected)
+                || $this->restrictions->blocks($actor->account, $working, $affected, $permission))) {
+                $this->reject();
+            }
+        }
         if ($root !== null) {
             return new EffectiveGrant('protected', $root->assignment->value, $root);
         }

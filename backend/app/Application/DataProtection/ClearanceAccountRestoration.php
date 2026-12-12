@@ -20,18 +20,20 @@ final class ClearanceAccountRestoration
     {
         DB::transaction(function () use ($owner, $grant, $version, $account, $reviewer, $reason, $authority): void {
             AdministrativeLockout::serializeChange();
-            /** @var object{subject_kind: string, subject_id: string, created_at: string}|null $source */
+            /** @var object{subject_kind: string, subject_id: string, created_at: string, resource_key: string, target_key: string}|null $source */
             $source = DB::table('sensitive_clearance_grants')->where('id', $grant->value)->where('version', $version)
                 ->where('governing_id', $owner->id->value)->where('governing_type', $owner->type)->where('state', 'Active')
                 ->where('starts_at', '<=', now())->where(fn (Builder $query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
-                ->lockForUpdate()->first(['subject_kind', 'subject_id', 'created_at']);
+                ->lockForUpdate()->first(['subject_kind', 'subject_id', 'created_at', 'resource_key', 'target_key']);
             if ($source === null || trim($reason) === '' || $account->value === $reviewer->value
                 || ! DB::table('user_masters')->where('id', $account->value)->where('state', 'Active')->sharedLock()->exists()) {
                 throw new InvalidArgumentException('Clearance Account review is unavailable.');
             }
             $scope = new AuthorityScope;
-            if ($scope->accountContext($account)->id->value !== $owner->id->value
-                || ! self::beneficiary($source->subject_kind, $source->subject_id, $account->value, $owner)) {
+            $beneficiary = self::beneficiary($source->subject_kind, $source->subject_id, $account->value, $owner);
+            $target = $source->resource_key === 'normal_sessions'
+                && ClearanceTarget::sessionAccount($owner, $source->target_key)->value === $account->value;
+            if ($scope->accountContext($account)->id->value !== $owner->id->value || (! $beneficiary && ! $target)) {
                 throw new InvalidArgumentException('Clearance Account review target is ineligible.');
             }
             $restriction = self::restriction($account->value, $source->created_at);

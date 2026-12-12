@@ -57,7 +57,7 @@ final class OrganizationClassificationGovernance
             $authority->authorize(new DataProtectionChange('classifications.customize', $organization,
                 $record === null ? $targetBusiness : CanonicalIdentifier::fromString($record->id),
                 $record === null ? [] : [$this->encode($this->snapshot($record))],
-                [$this->encode($snapshot)], $accounts, $actor, $reason));
+                [$this->encode($snapshot)], $accounts, $actor, $reason, $targetBusiness));
 
             if ($record === null) {
                 $id = CanonicalIdentifier::generate()->value;
@@ -69,10 +69,10 @@ final class OrganizationClassificationGovernance
                     'created_by' => $actor->value, 'updated_by' => $actor->value, 'reason' => $reason,
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
-                $this->history($id, $nextVersion, 'Strengthened', $actor, $reason, $snapshot);
+                $this->appendHistory($id, $nextVersion, 'Strengthened', $actor, $reason, $snapshot);
             } else {
                 $id = $record->id;
-                $this->history($id, $nextVersion, 'Restored', $actor, $reason, $snapshot);
+                $this->appendHistory($id, $nextVersion, 'Restored', $actor, $reason, $snapshot);
                 DB::table('organization_data_classifications')->where('id', $id)->update([
                     'state' => 'Active', 'version' => $nextVersion, 'updated_by' => $actor->value,
                     'reason' => $reason, 'updated_at' => now(),
@@ -117,14 +117,38 @@ final class OrganizationClassificationGovernance
             $nextVersion = $expectedVersion + 1;
             $snapshot = [...$this->snapshot($record), 'state' => 'Removed', 'version' => $nextVersion, 'reason' => $reason];
             $authority->authorize(new DataProtectionChange('classifications.customize', $organization, CanonicalIdentifier::fromString($record->id),
-                [$this->encode($this->snapshot($record))], [$this->encode($snapshot)], $accounts, $actor, $reason));
-            $this->history($record->id, $nextVersion, 'Removed', $actor, $reason, $snapshot);
+                [$this->encode($this->snapshot($record))], [$this->encode($snapshot)], $accounts, $actor, $reason, $targetBusiness));
+            $this->appendHistory($record->id, $nextVersion, 'Removed', $actor, $reason, $snapshot);
             DB::table('organization_data_classifications')->where('id', $record->id)->update([
                 'state' => 'Removed', 'version' => $nextVersion, 'updated_by' => $actor->value,
                 'reason' => $reason, 'updated_at' => now(),
             ]);
 
             return $nextVersion;
+        }, 3);
+    }
+
+    /** @return list<array{version: int, event: string, recorded_at: string}> */
+    public function history(RoleOwner $organization, CanonicalIdentifier $targetBusiness, string $elementIdentity,
+        DataProtectionChangeAuthority $authority): array
+    {
+        return DB::transaction(function () use ($organization, $targetBusiness, $elementIdentity, $authority): array {
+            DB::select("SELECT pg_advisory_xact_lock_shared(hashtextextended('cbms-independent-administrative-paths', 0))");
+            $this->assertTarget($organization, $targetBusiness);
+            $id = DB::table('organization_data_classifications')->where('organization_id', $organization->id->value)
+                ->where('target_business_id', $targetBusiness->value)->where('element_identity', $elementIdentity)
+                ->sharedLock()->value('id');
+            $authority->authorize(new DataProtectionChange('classifications.view', $organization,
+                $targetBusiness, [], [], [], targetBusiness: $targetBusiness));
+            if (! is_string($id)) {
+                return [];
+            }
+            /** @var list<object{version: int, event: string, recorded_at: string}> $rows */
+            $rows = DB::table('organization_data_classification_history')->where('configuration_id', $id)
+                ->orderBy('version')->sharedLock()->get(['version', 'event', 'recorded_at'])->all();
+
+            return array_map(static fn (object $row): array => ['version' => $row->version, 'event' => $row->event,
+                'recorded_at' => $row->recorded_at], $rows);
         }, 3);
     }
 
@@ -189,7 +213,7 @@ final class OrganizationClassificationGovernance
     /** @param array<string, mixed> $snapshot
      * @throws JsonException
      */
-    private function history(string $id, int $version, string $event, CanonicalIdentifier $actor,
+    private function appendHistory(string $id, int $version, string $event, CanonicalIdentifier $actor,
         string $reason, array $snapshot): void
     {
         DB::table('organization_data_classification_history')->insert([

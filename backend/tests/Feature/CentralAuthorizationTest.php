@@ -38,11 +38,14 @@ use App\Application\Configuration\SessionPolicyWriter;
 use App\Application\Configuration\SessionSettings;
 use App\Application\DataProtection\AuthenticatedDataProtectionChange;
 use App\Application\DataProtection\ClearanceAccountRestoration;
+use App\Application\DataProtection\ClearanceDependencyLifecycle;
 use App\Application\DataProtection\ClearanceManagementCeilings;
+use App\Application\DataProtection\ClearanceScopeRestoration;
 use App\Application\DataProtection\DatabaseClearanceResolver;
 use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
 use App\Application\DataProtection\DataProtectionAccess;
 use App\Application\DataProtection\DataProtectionChange;
+use App\Application\DataProtection\OrganizationClassificationGovernance;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
@@ -1683,12 +1686,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$main, $root, $rootSession] = $this->policyRoot();
         $organization = $this->business('organization');
         [$manager, $session] = $this->account($organization);
+        [$beneficiary, $record] = $this->account($organization);
         $this->scopeRow($manager, $organization, 'Self');
         $source = $this->grant($manager, 'clearances.grant');
         $ceilings = new ClearanceManagementCeilings($this->evaluator);
         $boundary = new ClearanceBoundary($organization->id->value,
             'normal_sessions', 'Selected', ['foundation.normal-sessions.state'], ['sessions.view_other'],
-            ['exact-target'], new \DateTimeImmutable('-1 minute'), new \DateTimeImmutable('+1 day'));
+            [$record->value], new \DateTimeImmutable('-1 minute'), new \DateTimeImmutable('+1 day'));
         $check = fn () => $ceilings->assertCovers($manager, $session, self::SECRET, 'clearances.grant', $organization, $boundary);
         $this->deny($check);
         $id = $ceilings->provision($root, $rootSession, self::SECRET, $organization,
@@ -1697,23 +1701,33 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $check();
         self::assertSame($source, $this->evaluator->dataProtectionManagement($manager, $session,
             self::SECRET, 'clearances.grant', $organization)->id);
+        [, $otherRecord] = $this->account($organization);
+        $otherBoundary = new ClearanceBoundary($boundary->business, $boundary->resource, $boundary->selector,
+            $boundary->elements, $boundary->operations, [$otherRecord->value], $boundary->startsAt, $boundary->endsAt);
+        $ceilings->provision($root, $rootSession, self::SECRET, $organization, CanonicalIdentifier::fromString($source),
+            $otherBoundary, 'Separate target ceiling', $this);
+        $this->deny(fn () => $ceilings->authorize($manager, $session, self::SECRET, 'clearances.grant',
+            $organization, [$boundary, $otherBoundary]));
+
         $this->deny(fn () => $ceilings->assertCovers($manager, $session, self::SECRET, 'clearances.modify', $organization, $boundary));
         $adapter = new AuthenticatedDataProtectionChange($this->evaluator, $ceilings,
             FoundationDataElements::registry(), $manager, $session, self::SECRET, $this);
         $snapshot = json_encode(['business_id' => $organization->id->value, 'resource_key' => 'normal_sessions',
-            'field_key' => 'state', 'operation_key' => 'sessions.view_other', 'target_key' => 'exact-target',
+            'field_key' => 'state', 'operation_key' => 'sessions.view_other', 'target_key' => $record->value,
             'starts_at' => $boundary->startsAt->format('Y-m-d\TH:i:s.uP'),
             'ends_at' => $boundary->endsAt?->format('Y-m-d\TH:i:s.uP')], JSON_THROW_ON_ERROR);
         $change = new DataProtectionChange('clearances.grant', $organization,
             CanonicalIdentifier::generate(), [], [$snapshot], []);
         $adapter->authorize($change);
-        [$beneficiary] = $this->account($organization);
+        $wrongTarget = new DataProtectionChange('clearances.grant', $organization, CanonicalIdentifier::generate(), [],
+            [str_replace($record->value, CanonicalIdentifier::generate()->value, $snapshot)], []);
+        $this->deny(fn () => $adapter->authorize($wrongTarget));
         $grantId = CanonicalIdentifier::generate();
         $writer = new SensitiveClearanceGovernance(
             FoundationDataElements::registry());
         $writer->grant($organization, new SensitiveClearanceGrant($grantId->value,
             'user', $beneficiary->account->value, $organization->id->value, 'normal_sessions', 'sessions.view_other',
-            'state', 'exact-target', 'Active', $boundary->startsAt, $boundary->endsAt), $manager->account,
+            'state', $record->value, 'Active', $boundary->startsAt, $boundary->endsAt), $manager->account,
             'Grant under current persisted ceiling', $adapter);
         self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $grantId->value, 'issuer_id' => $manager->account->value]);
 
@@ -1735,6 +1749,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $organization = $this->business('organization');
         [$issuer, $issuerSession] = $this->account($organization);
         [$recipient, $recipientSession] = $this->account($organization);
+        [, $record] = $this->account($organization);
         $this->scopeRow($issuer, $organization, 'Self');
         $this->scopeRow($recipient, $organization, 'Self');
         $permission = $this->permission('clearances.grant');
@@ -1745,7 +1760,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $starts = CarbonImmutable::now()->subMinute();
         $ends = $starts->addMinutes(4);
         $boundary = new ClearanceBoundary($organization->id->value, 'normal_sessions', 'Selected',
-            ['foundation.normal-sessions.state'], ['sessions.view_other'], ['exact-target'], $starts, $ends);
+            ['foundation.normal-sessions.state'], ['sessions.view_other'], [$record->value], $starts, $ends);
         $issue = fn () => $ceilings->delegate($issuer, $issuerSession, self::SECRET, $organization,
             $recipient->account, $organization, 'clearances.grant', $boundary, $starts, $ends, 'Bounded Delegation', $this);
         $this->deny($issue);
@@ -1760,6 +1775,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $authorize([$issuer->account->value]));
         $this->deny(fn () => $ceilings->delegate($recipient, $recipientSession, self::SECRET, $organization,
             $issuer->account, $organization, 'clearances.grant', $boundary, $starts, $ends, 'Redelegation', $this));
+        $ceilings->withdraw($root, $rootSession, self::SECRET, $organization, $ceiling, 'Withdraw exact ceiling', $this);
+        $this->deny($authorize);
+        self::assertDatabaseHas('clearance_ceiling_withdrawals', ['ceiling_id' => $ceiling->value, 'actor_id' => $root->account->value]);
         DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
         $this->deny($authorize);
         self::assertDatabaseHas('clearance_delegation_ceilings', ['delegation_id' => $delegation->value]);
@@ -1781,8 +1799,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $root->account, 'Elapsed test grant', $authority);
         $this->deny(fn () => $writer->modify($organization, $grant, 1, ['ends_at' => null],
             $root->account, 'Attempt to extend expired grant', $authority));
-        self::assertSame(2, $writer->transition($organization, $grant, 1, 'Expired',
-            $root->account, 'Materialize authoritative expiry', $authority));
+        self::assertSame(1, ClearanceDependencyLifecycle::reconcileExpiry(10));
+        self::assertSame(0, ClearanceDependencyLifecycle::reconcileExpiry(10));
         self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $grant->value, 'state' => 'Expired']);
     }
 
@@ -1800,21 +1818,37 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $classification = new DatabaseEffectiveClassificationResolver($elements);
         $access = new DataProtectionAccess($this->evaluator, $resolver, $classification, $elements);
         $this->deny(fn () => $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$differentRecord]));
-        self::assertSame([['client' => 'web']], $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]));
+        $this->deny(fn () => $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]));
         $writer = new SensitiveClearanceGovernance($elements);
         $authority = new AuthenticatedDataProtectionChange($this->evaluator,
             new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
-        $issue = function (ClearanceSelector $selector) use ($writer, $authority,
+        $issue = function (ClearanceSelector $selector, array $selected = []) use ($writer, $authority,
             $organization, $actor, $record, $root): CanonicalIdentifier {
             $id = CanonicalIdentifier::generate();
 
             return $writer->grant($organization, new SensitiveClearanceGrant($id->value, 'user', $actor->account->value,
-                $organization->id->value, 'normal_sessions', 'sessions.view_other', 'state', $record->value, 'Active',
-                new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact projection selector', $authority, $selector);
+                $organization->id->value, 'normal_sessions', 'sessions.view_other', 'id', $record->value, 'Active',
+                new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact projection selector', $authority, $selector, $selected);
         };
         $selected = $issue(ClearanceSelector::Selected);
-        self::assertSame([['client' => 'web', 'state' => 'Active']],
+        self::assertSame([['id' => $record->value, 'client' => 'web']],
             $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]));
+        $configuration = new OrganizationClassificationGovernance($elements);
+        $client = $elements->get('normal_sessions', 'client')->identity;
+        $configuration->strengthen($organization, $client, $organization->id, 0, $root->account,
+            'Strengthen the exact client projection', $authority);
+        self::assertSame([['id' => $record->value]],
+            $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]));
+        $configuration->remove($organization, $client, $organization->id, 1, $root->account,
+            'Remove authorized Organization strengthening', $authority);
+        self::assertSame(['Strengthened', 'Removed'],
+            array_column($configuration->history($organization, $organization->id, $client, $authority), 'event'));
+        self::assertSame([['id' => $record->value, 'client' => 'web']],
+            $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]));
+        $subset = $issue(ClearanceSelector::Selected, ['foundation.normal-sessions.id', 'foundation.normal-sessions.state']);
+        self::assertSame([['id' => $record->value, 'client' => 'web', 'state' => 'Active']],
+            $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]));
+        $this->assertDatabaseHas('sensitive_clearance_history', ['grant_id' => $subset->value, 'version' => 1]);
         $fixed = $issue(ClearanceSelector::CurrentEligibleSnapshot);
         self::assertSame([['id' => $record->value, 'client' => 'web', 'state' => 'Active']],
             $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]));
@@ -1869,6 +1903,183 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             AccountState::Terminated, 6, $root->account->value, 'Terminate exact Account');
         self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $grant->value, 'state' => 'Terminated', 'version' => 2]);
         self::assertDatabaseHas('sensitive_clearance_history', ['grant_id' => $grant->value, 'event' => 'Terminated', 'actor_id' => null]);
+    }
+
+    public function test_explicit_clearance_restoration_uses_actual_suspension_history(): void
+    {
+        [, $root, $session] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$subject, $target] = $this->account($owner);
+        $elements = FoundationDataElements::registry();
+        $writer = new SensitiveClearanceGovernance($elements);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $session, self::SECRET, $this);
+        $grant = CanonicalIdentifier::generate();
+        $writer->grant($owner, new SensitiveClearanceGrant($grant->value, 'user', $subject->account->value,
+            $owner->id->value, 'normal_sessions', 'sessions.view_other', 'state', $target->value,
+            'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Initial grant', $authority);
+        $writer->transition($owner, $grant, 1, 'Suspended', $root->account, 'Suspend', $authority);
+        self::assertSame(3, $writer->transition($owner, $grant, 2, 'Active', $root->account, 'Restore', $authority));
+        $id = DB::table('sensitive_clearance_history')->where('grant_id', $grant->value)->where('version', 2)->value('id');
+        $restoredFrom = DB::table('sensitive_clearance_history')->where('grant_id', $grant->value)->where('version', 3)
+            ->value(DB::raw("snapshot->'restoration'->>'source_reference'"));
+        self::assertSame($id, $restoredFrom);
+        DB::statement('SET CONSTRAINTS clearance_transition_history_required IMMEDIATE');
+    }
+
+    public function test_classification_child_boundary_requires_scope_in_addition_to_governing_organization(): void
+    {
+        $owner = $this->business('organization');
+        $child = $this->business('shop', $owner);
+        $foreign = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        $this->grant($actor, 'classifications.customize');
+        $this->scopeRow($actor, $owner, 'Self');
+        $this->associate($actor, $child);
+        $evaluate = fn (CanonicalIdentifier $target) => $this->evaluator->dataProtectionManagement($actor, $session,
+            self::SECRET, 'classifications.customize', $owner, classificationTarget: $target);
+        self::assertSame('independent', $evaluate($owner->id)->source);
+        $this->deny(fn () => $evaluate($child->id));
+        $this->scopeRow($actor, $child, 'Selected');
+        self::assertSame('independent', $evaluate($child->id)->source);
+        $this->deny(fn () => $evaluate($foreign->id));
+    }
+
+    public function test_scope_regrant_requires_review_of_the_affected_clearance_source(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $record] = $this->account($owner);
+        $this->grant($actor, 'sessions.view_other');
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $writer = new SensitiveClearanceGovernance($elements);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        $grant = CanonicalIdentifier::generate();
+        $writer->grant($owner, new SensitiveClearanceGrant($grant->value, 'user', $actor->account->value,
+            $owner->id->value, 'normal_sessions', 'sessions.view_other', 'id', $record->value,
+            'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Scoped grant', $authority);
+        $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $project = fn () => $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]);
+        self::assertSame($record->value, $project()[0]['id']);
+        $this->scopeRow($actor, $owner, 'Selected');
+        DB::table('authorization_scope_mappings')->where('account_id', $actor->account->value)
+            ->where('selector', 'Self')->update(['ended_at' => now()]);
+        self::assertSame($record->value, $project()[0]['id']);
+        DB::table('authorization_scope_mappings')->where('account_id', $actor->account->value)
+            ->where('selector', 'Selected')->update(['ended_at' => now()]);
+        $this->deny($project);
+        $this->scopeRow($actor, $owner, 'Self');
+        $this->deny($project);
+        (new ClearanceScopeRestoration)->review($owner, $grant, 1, $actor->account,
+            $owner, $root->account, 'Review exact restored Scope', $authority);
+        self::assertSame($record->value, $project()[0]['id']);
+        self::assertDatabaseHas('clearance_scope_restoration_reviews', ['grant_id' => $grant->value, 'grant_version' => 1]);
+    }
+
+    public function test_closed_business_reconciles_only_its_dependent_clearance(): void
+    {
+        [, $root, $session] = $this->policyRoot();
+        $owner = $this->business('organization');
+        $unrelated = $this->business('organization');
+        $elements = FoundationDataElements::registry();
+        $writer = new SensitiveClearanceGovernance($elements);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $session, self::SECRET, $this);
+        $issue = function (RoleOwner $organization) use ($writer, $authority, $root): CanonicalIdentifier {
+            [$subject] = $this->account($organization);
+            $grant = CanonicalIdentifier::generate();
+
+            return $writer->grant($organization, new SensitiveClearanceGrant($grant->value, 'user', $subject->account->value,
+                $organization->id->value, 'normal_sessions', 'sessions.view_other', 'state', $subject->account->value,
+                'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Scoped grant', $authority);
+        };
+        $affected = $issue($owner);
+        $unaffected = $issue($unrelated);
+        $operation = CanonicalIdentifier::generate()->value;
+        $reconcile = fn () => ClearanceDependencyLifecycle::businessClosed($owner->id, 3, $operation);
+        $this->deny($reconcile);
+        DB::table('business_entities')->where('id', $owner->id->value)->update([
+            'state' => 'Closed', 'version' => 3, 'lifecycle_operation_id' => $operation, 'lifecycle_actor' => 'Fixture',
+            'lifecycle_reason' => 'Close exact Business', 'lifecycle_effective_at' => now(),
+        ]);
+        $reconcile();
+        self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $affected->value, 'state' => 'Terminated', 'version' => 2]);
+        self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $unaffected->value, 'state' => 'Active', 'version' => 1]);
+        DB::statement('SET CONSTRAINTS clearance_transition_history_required IMMEDIATE');
+    }
+
+    public function test_session_target_restoration_and_termination_apply_to_the_exact_record_boundary(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $record] = $this->account($owner);
+        $this->grant($actor, 'sessions.view_other');
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $writer = new SensitiveClearanceGovernance($elements);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        $grant = CanonicalIdentifier::generate();
+        $writer->grant($owner, new SensitiveClearanceGrant($grant->value, 'user', $actor->account->value,
+            $owner->id->value, 'normal_sessions', 'sessions.view_other', 'id', $record->value,
+            'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Scoped grant', $authority);
+        $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $project = fn () => $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]);
+        self::assertSame($record->value, $project()[0]['id']);
+        $this->accountState($subject, 'Active', 'Suspended', 3);
+        $this->deny($project);
+        $this->accountState($subject, 'Suspended', 'Active', 4);
+        $this->deny($project);
+        (new ClearanceAccountRestoration)->review($owner, $grant, 1, $subject->account,
+            $root->account, 'Review target eligibility restoration', $authority);
+        self::assertSame($record->value, $project()[0]['id']);
+        (new AccountStateWriter)->write($subject->account, AccountState::Active,
+            AccountState::Terminated, 4, $root->account->value, 'Terminate session target Account');
+        self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $grant->value, 'state' => 'Terminated']);
+        $history = $writer->history($owner, $grant, $authority);
+        self::assertSame(['Granted', 'Terminated'], array_column($history, 'event'));
+        self::assertSame(['version', 'event', 'state', 'recorded_at'], array_keys($history[1]));
+        $ordinary = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $actor, $session, self::SECRET, $this);
+        $this->deny(fn () => $writer->history($owner, $grant, $ordinary));
+    }
+
+    public function test_session_write_clearance_is_independent_from_read_and_exact_to_selected_records(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $record] = $this->account($owner);
+        [, $otherRecord] = $this->account($owner);
+        $this->grant($actor, 'sessions.view_other');
+        $this->grant($actor, 'sessions.revoke_other');
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $writer = new SensitiveClearanceGovernance($elements);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        $issue = function (string $operation) use ($owner, $actor, $record, $root, $writer, $authority): void {
+            $writer->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
+                $owner->id->value, 'normal_sessions', $operation, 'state', $record->value,
+                'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact operation Clearance', $authority);
+        };
+        $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $issue('sessions.view_other');
+        $write = fn (array $records, string $operation = 'sessions.revoke_other') => $access->assertSessionWrite(
+            $actor, $session, self::SECRET, $operation, $subject->account, $records);
+        $this->deny(fn () => $write([$record]));
+        $this->deny(fn () => $write([$record], 'sessions.view_other'));
+        $issue('sessions.revoke_other');
+        $write([$record]);
+        $this->deny(fn () => $write([$otherRecord]));
+        self::assertDatabaseHas('normal_sessions', ['id' => $record->value, 'state' => 'Active']);
     }
 
     private function pendingAccount(RoleOwner $draft, bool $designate = true): CanonicalIdentifier

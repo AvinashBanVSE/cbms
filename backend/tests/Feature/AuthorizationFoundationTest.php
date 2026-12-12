@@ -260,7 +260,9 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         self::assertTrue($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
         self::assertNotSame($assignment->value, $nextAssignment->value);
         self::assertContains('clearances.expand', array_column($this->decisions, 0));
-        $this->roles->transition($owner, $role, 3, 'Archived');
+        self::assertSame(4, $this->roles->revise($owner, $role, 3, 'Renamed reviewer', '', []));
+        self::assertTrue($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
+        $this->roles->transition($owner, $role, 4, 'Archived');
         self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $grantId->value, 'state' => 'Terminated']);
         self::assertDatabaseHas('sensitive_clearance_history', ['grant_id' => $grantId->value, 'event' => 'Terminated']);
     }

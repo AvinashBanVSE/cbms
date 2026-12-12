@@ -37,6 +37,8 @@ final class DatabaseClearanceResolver
             $business = (new AuthorityScope)->resolve(CanonicalIdentifier::fromString($context->business));
             $registry = $this->elements ?? FoundationDataElements::registry();
             $element = $registry->get($context->resource, $context->field);
+            $targetAccount = $context->resource === 'normal_sessions'
+                ? ClearanceTarget::sessionAccount($business, $context->target)->value : null;
         } catch (InvalidArgumentException) {
             return new EffectiveClearance(false, false);
         }
@@ -86,14 +88,20 @@ final class DatabaseClearanceResolver
             }
             $matches = match ($snapshot['selector'] ?? null) {
                 null => $row->field_key === $context->field,
-                ClearanceSelector::Selected->value => ($snapshot['selector_elements'] ?? null) === [$element->identity],
+                ClearanceSelector::Selected->value => is_array($snapshot['selector_elements'] ?? null)
+                    && in_array($element->identity, $snapshot['selector_elements'], true)
+                    && (count($snapshot['selector_elements']) === 1 || in_array($context->operation, $element->clearanceOperations, true)),
                 ClearanceSelector::CurrentEligibleSnapshot->value => is_array($snapshot['selector_elements'] ?? null)
                     && in_array($element->identity, $snapshot['selector_elements'], true)
                     && in_array($context->operation, $element->clearanceOperations, true),
                 ClearanceSelector::ExplicitDynamicEligible->value => in_array($context->operation, $element->clearanceOperations, true),
                 default => false,
             };
-            if (! $matches || ! ClearanceAccountRestoration::allows($row->id, $row->version, $account, $row->created_at)) {
+            if (! $matches || ! ClearanceAccountRestoration::allows($row->id, $row->version, $account, $row->created_at)
+                || ($targetAccount !== null && $targetAccount !== $account
+                    && ! ClearanceAccountRestoration::allows($row->id, $row->version, $targetAccount, $row->created_at))
+                || ! ClearanceScopeRestoration::allows($row->id, $row->version, $account,
+                    $context->workingContext ?? $context->business, $context->business, $row->created_at)) {
                 continue;
             }
             if ($row->subject_kind === 'role') {

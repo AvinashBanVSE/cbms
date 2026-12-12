@@ -80,6 +80,7 @@ final readonly class AuthorityDelegations
         string $reason,
         array $additionalTargets = [],
         array $additionalPermissions = [],
+        ?CanonicalIdentifier $exactOperationSource = null,
     ): CanonicalIdentifier {
         AdministrativeLockout::serializeChange();
         $this->lockAccounts($issuer->value, $recipient->value);
@@ -94,6 +95,10 @@ final readonly class AuthorityDelegations
             throw new InvalidArgumentException('Administrative authority requires one management capability.');
         }
         $operationSources = $this->currentSources($issuer, $issuerContext, [$permission->value, ...$additionalPermissions]);
+        if ($exactOperationSource !== null) {
+            $operationSources[$permission->value] = $this->independent->source($issuer, $issuerContext, $permission,
+                exactSource: $exactOperationSource->value) ?? throw new InvalidArgumentException('Exact Delegation source is unavailable.');
+        }
         $delegationPermission = $this->delegationPermission();
         $data = [
             'id' => $id->value, 'kind' => $kind, 'issuer_id' => $issuer->value, 'recipient_id' => $recipient->value,

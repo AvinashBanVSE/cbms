@@ -36,6 +36,21 @@ final class ClearanceRoleReviews
         }
     }
 
+    /** A Permission/metadata edit preserves previously reviewed, unchanged Clearance sources. */
+    public static function carryCurrent(CanonicalIdentifier $role, int $previousVersion, int $nextVersion): void
+    {
+        /** @var list<object{assignment_id: string, id: string, version: int}> $reviewed */
+        $reviewed = DB::table('sensitive_clearance_role_reviews as review')
+            ->join('authorization_role_assignments as assignment', 'assignment.id', '=', 'review.assignment_id')
+            ->join('sensitive_clearance_grants as grant', 'grant.id', '=', 'review.grant_id')
+            ->where('review.role_id', $role->value)->where('review.role_version', $previousVersion)
+            ->whereColumn('review.grant_version', 'grant.version')->whereNull('assignment.ended_at')
+            ->where('grant.state', 'Active')->get(['review.assignment_id', 'grant.id', 'grant.version'])->all();
+        foreach ($reviewed as $review) {
+            self::record($role->value, $review->assignment_id, $nextVersion, [$review]);
+        }
+    }
+
     /** Re-activation never revives Role-derived Clearance without a fresh durable review. */
     public static function reviewReactivation(
         RoleOwner $owner,

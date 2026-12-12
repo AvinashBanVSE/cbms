@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\DataProtection;
 
+use App\Application\Authorization\AuthorityEvidence;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\CentralAuthorization;
+use App\Application\Authorization\ProtectedRoleIdentity;
+use App\Application\Authorization\RoleOwner;
 use App\Application\Execution\TrustedContext;
 use App\Shared\DataGovernance\ClearanceContext;
 use App\Shared\DataGovernance\DataElementRegistry;
@@ -41,23 +44,22 @@ final class DataProtectionAccess
             $operation = 'sessions.view_other';
             $protected = $this->authorization->sessionRecords($actor, $session, $secret, $operation, $account, $selection);
             $business = (new AuthorityScope)->accountContext($account);
+            ClearanceTarget::sessionAccount($business, $account->value);
             $output = [];
             foreach ($selection as $record) {
                 /** @var object{id: string, client: string, state: string}|null $row */
                 $row = DB::table('normal_sessions')->where('id', $record->value)->sharedLock()->first(['id', 'client', 'state']);
                 if ($row === null) {
-                    throw new InvalidArgumentException('Session projection is unavailable.');
+                    throw new InvalidArgumentException('Authorization unavailable.');
                 }
                 $fields = [];
                 foreach (['id', 'client', 'state'] as $field) {
-                    $element = $this->elements->get('normal_sessions', $field);
-                    $classification = $this->classification->resolve($business->id->value, 'normal_sessions', $field);
-                    $clearance = $protected !== null || $classification === 'normal'
-                        || $this->clearance->resolve(new ClearanceContext($business->id->value, 'normal_sessions',
-                            $operation, $field, $record->value, true), $actor->account->value, new DateTimeImmutable)->sensitive;
-                    if (DataProtection::canDiscloseElement($element, $classification, true, $clearance)) {
+                    if ($this->sessionFieldAllowed($actor, $business, $protected, $operation, $record, $field)) {
                         $fields[$field] = $row->{$field};
                     }
+                }
+                if (! isset($fields['id'])) {
+                    throw new InvalidArgumentException('Authorization unavailable.');
                 }
                 $output[] = $fields;
             }
@@ -66,28 +68,39 @@ final class DataProtectionAccess
         }, 3);
     }
 
-    public function mayDisclose(
-        TrustedContext $actor,
-        CanonicalIdentifier $session,
-        #[SensitiveParameter] string $secret,
-        string $operation,
-        CanonicalIdentifier $business,
-        string $resource,
-        string $field,
-        string $target,
-    ): bool {
-        if (DB::transactionLevel() < 1 || $target === '') {
-            throw new InvalidArgumentException('Data access requires an exact current operation transaction.');
+    /**
+     * Independent write Clearance for the exact session mutation. The owning operation keeps the
+     * transaction and applies the applicable fresh proof and execution safeguards before writing.
+     *
+     * @param  list<CanonicalIdentifier>  $selection
+     */
+    public function assertSessionWrite(TrustedContext $actor, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, string $operation, CanonicalIdentifier $account, array $selection): void
+    {
+        AuthorityEvidence::requireTransaction();
+        if (! in_array($operation, ['sessions.revoke_other', 'sessions.bulk_revoke'], true)) {
+            throw new InvalidArgumentException('Authorization unavailable.');
         }
-        // Take the shared governance fence before account/role locks; assignment changes take its exclusive form.
         DB::select("SELECT pg_advisory_xact_lock_shared(hashtextextended('cbms-independent-administrative-paths', 0))");
-        $grant = $this->authorization->businessGrant($actor, $session, $secret, $operation, $business);
-        $element = $this->elements->get($resource, $field);
-        $context = new ClearanceContext($business->value, $resource, $operation, $field, $target, true);
-        $root = $grant->protected !== null;
-        $cleared = $root || $this->clearance->resolve($context, $actor->account->value, new DateTimeImmutable)->sensitive;
-        $effectiveClassification = $this->classification->resolve($business->value, $resource, $field);
+        $protected = $this->authorization->sessionRecords($actor, $session, $secret, $operation, $account, $selection);
+        $business = (new AuthorityScope)->accountContext($account);
+        ClearanceTarget::sessionAccount($business, $account->value);
+        foreach ($selection as $record) {
+            if (! $this->sessionFieldAllowed($actor, $business, $protected, $operation, $record, 'state')) {
+                throw new InvalidArgumentException('Authorization unavailable.');
+            }
+        }
+    }
 
-        return DataProtection::canDiscloseElement($element, $effectiveClassification, true, $cleared);
+    private function sessionFieldAllowed(TrustedContext $actor, RoleOwner $business, ?ProtectedRoleIdentity $protected,
+        string $operation, CanonicalIdentifier $record, string $field): bool
+    {
+        $element = $this->elements->get('normal_sessions', $field);
+        $classification = $this->classification->resolve($business->id->value, 'normal_sessions', $field);
+        $clearance = $protected !== null || $classification === 'normal'
+            || $this->clearance->resolve(new ClearanceContext($business->id->value, 'normal_sessions',
+                $operation, $field, $record->value, true, $actor->context->value), $actor->account->value, new DateTimeImmutable)->sensitive;
+
+        return DataProtection::canDiscloseElement($element, $classification, true, $clearance);
     }
 }
