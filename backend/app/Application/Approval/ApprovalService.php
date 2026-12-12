@@ -9,6 +9,7 @@ use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Throwable;
@@ -72,7 +73,8 @@ final class ApprovalService
         $payloadHash = hash('sha256', json_encode($input->payload, JSON_THROW_ON_ERROR));
         $requestFingerprint = $this->requestFingerprint($input, $operation, $payloadHash, $resolution);
         $policySignature = $this->policySignature($resolution);
-        DB::transaction(function () use ($input, $operation, $resolution, $stages, $stageCandidates, $id, $payloadHash, $requestFingerprint, $policySignature): void {
+        try {
+            DB::transaction(function () use ($input, $operation, $resolution, $stages, $stageCandidates, $id, $payloadHash, $requestFingerprint, $policySignature): void {
             $now = now();
             $request = [
                 'id' => $id, 'request_key' => $input->requestKey,
@@ -112,7 +114,10 @@ final class ApprovalService
                 }
             }
             $this->event($id, 'submitted', null, ApprovalRequestState::PENDING, $input->creatorReference, $now, ['policy_versions' => $this->frozenRequirements($resolution)]);
-        }, 3);
+            }, 3);
+        } catch (QueryException) {
+            throw new ApprovalSecureError;
+        }
 
         return ApprovalSubmission::request($id, $resolution);
     }
@@ -446,7 +451,7 @@ final class ApprovalService
         }
         if (($contract['identity'] ?? null) !== $operation->identity() || (int) $contractVersion !== $operation->version()
             || ($contract['permission'] ?? null) !== $operation->permissionReference()
-            || $request->operation !== $operation->identity() || $request->target_reference !== $context->targetReference
+            || $context->operation !== $operation->identity() || $request->operation !== $operation->identity() || $request->target_reference !== $context->targetReference
             || $request->account_context !== $context->accountContext || $request->business_context !== $context->businessContext
             || $request->governing_entity !== ($context->governingEntity !== '' ? $context->governingEntity : $context->businessContext)
             || ($contract['payload_hash'] ?? null) !== $request->payload_hash
