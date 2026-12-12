@@ -17,6 +17,12 @@ interface ApprovalOperationContract
 
     public function reviewerBinding(): ReviewerAuthorityBinding;
 
+    /**
+     * Authorizes a lifecycle operation through the owning domain's trusted authority.
+     * Exact request binding alone is not lifecycle authority.
+     */
+    public function authorizeLifecycle(string $action, ApprovalResolutionContext $context, ApprovalRequestState $currentState): void;
+
     /** @param array<string,mixed> $payload */
     public function validateRequest(ApprovalResolutionContext $context, array $payload): void;
 

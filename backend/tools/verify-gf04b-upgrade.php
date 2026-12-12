@@ -109,7 +109,7 @@ if ($mode === 'populate') {
             'frozen_payload' => json_encode($payload), 'payload_hash' => $payloadHash,
             'frozen_requirements' => json_encode($requirements), 'frozen_candidates' => json_encode([$stageKey => [['kind' => 'user', 'reference' => 'reviewer-1']]]),
             'frozen_contract' => json_encode(['identity' => 'orders.change', 'version' => 1, 'permission' => 'orders.change.permission', 'target' => 'target-1', 'request_key' => $requestKey, 'payload_hash' => $payloadHash]),
-            'valid_from' => $at->subMinute(), 'valid_until' => $at->addHour(), 'state' => 'approved', 'execution_control' => 'ready',
+            'valid_from' => now()->subMinute(), 'valid_until' => now()->addHour(), 'state' => 'approved', 'execution_control' => 'ready',
             'current_stage' => 0, 'approved_at' => $at, 'created_at' => $at, 'updated_at' => $at,
         ]);
         DB::table('approval_request_stages')->insert([
@@ -146,11 +146,12 @@ if ($mode === 'populate') {
     $request = DB::table('approval_requests')->where('request_key', hash('sha256', 'pre-000051-approval-request'))->first();
     if ($policy === null || DB::table('approval_policy_revisions')->where('policy_id', $policy->id)->where('version', 1)->count() !== 1
         || $request === null || $request->state !== 'approved'
-        || DB::table('approval_request_stages')->where('request_id', $request->id)->where('policy_id', $policy->id)->where('policy_version', 1)->where('reviewer_constraint', 'distinct_per_stage')->count() !== 1
+        || DB::table('approval_request_stages')->where('request_id', $request->id)->where('policy_id', $policy->id)->where('policy_version', 1)->where('reviewer_constraint', 'unknown')->count() !== 1
         || DB::table('approval_request_candidates')->where('request_id', $request->id)->count() !== 1
         || DB::table('approval_request_decisions')->where('request_id', $request->id)->where('decision', 'approve')->count() !== 1
         || DB::table('approval_request_events')->where('request_id', $request->id)->count() !== 3
-        || $request->request_fingerprint !== null) {
+        || $request->request_fingerprint !== null
+        || DB::table('approval_request_stages')->where('request_id', $request->id)->where('mode', 'unknown')->count() !== 1) {
         throw new RuntimeException('The populated Approval upgrade did not preserve known evidence or keep unavailable legacy fingerprint unknown.');
     }
     echo "Preserved known Approval evidence; unavailable legacy fingerprint remains unknown.\n";

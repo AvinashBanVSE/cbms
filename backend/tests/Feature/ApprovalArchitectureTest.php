@@ -583,6 +583,63 @@ final class ApprovalArchitectureTest extends TestCase
         $this->service()->submit(new ApprovalRequestInput(hash('sha256', 'distinct-infeasible'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
     }
 
+    public function test_lifecycle_requires_operation_specific_trusted_authorization_after_binding(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'lifecycle-authorization'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $operation->deniedLifecycleActions = ['withdrawal'];
+
+        $this->expectException(ApprovalSecureError::class);
+        $service->withdraw($submission->requestId, $operation, $requester);
+    }
+
+    public function test_same_stage_and_mixed_reviewer_constraints_fail_closed_when_infeasible(): void
+    {
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $operation = new ApprovalOperationFake;
+        $operation->binding->candidateReferencesByStage = [
+            'first' => ['reviewer-1'], 'second' => ['reviewer-1'], 'distinct' => ['reviewer-1'],
+        ];
+        $sameWithDifferentCounts = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [
+            new ApprovalStage('first', 0, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
+            new ApprovalStage('second', 1, 2, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
+        ]);
+        try {
+            $this->service()->submit(new ApprovalRequestInput(hash('sha256', 'same-count-mismatch'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$sameWithDifferentCounts]);
+            $this->fail('Infeasible same-across-stages quorum was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+
+        $mixed = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [
+            new ApprovalStage('first', 0, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
+            new ApprovalStage('second', 1, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
+            new ApprovalStage('distinct', 2, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'distinct_across_request'),
+        ]);
+        $this->expectException(InvalidArgumentException::class);
+        $this->service()->submit(new ApprovalRequestInput(hash('sha256', 'mixed-infeasible'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$mixed]);
+    }
+
+    public function test_expiry_rejects_out_of_window_and_terminal_reentry(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $from = CarbonImmutable::now();
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'expiry-guards'), $context, [], $from, $from->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        try {
+            $service->expire($submission->requestId, $operation, $context, $from->subSecond());
+            $this->fail('Out-of-window expiry was accepted.');
+        } catch (ApprovalSecureError) {
+            self::assertTrue(true);
+        }
+        $service->withdraw($submission->requestId, $operation, $context);
+        $this->expectException(ApprovalSecureError::class);
+        $service->expire($submission->requestId, $operation, $context, $from);
+    }
+
     private function service(): ApprovalService
     {
         return new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
@@ -627,9 +684,14 @@ final class ApprovalBindingFake implements ReviewerAuthorityBinding
     /** @var list<string> */
     public array $candidateReferences = ['reviewer-1', 'reviewer-2'];
 
+    /** @var array<string,list<string>> */
+    public array $candidateReferencesByStage = [];
+
     public function resolveCandidates(ApprovalStage $stage, ApprovalResolutionContext $context): array
     {
-        return array_map(static fn (string $reference): array => ['kind' => 'user', 'reference' => $reference], $this->candidateReferences);
+        $references = $this->candidateReferencesByStage[$stage->key] ?? $this->candidateReferences;
+
+        return array_map(static fn (string $reference): array => ['kind' => 'user', 'reference' => $reference], $references);
     }
 
     public function isEligible(string $reviewerReference, ApprovalResolutionContext $context, string $targetReference, string $operation): bool
@@ -658,6 +720,9 @@ final class ApprovalOperationFake implements ApprovalOperationContract
 
     public ?CarbonImmutable $advanceAtRevalidate = null;
 
+    /** @var list<string> */
+    public array $deniedLifecycleActions = [];
+
     public function __construct()
     {
         $this->binding = new ApprovalBindingFake;
@@ -681,6 +746,13 @@ final class ApprovalOperationFake implements ApprovalOperationContract
     public function reviewerBinding(): ReviewerAuthorityBinding
     {
         return $this->binding;
+    }
+
+    public function authorizeLifecycle(string $action, ApprovalResolutionContext $context, ApprovalRequestState $currentState): void
+    {
+        if (in_array($action, $this->deniedLifecycleActions, true)) {
+            throw new ApprovalSecureError;
+        }
     }
 
     public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}

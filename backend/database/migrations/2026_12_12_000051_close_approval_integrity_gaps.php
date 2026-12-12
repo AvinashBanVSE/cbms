@@ -62,23 +62,6 @@ return new class extends Migration
             $table->string('reviewer_constraint', 40)->default('distinct_per_stage');
         });
         DB::statement("UPDATE approval_request_stages SET qualified_key = concat('legacy:', stage_key) WHERE qualified_key IS NULL");
-        // A legacy request may carry an exact, structured frozen requirement. Preserve that
-        // known policy-qualified identity; leave rows without that evidence explicitly unknown.
-        DB::statement(<<<'SQL'
-            UPDATE approval_request_stages s
-            SET policy_id = (requirement->>'policy_id')::uuid,
-                policy_version = (requirement->>'policy_version')::bigint,
-                qualified_key = concat(requirement->>'policy_id', ':', requirement->>'policy_version', ':', s.stage_key)
-            FROM approval_requests r,
-                 jsonb_array_elements(COALESCE(r.frozen_requirements->'stages', '[]'::jsonb)) AS requirement
-            WHERE s.request_id = r.id
-              AND s.policy_id IS NULL
-              AND requirement->>'key' = s.stage_key
-              AND requirement->>'policy_id' ~ '^[0-9a-fA-F-]{36}$'
-              AND requirement->>'policy_version' ~ '^[1-9][0-9]*$'
-              AND (requirement->>'policy_version')::bigint > 0
-              AND EXISTS (SELECT 1 FROM approval_policies p WHERE p.id = (requirement->>'policy_id')::uuid AND p.version = (requirement->>'policy_version')::bigint)
-        SQL);
         DB::statement('ALTER TABLE approval_request_stages DROP CONSTRAINT approval_request_stage_identity');
         DB::statement('ALTER TABLE approval_request_stages DROP CONSTRAINT approval_request_stage_order');
         DB::statement('CREATE UNIQUE INDEX approval_request_qualified_stage_identity ON approval_request_stages (request_id, qualified_key)');
