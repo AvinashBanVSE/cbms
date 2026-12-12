@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 return new class extends Migration
 {
@@ -64,6 +63,6 @@ SQL);
 
     public function down(): void
     {
-        throw new RuntimeException('Initial credential validity and account-wide TOTP security evidence must not be discarded.');
+        throw new \RuntimeException('Initial credential validity and account-wide TOTP security evidence must not be discarded.');
     }
 };
