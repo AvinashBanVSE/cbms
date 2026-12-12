@@ -397,15 +397,7 @@ final class AuthenticationSecurityTest extends TestCase
         $seed = $this->totp->prepareEnrollment($account, $flow['id'], $flow['secret']);
         $this->totp->enroll($account, $flow['id'], $flow['secret'], $seed, $this->totpCode($seed));
         $wrong = $this->totpCode($seed) === '000000' ? '000001' : '000000';
-        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
-        {
-            public function limits(CanonicalIdentifier $scope): array
-            {
-                \App\Application\Configuration\SessionSettings::serializePolicy();
-
-                return ['attempts' => 5, 'windowSeconds' => 60];
-            }
-        });
+        app()->instance(TotpChallengePolicyResolver::class, new SerializedTotpChallengePolicy);
         config(['database.connections.gf04a_totp_second' => config('database.connections.pgsql')]);
         $second = DB::connection('gf04a_totp_second');
         $second->beginTransaction();
@@ -1145,5 +1137,16 @@ final class AuthenticationSecurityTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         (new HibpBreachChecker)->isBreached(self::PASSWORD);
+    }
+}
+
+
+final class SerializedTotpChallengePolicy implements TotpChallengePolicyResolver
+{
+    public function limits(CanonicalIdentifier $scope): array
+    {
+        \App\Application\Configuration\SessionSettings::serializePolicy();
+
+        return ['attempts' => 5, 'windowSeconds' => 60];
     }
 }
