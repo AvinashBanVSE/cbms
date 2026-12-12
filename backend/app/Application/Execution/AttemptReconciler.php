@@ -48,16 +48,43 @@ final class AttemptReconciler
      *
      * @param  callable(string): ?bool  $authoritativeCommitProbe
      */
-    public function proveNoncommit(string $attemptId, callable $authoritativeCommitProbe): void
+    public function proveNoncommit(string $attemptId, callable $authoritativeCommitProbe, ?string $requestBinding = null): void
     {
-        DB::transaction(function () use ($attemptId, $authoritativeCommitProbe): void {
+        if ($requestBinding !== null && preg_match('/^[a-f0-9]{64}$/D', $requestBinding) !== 1) {
+            throw new InvalidArgumentException('Invalid request binding.');
+        }
+        DB::transaction(function () use ($attemptId, $authoritativeCommitProbe, $requestBinding): void {
             $row = DB::table('execution_attempts')->where('id', $attemptId)->lockForUpdate()->first();
-            if ($row === null || $row->status !== 'uncertain' || $authoritativeCommitProbe($attemptId) !== false) {
+            if ($row === null || $row->status !== 'uncertain'
+                || ($requestBinding !== null && $row->request_binding !== $requestBinding)
+                || $authoritativeCommitProbe($attemptId) !== false) {
                 throw new InvalidArgumentException('Noncommit is not proven.');
             }
             DB::table('execution_attempts')->where('id', $attemptId)->update(['status' => 'aborted']);
             DB::table('capacity_allocations')->where('attempt_id', $attemptId)->whereIn('state', ['reserved', 'uncertain'])
                 ->update(['state' => 'released']);
+        }, 3);
+    }
+
+    /** Reconcile a verified committed outcome into the same attempt; no business mutation is performed here. */
+    public function recordCommitted(string $attemptId, string $owner, string $operation, string $actor, string $context, string $outcome): void
+    {
+        if ($attemptId === '' || $owner === '' || $operation === '' || $actor === '' || $context === '' || $outcome === '') {
+            throw new InvalidArgumentException('Invalid committed outcome evidence.');
+        }
+        DB::transaction(function () use ($attemptId, $owner, $operation, $actor, $context, $outcome): void {
+            $row = DB::table('execution_attempts')->where('id', $attemptId)->lockForUpdate()->first();
+            if ($row === null || $row->status !== 'uncertain' || $row->owner !== $owner || $row->operation !== $operation || $row->context_key !== $context) {
+                throw new InvalidArgumentException('Committed outcome evidence is unavailable.');
+            }
+            if (! DB::table('mandatory_audit')->where('attempt_id', $attemptId)->exists()) {
+                DB::table('mandatory_audit')->insert([
+                    'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attemptId, 'owner' => $owner,
+                    'event' => $operation, 'actor_key' => $actor, 'context_key' => $context,
+                    'facts' => json_encode(['reconciled' => true], JSON_THROW_ON_ERROR), 'occurred_at' => now(),
+                ]);
+            }
+            DB::table('execution_attempts')->where('id', $attemptId)->update(['status' => 'committed', 'outcome_key' => $outcome, 'completed_at' => now()]);
         }, 3);
     }
 }

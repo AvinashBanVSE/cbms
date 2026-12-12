@@ -19,7 +19,7 @@ final class ExecutionTransaction
      *
      * @param  callable(string): (string|ExecutionOutcome)  $work
      */
-    public function execute(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor, callable $work, ?string $requestBinding = null): string
+    public function execute(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor, callable $work, ?string $requestBinding = null, bool $controlledRetry = false): string
     {
         if ($owner === '' || $operation === '' || $context === '' || $key === '' || $actor === ''
             || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
@@ -33,7 +33,15 @@ final class ExecutionTransaction
             $attempt = DB::table('execution_attempts')->where('owner', $owner)->where('operation', $operation)
                 ->where('context_key', $context)->where('request_key', $key)->lockForUpdate()->first();
 
-            if ($attempt !== null) {
+            if ($attempt !== null && $attempt->status === 'aborted' && $controlledRetry) {
+                if ($requestBinding === null || $attempt->fingerprint !== $fingerprint || $attempt->request_binding !== $requestBinding
+                    || (int) ($attempt->retry_count ?? 0) > 0) {
+                    throw new InvalidArgumentException('Attempt conflict or uncertain outcome.');
+                }
+                DB::table('execution_attempts')->where('id', $attempt->id)->update([
+                    'status' => 'pending', 'retry_count' => 1, 'completed_at' => null, 'outcome_key' => null,
+                ]);
+            } elseif ($attempt !== null) {
                 if ($attempt->fingerprint !== $fingerprint || $attempt->request_binding !== $requestBinding ||
                     $attempt->status !== 'committed' || ! is_string($attempt->outcome_key) ||
                     ! DB::table('mandatory_audit')->where('attempt_id', $attempt->id)->where('actor_key', $actor)
@@ -44,12 +52,14 @@ final class ExecutionTransaction
                 return $attempt->outcome_key;
             }
 
-            $id = CanonicalIdentifier::generate()->value;
-            DB::table('execution_attempts')->insert([
-                'id' => $id, 'owner' => $owner, 'operation' => $operation, 'context_key' => $context,
-                'request_key' => $key, 'fingerprint' => $fingerprint, 'request_binding' => $requestBinding,
-                'status' => 'pending', 'created_at' => now(),
-            ]);
+            $id = $attempt?->id ?? CanonicalIdentifier::generate()->value;
+            if ($attempt === null) {
+                DB::table('execution_attempts')->insert([
+                    'id' => $id, 'owner' => $owner, 'operation' => $operation, 'context_key' => $context,
+                    'request_key' => $key, 'fingerprint' => $fingerprint, 'request_binding' => $requestBinding,
+                    'status' => 'pending', 'retry_count' => 0, 'created_at' => now(),
+                ]);
+            }
             $result = $work($id);
             $outcome = $result instanceof ExecutionOutcome ? $result->key : $result;
             $facts = $result instanceof ExecutionOutcome ? $result->auditFacts : (object) [];

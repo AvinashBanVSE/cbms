@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Approval;
+
+use InvalidArgumentException;
+
+/** Central source precedence and composition. It accepts only server-resolved condition facts. */
+final class ApprovalPolicyResolver
+{
+    /** @param iterable<ApprovalPolicy> $policies */
+    public function resolve(ApprovalResolutionContext $context, iterable $policies): ApprovalResolution
+    {
+        $applicable = [];
+        foreach ($policies as $policy) {
+            if ($policy->matches($context) && $this->conditionsMatch($policy, $context->facts)) {
+                $applicable[] = $policy;
+            }
+        }
+        if ($applicable === []) {
+            return ApprovalResolution::notConfigured();
+        }
+
+        foreach ([ApprovalPolicySource::USER, ApprovalPolicySource::ROLE, ApprovalPolicySource::BUSINESS, ApprovalPolicySource::INHERITED] as $source) {
+            $sourcePolicies = array_values(array_filter($applicable, static fn (ApprovalPolicy $policy): bool => $policy->source === $source));
+            if ($sourcePolicies === []) {
+                continue;
+            }
+            if ($source === ApprovalPolicySource::USER || $source === ApprovalPolicySource::BUSINESS || $source === ApprovalPolicySource::INHERITED) {
+                $selected = $this->selectSpecific($sourcePolicies);
+
+                return $selected->isRequired()
+                    ? new ApprovalResolution(true, true, [$selected], $selected->stages)
+                    : ApprovalResolution::noApproval($selected);
+            }
+
+            $selected = $this->selectRoles($sourcePolicies);
+            if ($selected === []) {
+                continue;
+            }
+            if (array_reduce($selected, static fn (bool $allNone, ApprovalPolicy $policy): bool => $allNone && ! $policy->isRequired(), true)) {
+                return new ApprovalResolution(true, false, $selected, []);
+            }
+            $stages = [];
+            foreach ($selected as $policy) {
+                foreach ($policy->stages as $stage) {
+                    $stages[] = $stage;
+                }
+            }
+            if ($stages === []) {
+                throw new InvalidArgumentException('Conflicting role approval composition.');
+            }
+
+            return new ApprovalResolution(true, true, $selected, $stages);
+        }
+
+        return ApprovalResolution::notConfigured();
+    }
+
+    /** @param list<ApprovalPolicy> $policies */
+    private function selectSpecific(array $policies): ApprovalPolicy
+    {
+        usort($policies, static fn (ApprovalPolicy $left, ApprovalPolicy $right): int => $right->specificity() <=> $left->specificity());
+        $top = array_values(array_filter($policies, fn (ApprovalPolicy $policy): bool => $policy->specificity() === $policies[0]->specificity()));
+        if (count($top) > 1 && ! $this->equivalent($top)) {
+            throw new InvalidArgumentException('Ambiguous approval policy.');
+        }
+
+        return $top[0];
+    }
+
+    /** @param list<ApprovalPolicy> $policies @return list<ApprovalPolicy> */
+    private function selectRoles(array $policies): array
+    {
+        $byRole = [];
+        foreach ($policies as $policy) {
+            $byRole[$policy->subjectReference ?? ''] ??= [];
+            $byRole[$policy->subjectReference ?? ''][] = $policy;
+        }
+        $selected = [];
+        foreach ($byRole as $rolePolicies) {
+            $selected[] = $this->selectSpecific($rolePolicies);
+        }
+
+        return $selected;
+    }
+
+    /** @param list<ApprovalPolicy> $policies */
+    private function equivalent(array $policies): bool
+    {
+        $first = $policies[0];
+        foreach (array_slice($policies, 1) as $policy) {
+            if ($policy->isRequired() !== $first->isRequired()
+                || json_encode($policy->stages, JSON_THROW_ON_ERROR) !== json_encode($first->stages, JSON_THROW_ON_ERROR)
+                || json_encode($policy->conditions, JSON_THROW_ON_ERROR) !== json_encode($first->conditions, JSON_THROW_ON_ERROR)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @param array<string,mixed> $facts */
+    private function conditionsMatch(ApprovalPolicy $policy, array $facts): bool
+    {
+        if ($policy->conditions === []) {
+            return true;
+        }
+        $results = [];
+        foreach ($policy->conditions as $condition) {
+            if (! array_key_exists($condition->key, $facts)) {
+                throw new InvalidArgumentException('Required approval condition is unavailable.');
+            }
+            $results[] = $condition->matches($facts[$condition->key]);
+        }
+
+        return $policy->conditionJoiner === 'OR' ? in_array(true, $results, true) : ! in_array(false, $results, true);
+    }
+}

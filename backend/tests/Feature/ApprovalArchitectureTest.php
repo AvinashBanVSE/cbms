@@ -1,0 +1,273 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Approval\ApprovalCondition;
+use App\Application\Approval\ApprovalConditionOperator;
+use App\Application\Approval\ApprovalConditionType;
+use App\Application\Approval\ApprovalDecision;
+use App\Application\Approval\ApprovalOperationContract;
+use App\Application\Approval\ApprovalPolicy;
+use App\Application\Approval\ApprovalPolicyLifecycle;
+use App\Application\Approval\ApprovalPolicyResolver;
+use App\Application\Approval\ApprovalPolicySource;
+use App\Application\Approval\ApprovalPolicyState;
+use App\Application\Approval\ApprovalPolicyStore;
+use App\Application\Approval\ApprovalProjection;
+use App\Application\Approval\ApprovalRequestInput;
+use App\Application\Approval\ApprovalRequestLifecycle;
+use App\Application\Approval\ApprovalRequestState;
+use App\Application\Approval\ApprovalResolutionContext;
+use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\ApprovalService;
+use App\Application\Approval\ExecutionEvidence;
+use App\Application\Approval\ReviewerAuthorityBinding;
+use App\Application\Approval\UncertainExecution;
+use App\Application\Execution\AttemptReconciler;
+use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionOutcome;
+use App\Application\Execution\ExecutionTransaction;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class ApprovalArchitectureTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    public function test_typed_conditions_are_server_evaluated_and_fail_closed(): void
+    {
+        $condition = new ApprovalCondition('risk', ApprovalConditionType::INTEGER, ApprovalConditionOperator::GREATER_THAN_OR_EQUAL, 10);
+        $this->assertTrue($condition->matches(10));
+        $this->assertFalse($condition->matches(9));
+        $this->assertTrue((new ApprovalCondition('region', ApprovalConditionType::STRING, ApprovalConditionOperator::IN, ['IN']))->matches('IN'));
+        $this->assertTrue((new ApprovalCondition('present', ApprovalConditionType::STRING, ApprovalConditionOperator::EXISTS, null))->matches('value'));
+        $this->expectException(InvalidArgumentException::class);
+        new ApprovalCondition('risk', ApprovalConditionType::INTEGER, ApprovalConditionOperator::EQUALS, '10');
+    }
+
+    public function test_policy_precedence_and_role_composition_are_deterministic(): void
+    {
+        $context = new ApprovalResolutionContext('user-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a', 'role-b'], facts: ['risk' => 12], governingEntity: 'business-1');
+        $resolver = new ApprovalPolicyResolver;
+        $roleA = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('a', 0, 1)]);
+        $roleB = $this->policy(ApprovalPolicySource::ROLE, 'role-b', [$this->stage('b', 0, 1)]);
+        $business = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('business', 0, 1)]);
+        $result = $resolver->resolve($context, [$business, $roleB, $roleA]);
+        $this->assertTrue($result->required);
+        $this->assertCount(2, $result->policies);
+        $this->assertCount(2, $result->stages);
+
+        $noApproval = $this->policy(ApprovalPolicySource::USER, 'user-1', []);
+        $result = $resolver->resolve($context, [$business, $roleA, $noApproval]);
+        $this->assertTrue($result->configured);
+        $this->assertFalse($result->required);
+        $this->assertSame(ApprovalResolutionContext::class, $context::class);
+    }
+
+    public function test_same_source_overlap_and_invalid_condition_are_not_defaulted(): void
+    {
+        $context = new ApprovalResolutionContext('user-1', 'account-1', 'business-1', 'orders.change', 'target-1');
+        $a = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('a', 0, 1)], ['scope' => 'all']);
+        $b = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('b', 0, 2)], ['scope' => 'all']);
+        try {
+            (new ApprovalPolicyResolver)->resolve($context, [$a, $b]);
+            $this->fail('Ambiguous policy was accepted.');
+        } catch (InvalidArgumentException $error) {
+            $this->assertSame('Ambiguous approval policy.', $error->getMessage());
+        }
+        $invalid = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('a', 0, 1)], [], [new ApprovalCondition('missing', ApprovalConditionType::STRING, ApprovalConditionOperator::EQUALS, 'yes')]);
+        $this->expectException(InvalidArgumentException::class);
+        (new ApprovalPolicyResolver)->resolve($context, [$invalid]);
+    }
+
+    public function test_policy_and_request_transition_matrices_are_exact(): void
+    {
+        $this->assertTrue(ApprovalPolicyLifecycle::canTransition(ApprovalPolicyState::ACTIVE, ApprovalPolicyState::INACTIVE));
+        $this->assertTrue(ApprovalPolicyLifecycle::canTransition(ApprovalPolicyState::INACTIVE, ApprovalPolicyState::ACTIVE));
+        $this->assertFalse(ApprovalPolicyLifecycle::canTransition(ApprovalPolicyState::ARCHIVED, ApprovalPolicyState::ACTIVE));
+        $this->assertTrue(ApprovalRequestLifecycle::canTransition(ApprovalRequestState::PENDING, ApprovalRequestState::APPROVED));
+        $this->assertTrue(ApprovalRequestLifecycle::canTransition(ApprovalRequestState::APPROVED, ApprovalRequestState::EXECUTION_FAILED));
+        $this->assertFalse(ApprovalRequestLifecycle::canTransition(ApprovalRequestState::REJECTED, ApprovalRequestState::PENDING));
+        $this->assertTrue(ApprovalRequestState::INVALIDATED->isTerminal());
+    }
+
+    public function test_store_preserves_policy_identity_history_and_archived_finality(): void
+    {
+        $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
+        $store = new ApprovalPolicyStore;
+        $store->create($policy, 'admin-1', 'create');
+        $store->transition($policy->id, ApprovalPolicyState::INACTIVE, 'admin-1', 'pause');
+        $updated = new ApprovalPolicy($policy->id, $policy->governingEntity, $policy->accountContext, $policy->businessContext, $policy->source, null,
+            $policy->operation, $policy->targetBoundary, [], [], 2, ApprovalPolicyState::INACTIVE, $policy->creatorReference);
+        $store->modify($updated, 'admin-1', 'remove approval');
+        $this->assertSame(2, $store->get($policy->id)->version);
+        $this->assertSame(3, DB::table('approval_policy_history')->where('policy_id', $policy->id)->count());
+        $store->transition($policy->id, ApprovalPolicyState::ARCHIVED, 'admin-1', 'retire');
+        $this->expectException(InvalidArgumentException::class);
+        $store->transition($policy->id, ApprovalPolicyState::ACTIVE, 'admin-1', 'revive');
+    }
+
+    public function test_no_approval_and_configured_owner_paths_create_no_request_or_vote(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = new ApprovalResolutionContext('owner-1', 'account-1', 'business-1', 'orders.change', 'target-1', protectedOwner: true);
+        $input = new ApprovalRequestInput(hash('sha256', 'owner'), $context, ['amount' => 1], CarbonImmutable::now(), CarbonImmutable::now()->addMinute(), 'owner-1');
+        $submission = $service->submit($input, $operation, [$this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)])]);
+        $this->assertFalse($submission->requestCreated);
+        $this->assertTrue($submission->directOwner);
+        $this->assertSame(0, DB::table('approval_requests')->count());
+        $this->assertSame('result', $service->executeProtectedOwner($operation, $context, 'owner-exec', hash('sha256', 'owner-payload')));
+        $this->assertSame(1, DB::table('mandatory_audit')->whereJsonContains('facts', ['protected_owner_direct_authority' => true])->count());
+    }
+
+    public function test_request_freezes_candidates_enforces_quorum_rejection_and_no_self_review(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'], beneficiaryReferences: ['beneficiary-1']);
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'request'), $context, ['x' => 'frozen'], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 2)])]);
+        $this->assertTrue($submission->requestCreated);
+        $this->assertSame(2, DB::table('approval_request_candidates')->where('request_id', $submission->requestId)->count());
+        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $this->expectException(ApprovalSecureError::class);
+        $service->decide($submission->requestId, 'requester-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+    }
+
+    public function test_request_reaches_approved_then_completed_through_authoritative_execution(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'complete'), $requestContext, ['x' => 1], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $this->assertSame(ApprovalRequestState::APPROVED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext));
+        $this->assertSame('result', $service->execute($submission->requestId, $operation, $reviewContext));
+        $this->assertSame('completed', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+        $this->expectException(ApprovalSecureError::class);
+        $service->execute($submission->requestId, $operation, $reviewContext);
+    }
+
+    public function test_recorded_reviewer_loss_invalidates_and_unvoted_loss_is_excluded(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'loss'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $operation->binding->eligible = false;
+        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $this->assertSame(ApprovalRequestState::INVALIDATED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext));
+        $this->assertSame('invalidated', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+    }
+
+    public function test_uncertain_outcome_blocks_blind_retry_and_allows_original_bound_retry_after_noncommit(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'uncertain'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($submission->requestId, $operation, $reviewContext);
+            $this->fail('Uncertain execution was claimed.');
+        } catch (ApprovalSecureError) {
+            $this->assertSame('uncertain', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
+        }
+        $operation->evidence = ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'no-success');
+        $service->reconcile($submission->requestId, $operation, $reviewContext, true);
+        $operation->mode = 'success';
+        $this->assertSame('result', $service->execute($submission->requestId, $operation, $reviewContext, true));
+        $this->assertSame('completed', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+    }
+
+    public function test_projection_and_secure_error_do_not_disclose_frozen_material(): void
+    {
+        $projection = new ApprovalProjection;
+        $summary = $projection->safeSummary(['id' => 'r', 'state' => 'pending', 'frozen_payload' => ['secret' => 'x']], true);
+        $this->assertArrayNotHasKey('frozen_payload', $summary);
+        try {
+            $projection->safeHistory([], false);
+            $this->fail('Unauthorized history was disclosed.');
+        } catch (ApprovalSecureError $error) {
+            $this->assertSame('The approval operation is unavailable.', $error->getMessage());
+        }
+    }
+
+    private function service(): ApprovalService
+    {
+        return new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
+    }
+
+    /** @param list<ApprovalStage> $stages @param array<string,mixed> $target @param list<ApprovalCondition> $conditions */
+    private function policy(ApprovalPolicySource $source, ?string $subject, array $stages, array $target = [], array $conditions = []): ApprovalPolicy
+    {
+        return new ApprovalPolicy('policy-'.uniqid(), 'business-1', 'account-1', 'business-1', $source, $subject, 'orders.change', $target, $conditions, $stages, 1, ApprovalPolicyState::ACTIVE, 'creator-1');
+    }
+
+    private function stage(string $key, int $ordinal, int $required): \App\Application\Approval\ApprovalStage
+    {
+        return new \App\Application\Approval\ApprovalStage($key, $ordinal, $required, [['kind' => 'role', 'reference' => 'role-a']]);
+    }
+}
+
+final class ApprovalBindingFake implements ReviewerAuthorityBinding
+{
+    public bool $eligible = true;
+
+    public function resolveCandidates(\App\Application\Approval\ApprovalStage $stage, ApprovalResolutionContext $context): array
+    {
+        return [['kind' => 'user', 'reference' => 'reviewer-1'], ['kind' => 'user', 'reference' => 'reviewer-2']];
+    }
+
+    public function isEligible(string $reviewerReference, ApprovalResolutionContext $context, string $targetReference, string $operation): bool
+    {
+        return $this->eligible && in_array($reviewerReference, ['reviewer-1', 'reviewer-2'], true);
+    }
+
+    public function safeReviewerView(string $reviewerReference, ApprovalResolutionContext $context): array
+    {
+        return ['eligible' => $this->eligible];
+    }
+}
+
+final class ApprovalOperationFake implements ApprovalOperationContract
+{
+    public string $mode = 'success';
+    public int $calls = 0;
+    public ApprovalBindingFake $binding;
+    public ?ExecutionEvidence $evidence = null;
+
+    public function __construct()
+    {
+        $this->binding = new ApprovalBindingFake;
+    }
+
+    public function identity(): string { return 'orders.change'; }
+    public function version(): int { return 1; }
+    public function permissionReference(): string { return 'orders.change.permission'; }
+    public function reviewerBinding(): ReviewerAuthorityBinding { return $this->binding; }
+    public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}
+    public function revalidate(ApprovalResolutionContext $context, array $payload): void {}
+
+    public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
+    {
+        $this->calls++;
+        if ($this->mode === 'uncertain') {
+            throw new UncertainExecution;
+        }
+
+        return new ExecutionOutcome('result', []);
+    }
+
+    public function authoritativeOutcome(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionEvidence
+    {
+        return $this->evidence ?? ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'no-success');
+    }
+}
