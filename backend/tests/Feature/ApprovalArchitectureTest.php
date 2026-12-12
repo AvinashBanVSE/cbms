@@ -125,6 +125,7 @@ final class ApprovalArchitectureTest extends TestCase
         $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
         $store = new ApprovalPolicyStore;
         $store->create($policy, 'admin-1', 'create');
+        $this->assertCount(1, $store->all());
         $store->transition($policy->id, ApprovalPolicyState::INACTIVE, 'admin-1', 'pause');
         $updated = new ApprovalPolicy($policy->id, $policy->governingEntity, $policy->accountContext, $policy->businessContext, $policy->source, null,
             $policy->operation, $policy->targetBoundary, [], [], 2, ApprovalPolicyState::INACTIVE, $policy->creatorReference);
@@ -134,6 +135,22 @@ final class ApprovalArchitectureTest extends TestCase
         $store->transition($policy->id, ApprovalPolicyState::ARCHIVED, 'admin-1', 'retire');
         $this->expectException(InvalidArgumentException::class);
         $store->transition($policy->id, ApprovalPolicyState::ACTIVE, 'admin-1', 'revive');
+    }
+
+    public function test_rejection_and_authoritative_committed_reconciliation_are_recorded(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'rejected'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $this->assertSame(ApprovalRequestState::REJECTED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::REJECT, $operation, $reviewContext));
+
+        $reconciler = new AttemptReconciler;
+        $fingerprint = hash('sha256', 'reconciled');
+        $attemptId = $reconciler->fence('Approval', 'orders.change', 'business-1', 'reconciled', $fingerprint, hash('sha256', 'binding'));
+        $reconciler->recordCommitted($attemptId, 'Approval', 'orders.change', 'reviewer-1', 'business-1', 'reconciled-result');
+        $this->assertSame('committed', DB::table('execution_attempts')->where('id', $attemptId)->value('status'));
     }
 
     public function test_no_approval_and_configured_owner_paths_create_no_request_or_vote(): void
