@@ -329,6 +329,55 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
+    public function test_execution_expiry_is_committed_before_secure_denial(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $until = CarbonImmutable::now()->addMinute();
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'execution-expiry'), $requestContext, [], CarbonImmutable::now(), $until, 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        CarbonImmutable::setTestNow($until->addSecond());
+        try {
+            $service->execute($submission->requestId, $operation, $reviewContext);
+            $this->fail('Expired execution was accepted.');
+        } catch (ApprovalSecureError) {
+            $this->assertSame('expired', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_reconciliation_preserves_uncertainty_and_records_definitive_failure(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
+        $uncertain = $service->submit(new ApprovalRequestInput(hash('sha256', 'reconcile-uncertain'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $service->decide($uncertain->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($uncertain->requestId, $operation, $reviewContext);
+        } catch (ApprovalSecureError) {
+        }
+        $operation->evidence = ExecutionEvidence::uncertain(CarbonImmutable::now(), 'still-uncertain');
+        $this->assertSame('uncertain', $service->reconcile($uncertain->requestId, $operation, $reviewContext)->outcome);
+        $this->assertSame('uncertain', DB::table('approval_requests')->where('id', $uncertain->requestId)->value('execution_control'));
+
+        $failed = $service->submit(new ApprovalRequestInput(hash('sha256', 'reconcile-failed'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $service->decide($failed->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->evidence = ExecutionEvidence::definitiveFailure(CarbonImmutable::now(), 'failed');
+        try {
+            $service->execute($failed->requestId, $operation, $reviewContext);
+        } catch (ApprovalSecureError) {
+        }
+        $this->assertSame('definitive_failure', $service->reconcile($failed->requestId, $operation, $reviewContext)->outcome);
+        $this->assertSame('execution_failed', DB::table('approval_requests')->where('id', $failed->requestId)->value('state'));
+    }
+
     public function test_terminal_evidence_order_is_authoritative_and_uncertainty_has_no_ninth_request_state(): void
     {
         $service = $this->service();
