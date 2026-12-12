@@ -44,8 +44,13 @@ final class RestrictedProofs
             if ($credential === null || $credential->password_hash !== null) {
                 throw new InvalidArgumentException('Initial setup unavailable.');
             }
+            $context = SecurityAccounts::binding($user->id);
+            $validity = app(SetupSessionValidityResolver::class)->minutes(CanonicalIdentifier::fromString($context['business']));
+            if ($validity < 1) {
+                throw new InvalidArgumentException('Setup session validity unavailable.');
+            }
             $temporary = $mode === 'otp' ? null : bin2hex(random_bytes(16));
-            $flow = $this->issue($user->id, 'initial-setup', $credential->generation, $mode, $temporary);
+            $flow = $this->issue($user->id, 'initial-setup', $credential->generation, $mode, $temporary, validityMinutes: $validity);
 
             return [...$flow, 'temporary' => $temporary];
         }, 3);
@@ -119,7 +124,7 @@ final class RestrictedProofs
                 return null;
             }
             $hasMfa = DB::table('totp_authenticators')->where('user_id', $user->id)->exists();
-            if (($hasMfa || $this->policy->mandatoryMfa || SecurityAccounts::isProtected($user->id))
+            if (($hasMfa || $this->requiresMfa($account))
                 && (! $hasMfa || $mfaCode === null || ! $totp->challenge($account, $mfaCode))) {
                 return null;
             }
@@ -392,7 +397,10 @@ final class RestrictedProofs
 
     private function requiresMfa(CanonicalIdentifier $account): bool
     {
-        return $this->policy->mandatoryMfa || SecurityAccounts::isProtected($account->value);
+        $context = SecurityAccounts::binding($account->value);
+
+        return app(MandatoryMfaPolicyResolver::class)->mandatoryMfa(CanonicalIdentifier::fromString($context['business']))
+            || $this->policy->mandatoryMfa || SecurityAccounts::isProtected($account->value);
     }
 
     public function requireAuthenticatorMaintenance(
@@ -476,7 +484,7 @@ final class RestrictedProofs
     }
 
     /** @return array{id: CanonicalIdentifier, secret: string} */
-    private function issue(string $user, string $purpose, int $generation, ?string $mode = null, #[SensitiveParameter] ?string $temporary = null, ?CanonicalIdentifier $id = null, ?RecoveryChannel $channel = null, ?string $destination = null): array
+    private function issue(string $user, string $purpose, int $generation, ?string $mode = null, #[SensitiveParameter] ?string $temporary = null, ?CanonicalIdentifier $id = null, ?RecoveryChannel $channel = null, ?string $destination = null, ?int $validityMinutes = null): array
     {
         $binding = SecurityAccounts::binding($user);
         $this->close($user, $purpose);
@@ -490,7 +498,7 @@ final class RestrictedProofs
             'recovery_destination_verifier' => $destination === null ? null : $this->verifiers->digest('recovery-destination:'.$id->value, $destination),
             'temporary_verifier' => $temporary === null ? null : $this->verifiers->digest('temporary:'.$id->value, $temporary),
             'expires_at' => now()->addMinutes(match ($purpose) {
-                'initial-setup' => 15,
+                'initial-setup' => $validityMinutes ?? throw new InvalidArgumentException('Setup session validity unavailable.'),
                 'credential-recovery' => $this->policy->recoveryMinutes,
                 default => 5,
             }), 'created_at' => now(),

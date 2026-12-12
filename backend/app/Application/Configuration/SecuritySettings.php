@@ -6,6 +6,10 @@ namespace App\Application\Configuration;
 
 use App\Application\Authorization\RoleOwner;
 use App\Application\Security\PasswordPolicy;
+use App\Application\Security\PasswordPolicyResolver;
+use App\Application\Security\MandatoryMfaPolicyResolver;
+use App\Application\Security\SetupSessionValidityResolver;
+use App\Application\Security\TotpChallengePolicyResolver;
 use App\Shared\Configuration\EffectiveSetting;
 use App\Shared\Configuration\SettingDefinition;
 use App\Shared\Configuration\TypedConfiguration;
@@ -14,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /** Internal non-session security revision store; serving mutation needs an owning authorized operation. */
-final readonly class SecuritySettings
+final readonly class SecuritySettings implements PasswordPolicyResolver, MandatoryMfaPolicyResolver, SetupSessionValidityResolver, TotpChallengePolicyResolver
 {
     public function __construct(private SessionSettings $sessions, private TypedConfiguration $configuration) {}
 
@@ -61,7 +65,7 @@ final readonly class SecuritySettings
         });
     }
 
-    public function passwordPolicy(CanonicalIdentifier $scope): PasswordPolicy
+    public function passwordPolicy(CanonicalIdentifier $scope, bool $protectedOwner = false): PasswordPolicy
     {
         $values = $this->readPolicy($scope);
         if (! is_int($values['password.minimum']) || ! is_int($values['password.maximum']) || ! is_int($values['password.history'])
@@ -71,8 +75,10 @@ final readonly class SecuritySettings
         }
 
         return new PasswordPolicy(
-            $values['password.minimum'], $values['password.maximum'], $values['password.history'],
-            $values['password.uppercase'], $values['password.lowercase'], $values['password.number'], $values['password.special'],
+            $protectedOwner ? max(15, $values['password.minimum']) : $values['password.minimum'],
+            $values['password.maximum'], $values['password.history'],
+            $values['password.uppercase'], $values['password.lowercase'], $values['password.number'],
+            $values['password.special'], $protectedOwner,
         );
     }
 
@@ -96,6 +102,17 @@ final readonly class SecuritySettings
         $value = $this->readPolicy($scope)['mfa.mandatory'];
 
         return is_bool($value) ? $value : throw new InvalidArgumentException('Invalid security policy types.');
+    }
+
+    public function minutes(CanonicalIdentifier $scope): int
+    {
+        throw new InvalidArgumentException('Setup session validity governance unavailable.');
+    }
+
+    /** @return array{attempts:int, windowSeconds:int} */
+    public function limits(CanonicalIdentifier $scope): array
+    {
+        throw new InvalidArgumentException('TOTP challenge rate governance unavailable.');
     }
 
     /** Validate the complete effective non-session policy for every affected active scope. */

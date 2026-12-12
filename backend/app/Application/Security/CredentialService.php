@@ -13,16 +13,19 @@ use SensitiveParameter;
 
 final class CredentialService
 {
-    public function __construct(private readonly BreachChecker $breaches, private readonly RestrictedProofs $proofs) {}
+    public function __construct(
+        private readonly BreachChecker $breaches,
+        private readonly RestrictedProofs $proofs,
+        private readonly PasswordPolicyResolver $policies,
+    ) {}
 
     public function establish(
         CanonicalIdentifier $account,
         CanonicalIdentifier $flow,
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $password,
-        PasswordPolicy $policy,
     ): void {
-        $this->store($account, $flow, $secret, $password, $policy, initial: true);
+        $this->store($account, $flow, $secret, $password, initial: true);
     }
 
     public function change(
@@ -30,9 +33,8 @@ final class CredentialService
         CanonicalIdentifier $flow,
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $password,
-        PasswordPolicy $policy,
     ): void {
-        $this->store($account, $flow, $secret, $password, $policy, initial: false);
+        $this->store($account, $flow, $secret, $password, initial: false);
     }
 
     public function recoverPassword(
@@ -40,10 +42,9 @@ final class CredentialService
         CanonicalIdentifier $flow,
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $password,
-        PasswordPolicy $policy,
         PasswordRecoveryBoundary $boundary,
     ): void {
-        $this->store($account, $flow, $secret, $password, $policy, initial: false, recovery: $boundary);
+        $this->store($account, $flow, $secret, $password, initial: false, recovery: $boundary);
     }
 
     public function recoverAdministrativePassword(
@@ -51,11 +52,10 @@ final class CredentialService
         CanonicalIdentifier $flow,
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $password,
-        PasswordPolicy $policy,
         AdministrativeRecoveryCompletion $effects,
         ?ProtectedRecoveryAccess $console = null,
     ): void {
-        $this->store($account, $flow, $secret, $password, $policy, initial: false, administrative: $effects, console: $console);
+        $this->store($account, $flow, $secret, $password, initial: false, administrative: $effects, console: $console);
     }
 
     private function store(
@@ -63,26 +63,31 @@ final class CredentialService
         CanonicalIdentifier $flow,
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $password,
-        PasswordPolicy $policy,
         bool $initial,
         ?PasswordRecoveryBoundary $recovery = null,
         ?AdministrativeRecoveryCompletion $administrative = null,
         ?ProtectedRecoveryAccess $console = null,
     ): void {
         DB::transaction(fn () => $this->requireProof($account, $flow, $secret, $initial, $recovery, $administrative !== null, $console));
-        if (SecurityAccounts::isProtected($account->value) && $policy->minimum < 15) {
-            throw new InvalidArgumentException('Invalid protected password policy.');
-        }
+        $binding = SecurityAccounts::binding($account->value);
+        $protectedOwner = SecurityAccounts::isProtected($account->value);
+        $scope = CanonicalIdentifier::fromString($binding['business']);
+        $policy = $this->policies->passwordPolicy($scope, $protectedOwner);
         $policy->validate($password);
         if ($this->breaches->isBreached($password) || ! defined('PASSWORD_ARGON2ID')) {
             throw new InvalidArgumentException('Rejected credential.');
         }
         $hash = password_hash($password, PASSWORD_ARGON2ID);
 
-        DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $policy, $initial, $recovery, $administrative, $console): void {
-            if ($recovery !== null || $administrative !== null) {
-                AdministrativeLockout::serializeChange();
+        DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $initial, $recovery, $administrative, $console, $scope, $protectedOwner): void {
+            AdministrativeLockout::serializeChange();
+            SecurityAccounts::lock($account);
+            if (SecurityAccounts::binding($account->value)['business'] !== $scope->value
+                || SecurityAccounts::isProtected($account->value) !== $protectedOwner) {
+                throw new InvalidArgumentException('Credential context changed.');
             }
+            $policy = $this->policies->passwordPolicy($scope, $protectedOwner);
+            $policy->validate($password);
             $purpose = $this->requireProof($account, $flow, $secret, $initial, $recovery, $administrative !== null, $console);
             /** @var object{password_hash: ?string, generation: int}|null $identity */
             $identity = DB::table('credential_identities')->where('user_id', $account->value)->lockForUpdate()->first();

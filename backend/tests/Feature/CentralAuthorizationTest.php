@@ -103,6 +103,27 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->catalogue->synchronizeFoundation($this->registry);
         $this->scope = new AuthorityScope;
         $this->verifier = new SecretVerifier;
+        app()->instance(\App\Application\Security\MandatoryMfaPolicyResolver::class, new class implements \App\Application\Security\MandatoryMfaPolicyResolver
+        {
+            public function mandatoryMfa(CanonicalIdentifier $scope): bool
+            {
+                return false;
+            }
+        });
+        app()->instance(\App\Application\Security\SetupSessionValidityResolver::class, new class implements \App\Application\Security\SetupSessionValidityResolver
+        {
+            public function minutes(CanonicalIdentifier $scope): int
+            {
+                return 15;
+            }
+        });
+        app()->instance(\App\Application\Security\TotpChallengePolicyResolver::class, new class implements \App\Application\Security\TotpChallengePolicyResolver
+        {
+            public function limits(CanonicalIdentifier $scope): array
+            {
+                return ['attempts' => 5, 'windowSeconds' => 60];
+            }
+        });
         $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
         $ledger = new SessionLedger($this->verifier, new TotpAuthenticator($proofs, $this->verifier), $this, new SessionPolicy);
         $this->evaluator = new CentralAuthorization($this->registry, $this->catalogue, $this->scope, $ledger);
@@ -310,12 +331,29 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$main, $root, $rootSession] = $this->policyRoot();
         $writer = $this->securityWriter();
         $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
+        $settings = app(\App\Application\Configuration\SecuritySettings::class);
+        self::assertSame(8, $settings->passwordPolicy($main->id)->minimum);
+        self::assertSame(15, $settings->passwordPolicy($main->id, protectedOwner: true)->minimum);
+        self::assertFalse($settings->mandatoryMfa($main->id));
+        try {
+            $settings->minutes($main->id);
+            self::fail('Setup validity must remain unavailable without owner-governed parameters.');
+        } catch (InvalidArgumentException $error) {
+            self::assertSame('Setup session validity governance unavailable.', $error->getMessage());
+        }
+        try {
+            $settings->limits($main->id);
+            self::fail('TOTP rate limits must remain unavailable without owner-governed parameters.');
+        } catch (InvalidArgumentException $error) {
+            self::assertSame('TOTP challenge rate governance unavailable.', $error->getMessage());
+        }
         $minimum = 'password.minimum';
         $change = new SecurityPolicyChange(SecurityPolicyOperation::Configure, [$minimum => 12], [$minimum => 1]);
         $proof = CanonicalIdentifier::generate();
         $qualified = $this->securityWriter($proof);
         $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-change');
         self::assertSame(12, app(SecuritySettings::class)->readPolicy($main->id)[$minimum]);
+        self::assertSame(12, $settings->passwordPolicy($main->id)->minimum);
 
         $this->deny(fn () => $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-replay'));
         $this->deny(fn () => $writer->execute($root, $rootSession, self::SECRET, $main,
@@ -1484,11 +1522,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             {
                 return false;
             }
-        }, $proofs);
+        }, $proofs, new class implements \App\Application\Security\PasswordPolicyResolver
+        {
+            public function passwordPolicy(CanonicalIdentifier $scope, bool $protectedOwner = false): PasswordPolicy
+            {
+                return new PasswordPolicy(minimum: $protectedOwner ? 15 : 8, protectedOwner: $protectedOwner);
+            }
+        });
         $password = 'Protected-replacement-290';
-        $this->deny(fn () => $service->recoverAdministrativePassword($account, $flow['id'], $proof, $password, new PasswordPolicy, $effects, $access));
-        $policy = new PasswordPolicy(minimum: 15, protectedOwner: true);
-        $service->recoverAdministrativePassword($account, $flow['id'], $proof, $password, $policy, $effects, $access);
+        $this->deny(fn () => $service->recoverAdministrativePassword($account, $flow['id'], $proof, 'Short-123', $effects, $access));
+        $service->recoverAdministrativePassword($account, $flow['id'], $proof, $password, $effects, $access);
         $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Suspended', 'version' => 3]);
         $this->deny(fn () => $totp->prepareRecoveryEnrollment($account, $flow['id'], $proof));
         $seed = $totp->prepareRecoveryEnrollment($account, $flow['id'], $proof, $access);

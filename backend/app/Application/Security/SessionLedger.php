@@ -20,12 +20,20 @@ use SensitiveParameter;
  */
 final class SessionLedger
 {
+    private readonly ?SessionPolicy $policy;
+
+    /** @param SessionPolicy|null $policy Explicit fixture override; production passes null to resolve canonical settings. */
     public function __construct(
         private readonly SecretVerifier $verifiers,
         private readonly TotpAuthenticator $totp,
         private readonly SessionBindingProvider $bindings,
-        private readonly ?SessionPolicy $policy = null,
-    ) {}
+        ?object $policy = null,
+    ) {
+        if ($policy !== null && ! $policy instanceof SessionPolicy) {
+            throw new InvalidArgumentException('Invalid session policy override.');
+        }
+        $this->policy = $policy;
+    }
 
     /** @return array{id: string, secret: string, restricted?: true} */
     public function admit(

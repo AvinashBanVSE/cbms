@@ -160,13 +160,19 @@ final class TotpAuthenticator
     {
         return DB::transaction(function () use ($account, $code): bool {
             SecurityAccounts::lock($account);
+            $context = SecurityAccounts::binding($account->value);
+            $limits = app(TotpChallengePolicyResolver::class)->limits(CanonicalIdentifier::fromString($context['business']));
+            if ($limits['attempts'] < 1 || $limits['windowSeconds'] < 1) {
+                throw new InvalidArgumentException('TOTP challenge rate governance unavailable.');
+            }
             /** @var object{last_step: ?int, window_started_at: ?string, failed_attempts: int, encrypted_secret: string}|null $row */
             $row = DB::table('totp_authenticators')->where('user_id', $account->value)->lockForUpdate()->first();
             if ($row === null) {
                 return false;
             }
-            if ($row->window_started_at !== null && now()->lt(CarbonImmutable::parse($row->window_started_at)->addMinute()) &&
-                $row->failed_attempts >= 5) {
+            $windowEnds = $row->window_started_at === null ? null
+                : CarbonImmutable::parse($row->window_started_at)->addSeconds($limits['windowSeconds']);
+            if ($windowEnds !== null && now()->lt($windowEnds) && $row->failed_attempts >= $limits['attempts']) {
                 return false;
             }
             $current = intdiv(now()->getTimestamp(), 30);
@@ -181,7 +187,7 @@ final class TotpAuthenticator
                     return true;
                 }
             }
-            $newWindow = $row->window_started_at === null || now()->gte(CarbonImmutable::parse($row->window_started_at)->addMinute());
+            $newWindow = $windowEnds === null || now()->gte($windowEnds);
             DB::table('totp_authenticators')->where('user_id', $account->value)->update([
                 'failed_attempts' => $newWindow ? 1 : ($row->failed_attempts + 1),
                 'window_started_at' => $newWindow ? now() : $row->window_started_at,
