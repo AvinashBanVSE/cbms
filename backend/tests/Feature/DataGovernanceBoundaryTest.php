@@ -63,6 +63,7 @@ final class DataGovernanceBoundaryTest extends TestCase
         $this->assertNull($proof->policyCode);
         $this->assertFalse(DisposalEligibility::eligible($proof, $this->completeEvidence()));
         $this->assertSame(4, $registry->get('foundation.account.association_history', 'organization')->category);
+        $this->assertCount(31, FoundationRecordPurposes::allRegistered()->all());
     }
 
     public function test_registration_rejects_duplicate_and_inapplicable_purposes(): void

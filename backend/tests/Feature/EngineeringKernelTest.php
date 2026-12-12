@@ -191,6 +191,8 @@ final class EngineeringKernelTest extends TestCase
         $missing = SafeApiError::render(new ModelNotFoundException('private record'));
         $this->assertSame($missing->getContent(), $denied->getContent());
         $this->assertSame(404, $denied->getStatusCode());
+        $this->assertSame($missing->headers->all(), $denied->headers->all());
+        $this->assertSame(strlen((string) $missing->getContent()), strlen((string) $denied->getContent()));
         $validation = SafeApiError::render(ValidationException::withMessages(['private_email' => 'not found']));
         $this->assertSame(422, $validation->getStatusCode());
         $this->assertStringNotContainsString('private', (string) $validation->getContent());

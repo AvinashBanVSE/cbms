@@ -7,6 +7,19 @@ namespace App\Shared\DataGovernance;
 /** Actual GF-01C common tables only; later business owners register their own exact types. */
 final class FoundationRecordPurposes
 {
+    /** Complete currently registered Foundation metadata without creating a retention policy. */
+    public static function allRegistered(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([self::common(), self::security(), self::dataProtection()] as $family) {
+            foreach ($family->all() as $purpose) {
+                $registry->register($purpose);
+            }
+        }
+
+        return $registry;
+    }
+
     /** Current Account, authentication and Session records; validity is separate from retention. */
     public static function security(): RecordPurposeRegistry
     {

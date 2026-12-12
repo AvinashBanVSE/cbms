@@ -89,9 +89,12 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         $registry = new DataElementRegistry;
         $registry->registerResource('contacts', 'normal');
         $registry->register(new DataElement('contacts', 'label', 'normal'));
-        $registry->registerRecord('contacts', 'record-one', 'sensitive');
+        $registry->registerRecord('contacts', 'record-one', 'sensitive', [
+            ['version' => 1, 'classification' => 'normal', 'provenance' => 'initial development definition'],
+            ['version' => 2, 'classification' => 'sensitive', 'provenance' => 'approved exact Record strengthening'],
+        ]);
         self::assertSame(1, $registry->resourceBaselineHistory('contacts')[0]['version']);
-        self::assertSame('sensitive', $registry->recordBaselineHistory('contacts', 'record-one')[0]['classification']);
+        self::assertSame(2, $registry->recordBaselineHistory('contacts', 'record-one')[1]['version']);
         $element = $registry->get('contacts', 'label');
         $resolver = new EffectiveClassificationResolver;
         self::assertSame('sensitive', $resolver->resolve($element, $registry->boundaries('contacts', 'record-one')));
