@@ -304,7 +304,7 @@ final class ApprovalService
         /** @var list<CandidateRow> $candidates */
         $candidates = DB::table('approval_request_candidates')->where('request_id', $request->id)->get()->all();
         foreach ($candidates as $candidate) {
-            $hasVote = (bool) DB::table('approval_request_decisions')->where('stage_id', $candidate->stage_id)->where('reviewer_reference', $candidate->reviewer_reference)->exists();
+            $hasVote = $this->voteExists($candidate->stage_id, $candidate->reviewer_reference);
             $eligible = (bool) ($binding->isEligible($candidate->reviewer_reference, $context, $request->target_reference, $request->operation)
                 && $candidate->reviewer_reference !== $request->requester_reference && ! in_array($candidate->reviewer_reference, $beneficiaries, true));
             if ($eligible === false && $hasVote) {
@@ -387,5 +387,11 @@ final class ApprovalService
         $values = json_decode($encoded, true, flags: JSON_THROW_ON_ERROR);
 
         return $values;
+    }
+
+    private function voteExists(string $stageId, string $reviewerReference): bool
+    {
+        return DB::table('approval_request_decisions')->where('stage_id', $stageId)
+            ->where('reviewer_reference', $reviewerReference)->exists();
     }
 }
