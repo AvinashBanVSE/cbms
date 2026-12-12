@@ -200,7 +200,7 @@ final class TotpAuthenticator
                 if ($step > $last && $this->matches($secret, $code, $step)) {
                     DB::table('totp_authenticators')->where('user_id', $account->value)->update(['last_step' => $step]);
                     DB::table('totp_challenge_state')->where('user_id', $account->value)->update([
-                        'failed_attempts' => 0, 'window_started_at' => null, 'blocked_until' => null,
+                        'failed_attempts' => 0, 'window_started_at' => null, 'blocked_until' => null, 'last_success_at' => now(),
                     ]);
 
                     return true;

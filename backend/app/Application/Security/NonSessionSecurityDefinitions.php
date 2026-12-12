@@ -40,7 +40,7 @@ final class NonSessionSecurityDefinitions
         ] as $key => [$default, $minimum, $maximum]) {
             $configuration->register(new SettingDefinition(
                 key: $key, owner: 'security', source: 'Master §15.11.5', type: 'int', default: $default,
-                contexts: ['main'], inheritable: false, overridable: false, version: 1,
+                contexts: ['main'], inheritable: false, overridable: true, version: 1,
                 minimum: $minimum, maximum: $maximum,
                 authority: 'Main Portal only; account-wide TOTP challenge security control',
                 acceptance: 'Group 04 TOTP challenge rate limit',

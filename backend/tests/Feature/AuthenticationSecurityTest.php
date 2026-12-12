@@ -401,7 +401,7 @@ final class AuthenticationSecurityTest extends TestCase
         $second = DB::connection('gf04a_totp_second');
         $second->beginTransaction();
         try {
-            $second->table('user_masters')->where('id', $account->value)->lockForUpdate()->firstOrFail();
+            $second->statement('LOCK TABLE user_masters IN EXCLUSIVE MODE');
             DB::statement("SET LOCAL lock_timeout TO '100ms'");
             try {
                 $this->totp->challenge($account, $wrong);
