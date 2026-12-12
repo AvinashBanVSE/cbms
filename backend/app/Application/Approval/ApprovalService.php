@@ -139,7 +139,6 @@ final class ApprovalService
             if ($revalidation !== null) {
                 return $revalidation;
             }
-            /** @var StageRow|null $stage */
             if (is_string($request->current_stage_key) && $request->current_stage_key !== '') {
                 /** @var StageRow|null $stage */
                 $stage = DB::table('approval_request_stages')->where('request_id', $requestId)
@@ -269,7 +268,7 @@ final class ApprovalService
                     $operation->revalidate($context, $payload);
                     // This lock and validation are held until the operation contract returns: withdrawal,
                     // expiry, invalidation and relevant policy changes serialize behind the mutation boundary.
-                    if (! $this->withinValidity($fresh, CarbonImmutable::now())) {
+                    if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $fresh->valid_until))) {
                         throw new InvalidArgumentException('Approval request cutoff reached.');
                     }
                     $outcome = $operation->execute($context, $payload, $attemptId);
@@ -439,7 +438,11 @@ final class ApprovalService
     {
         /** @var array<string,mixed> $contract */
         $contract = json_decode((string) $request->frozen_contract, true, flags: JSON_THROW_ON_ERROR);
-        if (($contract['identity'] ?? null) !== $operation->identity() || (int) ($contract['version'] ?? 0) !== $operation->version()
+        $contractVersion = $contract['version'] ?? null;
+        if (! is_int($contractVersion) && ! is_string($contractVersion)) {
+            throw new ApprovalSecureError;
+        }
+        if (($contract['identity'] ?? null) !== $operation->identity() || (int) $contractVersion !== $operation->version()
             || ($contract['permission'] ?? null) !== $operation->permissionReference()
             || $request->operation !== $operation->identity() || $request->target_reference !== $context->targetReference
             || $request->account_context !== $context->accountContext || $request->business_context !== $context->businessContext
@@ -456,6 +459,7 @@ final class ApprovalService
         }
     }
 
+    /** @param RequestRow $request */
     private function policySignatureFromStoredRequirements(object $request): string
     {
         return hash('sha256', (string) $request->frozen_requirements);
@@ -463,11 +467,12 @@ final class ApprovalService
 
     private function lockFrozenPolicies(string $requestId): void
     {
+        /** @var RequestRow|null $request */
         $request = DB::table('approval_requests')->where('id', $requestId)->first();
         if ($request === null) {
             throw new ApprovalSecureError;
         }
-        /** @var array<string,mixed> $requirements */
+        /** @var array{policies?:list<array{id:mixed}>} $requirements */
         $requirements = json_decode((string) $request->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
         foreach (($requirements['policies'] ?? []) as $policy) {
             if (is_string($policy['id'] ?? null)) {
@@ -508,6 +513,7 @@ final class ApprovalService
             $actor, $effectiveAt, ['candidate_state' => $candidate->value, 'reason' => $reason]);
     }
 
+    /** @param RequestRow $request */
     private function recordExecutionEvidence(object $request, ExecutionEvidence $evidence): void
     {
         $attemptId = $request->execution_attempt_id;
@@ -522,6 +528,7 @@ final class ApprovalService
         ]);
     }
 
+    /** @param RequestRow $request */
     private function recordIntegrityIncident(object $request, ExecutionEvidence $evidence, string $kind): void
     {
         $incident = CanonicalIdentifier::generate()->value;
@@ -540,7 +547,7 @@ final class ApprovalService
         return DB::table('approval_request_terminal_events')->where('request_id', $requestId)->where('effective_at', '<=', $at)->exists();
     }
 
-    /** @return TerminalRow|null */
+    /** @return object|null */
     private function firstTerminalEvent(string $requestId): ?object
     {
         /** @var TerminalRow|null $terminal */
@@ -555,6 +562,8 @@ final class ApprovalService
         if ($terminal === null || $request->state !== ApprovalRequestState::APPROVED->value) {
             return;
         }
+        /** @var RequestRow $request */
+        /** @var TerminalRow $terminal */
         $to = ApprovalRequestState::from((string) $terminal->candidate_state);
         $this->transitionRequest($request, $to, (string) $terminal->actor_reference, (string) $terminal->reason,
             CarbonImmutable::parse((string) $terminal->effective_at), ['terminal_event_id' => $terminal->id]);

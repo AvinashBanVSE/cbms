@@ -67,7 +67,9 @@ final class ApprovalPolicyStore
                 throw new InvalidArgumentException('Approval policy modification is unavailable.');
             }
             $this->revisionFromRow($row);
-            DB::table('approval_policies')->where('id', $policy->id)->update($this->columns($policy, $row));
+            /** @var array<string,mixed> $columns */
+            $columns = $this->columns($policy, $row);
+            DB::table('approval_policies')->where('id', $policy->id)->update($columns);
             $this->children($policy);
             $this->revision($policy);
             $this->historyFromRow((string) $row->id, (int) $row->version, 'modified', ApprovalPolicyState::from((string) $row->state), $policy->state, $actorReference, $reason);
@@ -142,14 +144,24 @@ final class ApprovalPolicyStore
             return;
         }
 
-        $conditions = DB::table('approval_policy_conditions')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('condition_key')->get()->map(static fn (object $condition): array => [
-            'key' => $condition->condition_key, 'type' => $condition->value_type, 'operator' => $condition->comparison,
-            'expected' => json_decode((string) $condition->expected_value, true, flags: JSON_THROW_ON_ERROR), 'joiner' => $condition->joiner,
-        ])->all();
-        $stages = DB::table('approval_policy_stages')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('ordinal')->get()->map(static fn (object $stage): array => [
-            'key' => $stage->stage_key, 'ordinal' => (int) $stage->ordinal, 'required_count' => (int) $stage->required_count,
-            'mode' => (string) $stage->mode, 'reviewer_selectors' => json_decode((string) $stage->reviewer_selectors, true, flags: JSON_THROW_ON_ERROR),
-        ])->all();
+        /** @var list<object{condition_key:string,value_type:string,comparison:string,expected_value:string,joiner:string}> $conditionRows */
+        $conditionRows = DB::table('approval_policy_conditions')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('condition_key')->get()->all();
+        $conditions = [];
+        foreach ($conditionRows as $condition) {
+            $conditions[] = [
+                'key' => $condition->condition_key, 'type' => $condition->value_type, 'operator' => $condition->comparison,
+                'expected' => json_decode($condition->expected_value, true, flags: JSON_THROW_ON_ERROR), 'joiner' => $condition->joiner,
+            ];
+        }
+        /** @var list<object{stage_key:string,ordinal:int,required_count:int,mode:string,reviewer_selectors:string}> $stageRows */
+        $stageRows = DB::table('approval_policy_stages')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('ordinal')->get()->all();
+        $stages = [];
+        foreach ($stageRows as $stage) {
+            $stages[] = [
+                'key' => $stage->stage_key, 'ordinal' => $stage->ordinal, 'required_count' => $stage->required_count,
+                'mode' => $stage->mode, 'reviewer_selectors' => json_decode($stage->reviewer_selectors, true, flags: JSON_THROW_ON_ERROR),
+            ];
+        }
         DB::table('approval_policy_revisions')->insert([
             'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $row->id, 'version' => $row->version,
             'state' => $row->state, 'identity_evidence' => json_encode([
@@ -166,7 +178,8 @@ final class ApprovalPolicyStore
 
     private function invalidateAffectedRequests(string $policyId, int $policyVersion, string $actorReference, string $reason): void
     {
-        $rows = DB::table('approval_requests')->whereIn('state', ['pending', 'approved'])->lockForUpdate()->get();
+        /** @var list<object{id:string,state:string,execution_control:string,frozen_requirements:string}> $rows */
+        $rows = DB::table('approval_requests')->whereIn('state', ['pending', 'approved'])->lockForUpdate()->get()->all();
         foreach ($rows as $row) {
             /** @var array{policies?:list<array{id:mixed,version:mixed}>} $requirements */
             $requirements = json_decode((string) $row->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
@@ -200,8 +213,10 @@ final class ApprovalPolicyStore
         }
     }
 
-    /** @return array<string,mixed> */
-    /** @param PolicyRow|null $existing */
+    /**
+     * @param PolicyRow|null $existing
+     * @return array<string,mixed>
+     */
     private function columns(ApprovalPolicy $policy, ?object $existing = null): array
     {
         return [
