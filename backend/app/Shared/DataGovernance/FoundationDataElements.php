@@ -354,21 +354,24 @@ final class FoundationDataElements
         foreach (['version', 'event', 'recorded_at'] as $field) {
             self::registerSafeProjection($registry, 'classification_history_projection', $field);
         }
-        self::registerSafeProjection($registry, 'remaining_clearance_source_projection', 'id');
+        self::registerSafeProjection($registry, 'remaining_clearance_source_projection', 'id', false);
         foreach (['version', 'action', 'effective_at'] as $field) {
-            self::registerSafeProjection($registry, 'authority_history_projection', $field);
+            self::registerSafeProjection($registry, 'authority_history_projection', $field, false);
         }
 
         return $registry;
     }
 
-    private static function registerSafeProjection(DataElementRegistry $registry, string $resource, string $field): void
+    private static function registerSafeProjection(DataElementRegistry $registry, string $resource, string $field,
+        bool $reclassified = true): void
     {
         $identity = 'foundation.'.str_replace('_', '-', $resource).'.'.str_replace('_', '-', $field);
-        $registry->register(new DataElement($resource, $field, 'normal', identity: $identity, baselineHistory: [
+        $history = $reclassified ? [
             ['version' => 1, 'classification' => 'sensitive', 'provenance' => 'GF-04B initial projection'],
             ['version' => 2, 'classification' => 'normal', 'provenance' => 'GF-04B exact authorized safe summary'],
-        ], source: 'GF-04B bounded management projection', use: 'authorized safe summary '.$resource.'.'.$field));
+        ] : [];
+        $registry->register(new DataElement($resource, $field, 'normal', identity: $identity, baselineHistory: $history,
+            source: 'GF-04B bounded management projection', use: 'authorized safe summary '.$resource.'.'.$field));
     }
 
     /** @param array<string, string> $definitions */
