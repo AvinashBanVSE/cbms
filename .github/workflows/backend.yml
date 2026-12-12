@@ -93,9 +93,6 @@ jobs:
           printf '\nDB_PASSWORD=%s\n' "$CBMS_TEST_FIXTURE_PASSWORD" >> .env.testing
           php artisan key:generate --env=testing
       - run: bash -n tools/prepublish.sh
-      - run: php tools/check-test-database-guard.php
-        env:
-          CBMS_TEST_DB_ROLE: cbms_test_runner
       - run: composer check-platform-reqs
       - run: composer validate --no-check-publish
       - run: composer audit --locked --no-interaction
@@ -127,6 +124,10 @@ jobs:
             -e 's/^DB_PASSWORD=.*/DB_PASSWORD=/' \
             .env.testing
           printf '\nDB_PASSWORD=%s\n' "$CBMS_TEST_DB_PASSWORD" >> .env.testing
+      - name: Verify restricted runtime database identity and isolation
+        run: php tools/check-test-database-guard.php
+        env:
+          CBMS_TEST_DB_ROLE: cbms_test_runner
       - name: Run attested non-owner runtime security suite
         run: bash tools/prepublish.sh --runtime
         env:
