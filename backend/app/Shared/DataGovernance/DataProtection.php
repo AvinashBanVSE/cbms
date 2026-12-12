@@ -25,4 +25,19 @@ final class DataProtection
         return ! $purpose->nonDisclosable && $authorized
             && ($purpose->classification === 'normal' || $cleared);
     }
+
+    /** All authority facts must be resolved from current trusted sources by the owning operation. */
+    public static function canDiscloseElement(
+        DataElement $element,
+        string $effectiveClassification,
+        bool $authorized,
+        bool $cleared,
+    ): bool {
+        if (! in_array($effectiveClassification, ['normal', 'sensitive'], true)) {
+            return false;
+        }
+
+        return ! $element->nonDisclosable && $authorized
+            && ($effectiveClassification === 'normal' || $cleared);
+    }
 }

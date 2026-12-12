@@ -4,20 +4,37 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Authorization\RoleChangeAuthority;
+use App\Application\Authorization\RoleOwner;
+use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Shared\DataGovernance\ClearanceContext;
 use App\Shared\DataGovernance\ClearanceLifecycle;
 use App\Shared\DataGovernance\DataElement;
 use App\Shared\DataGovernance\DataElementRegistry;
+use App\Shared\DataGovernance\DataProtection;
 use App\Shared\DataGovernance\EffectiveClearanceResolver;
 use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\DataGovernance\SensitiveClearanceGrant;
+use App\Shared\Identity\CanonicalIdentifier;
 use DateTimeImmutable;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-final class SensitiveClearanceTest extends TestCase
+final class SensitiveClearanceTest extends TestCase implements RoleChangeAuthority
 {
+    use DatabaseTransactions;
+
+    /** @var list<string> */
+    private array $governedOperations = [];
+
+    public function assertCurrent(string $operation, RoleOwner $owner, CanonicalIdentifier $record, array $before, array $after, array $affectedAccounts): void
+    {
+        $this->governedOperations[] = $operation;
+    }
+
     private function context(bool $eligible = true): ClearanceContext
     {
         return new ClearanceContext('org-1', 'accounts', 'accounts.view', 'email', 'user-2', $eligible);
@@ -52,6 +69,10 @@ final class SensitiveClearanceTest extends TestCase
         self::assertTrue($registry->get('otp_issues', 'verifier')->nonDisclosable);
         self::assertTrue($registry->get('credential_identities', 'password_hash')->nonDisclosable);
         self::assertTrue($registry->get('retired_session_verifiers', 'verifier')->nonDisclosable);
+        self::assertFalse(DataProtection::canDiscloseElement($registry->get('normal_sessions', 'secret_verifier'), 'sensitive', true, true));
+        self::assertFalse(DataProtection::canDiscloseElement($registry->get('normal_sessions', 'state'), 'sensitive', true, false));
+        self::assertTrue(DataProtection::canDiscloseElement($registry->get('normal_sessions', 'state'), 'sensitive', true, true));
+        self::assertFalse(DataProtection::canDiscloseElement($registry->get('normal_sessions', 'state'), 'invalid', true, true));
     }
 
     public function test_resolver_uses_complete_direct_and_role_sources_without_partial_dimension_join(): void
@@ -92,11 +113,60 @@ final class SensitiveClearanceTest extends TestCase
         }
     }
 
+    public function test_clearance_governance_records_exact_authorized_history_and_rejects_self_amplification(): void
+    {
+        $owner = new RoleOwner('organization', CanonicalIdentifier::generate());
+        $actor = CanonicalIdentifier::generate();
+        $target = $this->activeAccount();
+        $grantId = CanonicalIdentifier::generate();
+        $grant = new SensitiveClearanceGrant($grantId->value, 'user', $target->value, $owner->id->value,
+            'normal_sessions', 'sessions.view_other', 'state', $target->value, 'Active', new DateTimeImmutable, null);
+        $writer = new SensitiveClearanceGovernance(FoundationDataElements::registry());
+
+        $writer->grant($owner, $grant, $actor, 'Authorized test clearance', $this);
+        self::assertSame('Active', DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->value('state'));
+        self::assertSame('Granted', DB::table('sensitive_clearance_history')->where('grant_id', $grantId->value)->value('event'));
+        self::assertSame(['clearances.grant'], $this->governedOperations);
+
+        $writer->transition($owner, $grantId, 1, 'Suspended', $actor, 'Temporary restriction', $this);
+        self::assertSame('Suspended', DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->value('state'));
+        self::assertSame(['Granted', 'Suspended'], DB::table('sensitive_clearance_history')
+            ->where('grant_id', $grantId->value)->orderBy('version')->pluck('event')->all());
+
+        try {
+            $self = $this->grant(CanonicalIdentifier::generate()->value, subject: $actor->value);
+            $writer->grant($owner, $self, $actor, 'No self grant', $this);
+            self::fail('Self-amplification was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('sensitive_clearance_grants')->where('subject_id', $actor->value)->count());
+        }
+    }
+
+    private function activeAccount(): CanonicalIdentifier
+    {
+        $account = CanonicalIdentifier::generate();
+        $operation = CanonicalIdentifier::generate();
+        DB::table('user_masters')->insert([
+            'id' => $account->value, 'email' => $account->value.'@example.test', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('user_account_history')->insert([
+            'operation_id' => $operation->value, 'user_id' => $account->value, 'prior_state' => 'Pending Verification',
+            'next_state' => 'Active', 'version' => 2, 'actor_reference' => 'test',
+            'reason' => 'Verified fixture', 'effective_at' => now(), 'recorded_at' => now(),
+        ]);
+        DB::table('user_masters')->where('id', $account->value)->update([
+            'state' => 'Active', 'email_verified' => true, 'version' => 2, 'lifecycle_operation_id' => $operation->value,
+            'lifecycle_actor' => 'test', 'lifecycle_reason' => 'Verified fixture', 'lifecycle_at' => now(),
+        ]);
+
+        return $account;
+    }
+
     public function test_exact_clearance_lifecycle_and_restoration_guards(): void
     {
         self::assertSame('Suspended', ClearanceLifecycle::transition('Active', 'Suspended', true));
         self::assertSame('Expired', ClearanceLifecycle::transition('Active', 'Expired', false, atEndTime: true));
-        self::assertSame('Terminated', ClearanceLifecycle::transition('Suspended', 'Terminated', false));
+        self::assertSame('Terminated', ClearanceLifecycle::transition('Suspended', 'Terminated', false, dependencyEnded: true));
         self::assertSame('Active', ClearanceLifecycle::transition('Suspended', 'Active', true, restorationReady: true));
 
         foreach ([
@@ -104,7 +174,7 @@ final class SensitiveClearanceTest extends TestCase
             fn () => ClearanceLifecycle::transition('Active', 'Expired', false),
             fn () => ClearanceLifecycle::transition('Suspended', 'Active', true),
             fn () => ClearanceLifecycle::transition('Revoked', 'Active', true, restorationReady: true),
-            fn () => ClearanceLifecycle::transition('Active', 'Terminated', true),
+            fn () => ClearanceLifecycle::transition('Active', 'Terminated', true, dependencyEnded: false),
         ] as $invalid) {
             try {
                 $invalid();

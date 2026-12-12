@@ -9,7 +9,10 @@ use DateTimeImmutable;
 /** Central pure resolver. Each grant is matched whole; dimensions are never joined across grants. */
 final class EffectiveClearanceResolver
 {
-    /** @param list<SensitiveClearanceGrant> $grants @param list<string> $currentRoles */
+    /**
+     * @param  list<string>  $currentRoles
+     * @param  list<SensitiveClearanceGrant>  $grants
+     */
     public function resolve(
         ClearanceContext $context,
         DateTimeImmutable $at,

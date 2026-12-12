@@ -11,12 +11,17 @@ use App\Application\Authorization\InitialRoleSelection;
 use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
+use App\Application\DataProtection\DatabaseClearanceResolver;
+use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\StructuralRecordValidator;
 use App\Domain\BusinessIdentity\BusinessKind;
 use App\Shared\Configuration\TypedConfiguration;
+use App\Shared\DataGovernance\ClearanceContext;
+use App\Shared\DataGovernance\FoundationDataElements;
+use App\Shared\DataGovernance\SensitiveClearanceGrant;
 use App\Shared\Identity\CanonicalIdentifier;
 use Closure;
 use Illuminate\Database\QueryException;
@@ -187,6 +192,37 @@ final class AuthorizationFoundationTest extends TestCase implements RoleChangeAu
         $this->templates->archive($owner, $revision);
         self::assertSame(2, DB::table('authorization_role_versions')->where('role_id', $role->value)->count());
         self::assertSame(0, DB::table('authorization_role_assignments')->count());
+    }
+
+    public function test_role_clearance_requires_expansion_and_fresh_review_after_role_reactivation(): void
+    {
+        $owner = $this->organization();
+        $actor = $this->account($owner);
+        $target = $this->account($owner);
+        $role = $this->roles->create($owner, 'Sensitive reviewer', '', []);
+        $assignment = $this->roles->assign($owner, $role, 1, $target);
+        $grantId = CanonicalIdentifier::generate();
+        $grant = new SensitiveClearanceGrant($grantId->value, 'role', $role->value, $owner->id->value,
+            'normal_sessions', 'sessions.view_other', 'state', $target->value, 'Active', new \DateTimeImmutable, null);
+        $governance = new SensitiveClearanceGovernance(FoundationDataElements::registry());
+        $governance->grant($owner, $grant, $actor, 'Reviewed exact beneficiaries', $this);
+        $resolver = new DatabaseClearanceResolver;
+        $context = new ClearanceContext($owner->id->value, 'normal_sessions', 'sessions.view_other', 'state', $target->value, true);
+        self::assertTrue($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
+        self::assertContains('clearances.grant', array_column($this->decisions, 0));
+
+        $this->roles->transition($owner, $role, 1, 'Inactive');
+        self::assertFalse($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
+        $this->roles->transition($owner, $role, 2, 'Active');
+        self::assertTrue($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
+        self::assertContains('clearances.restore', array_column($this->decisions, 0));
+
+        $this->roles->revoke($owner, $role, 3, $assignment);
+        self::assertFalse($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
+        $nextAssignment = $this->roles->assign($owner, $role, 3, $target);
+        self::assertTrue($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
+        self::assertNotSame($assignment->value, $nextAssignment->value);
+        self::assertContains('clearances.expand', array_column($this->decisions, 0));
     }
 
     public function test_profile_publication_and_exact_unit_reuse_do_not_grant_authority(): void

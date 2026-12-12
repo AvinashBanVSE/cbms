@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Authorization;
 
+use App\Application\DataProtection\ClearanceRoleReviews;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -115,6 +116,7 @@ final class EntityRoles
             $this->authority->assertCurrent($operation, $owner, $role, $ids, $state === 'Archived' ? [] : $ids, $this->assignees($role));
             if ($state === 'Active') {
                 $this->assertCurrentAssignments($owner, $role);
+                ClearanceRoleReviews::reviewReactivation($owner, $role, $expectedVersion + 1, $this->authority);
             }
             if ($state === 'Archived') {
                 DB::table('authorization_role_assignments')->where('role_id', $role->value)->whereNull('ended_at')->update(['ended_at' => now()]);
@@ -139,10 +141,18 @@ final class EntityRoles
             $ids = $this->catalogue->strings($this->version($role, $expectedVersion)->permission_ids);
             $this->catalogue->validateSelection($ids, $owner->type);
             $this->authority->assertCurrent('assignments.grant', $owner, $role, [], $ids, [$account->value]);
+            $clearanceGrants = ClearanceRoleReviews::activeGrants($role->value);
+            if ($clearanceGrants !== []) {
+                $this->authority->assertCurrent('clearances.expand', $owner, $role, [],
+                    array_map(static fn (object $grant): string => $grant->id, $clearanceGrants), [$account->value]);
+            }
             $assignment = CanonicalIdentifier::generate();
             DB::table('authorization_role_assignments')->insert([
                 'id' => $assignment->value, 'role_id' => $role->value, 'account_id' => $account->value, 'created_at' => now(),
             ]);
+            if ($clearanceGrants !== []) {
+                ClearanceRoleReviews::record($role->value, $assignment->value, $expectedVersion, $clearanceGrants);
+            }
 
             return $assignment;
         }, 3);
