@@ -14,6 +14,7 @@ legacy_migrations=(
   database/migrations/2026_12_12_000052_persist_policy_reviewer_constraints.php
   database/migrations/2026_12_12_000053_protect_frozen_approval_projections.php
   database/migrations/2026_12_12_000054_anchor_policy_children_to_revisions.php
+  database/migrations/2026_12_12_000055_preserve_legacy_approval_uncertainty.php
 )
 saved_dir=$(mktemp -d)
 restore() {
