@@ -388,7 +388,7 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied(fn () => $this->totp->challenge($account, $wrongCode), 'TOTP challenge rate governance unavailable.');
     }
 
-    public function test_totp_challenge_serializes_counter_updates_across_postgresql_connections(): void
+    public function test_totp_challenge_serializes_policy_reads_against_concurrent_postgresql_changes(): void
     {
         $this->freezeTime();
         [$account] = $this->account();
@@ -401,7 +401,7 @@ final class AuthenticationSecurityTest extends TestCase
         $second = DB::connection('gf04a_totp_second');
         $second->beginTransaction();
         try {
-            $second->statement('LOCK TABLE user_masters IN EXCLUSIVE MODE');
+            $second->select("SELECT pg_advisory_xact_lock(hashtextextended('cbms-independent-administrative-paths', 0))");
             DB::statement("SET LOCAL lock_timeout TO '100ms'");
             try {
                 $this->totp->challenge($account, $wrong);
