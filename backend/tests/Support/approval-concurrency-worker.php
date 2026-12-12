@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Application\Approval\ApprovalOperationContract;
+use App\Application\Approval\ApprovalRequestState;
+use App\Application\Approval\ApprovalResolutionContext;
+use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\ApprovalService;
+use App\Application\Approval\ExecutionEvidence;
+use App\Application\Approval\ReviewerAuthorityBinding;
+use App\Application\Execution\AttemptReconciler;
+use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionOutcome;
+use App\Application\Execution\ExecutionTransaction;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+
+require dirname(__DIR__).'/bootstrap.php';
+$app = require dirname(__DIR__, 2).'/bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+$action = getenv('GF04C_ACTION') ?: '';
+$operationIdentity = getenv('GF04C_OPERATION') ?: '';
+$requestId = getenv('GF04C_REQUEST_ID') ?: '';
+$barrier = getenv('GF04C_BARRIER_DIR') ?: '';
+$appName = getenv('GF04C_APP_NAME') ?: '';
+if (! in_array($action, ['execute', 'withdraw'], true) || $requestId === '' || $barrier === '' || $appName === '' || $operationIdentity === '') {
+    fwrite(STDERR, "Invalid worker configuration.\n");
+    exit(2);
+}
+DB::select('SELECT set_config(?, ?, false)', ['application_name', $appName]);
+file_put_contents($barrier.'/pid-'.$action, (string) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, LOCK_EX);
+
+$signal = static function (string $name) use ($barrier): void {
+    file_put_contents($barrier.'/'.$name, 'ready', LOCK_EX);
+};
+$wait = static function (string $name) use ($barrier): void {
+    $deadline = microtime(true) + 15;
+    while (! is_file($barrier.'/'.$name)) {
+        if (microtime(true) >= $deadline) {
+            throw new RuntimeException('Concurrency test barrier timed out.');
+        }
+        usleep(10_000);
+    }
+};
+
+$binding = new class($signal, $wait) implements ReviewerAuthorityBinding {
+    public function __construct(private Closure $signal, private Closure $wait) {}
+
+    public function resolveCandidates(App\Application\Approval\ApprovalStage $stage, ApprovalResolutionContext $context): array
+    {
+        return [['kind' => 'user', 'reference' => 'reviewer-1']];
+    }
+
+    public function isEligible(string $reviewerReference, ApprovalResolutionContext $context, string $targetReference, string $operation): bool
+    {
+        return $reviewerReference === 'reviewer-1';
+    }
+
+    public function safeReviewerView(string $reviewerReference, ApprovalResolutionContext $context): array
+    {
+        return ['eligible' => $reviewerReference === 'reviewer-1'];
+    }
+};
+
+$operation = new class($action, $requestId, $operationIdentity, $binding, $signal, $wait) implements ApprovalOperationContract {
+    public function __construct(private string $action, private string $requestId, private string $operationIdentity, private ReviewerAuthorityBinding $binding,
+        private Closure $signal, private Closure $wait) {}
+
+    public function identity(): string { return $this->operationIdentity; }
+    public function version(): int { return 1; }
+    public function permissionReference(): string { return 'orders.change.permission'; }
+    public function reviewerBinding(): ReviewerAuthorityBinding { return $this->binding; }
+    public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
+    {
+        return ApprovalResolutionContext::fromVerifiedFacts($requesterReference, $actorContext->accountContext, $actorContext->businessContext,
+            $actorContext->operation, $actorContext->targetReference, ['role-a'], [], [], false,
+            $actorContext->governingEntity !== '' ? $actorContext->governingEntity : $actorContext->businessContext);
+    }
+    public function authorizeLifecycle(string $action, ApprovalResolutionContext $context, ApprovalRequestState $currentState): void
+    {
+        if ($action === 'withdrawal' && $context->actorReference === 'requester-1' && getenv('GF04C_HOLD_LIFECYCLE') === '1') {
+            ($this->signal)('lifecycle-locked');
+            ($this->wait)('release');
+        }
+    }
+    public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}
+    public function revalidate(ApprovalResolutionContext $context, array $payload): void {}
+    public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
+    {
+        DB::table('approval_request_events')->insert([
+            'id' => \App\Shared\Identity\CanonicalIdentifier::generate()->value, 'request_id' => $this->requestId,
+            'event' => 'concurrency_effect', 'from_state' => null, 'to_state' => null,
+            'actor_reference' => $context->actorReference, 'facts' => json_encode(['attempt_id' => $attemptId], JSON_THROW_ON_ERROR),
+            'effective_at' => now(),
+        ]);
+        if (getenv('GF04C_HOLD_EXECUTION') === '1') {
+            ($this->signal)('mutation-ready');
+            ($this->wait)('release');
+        }
+
+        return new ExecutionOutcome('concurrency-effect', []);
+    }
+    public function authoritativeOutcome(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionEvidence
+    {
+        return ExecutionEvidence::noSuccess(now(), 'test-no-success');
+    }
+};
+
+$actor = $action === 'withdraw' ? 'requester-1' : 'reviewer-1';
+$context = ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-concurrency', 'business-concurrency', $operationIdentity, 'target-concurrency', ['role-a']);
+$service = new ApprovalService(new App\Application\Approval\ApprovalPolicyResolver,
+    new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
+try {
+    if ($action === 'execute') {
+        $service->execute($requestId, $operation, $context);
+        file_put_contents($barrier.'/result-'.$appName, 'executed', LOCK_EX);
+    } else {
+        $signal('withdraw-started');
+        $service->withdraw($requestId, $operation, $context);
+        file_put_contents($barrier.'/result-'.$appName, 'withdrawn', LOCK_EX);
+    }
+} catch (ApprovalSecureError) {
+    file_put_contents($barrier.'/result-'.$appName, 'denied', LOCK_EX);
+} catch (InvalidArgumentException) {
+    file_put_contents($barrier.'/result-'.$appName, 'denied', LOCK_EX);
+}

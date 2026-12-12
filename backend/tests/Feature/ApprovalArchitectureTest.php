@@ -23,6 +23,7 @@ use App\Application\Approval\ApprovalRequestState;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
 use App\Application\Approval\ApprovalService;
+use App\Application\Approval\ApprovalSubmission;
 use App\Application\Approval\ApprovalStage;
 use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\ReviewerAuthorityBinding;
@@ -36,11 +37,26 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use InvalidArgumentException;
 use Tests\TestCase;
 
 final class ApprovalArchitectureTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        DB::beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+        parent::tearDown();
+    }
+
     use DatabaseTransactions;
 
     public function test_typed_conditions_are_server_evaluated_and_fail_closed(): void
@@ -110,16 +126,21 @@ final class ApprovalArchitectureTest extends TestCase
         $noApproval = $resolver->resolve($context, [$this->policy(ApprovalPolicySource::BUSINESS, null, [])]);
         $this->assertFalse($noApproval->required);
 
-        $withdrawn = $service->submit(new ApprovalRequestInput(hash('sha256', 'withdrawn'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $withdrawn = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'withdrawn'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $service->withdraw($withdrawn->requestId, $operation, $context);
         $this->assertSame('withdrawn', DB::table('approval_requests')->where('id', $withdrawn->requestId)->value('state'));
 
         $expiredUntil = CarbonImmutable::now()->addHour();
-        $expired = $service->submit(new ApprovalRequestInput(hash('sha256', 'expired'), $context, [], CarbonImmutable::now(), $expiredUntil, 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
-        $service->expire($expired->requestId, $operation, $context, CarbonImmutable::parse((string) DB::table('approval_requests')->where('id', $expired->requestId)->value('valid_until')));
+        $expired = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'expired'), $context, [], CarbonImmutable::now(), $expiredUntil, 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        CarbonImmutable::setTestNow($expiredUntil->addSecond());
+        try {
+            $service->expire($expired->requestId, $operation, $context, CarbonImmutable::parse((string) DB::table('approval_requests')->where('id', $expired->requestId)->value('valid_until')));
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
         $this->assertSame('expired', DB::table('approval_requests')->where('id', $expired->requestId)->value('state'));
 
-        $invalidated = $service->submit(new ApprovalRequestInput(hash('sha256', 'invalidated'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $invalidated = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'invalidated'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $service->invalidate($invalidated->requestId, $operation, $context);
         $this->assertSame('invalidated', DB::table('approval_requests')->where('id', $invalidated->requestId)->value('state'));
     }
@@ -146,7 +167,7 @@ final class ApprovalArchitectureTest extends TestCase
         $service = $this->service();
         $operation = new ApprovalOperationFake;
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'rejected'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'rejected'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->assertSame(ApprovalRequestState::REJECTED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::REJECT, $operation, $reviewContext));
 
@@ -163,7 +184,7 @@ final class ApprovalArchitectureTest extends TestCase
         $operation = new ApprovalOperationFake;
         $context = ApprovalResolutionContext::fromVerifiedFacts('owner-1', 'account-1', 'business-1', 'orders.change', 'target-1', protectedOwner: true);
         $input = new ApprovalRequestInput(hash('sha256', 'owner'), $context, ['amount' => 1], CarbonImmutable::now(), CarbonImmutable::now()->addMinute(), 'owner-1');
-        $submission = $service->submit($input, $operation, [$this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, $input, $operation, [$this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)])]);
         $this->assertFalse($submission->requestCreated);
         $this->assertTrue($submission->directOwner);
         $this->assertSame(0, DB::table('approval_requests')->count());
@@ -176,7 +197,7 @@ final class ApprovalArchitectureTest extends TestCase
         $service = $this->service();
         $operation = new ApprovalOperationFake;
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'], beneficiaryReferences: ['beneficiary-1']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'request'), $context, ['x' => 'frozen'], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 2)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'request'), $context, ['x' => 'frozen'], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 2)])]);
         $this->assertTrue($submission->requestCreated);
         $this->assertSame(2, DB::table('approval_request_candidates')->where('request_id', $submission->requestId)->count());
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
@@ -189,7 +210,7 @@ final class ApprovalArchitectureTest extends TestCase
         $service = $this->service();
         $operation = new ApprovalOperationFake;
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'complete'), $requestContext, ['x' => 1], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'complete'), $requestContext, ['x' => 1], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->assertSame(ApprovalRequestState::APPROVED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext));
         $this->assertSame('result', $service->execute($submission->requestId, $operation, $reviewContext));
@@ -203,7 +224,7 @@ final class ApprovalArchitectureTest extends TestCase
         $service = $this->service();
         $operation = new ApprovalOperationFake;
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'loss'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'loss'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $operation->binding->eligible = false;
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->assertSame(ApprovalRequestState::INVALIDATED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext));
@@ -215,7 +236,7 @@ final class ApprovalArchitectureTest extends TestCase
         $service = $this->service();
         $operation = new ApprovalOperationFake;
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'uncertain'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'uncertain'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         $operation->mode = 'uncertain';
@@ -259,7 +280,7 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertCount(2, $resolution->stages);
         $this->assertSame(['review', 'review'], array_map(static fn (ApprovalStage $stage): string => $stage->key, $resolution->stages));
         $this->assertCount(2, array_unique(array_map(static fn (ApprovalStage $stage): string => $stage->qualifiedKey(), $resolution->stages)));
-        $submission = $this->service()->submit(new ApprovalRequestInput(hash('sha256', 'qualified-stages'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), new ApprovalOperationFake, [$policyB, $policyA]);
+        $submission = $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', 'qualified-stages'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), new ApprovalOperationFake, [$policyB, $policyA]);
         $this->assertSame(2, DB::table('approval_request_stages')->where('request_id', $submission->requestId)->count());
     }
 
@@ -271,11 +292,11 @@ final class ApprovalArchitectureTest extends TestCase
         $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
 
         $oneOfTwo = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [new ApprovalStage('one-of-two', 0, 1, [['kind' => 'role', 'reference' => 'role-a']], 'one_of_two')]);
-        $oneOfTwoSubmission = $service->submit(new ApprovalRequestInput(hash('sha256', 'one-of-two'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$oneOfTwo]);
+        $oneOfTwoSubmission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'one-of-two'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$oneOfTwo]);
         $this->assertSame(ApprovalRequestState::APPROVED, $service->decide($oneOfTwoSubmission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer));
 
         $allEligible = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [new ApprovalStage('all', 0, 2, [['kind' => 'role', 'reference' => 'role-a']], 'all_eligible')]);
-        $allSubmission = $service->submit(new ApprovalRequestInput(hash('sha256', 'all-eligible'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$allEligible]);
+        $allSubmission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'all-eligible'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$allEligible]);
         $this->assertSame(ApprovalRequestState::PENDING, $service->decide($allSubmission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer));
         $reviewerTwo = ApprovalResolutionContext::fromVerifiedFacts('reviewer-2', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->assertSame(ApprovalRequestState::APPROVED, $service->decide($allSubmission->requestId, 'reviewer-2', ApprovalDecision::APPROVE, $operation, $reviewerTwo));
@@ -284,7 +305,7 @@ final class ApprovalArchitectureTest extends TestCase
             new ApprovalStage('first', 0, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
             new ApprovalStage('second', 1, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
         ]);
-        $sameSubmission = $service->submit(new ApprovalRequestInput(hash('sha256', 'same-reviewer'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$same]);
+        $sameSubmission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'same-reviewer'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$same]);
         $this->assertSame(ApprovalRequestState::PENDING, $service->decide($sameSubmission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer));
         $this->expectException(ApprovalSecureError::class);
         $service->decide($sameSubmission->requestId, 'reviewer-2', ApprovalDecision::APPROVE, $operation, $reviewerTwo);
@@ -297,7 +318,7 @@ final class ApprovalArchitectureTest extends TestCase
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
         $this->expectException(InvalidArgumentException::class);
-        $service->submit(new ApprovalRequestInput(hash('sha256', 'early'), $context, [], CarbonImmutable::now()->addMinute(), CarbonImmutable::now()->addMinutes(2), 'requester-1'), $operation, [$policy]);
+        $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'early'), $context, [], CarbonImmutable::now()->addMinute(), CarbonImmutable::now()->addMinutes(2), 'requester-1'), $operation, [$policy]);
     }
 
     public function test_expiry_is_reconciled_at_the_validity_boundary_and_wrong_context_is_not_accepted(): void
@@ -306,7 +327,7 @@ final class ApprovalArchitectureTest extends TestCase
         $operation = new ApprovalOperationFake;
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'boundary'), $context, [], CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addMinute(), 'requester-1'), $operation, [$policy]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'boundary'), $context, [], CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addMinute(), 'requester-1'), $operation, [$policy]);
         try {
             $wrongContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'different-target', ['role-a']);
             $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $wrongContext);
@@ -338,7 +359,7 @@ final class ApprovalArchitectureTest extends TestCase
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $until = CarbonImmutable::now()->addMinute();
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'execution-expiry'), $requestContext, [], CarbonImmutable::now(), $until, 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'execution-expiry'), $requestContext, [], CarbonImmutable::now(), $until, 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         CarbonImmutable::setTestNow($until->addSecond());
         try {
@@ -358,7 +379,7 @@ final class ApprovalArchitectureTest extends TestCase
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $until = CarbonImmutable::now()->addMinute();
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'boundary-race'), $requestContext, [], CarbonImmutable::now(), $until, 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'boundary-race'), $requestContext, [], CarbonImmutable::now(), $until, 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         $operation->advanceAtRevalidate = $until->addSecond();
         try {
@@ -379,7 +400,7 @@ final class ApprovalArchitectureTest extends TestCase
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
-        $uncertain = $service->submit(new ApprovalRequestInput(hash('sha256', 'reconcile-uncertain'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $uncertain = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'reconcile-uncertain'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $service->decide($uncertain->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         $operation->mode = 'uncertain';
         try {
@@ -390,7 +411,7 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertSame('uncertain', $service->reconcile($uncertain->requestId, $operation, $reviewContext)->outcome);
         $this->assertSame('uncertain', DB::table('approval_requests')->where('id', $uncertain->requestId)->value('execution_control'));
 
-        $failed = $service->submit(new ApprovalRequestInput(hash('sha256', 'reconcile-failed'), $requestContext, ['case' => 'failed'], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $failed = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'reconcile-failed'), $requestContext, ['case' => 'failed'], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $service->decide($failed->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         $operation->evidence = ExecutionEvidence::definitiveFailure(CarbonImmutable::now(), 'failed');
         try {
@@ -407,7 +428,7 @@ final class ApprovalArchitectureTest extends TestCase
         $operation = new ApprovalOperationFake;
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'terminal-order'), $requestContext, [], CarbonImmutable::now()->subHour(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'terminal-order'), $requestContext, [], CarbonImmutable::now()->subHour(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         $operation->mode = 'uncertain';
         try {
@@ -430,7 +451,7 @@ final class ApprovalArchitectureTest extends TestCase
         $operation = new ApprovalOperationFake;
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'terminal-success'), $requestContext, [], CarbonImmutable::now()->subHour(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'terminal-success'), $requestContext, [], CarbonImmutable::now()->subHour(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         $operation->mode = 'uncertain';
         try {
@@ -451,7 +472,7 @@ final class ApprovalArchitectureTest extends TestCase
         $operation = new ApprovalOperationFake;
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'unauthorized-reconciliation'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'unauthorized-reconciliation'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         $operation->mode = 'uncertain';
         try {
@@ -472,7 +493,7 @@ final class ApprovalArchitectureTest extends TestCase
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'postgres-fence'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'postgres-fence'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         config(['database.connections.gf04c_second' => config('database.connections.pgsql')]);
         $second = DB::connection('gf04c_second');
@@ -491,6 +512,159 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertSame(0, $operation->calls);
     }
 
+    public function test_independent_postgresql_processes_serialize_execution_and_withdrawal_in_both_orders(): void
+    {
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-concurrency', 'business-concurrency', 'orders.concurrent', 'target-concurrency', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-concurrency', 'business-concurrency', 'orders.concurrent', 'target-concurrency', ['role-a']);
+
+        $first = $this->createApprovedConcurrencyRequest('race-execute-first', $context, $reviewContext);
+        DB::commit();
+        DB::beginTransaction();
+        $barrier = $this->concurrencyBarrier();
+        $execute = $this->startConcurrencyWorker('execute', $first, $barrier, 'execute-first', ['GF04C_HOLD_EXECUTION' => '1']);
+        $this->waitForBarrier($barrier, 'mutation-ready');
+        $withdraw = $this->startConcurrencyWorker('withdraw', $first, $barrier, 'withdraw-behind-execute');
+        $this->waitForPostgresLock($barrier, 'withdraw');
+        file_put_contents($barrier.'/release', 'go', LOCK_EX);
+        self::assertSame('executed', $this->finishConcurrencyWorker($execute, $barrier, 'execute-first'));
+        self::assertSame('denied', $this->finishConcurrencyWorker($withdraw, $barrier, 'withdraw-behind-execute'));
+        self::assertSame('completed', DB::table('approval_requests')->where('id', $first)->value('state'));
+        self::assertSame(1, DB::table('approval_request_events')->where('request_id', $first)->where('event', 'concurrency_effect')->count());
+        $firstKey = DB::table('approval_requests')->where('id', $first)->value('request_key');
+        $firstAttempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $firstKey)->first();
+        self::assertSame('committed', $firstAttempt->status);
+        self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $firstAttempt->id)->count());
+        $this->removeConcurrencyBarrier($barrier);
+
+        $second = $this->createApprovedConcurrencyRequest('race-withdraw-first', $context, $reviewContext);
+        DB::commit();
+        DB::beginTransaction();
+        $barrier = $this->concurrencyBarrier();
+        $withdraw = $this->startConcurrencyWorker('withdraw', $second, $barrier, 'withdraw-first', ['GF04C_HOLD_LIFECYCLE' => '1']);
+        $this->waitForBarrier($barrier, 'lifecycle-locked');
+        $execute = $this->startConcurrencyWorker('execute', $second, $barrier, 'execute-behind-withdraw');
+        $this->waitForPostgresLock($barrier, 'execute');
+        file_put_contents($barrier.'/release', 'go', LOCK_EX);
+        self::assertSame('withdrawn', $this->finishConcurrencyWorker($withdraw, $barrier, 'withdraw-first'));
+        self::assertSame('denied', $this->finishConcurrencyWorker($execute, $barrier, 'execute-behind-withdraw'));
+        self::assertSame('withdrawn', DB::table('approval_requests')->where('id', $second)->value('state'));
+        self::assertSame(0, DB::table('approval_request_events')->where('request_id', $second)->where('event', 'concurrency_effect')->count());
+        $this->removeConcurrencyBarrier($barrier);
+    }
+
+    private function createApprovedConcurrencyRequest(string $key, ApprovalResolutionContext $requestContext, ApprovalResolutionContext $reviewContext): string
+    {
+        $operation = new ApprovalOperationFake;
+        $operation->identityValue = 'orders.concurrent';
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-concurrency', 'account-concurrency', 'business-concurrency',
+            ApprovalPolicySource::ROLE, 'role-a', 'orders.concurrent', [], [], [$this->stage('one', 0, 1)], 1,
+            ApprovalPolicyState::ACTIVE, 'fixture-admin');
+        $submission = $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', $key), $requestContext, [],
+            CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'),
+            $operation, [$policy]);
+        $this->service()->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+
+        return $submission->requestId;
+    }
+
+    private function concurrencyBarrier(): string
+    {
+        $path = sys_get_temp_dir().'/gf04c-'.bin2hex(random_bytes(8));
+        if (! mkdir($path, 0700)) {
+            throw new RuntimeException('Concurrency barrier could not be created.');
+        }
+
+        return $path;
+    }
+
+    /** @param array<string,string> $extra */
+    private function startConcurrencyWorker(string $action, string $requestId, string $barrier, string $name, array $extra = []): array
+    {
+        $config = config('database.connections.pgsql');
+        $environment = array_merge(getenv() ?: [], [
+            'APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_HOST' => (string) $config['host'],
+            'DB_PORT' => (string) $config['port'], 'DB_DATABASE' => (string) $config['database'],
+            'DB_USERNAME' => (string) $config['username'], 'DB_PASSWORD' => (string) $config['password'],
+            'CBMS_TEST_DB_MODE' => 'fixture', 'GF04C_ACTION' => $action, 'GF04C_REQUEST_ID' => $requestId,
+            'GF04C_BARRIER_DIR' => $barrier, 'GF04C_APP_NAME' => 'gf04c-'.$name, 'GF04C_OPERATION' => 'orders.concurrent',
+        ], $extra);
+        $pipes = [];
+        $process = proc_open([PHP_BINARY, __DIR__.'/../Support/approval-concurrency-worker.php'],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 2), $environment);
+        if (! is_resource($process)) {
+            throw new RuntimeException('PostgreSQL concurrency worker failed to start.');
+        }
+        fclose($pipes[0]);
+
+        return [$process, $pipes];
+    }
+
+    private function waitForBarrier(string $barrier, string $name): void
+    {
+        $deadline = microtime(true) + 15;
+        while (! is_file($barrier.'/'.$name)) {
+            if (microtime(true) >= $deadline) {
+                throw new RuntimeException("PostgreSQL concurrency barrier {$name} timed out.");
+            }
+            usleep(10_000);
+        }
+    }
+
+    private function waitForPostgresLock(string $barrier, string $action): void
+    {
+        $this->waitForBarrier($barrier, 'pid-'.$action);
+        $pid = (int) file_get_contents($barrier.'/pid-'.$action);
+        $deadline = microtime(true) + 15;
+        do {
+            $waiting = DB::selectOne('SELECT EXISTS (SELECT 1 FROM pg_locks WHERE pid = ? AND NOT granted) AS waiting', [$pid]);
+            if ($waiting !== null && in_array($waiting->waiting, [true, 't', 1, '1'], true)) {
+                return;
+            }
+            usleep(10_000);
+        } while (microtime(true) < $deadline);
+        throw new RuntimeException('Independent PostgreSQL worker never entered a database lock wait.');
+    }
+
+    private function finishConcurrencyWorker(array $worker, string $barrier, string $name): string
+    {
+        [$process, $pipes] = $worker;
+        $deadline = microtime(true) + 15;
+        do {
+            $status = proc_get_status($process);
+            if (! $status['running']) {
+                break;
+            }
+            usleep(10_000);
+        } while (microtime(true) < $deadline);
+        if (($status['running'] ?? false) === true) {
+            proc_terminate($process);
+            throw new RuntimeException('PostgreSQL concurrency worker did not finish.');
+        }
+        $stdout = stream_get_contents($pipes[1]);
+        $stderr = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+        if (($status['exitcode'] ?? 1) !== 0) {
+            throw new RuntimeException('PostgreSQL concurrency worker failed: '.trim((string) $stderr.' '.(string) $stdout));
+        }
+        $resultPath = $barrier.'/result-gf04c-'.$name;
+        $result = is_file($resultPath) ? trim((string) file_get_contents($resultPath)) : '';
+        if (! in_array($result, ['executed', 'withdrawn', 'denied'], true)) {
+            throw new RuntimeException('PostgreSQL concurrency worker returned no recognized result.');
+        }
+
+        return $result;
+    }
+
+    private function removeConcurrencyBarrier(string $barrier): void
+    {
+        foreach (glob($barrier.'/*') ?: [] as $file) {
+            unlink($file);
+        }
+        rmdir($barrier);
+    }
+
     public function test_relevant_policy_change_invalidates_only_affected_requests_and_preserves_revisions(): void
     {
         $store = new ApprovalPolicyStore;
@@ -502,7 +676,7 @@ final class ApprovalArchitectureTest extends TestCase
         $service = $this->service();
         $operation = new ApprovalOperationFake;
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1');
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'policy-revision'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, $store->all());
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'policy-revision'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, $store->all());
         $revisedUnrelated = new ApprovalPolicy($unrelated->id, $unrelated->governingEntity, $unrelated->accountContext, $unrelated->businessContext, $unrelated->source, null, $unrelated->operation, $unrelated->targetBoundary, [], $unrelated->stages, 2, ApprovalPolicyState::ACTIVE, $unrelated->creatorReference);
         $store->modify($revisedUnrelated, 'admin-1', 'unrelated');
         $this->assertSame('pending', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
@@ -520,9 +694,9 @@ final class ApprovalArchitectureTest extends TestCase
         $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
         $from = CarbonImmutable::now();
         $until = $from->addHour();
-        $service->submit(new ApprovalRequestInput(hash('sha256', 'equivalent-one'), $context, ['same' => true], $from, $until, 'requester-1'), $operation, [$policy]);
+        $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'equivalent-one'), $context, ['same' => true], $from, $until, 'requester-1'), $operation, [$policy]);
         $this->expectException(ApprovalSecureError::class);
-        $service->submit(new ApprovalRequestInput(hash('sha256', 'equivalent-two'), $context, ['same' => true], $from, $until, 'requester-1'), $operation, [$policy]);
+        $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'equivalent-two'), $context, ['same' => true], $from, $until, 'requester-1'), $operation, [$policy]);
     }
 
     public function test_submission_revalidates_current_policy_revision_inside_applicability_fence(): void
@@ -537,7 +711,7 @@ final class ApprovalArchitectureTest extends TestCase
         $store->modify($revised, 'admin-1', 'tighten');
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->expectException(ApprovalSecureError::class);
-        $this->service()->submit(new ApprovalRequestInput(hash('sha256', 'stale-policy'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), new ApprovalOperationFake, [$policy]);
+        $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', 'stale-policy'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), new ApprovalOperationFake, [$policy]);
     }
 
     public function test_review_revalidates_a_newly_applicable_higher_precedence_policy(): void
@@ -548,7 +722,7 @@ final class ApprovalArchitectureTest extends TestCase
         $service = $this->service();
         $operation = new ApprovalOperationFake;
         $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'higher-policy'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, $store->all());
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'higher-policy'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, $store->all());
         $userPolicy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-1', 'account-1', 'business-1', ApprovalPolicySource::USER,
             'requester-1', 'orders.change', [], [], [], 1, ApprovalPolicyState::ACTIVE, 'admin-1');
         $store->create($userPolicy, 'admin-1', 'new higher-precedence policy');
@@ -563,12 +737,43 @@ final class ApprovalArchitectureTest extends TestCase
         $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [new ApprovalStage('two', 0, 2, [['kind' => 'role', 'reference' => 'role-a']])]);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'double-count'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'double-count'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $this->assertSame(ApprovalRequestState::PENDING, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer));
         DB::table('approval_request_candidates')->where('request_id', $submission->requestId)->where('reviewer_reference', 'reviewer-2')->update(['status' => 'excluded', 'exclusion_reason' => 'lost']);
         $operation->binding->ineligible = ['reviewer-2'];
         $this->assertSame(ApprovalRequestState::INVALIDATED, $service->decide($submission->requestId, 'reviewer-2', ApprovalDecision::APPROVE, $operation,
             ApprovalResolutionContext::fromVerifiedFacts('reviewer-2', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'])));
+    }
+
+    public function test_current_requester_policy_evidence_is_required_and_frozen_roles_are_not_fallback(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'current-requester-role-loss'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->currentRequesterRoles = [];
+        try {
+            $service->execute($submission->requestId, $operation, $reviewContext);
+            $this->fail('Frozen requester roles replaced authoritative current role evidence.');
+        } catch (ApprovalSecureError) {
+            self::assertSame('invalidated', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+            self::assertSame(0, $operation->calls);
+        }
+
+        $operation->currentRequesterRoles = ['role-a'];
+        $missing = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'missing-requester-context'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $service->decide($missing->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->currentRequesterEvidenceAvailable = false;
+        try {
+            $service->execute($missing->requestId, $operation, $reviewContext);
+            $this->fail('Execution accepted unavailable current requester-policy evidence.');
+        } catch (ApprovalSecureError) {
+            self::assertSame('invalidated', DB::table('approval_requests')->where('id', $missing->requestId)->value('state'));
+            self::assertSame(0, $operation->calls);
+        }
     }
 
     public function test_distinct_reviewer_quorum_rejects_an_infeasible_shared_pool(): void
@@ -580,7 +785,7 @@ final class ApprovalArchitectureTest extends TestCase
         $operation = new ApprovalOperationFake;
         $operation->binding->candidateReferences = ['reviewer-1'];
         $this->expectException(InvalidArgumentException::class);
-        $this->service()->submit(new ApprovalRequestInput(hash('sha256', 'distinct-infeasible'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', 'distinct-infeasible'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
     }
 
     public function test_lifecycle_requires_operation_specific_trusted_authorization_after_binding(): void
@@ -588,11 +793,45 @@ final class ApprovalArchitectureTest extends TestCase
         $service = $this->service();
         $operation = new ApprovalOperationFake;
         $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'lifecycle-authorization'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'lifecycle-authorization'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $operation->deniedLifecycleActions = ['withdrawal'];
 
         $this->expectException(ApprovalSecureError::class);
         $service->withdraw($submission->requestId, $operation, $requester);
+    }
+
+    public function test_lifecycle_rejects_actor_substitution_wrong_context_and_unbound_operation(): void
+    {
+        $service = $this->service();
+        $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $operation = new ApprovalOperationFake;
+        $operation->authorizedLifecycleActorsByAction = ['withdrawal' => ['requester-1']];
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'lifecycle-actor-substitution'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'),
+            $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        foreach ([$reviewer,
+            ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'different-account', 'business-1', 'orders.change', 'target-1', ['role-a']),
+            ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'different-business', 'orders.change', 'target-1', ['role-a']),
+            ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'different-target', ['role-a']),
+        ] as $wrongContext) {
+            try {
+                $service->withdraw($submission->requestId, $operation, $wrongContext);
+                $this->fail('A substituted actor or mismatched request context was authorized.');
+            } catch (ApprovalSecureError) {
+                self::assertSame('pending', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+                self::assertSame(0, DB::table('approval_request_terminal_events')->where('request_id', $submission->requestId)->count());
+            }
+        }
+        $wrongOperation = new ApprovalOperationFake;
+        $wrongOperation->identityValue = 'orders.other';
+        try {
+            $service->withdraw($submission->requestId, $wrongOperation, $requester);
+            $this->fail('A different operation identity was bound to the request.');
+        } catch (ApprovalSecureError) {
+            self::assertSame('pending', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+        }
+        $service->withdraw($submission->requestId, $operation, $requester);
+        self::assertSame('withdrawn', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
     }
 
     public function test_same_stage_and_mixed_reviewer_constraints_fail_closed_when_infeasible(): void
@@ -607,7 +846,7 @@ final class ApprovalArchitectureTest extends TestCase
             new ApprovalStage('second', 1, 2, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
         ]);
         try {
-            $this->service()->submit(new ApprovalRequestInput(hash('sha256', 'same-count-mismatch'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$sameWithDifferentCounts]);
+            $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', 'same-count-mismatch'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$sameWithDifferentCounts]);
             $this->fail('Infeasible same-across-stages quorum was accepted.');
         } catch (InvalidArgumentException) {
             self::assertTrue(true);
@@ -619,7 +858,58 @@ final class ApprovalArchitectureTest extends TestCase
             new ApprovalStage('distinct', 2, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'distinct_across_request'),
         ]);
         $this->expectException(InvalidArgumentException::class);
-        $this->service()->submit(new ApprovalRequestInput(hash('sha256', 'mixed-infeasible'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$mixed]);
+        $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', 'mixed-infeasible'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$mixed]);
+    }
+
+    public function test_equal_multi_reviewer_same_stage_quorums_and_asymmetric_distinct_rules_are_consistent(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $operation->binding->candidateReferences = ['reviewer-1', 'reviewer-2'];
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewerOne = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewerTwo = ApprovalResolutionContext::fromVerifiedFacts('reviewer-2', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $same = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [
+            new ApprovalStage('first', 0, 2, [['kind' => 'role', 'reference' => 'role-a']], 'multiple', 'same_across_stages'),
+            new ApprovalStage('second', 1, 2, [['kind' => 'role', 'reference' => 'role-a']], 'multiple', 'same_across_stages'),
+        ]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'same-reviewer-multiple'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$same]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewerOne);
+        $service->decide($submission->requestId, 'reviewer-2', ApprovalDecision::APPROVE, $operation, $reviewerTwo);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewerOne);
+        self::assertSame(ApprovalRequestState::APPROVED, $service->decide($submission->requestId, 'reviewer-2', ApprovalDecision::APPROVE, $operation, $reviewerTwo));
+
+        $asymmetric = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [
+            new ApprovalStage('ordinary', 0, 1, [['kind' => 'role', 'reference' => 'role-a']]),
+            new ApprovalStage('strict', 1, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'distinct_across_request'),
+        ]);
+        $second = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'distinct-symmetric-enforcement'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$asymmetric]);
+        $service->decide($second->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewerOne);
+        $this->expectException(ApprovalSecureError::class);
+        $service->decide($second->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewerOne);
+    }
+
+    public function test_mixed_same_and_distinct_constraints_accept_only_disjoint_feasible_pools(): void
+    {
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $operation = new ApprovalOperationFake;
+        $operation->binding->candidateReferencesByStage = ['shared' => ['reviewer-1'], 'separate' => ['reviewer-1', 'reviewer-2']];
+        $feasible = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [
+            new ApprovalStage('shared', 0, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
+            new ApprovalStage('shared-again', 1, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
+            new ApprovalStage('separate', 2, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'distinct_across_request'),
+        ]);
+        $submission = $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', 'mixed-feasible'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$feasible]);
+        self::assertTrue($submission->requestCreated);
+
+        $operation->binding->candidateReferencesByStage['separate'] = ['reviewer-1'];
+        $impossible = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [
+            new ApprovalStage('shared', 0, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
+            new ApprovalStage('shared-again', 1, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
+            new ApprovalStage('separate', 2, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'distinct_across_request'),
+        ]);
+        $this->expectException(InvalidArgumentException::class);
+        $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', 'mixed-impossible-after-change'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$impossible]);
     }
 
     public function test_expiry_rejects_out_of_window_and_terminal_reentry(): void
@@ -628,7 +918,7 @@ final class ApprovalArchitectureTest extends TestCase
         $operation = new ApprovalOperationFake;
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $from = CarbonImmutable::now();
-        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'expiry-guards'), $context, [], $from, $from->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'expiry-guards'), $context, [], $from, $from->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         try {
             $service->expire($submission->requestId, $operation, $context, $from->subSecond());
             $this->fail('Out-of-window expiry was accepted.');
@@ -640,9 +930,85 @@ final class ApprovalArchitectureTest extends TestCase
         $service->expire($submission->requestId, $operation, $context, $from);
     }
 
+    public function test_delayed_expiry_uses_the_authoritative_deadline_and_rejects_early_processing(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $from = CarbonImmutable::now();
+        $until = $from->addMinute();
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'delayed-expiry'), $context, [], $from, $until, 'requester-1'),
+            $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+
+        try {
+            $service->expire($submission->requestId, $operation, $context, $until->addDay());
+            $this->fail('A future timestamp fabricated an expiry before the validity deadline.');
+        } catch (ApprovalSecureError) {
+            self::assertSame('pending', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+        }
+
+        CarbonImmutable::setTestNow($until->addHours(2));
+        try {
+            $service->expire($submission->requestId, $operation, $context, CarbonImmutable::now());
+            self::assertSame('expired', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+            self::assertEquals($until->getTimestamp(), CarbonImmutable::parse((string) DB::table('approval_request_events')
+                ->where('request_id', $submission->requestId)->where('event', 'expired')->value('effective_at'))->getTimestamp());
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_reconciliation_records_all_terminal_causes_and_selects_effective_order(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $start = CarbonImmutable::now();
+        $deadline = $start->addMinute();
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'independent-terminal-causes'), $requestContext, [], $start, $deadline, 'requester-1'),
+            $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($submission->requestId, $operation, $reviewContext);
+        } catch (ApprovalSecureError) {
+        }
+
+        CarbonImmutable::setTestNow($deadline->addMinute());
+        try {
+            $service->withdraw($submission->requestId, $operation, $requestContext);
+            $service->expire($submission->requestId, $operation, $requestContext, CarbonImmutable::now());
+            $operation->evidence = ExecutionEvidence::definitiveFailure(CarbonImmutable::now()->addSecond(), 'failure-after-deadline');
+            $service->reconcile($submission->requestId, $operation, $reviewContext);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+
+        $events = DB::table('approval_request_terminal_events')->where('request_id', $submission->requestId)->orderBy('effective_at')->get();
+        self::assertSame(['expired', 'withdrawn', 'execution_failed'], $events->pluck('candidate_state')->sortBy(fn (string $state): int => match ($state) {
+            'expired' => 0, 'withdrawn' => 1, default => 2,
+        })->values()->all());
+        self::assertSame('expired', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+    }
+
     private function service(): ApprovalService
     {
         return new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
+    }
+
+    /** @param list<ApprovalPolicy> $policies */
+    private function submitWithCurrentPolicies(ApprovalService $service, ApprovalRequestInput $input,
+        ApprovalOperationContract $operation, array $policies): ApprovalSubmission
+    {
+        $store = new ApprovalPolicyStore;
+        foreach ($policies as $policy) {
+            if (! DB::table('approval_policies')->where('id', $policy->id)->exists()) {
+                $store->create($policy, $policy->creatorReference, 'Persisted authoritative approval fixture');
+            }
+        }
+
+        return $service->submit($input, $operation, $policies);
     }
 
     /** @param list<ApprovalStage> $stages @param array<string,mixed> $target @param list<ApprovalCondition> $conditions */
@@ -720,8 +1086,16 @@ final class ApprovalOperationFake implements ApprovalOperationContract
 
     public ?CarbonImmutable $advanceAtRevalidate = null;
 
+    /** @var list<string>|null */
+    public ?array $currentRequesterRoles = null;
+
+    public bool $currentRequesterEvidenceAvailable = true;
+
     /** @var list<string> */
     public array $deniedLifecycleActions = [];
+
+    /** @var array<string,list<string>> */
+    public array $authorizedLifecycleActorsByAction = [];
 
     public function __construct()
     {
@@ -748,9 +1122,26 @@ final class ApprovalOperationFake implements ApprovalOperationContract
         return $this->binding;
     }
 
+    public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
+    {
+        if (! $this->currentRequesterEvidenceAvailable) {
+            return null;
+        }
+
+        return ApprovalResolutionContext::fromVerifiedFacts(
+            $requesterReference, $actorContext->accountContext, $actorContext->businessContext,
+            $actorContext->operation, $actorContext->targetReference,
+            $this->currentRequesterRoles ?? $actorContext->roleReferences,
+            $actorContext->beneficiaryReferences, $actorContext->facts, false,
+            $actorContext->governingEntity !== '' ? $actorContext->governingEntity : $actorContext->businessContext,
+        );
+    }
+
     public function authorizeLifecycle(string $action, ApprovalResolutionContext $context, ApprovalRequestState $currentState): void
     {
-        if (in_array($action, $this->deniedLifecycleActions, true)) {
+        if (in_array($action, $this->deniedLifecycleActions, true)
+            || (isset($this->authorizedLifecycleActorsByAction[$action])
+                && ! in_array($context->actorReference, $this->authorizedLifecycleActorsByAction[$action], true))) {
             throw new ApprovalSecureError;
         }
     }

@@ -101,7 +101,10 @@ if ($mode === 'populate') {
             'action' => 'created', 'from_state' => null, 'to_state' => 'active', 'actor_reference' => 'fixture-admin',
             'reason' => 'Known populated-upgrade fixture', 'facts' => json_encode(['fixture' => true]), 'effective_at' => $at,
         ]);
-        $requirements = ['policies' => [['id' => $policy, 'version' => 1, 'state' => 'active']], 'stages' => [['policy_id' => $policy, 'policy_version' => 1, 'key' => $stageKey, 'qualified_key' => $qualified]]];
+        $requirements = ['policies' => [['id' => $policy, 'version' => 1, 'state' => 'active']], 'stages' => [[
+            'policy_id' => $policy, 'policy_version' => 1, 'key' => $stageKey, 'qualified_key' => $qualified,
+            'mode' => 'single', 'reviewer_constraint' => 'distinct_per_stage',
+        ]]];
         DB::table('approval_requests')->insert([
             'id' => $request, 'request_key' => $requestKey, 'governing_entity' => 'business-1',
             'account_context' => 'account-1', 'business_context' => 'business-1', 'operation' => 'orders.change',
@@ -146,7 +149,9 @@ if ($mode === 'populate') {
     $request = DB::table('approval_requests')->where('request_key', hash('sha256', 'pre-000051-approval-request'))->first();
     if ($policy === null || DB::table('approval_policy_revisions')->where('policy_id', $policy->id)->where('version', 1)->count() !== 1
         || $request === null || $request->state !== 'approved'
-        || DB::table('approval_request_stages')->where('request_id', $request->id)->where('policy_id', $policy->id)->where('policy_version', 1)->where('reviewer_constraint', 'unknown')->count() !== 1
+        || DB::table('approval_policy_stages')->where('policy_id', $policy->id)->where('reviewer_constraint', 'distinct_per_stage')->count() !== 1
+        || DB::table('approval_request_stages')->where('request_id', $request->id)->where('policy_id', $policy->id)->where('policy_version', 1)
+            ->where('qualified_key', $policy->id.':1:review')->where('mode', 'single')->where('reviewer_constraint', 'distinct_per_stage')->count() !== 1
         || DB::table('approval_request_candidates')->where('request_id', $request->id)->count() !== 1
         || DB::table('approval_request_decisions')->where('request_id', $request->id)->where('decision', 'approve')->count() !== 1
         || DB::table('approval_request_events')->where('request_id', $request->id)->count() !== 3

@@ -17,6 +17,9 @@ interface ApprovalOperationContract
 
     public function reviewerBinding(): ReviewerAuthorityBinding;
 
+    /** Current authoritative requester context, or null when it cannot be resolved. */
+    public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext;
+
     /**
      * Authorizes a lifecycle operation through the owning domain's trusted authority.
      * Exact request binding alone is not lifecycle authority.
