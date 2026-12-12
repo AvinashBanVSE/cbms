@@ -30,6 +30,9 @@ final class ApprovalProjection
      */
     public function safeHistory(iterable $events, ApprovalProjectionAccess $access): array
     {
+        if (! $access->mayViewHistory([])) {
+            throw new ApprovalSecureError;
+        }
         $result = [];
         foreach ($events as $event) {
             /** @var array<string,mixed> $value */

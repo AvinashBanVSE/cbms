@@ -25,7 +25,6 @@ final class ApprovalPolicyStore
                 throw new InvalidArgumentException('Approval policy already exists.');
             }
             $this->insert($policy);
-            $this->revision($policy);
             $this->history($policy->id, $policy->version, 'created', null, $policy->state, $actorReference, $reason);
         }, 3);
     }
@@ -70,8 +69,8 @@ final class ApprovalPolicyStore
             /** @var array<string,mixed> $columns */
             $columns = $this->columns($policy, $row);
             DB::table('approval_policies')->where('id', $policy->id)->update($columns);
-            $this->children($policy);
             $this->revision($policy);
+            $this->children($policy);
             $this->historyFromRow((string) $row->id, (int) $row->version, 'modified', ApprovalPolicyState::from((string) $row->state), $policy->state, $actorReference, $reason);
             $this->invalidateAffectedRequests($policy->id, $policy->version, $actorReference, 'policy_modified');
         }, 3);
@@ -105,6 +104,7 @@ final class ApprovalPolicyStore
     private function insert(ApprovalPolicy $policy): void
     {
         DB::table('approval_policies')->insert($this->columns($policy));
+        $this->revision($policy);
         $this->children($policy);
     }
 

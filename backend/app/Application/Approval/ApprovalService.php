@@ -425,7 +425,7 @@ final class ApprovalService
 
     private function policySignature(ApprovalResolution $resolution): string
     {
-        return hash('sha256', json_encode($this->frozenRequirements($resolution), JSON_THROW_ON_ERROR));
+        return hash('sha256', $this->canonicalJson($this->frozenRequirements($resolution)));
     }
 
     private function assertValidityWindow(CarbonImmutable $from, CarbonImmutable $until, CarbonImmutable $at): void
@@ -471,7 +471,23 @@ final class ApprovalService
     /** @param RequestRow $request */
     private function policySignatureFromStoredRequirements(object $request): string
     {
-        return hash('sha256', (string) $request->frozen_requirements);
+        /** @var array<string,mixed> $requirements */
+        $requirements = json_decode((string) $request->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
+
+        return hash('sha256', $this->canonicalJson($requirements));
+    }
+
+    private function canonicalJson(mixed $value): string
+    {
+        if (! is_array($value)) {
+            return json_encode($value, JSON_THROW_ON_ERROR);
+        }
+        if (array_is_list($value)) {
+            return '['.implode(',', array_map(fn (mixed $item): string => $this->canonicalJson($item), $value)).']';
+        }
+        ksort($value);
+
+        return '{'.implode(',', array_map(fn (string|int $key, mixed $item): string => json_encode((string) $key, JSON_THROW_ON_ERROR).':'.$this->canonicalJson($item), array_keys($value), array_values($value))).'}';
     }
 
     private function lockFrozenPolicies(string $requestId): void
