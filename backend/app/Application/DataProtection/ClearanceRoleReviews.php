@@ -32,7 +32,7 @@ final class ClearanceRoleReviews
             DB::table('sensitive_clearance_role_reviews')->insert([
                 'id' => CanonicalIdentifier::generate()->value, 'grant_id' => $grant->id,
                 'role_id' => $role, 'assignment_id' => $assignment, 'role_version' => $roleVersion,
-                'reviewed_at' => now(),
+                'grant_version' => $grant->version, 'reviewed_at' => now(),
             ]);
         }
     }

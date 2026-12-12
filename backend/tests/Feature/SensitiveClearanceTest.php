@@ -6,6 +6,9 @@ namespace Tests\Feature;
 
 use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
+use App\Application\DataProtection\ClearanceRestorationCause;
+use App\Application\DataProtection\ClearanceRestorationEvidence;
+use App\Application\DataProtection\ClearanceRestorationReadiness;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Shared\DataGovernance\ClearanceContext;
 use App\Shared\DataGovernance\ClearanceLifecycle;
@@ -19,20 +22,40 @@ use App\Shared\Identity\CanonicalIdentifier;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-final class SensitiveClearanceTest extends TestCase implements RoleChangeAuthority
+final class SensitiveClearanceTest extends TestCase implements ClearanceRestorationReadiness, RoleChangeAuthority
 {
     use DatabaseTransactions;
 
     /** @var list<string> */
     private array $governedOperations = [];
 
+    private bool $restorationReady = false;
+
     public function assertCurrent(string $operation, RoleOwner $owner, CanonicalIdentifier $record, array $before, array $after, array $affectedAccounts): void
     {
         $this->governedOperations[] = $operation;
+    }
+
+    public function evaluate(
+        RoleOwner $governing,
+        CanonicalIdentifier $grant,
+        int $expectedVersion,
+        CanonicalIdentifier $actor,
+        array $grantSnapshot,
+        array $affectedAccounts,
+    ): ClearanceRestorationEvidence {
+        if (! $this->restorationReady) {
+            throw new InvalidArgumentException('Test restoration evidence is unavailable.');
+        }
+
+        return new ClearanceRestorationEvidence($grant, $expectedVersion, $governing->type, $governing->id,
+            $actor, ClearanceRestorationCause::ExplicitClearanceSuspension, $grant, null, $expectedVersion,
+            new DateTimeImmutable);
     }
 
     private function context(bool $eligible = true): ClearanceContext
@@ -63,7 +86,22 @@ final class SensitiveClearanceTest extends TestCase implements RoleChangeAuthori
     public function test_foundation_session_and_credential_inventory_marks_security_material_non_disclosable(): void
     {
         $registry = FoundationDataElements::registry();
+        $byResource = [];
+        foreach ($registry->all() as $element) {
+            $byResource[$element->resource][] = $element->field;
+        }
+        foreach ($byResource as $resource => $fields) {
+            sort($fields);
+            $columns = Schema::getColumnListing($resource);
+            sort($columns);
+            self::assertSame($columns, $fields, 'Classification inventory must exactly match '.$resource.' schema.');
+        }
         self::assertSame('sensitive', $registry->get('normal_sessions', 'state')->effective());
+        self::assertSame('normal', $registry->get('normal_sessions', 'client')->baseline);
+        self::assertSame('sensitive', $registry->get('restricted_security_flows', 'temporary_expires_at')->baseline);
+        self::assertFalse($registry->get('restricted_security_flows', 'temporary_expires_at')->nonDisclosable);
+        self::assertSame('sensitive', $registry->get('totp_challenge_state', 'blocked_until')->baseline);
+        self::assertSame('sensitive', $registry->get('totp_challenge_state', 'failed_attempts')->baseline);
         self::assertTrue($registry->get('normal_sessions', 'secret_verifier')->nonDisclosable);
         self::assertTrue($registry->get('totp_authenticators', 'encrypted_secret')->nonDisclosable);
         self::assertTrue($registry->get('otp_issues', 'verifier')->nonDisclosable);
@@ -140,6 +178,70 @@ final class SensitiveClearanceTest extends TestCase implements RoleChangeAuthori
         } catch (InvalidArgumentException) {
             self::assertSame(0, DB::table('sensitive_clearance_grants')->where('subject_id', $actor->value)->count());
         }
+    }
+
+    public function test_permanent_account_termination_can_terminate_its_grant_without_active_beneficiary_check(): void
+    {
+        $owner = new RoleOwner('organization', CanonicalIdentifier::generate());
+        $actor = CanonicalIdentifier::generate();
+        $account = $this->activeAccount();
+        $grantId = CanonicalIdentifier::generate();
+        $grant = new SensitiveClearanceGrant($grantId->value, 'user', $account->value, $owner->id->value,
+            'normal_sessions', 'sessions.view_other', 'state', $account->value, 'Active', new DateTimeImmutable, null);
+        $writer = new SensitiveClearanceGovernance(FoundationDataElements::registry());
+        $writer->grant($owner, $grant, $actor, 'Scoped test grant', $this);
+
+        $version = 3;
+        $operation = CanonicalIdentifier::generate();
+        $at = now();
+        DB::table('user_account_history')->insert([
+            'operation_id' => $operation->value, 'user_id' => $account->value, 'prior_state' => 'Active',
+            'next_state' => 'Terminated', 'version' => $version, 'actor_reference' => 'test',
+            'reason' => 'Permanent test subject termination', 'effective_at' => $at, 'recorded_at' => $at,
+        ]);
+        DB::table('user_masters')->where('id', $account->value)->update([
+            'state' => 'Terminated', 'version' => $version, 'lifecycle_operation_id' => $operation->value,
+            'lifecycle_actor' => 'test', 'lifecycle_reason' => 'Permanent test subject termination', 'lifecycle_at' => $at,
+        ]);
+
+        self::assertSame(2, $writer->transition($owner, $grantId, 1, 'Terminated', $actor,
+            'Automatic termination after permanent subject loss', $this));
+        self::assertSame('Terminated', DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->value('state'));
+        self::assertSame('Terminated', DB::table('sensitive_clearance_history')->where('grant_id', $grantId->value)
+            ->orderByDesc('version')->value('event'));
+    }
+
+    public function test_suspended_grant_cannot_restore_from_requested_state_without_external_readiness(): void
+    {
+        $owner = new RoleOwner('organization', CanonicalIdentifier::generate());
+        $actor = CanonicalIdentifier::generate();
+        $account = $this->activeAccount();
+        $grantId = CanonicalIdentifier::generate();
+        $grant = new SensitiveClearanceGrant($grantId->value, 'user', $account->value, $owner->id->value,
+            'normal_sessions', 'sessions.view_other', 'state', $account->value, 'Active', new DateTimeImmutable, null);
+        $writer = new SensitiveClearanceGovernance(FoundationDataElements::registry());
+        $writer->grant($owner, $grant, $actor, 'Scoped test grant', $this);
+        $writer->transition($owner, $grantId, 1, 'Suspended', $actor, 'Explicit temporary restriction', $this);
+
+        try {
+            $writer->transition($owner, $grantId, 2, 'Active', $actor, 'Attempt without readiness', $this);
+            self::fail('A restore request self-certified readiness.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(2, DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->value('version'));
+        }
+        try {
+            $writer->transition($owner, $grantId, 2, 'Active', $actor, 'Unavailable readiness', $this, $this);
+            self::fail('Unavailable restoration evidence was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame('Suspended', DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->value('state'));
+        }
+
+        $this->restorationReady = true;
+        self::assertSame(3, $writer->transition($owner, $grantId, 2, 'Active', $actor,
+            'Restoration with independently evaluated readiness', $this, $this));
+        $restoration = DB::table('sensitive_clearance_history')->where('grant_id', $grantId->value)
+            ->where('version', 3)->value('snapshot');
+        self::assertSame('explicit_clearance_suspension', json_decode($restoration, true)['restoration']['cause']);
     }
 
     private function activeAccount(): CanonicalIdentifier

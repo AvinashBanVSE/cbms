@@ -58,18 +58,19 @@ return new class extends Migration
             $table->uuid('role_id');
             $table->uuid('assignment_id');
             $table->unsignedBigInteger('role_version');
+            $table->unsignedBigInteger('grant_version');
             $table->timestampTz('reviewed_at', 6);
             $table->foreign('grant_id')->references('id')->on('sensitive_clearance_grants')->restrictOnDelete();
             $table->foreign('role_id')->references('id')->on('authorization_roles')->restrictOnDelete();
             $table->foreign('assignment_id')->references('id')->on('authorization_role_assignments')->restrictOnDelete();
-            $table->unique(['grant_id', 'assignment_id', 'role_version'], 'clearance_role_review_once');
+            $table->unique(['grant_id', 'assignment_id', 'role_version', 'grant_version'], 'clearance_role_review_once');
         });
         DB::unprepared(<<<'SQL'
 ALTER TABLE sensitive_clearance_grants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sensitive_clearance_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sensitive_clearance_role_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sensitive_clearance_history ADD CONSTRAINT clearance_history_event CHECK (
-    event IN ('Granted','Suspended','Restored','Revoked','Expired','Terminated') AND
+    event IN ('Granted','Modified','Suspended','Restored','Revoked','Expired','Terminated') AND
     version > 0 AND length(btrim(reason)) > 0 AND jsonb_typeof(snapshot) = 'object'
 );
 CREATE FUNCTION cbms_clearance_history_guard() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -87,20 +88,27 @@ BEGIN
        NEW.id IS DISTINCT FROM OLD.id OR NEW.governing_type IS DISTINCT FROM OLD.governing_type OR
        NEW.governing_id IS DISTINCT FROM OLD.governing_id OR NEW.subject_kind IS DISTINCT FROM OLD.subject_kind OR
        NEW.subject_id IS DISTINCT FROM OLD.subject_id OR NEW.business_id IS DISTINCT FROM OLD.business_id OR
-       NEW.resource_key IS DISTINCT FROM OLD.resource_key OR NEW.operation_key IS DISTINCT FROM OLD.operation_key OR
-       NEW.field_key IS DISTINCT FROM OLD.field_key OR NEW.target_key IS DISTINCT FROM OLD.target_key OR
-       NEW.starts_at IS DISTINCT FROM OLD.starts_at OR NEW.ends_at IS DISTINCT FROM OLD.ends_at OR
        NEW.issuer_id IS DISTINCT FROM OLD.issuer_id OR NEW.reason IS DISTINCT FROM OLD.reason OR
        NEW.version <> OLD.version + 1 OR NOT (
            (OLD.state = 'Active' AND NEW.state IN ('Suspended','Expired','Revoked','Terminated')) OR
            (OLD.state = 'Suspended' AND NEW.state IN ('Active','Expired','Revoked','Terminated'))
+       ) AND NOT (
+           OLD.state = NEW.state AND OLD.state IN ('Active','Suspended') AND
+           (NEW.resource_key IS DISTINCT FROM OLD.resource_key OR NEW.operation_key IS DISTINCT FROM OLD.operation_key OR
+            NEW.field_key IS DISTINCT FROM OLD.field_key OR NEW.target_key IS DISTINCT FROM OLD.target_key OR
+            NEW.starts_at IS DISTINCT FROM OLD.starts_at OR NEW.ends_at IS DISTINCT FROM OLD.ends_at)
        ) OR
+       NOT (NEW.resource_key ~ '^[a-z][a-z0-9_.]*$' AND NEW.operation_key ~ '^[a-z][a-z0-9_.]*$' AND
+            NEW.field_key ~ '^[a-z][a-z0-9_.]*$' AND length(btrim(NEW.target_key)) > 0 AND
+            NEW.starts_at < COALESCE(NEW.ends_at, 'infinity'::timestamptz)) OR
        (NEW.state = 'Expired' AND OLD.ends_at IS NOT NULL AND clock_timestamp() < OLD.ends_at) OR
-       (NEW.state = 'Active' AND NOT EXISTS (SELECT 1 FROM sensitive_clearance_history h
+       (NEW.state = 'Active' AND OLD.state <> 'Active' AND NOT EXISTS (SELECT 1 FROM sensitive_clearance_history h
            WHERE h.grant_id = OLD.id AND h.event = 'Restored' AND h.version = NEW.version)) OR
        NOT EXISTS (SELECT 1 FROM sensitive_clearance_history h WHERE h.grant_id = OLD.id AND h.version = NEW.version
-           AND h.event = CASE NEW.state WHEN 'Active' THEN 'Restored' WHEN 'Suspended' THEN 'Suspended'
-               WHEN 'Expired' THEN 'Expired' WHEN 'Revoked' THEN 'Revoked' WHEN 'Terminated' THEN 'Terminated' END
+           AND h.event = CASE WHEN NEW.state = OLD.state THEN 'Modified'
+               WHEN NEW.state = 'Active' THEN 'Restored' WHEN NEW.state = 'Suspended' THEN 'Suspended'
+               WHEN NEW.state = 'Expired' THEN 'Expired' WHEN NEW.state = 'Revoked' THEN 'Revoked'
+               WHEN NEW.state = 'Terminated' THEN 'Terminated' END
            AND h.snapshot->>'reason' = h.reason AND h.snapshot->>'state' = NEW.state
            AND h.snapshot->>'version' = NEW.version::text)
     THEN RAISE EXCEPTION 'Invalid clearance grant transition or missing independent history'; END IF;
@@ -111,9 +119,9 @@ CREATE TRIGGER clearance_grant_transition BEFORE UPDATE OR DELETE ON sensitive_c
 CREATE FUNCTION cbms_clearance_transition_history_required() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE expected_event text;
 BEGIN
-    expected_event := CASE NEW.state
+    expected_event := CASE WHEN NEW.state = OLD.state THEN 'Modified' ELSE CASE NEW.state
         WHEN 'Active' THEN 'Restored' WHEN 'Suspended' THEN 'Suspended' WHEN 'Expired' THEN 'Expired'
-        WHEN 'Revoked' THEN 'Revoked' WHEN 'Terminated' THEN 'Terminated' END;
+        WHEN 'Revoked' THEN 'Revoked' WHEN 'Terminated' THEN 'Terminated' END END;
     IF expected_event IS NULL OR NOT EXISTS (
         SELECT 1 FROM sensitive_clearance_history h WHERE h.grant_id = NEW.id AND h.version = NEW.version
             AND h.event = expected_event AND h.snapshot->>'reason' = h.reason
@@ -123,6 +131,24 @@ BEGIN
             AND h.snapshot->>'operation_key' = NEW.operation_key AND h.snapshot->>'field_key' = NEW.field_key
             AND h.snapshot->>'target_key' = NEW.target_key AND h.snapshot->>'state' = NEW.state
             AND h.snapshot->>'version' = NEW.version::text
+            AND (h.snapshot->>'starts_at')::timestamptz = NEW.starts_at
+            AND (NULLIF(h.snapshot->>'ends_at', '')::timestamptz) IS NOT DISTINCT FROM NEW.ends_at
+            AND (NEW.state <> 'Active' OR OLD.state = 'Active' OR (
+                jsonb_typeof(h.snapshot->'restoration') = 'object' AND
+                h.snapshot->'restoration'->>'grant_id' = NEW.id::text AND
+                h.snapshot->'restoration'->>'grant_version' = OLD.version::text AND
+                h.snapshot->'restoration'->>'governing_type' = NEW.governing_type AND
+                h.snapshot->'restoration'->>'governing_id' = NEW.governing_id::text AND
+                h.snapshot->'restoration'->>'actor_id' = h.actor_id::text AND
+                h.snapshot->'restoration'->>'cause' IN ('explicit_clearance_suspension','account_restored',
+                    'role_reactivated','role_assignment_restored','scope_regranted','target_restored',
+                    'permission_restored','business_restored','permission_freeze_reactivated') AND
+                h.snapshot->'restoration'->>'source_reference' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' AND
+                (h.snapshot->'restoration'->>'source_version')::bigint > 0 AND
+                h.snapshot->'restoration'->>'evaluated_at' IS NOT NULL AND
+                (h.snapshot->'restoration'->>'cause' = 'explicit_clearance_suspension' OR
+                    h.snapshot->'restoration'->>'review_reference' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+            ))
     ) THEN RAISE EXCEPTION 'Clearance transition requires exact independent history'; END IF;
     RETURN NULL;
 END $$;

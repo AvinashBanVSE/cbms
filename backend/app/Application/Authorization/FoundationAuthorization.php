@@ -61,7 +61,7 @@ final class FoundationAuthorization
             'security_history.view_other', 'security_history.export_other'] as $key) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all, 'Group 04 §8.16');
         }
-        foreach (['clearances.view', 'clearances.grant', 'clearances.expand', 'clearances.suspend', 'clearances.restore',
+        foreach (['clearances.view', 'clearances.grant', 'clearances.modify', 'clearances.expand', 'clearances.suspend', 'clearances.restore',
             'clearances.revoke', 'clearances.review', 'classifications.view', 'classifications.customize',
             'classifications.review'] as $key) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all,

@@ -44,6 +44,10 @@ final class SensitiveClearanceGovernance
             $snapshot = $this->snapshot($grant, $governing, $reason);
             $authority->assertCurrent('clearances.grant', $governing, CanonicalIdentifier::fromString($grant->id), [],
                 [$this->encode($snapshot)], $accounts);
+            if ($grant->subjectKind === 'role') {
+                $authority->assertCurrent('clearances.expand', $governing, CanonicalIdentifier::fromString($grant->id), [],
+                    [$this->encode($snapshot)], $accounts);
+            }
 
             DB::table('sensitive_clearance_grants')->insert([
                 'id' => $grant->id,
@@ -85,6 +89,103 @@ final class SensitiveClearanceGovernance
         }, 3);
     }
 
+    /**
+     * Versioned boundary or validity change. Terminal grants are immutable and role beneficiaries are re-reviewed
+     * against the incremented grant version before the modified source can contribute again.
+     *
+     * @param  array<string, string|DateTimeImmutable|null>  $changes
+     */
+    public function modify(
+        RoleOwner $governing,
+        CanonicalIdentifier $grantId,
+        int $expectedVersion,
+        array $changes,
+        CanonicalIdentifier $actor,
+        string $reason,
+        RoleChangeAuthority $authority,
+    ): int {
+        return DB::transaction(function () use ($governing, $grantId, $expectedVersion, $changes, $actor, $reason, $authority): int {
+            $this->requireTransaction();
+            AdministrativeLockout::serializeChange();
+            $allowed = ['resource_key', 'operation_key', 'field_key', 'target_key', 'starts_at', 'ends_at'];
+            if ($changes === [] || array_diff(array_keys($changes), $allowed) !== []
+                || $reason === '' || trim($reason) !== $reason) {
+                throw new InvalidArgumentException('Clearance modification request is invalid.');
+            }
+            /** @var object{governing_type: string, governing_id: string, subject_kind: string, subject_id: string,
+             * business_id: string, resource_key: string, operation_key: string, field_key: string, target_key: string,
+             * state: string, starts_at: string, ends_at: string|null, version: int}|null $row
+             */
+            $row = DB::table('sensitive_clearance_grants')->where('id', $grantId->value)
+                ->where('governing_type', $governing->type)->where('governing_id', $governing->id->value)
+                ->lockForUpdate()->first();
+            if ($row === null || $row->version !== $expectedVersion
+                || ! in_array($row->state, ['Active', 'Suspended'], true)) {
+                throw new InvalidArgumentException('Clearance grant is unavailable, stale, or terminal.');
+            }
+            $accounts = $this->rowBeneficiaries($row, $actor);
+            $before = $this->rowSnapshot($row);
+            $after = $before;
+            $update = ['version' => $expectedVersion + 1, 'updated_at' => now()];
+            foreach ($changes as $key => $value) {
+                if (in_array($key, ['starts_at', 'ends_at'], true)) {
+                    if (($key === 'starts_at' && ! $value instanceof DateTimeImmutable)
+                        || ($key === 'ends_at' && $value !== null && ! $value instanceof DateTimeImmutable)) {
+                        throw new InvalidArgumentException('Clearance validity changes require UTC timestamps.');
+                    }
+                    $normalized = $value instanceof DateTimeImmutable ? $value->format(DATE_ATOM) : '';
+                } else {
+                    if (! is_string($value) || trim($value) !== $value || $value === '') {
+                        throw new InvalidArgumentException('Clearance boundary changes require canonical values.');
+                    }
+                    $normalized = $value;
+                }
+                $after[$key] = $normalized;
+                $update[$key] = $value;
+            }
+            $starts = new DateTimeImmutable((string) $after['starts_at']);
+            $ends = trim((string) $after['ends_at']) === '' ? null : new DateTimeImmutable((string) $after['ends_at']);
+            if ($ends !== null && $ends <= $starts) {
+                throw new InvalidArgumentException('Clearance end time must follow its start time.');
+            }
+            $element = $this->elements->get((string) $after['resource_key'], (string) $after['field_key']);
+            if ($element->nonDisclosable) {
+                throw new InvalidArgumentException('Non-disclosable security material cannot receive Clearance.');
+            }
+            if ($before === $after) {
+                throw new InvalidArgumentException('Clearance modification must change an applicable boundary or validity.');
+            }
+            $after['version'] = $expectedVersion + 1;
+            $authority->assertCurrent('clearances.modify', $governing, $grantId, [$this->encode($before)],
+                [$this->encode($after)], $accounts);
+            if ($row->subject_kind === 'role') {
+                $authority->assertCurrent('clearances.expand', $governing, $grantId, [$this->encode($before)],
+                    [$this->encode($after)], $accounts);
+            }
+            $snapshot = [...$after, 'reason' => $reason];
+            $this->history($grantId->value, $expectedVersion + 1, 'Modified', $actor, $reason, $snapshot);
+            DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->update($update);
+            if ($row->subject_kind === 'role') {
+                /** @var object{version: int}|null $role */
+                $role = DB::table('authorization_roles')->where('id', $row->subject_id)
+                    ->where('owner_kind', $governing->type)->where('owner_id', $governing->id->value)
+                    ->where('state', 'Active')->lockForUpdate()->first(['version']);
+                if ($role === null) {
+                    throw new InvalidArgumentException('Clearance Role ceased to be eligible during modification.');
+                }
+                /** @var list<string> $assignments */
+                $assignments = DB::table('authorization_role_assignments')->where('role_id', $row->subject_id)
+                    ->whereNull('ended_at')->orderBy('id')->lockForUpdate()->pluck('id')->all();
+                foreach ($assignments as $assignment) {
+                    ClearanceRoleReviews::record($row->subject_id, $assignment, (int) $role->version,
+                        [(object) ['id' => $grantId->value, 'version' => $expectedVersion + 1]]);
+                }
+            }
+
+            return $expectedVersion + 1;
+        }, 3);
+    }
+
     /** Versioned lifecycle change; restoration readiness and dependency termination are checked by the owner guard. */
     public function transition(
         RoleOwner $governing,
@@ -94,8 +195,9 @@ final class SensitiveClearanceGovernance
         CanonicalIdentifier $actor,
         string $reason,
         RoleChangeAuthority $authority,
+        ?ClearanceRestorationReadiness $restorationReadiness = null,
     ): int {
-        return DB::transaction(function () use ($governing, $grantId, $expectedVersion, $next, $actor, $reason, $authority): int {
+        return DB::transaction(function () use ($governing, $grantId, $expectedVersion, $next, $actor, $reason, $authority, $restorationReadiness): int {
             $this->requireTransaction();
             AdministrativeLockout::serializeChange();
             $result = DB::table('sensitive_clearance_grants')->where('id', $grantId->value)
@@ -110,7 +212,11 @@ final class SensitiveClearanceGovernance
             if ($row === null || $row->version !== $expectedVersion || $reason === '' || trim($reason) !== $reason) {
                 throw new InvalidArgumentException('Clearance grant is unavailable or stale.');
             }
-            $accounts = $this->rowBeneficiaries($row, $actor);
+            $termination = $next === 'Terminated';
+            $dependencyEnded = $termination && $this->dependencyEnded($row);
+            $accounts = $termination
+                ? $this->terminationBeneficiaries($row)
+                : $this->rowBeneficiaries($row, $actor, requireActiveSubject: $next === 'Active');
             $before = $this->rowSnapshot($row);
             $after = [...$before, 'state' => $next, 'version' => $expectedVersion + 1];
             $operation = match ($next) {
@@ -124,17 +230,34 @@ final class SensitiveClearanceGovernance
                 $authority->assertCurrent($operation, $governing, $grantId, [$this->encode($before)],
                     [$this->encode($after)], $accounts);
             }
+            $restoration = null;
+            if ($next === 'Active') {
+                if ($restorationReadiness === null) {
+                    throw new InvalidArgumentException('Clearance restoration requires current owner-domain evidence.');
+                }
+                $restoration = $restorationReadiness->evaluate($governing, $grantId, $expectedVersion,
+                    $actor, $before, $accounts);
+                if ($restoration->grant->value !== $grantId->value || $restoration->grantVersion !== $expectedVersion
+                    || $restoration->governingType !== $governing->type
+                    || $restoration->governingId->value !== $governing->id->value
+                    || $restoration->actor->value !== $actor->value) {
+                    throw new InvalidArgumentException('Clearance restoration evidence is not bound to this execution.');
+                }
+            }
             $now = new DateTimeImmutable;
             ClearanceLifecycle::transition($row->state, $next, $operation !== null,
                 atEndTime: $row->ends_at !== null && new DateTimeImmutable($row->ends_at) <= $now,
-                restorationReady: $next === 'Active',
-                dependencyEnded: $next === 'Terminated' && $this->dependencyEnded($row));
+                restorationReady: $restoration !== null,
+                dependencyEnded: $dependencyEnded);
 
             $event = match ($next) {
                 'Active' => 'Restored', 'Suspended' => 'Suspended', 'Expired' => 'Expired',
                 'Revoked' => 'Revoked', 'Terminated' => 'Terminated',
             };
             $snapshot = [...$after, 'reason' => $reason];
+            if ($restoration !== null) {
+                $snapshot['restoration'] = $restoration->snapshot();
+            }
             $this->history($grantId->value, $expectedVersion + 1, $event, $actor, $reason, $snapshot);
             DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->update([
                 'state' => $next, 'version' => $expectedVersion + 1, 'updated_at' => now(),
@@ -177,11 +300,12 @@ final class SensitiveClearanceGovernance
     /** @param object{subject_kind: string, subject_id: string, governing_type: string, governing_id: string} $grant
      * @return list<string>
      */
-    private function rowBeneficiaries(object $grant, CanonicalIdentifier $actor): array
+    private function rowBeneficiaries(object $grant, CanonicalIdentifier $actor, bool $requireActiveSubject = false): array
     {
         if ($grant->subject_kind === 'user') {
             $user = DB::table('user_masters')->where('id', $grant->subject_id)->lockForUpdate()->first(['id', 'state']);
-            if ($user === null || $user->state === 'Terminated' || $actor->value === $grant->subject_id
+            if ($user === null || $user->state === 'Terminated' || ($requireActiveSubject && $user->state !== 'Active')
+                || $actor->value === $grant->subject_id
                 || DB::table('protected_root_identity')->where('account_id', $grant->subject_id)->exists()) {
                 throw new InvalidArgumentException('Clearance beneficiary is ineligible.');
             }
@@ -207,13 +331,47 @@ final class SensitiveClearanceGovernance
         return $accounts;
     }
 
-    /** @param object{subject_kind: string, subject_id: string} $grant */
+    /** @param object{subject_kind: string, subject_id: string, business_id: string,
+     * governing_type: string, governing_id: string, target_key: string} $grant
+     */
     private function dependencyEnded(object $grant): bool
     {
-        // A dependency adapter must prove current terminal loss; missing owner facts fail closed.
-        return DB::table('user_masters')->where('id', $grant->subject_id)->where('state', 'Terminated')->exists()
+        // Permanent account, Role, governing/context business, and registered account/business target loss
+        // is sufficient for this exact grant. Temporary inactivity never terminates a grant.
+        $businessIds = [$grant->business_id];
+        if (in_array($grant->governing_type, ['provider', 'organization', 'distributor', 'shop'], true)) {
+            $businessIds[] = $grant->governing_id;
+        }
+
+        if (DB::table('user_masters')->where('id', $grant->subject_id)->where('state', 'Terminated')->exists()
             || ($grant->subject_kind === 'role' && DB::table('authorization_roles')->where('id', $grant->subject_id)
-                ->where('state', 'Archived')->exists());
+                ->where('state', 'Archived')->exists())
+            || DB::table('business_entities')->whereIn('id', array_values(array_unique($businessIds)))
+                ->where('state', 'Closed')->exists()) {
+            return true;
+        }
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $grant->target_key) !== 1) {
+            return false;
+        }
+
+        return DB::table('user_masters')->where('id', $grant->target_key)->where('state', 'Terminated')->exists()
+            || DB::table('business_entities')->where('id', $grant->target_key)->where('state', 'Closed')->exists();
+    }
+
+    /** @param object{subject_kind: string, subject_id: string} $grant
+     * @return list<string>
+     */
+    private function terminationBeneficiaries(object $grant): array
+    {
+        if ($grant->subject_kind === 'user') {
+            return [$grant->subject_id];
+        }
+
+        /** @var list<string> $accounts */
+        $accounts = DB::table('authorization_role_assignments')->where('role_id', $grant->subject_id)
+            ->orderBy('account_id')->lockForUpdate()->pluck('account_id')->all();
+
+        return array_values(array_unique($accounts));
     }
 
     /**
@@ -243,7 +401,7 @@ final class SensitiveClearanceGovernance
             'ends_at' => $grant->endsAt?->format(DATE_ATOM) ?? '', 'version' => 1, 'reason' => $reason];
     }
 
-    /** @param array<string, string|int> $snapshot
+    /** @param array<string, mixed> $snapshot
      * @throws JsonException
      */
     private function history(string $grant, int $version, string $event, CanonicalIdentifier $actor, string $reason, array $snapshot): void

@@ -210,6 +210,16 @@ final class AuthorizationFoundationTest extends TestCase implements RoleChangeAu
         $context = new ClearanceContext($owner->id->value, 'normal_sessions', 'sessions.view_other', 'state', $target->value, true);
         self::assertTrue($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
         self::assertContains('clearances.grant', array_column($this->decisions, 0));
+        self::assertContains('clearances.expand', array_column($this->decisions, 0));
+
+        $nextGrantVersion = $governance->modify($owner, $grantId, 1,
+            ['ends_at' => (new \DateTimeImmutable('+1 day'))], $actor, 'Bound grant validity change', $this);
+        self::assertSame(2, $nextGrantVersion);
+        self::assertSame(2, DB::table('sensitive_clearance_history')->where('grant_id', $grantId->value)->max('version'));
+        self::assertSame(1, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grantId->value)
+            ->where('grant_version', 2)->count());
+        self::assertContains('clearances.modify', array_column($this->decisions, 0));
+        self::assertTrue($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
 
         $this->roles->transition($owner, $role, 1, 'Inactive');
         self::assertFalse($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
