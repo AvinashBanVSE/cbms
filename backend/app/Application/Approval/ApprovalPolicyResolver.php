@@ -70,7 +70,7 @@ final class ApprovalPolicyResolver
     }
 
     /**
-     * @param list<ApprovalPolicy> $policies
+     * @param  list<ApprovalPolicy>  $policies
      * @return list<ApprovalStage>
      */
     private function qualifiedStages(array $policies): array

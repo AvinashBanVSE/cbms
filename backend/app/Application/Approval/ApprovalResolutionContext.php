@@ -30,9 +30,9 @@ final readonly class ApprovalResolutionContext
      * Approval never accepts actor, role, beneficiary, owner or condition claims directly from a
      * request payload; GF-04D supplies this boundary from its verified server context.
      *
-     * @param list<string> $roleReferences
-     * @param list<string> $beneficiaryReferences
-     * @param array<string,mixed> $facts
+     * @param  list<string>  $roleReferences
+     * @param  list<string>  $beneficiaryReferences
+     * @param  array<string,mixed>  $facts
      */
     public static function fromVerifiedFacts(
         string $actorReference,

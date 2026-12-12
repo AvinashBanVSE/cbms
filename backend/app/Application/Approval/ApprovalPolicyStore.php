@@ -13,7 +13,7 @@ use InvalidArgumentException;
  *
  * @phpstan-type PolicyRow object{id:string, governing_entity:string, account_context:string, business_context:string, source:string, subject_reference:?string, operation:string, target_boundary:string, configuration:string, version:int, state:string, creator_reference:string, provenance:string, created_at:string, updated_at:string}
  * @phpstan-type ConditionRow object{condition_key:string, value_type:string, comparison:string, expected_value:string, joiner:string}
- * @phpstan-type StageRow object{stage_key:string, ordinal:int, required_count:int, reviewer_selectors:string, mode:string}
+ * @phpstan-type StageRow object{stage_key:string, ordinal:int, required_count:int, reviewer_selectors:string, mode:string, reviewer_constraint:string}
  */
 final class ApprovalPolicyStore
 {
@@ -153,13 +153,14 @@ final class ApprovalPolicyStore
                 'expected' => json_decode($condition->expected_value, true, flags: JSON_THROW_ON_ERROR), 'joiner' => $condition->joiner,
             ];
         }
-        /** @var list<object{stage_key:string,ordinal:int,required_count:int,mode:string,reviewer_selectors:string}> $stageRows */
+        /** @var list<object{stage_key:string,ordinal:int,required_count:int,mode:string,reviewer_constraint:string,reviewer_selectors:string}> $stageRows */
         $stageRows = DB::table('approval_policy_stages')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('ordinal')->get()->all();
         $stages = [];
         foreach ($stageRows as $stage) {
             $stages[] = [
                 'key' => $stage->stage_key, 'ordinal' => $stage->ordinal, 'required_count' => $stage->required_count,
-                'mode' => $stage->mode, 'reviewer_selectors' => json_decode($stage->reviewer_selectors, true, flags: JSON_THROW_ON_ERROR),
+                'mode' => $stage->mode, 'reviewer_constraint' => $stage->reviewer_constraint,
+                'reviewer_selectors' => json_decode($stage->reviewer_selectors, true, flags: JSON_THROW_ON_ERROR),
             ];
         }
         DB::table('approval_policy_revisions')->insert([
@@ -201,6 +202,7 @@ final class ApprovalPolicyStore
                     'reason' => $reason, 'evidence' => json_encode(['policy_id' => $policyId, 'policy_version' => $policyVersion], JSON_THROW_ON_ERROR),
                     'effective_at' => $effectiveAt, 'recorded_at' => now(),
                 ]);
+
                 continue;
             }
             DB::table('approval_requests')->where('id', $row->id)->update(['state' => ApprovalRequestState::INVALIDATED->value, 'updated_at' => $effectiveAt]);
@@ -214,7 +216,7 @@ final class ApprovalPolicyStore
     }
 
     /**
-     * @param PolicyRow|null $existing
+     * @param  PolicyRow|null  $existing
      * @return array<string,mixed>
      */
     private function columns(ApprovalPolicy $policy, ?object $existing = null): array
@@ -242,7 +244,8 @@ final class ApprovalPolicyStore
             DB::table('approval_policy_stages')->insert([
                 'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $policy->id, 'policy_version' => $policy->version,
                 'stage_key' => $stage->key, 'ordinal' => $stage->ordinal, 'required_count' => $stage->requiredCount,
-                'mode' => $stage->mode, 'reviewer_selectors' => json_encode($stage->reviewerSelectors, JSON_THROW_ON_ERROR),
+                'mode' => $stage->mode, 'reviewer_constraint' => $stage->reviewerConstraint,
+                'reviewer_selectors' => json_encode($stage->reviewerSelectors, JSON_THROW_ON_ERROR),
             ]);
         }
     }
@@ -276,7 +279,7 @@ final class ApprovalPolicyStore
         foreach ($stageRows as $stage) {
             /** @var list<array{kind:string,reference:string}> $selectors */
             $selectors = json_decode($stage->reviewer_selectors, true, flags: JSON_THROW_ON_ERROR);
-            $stages[] = new ApprovalStage($stage->stage_key, (int) $stage->ordinal, (int) $stage->required_count, $selectors, $stage->mode);
+            $stages[] = new ApprovalStage($stage->stage_key, (int) $stage->ordinal, (int) $stage->required_count, $selectors, $stage->mode, $stage->reviewer_constraint);
         }
         /** @var array<string,mixed> $configuration */
         $configuration = json_decode($row->configuration, true, flags: JSON_THROW_ON_ERROR);
