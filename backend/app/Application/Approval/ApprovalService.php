@@ -13,7 +13,12 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Throwable;
 
-/** Central Approval coordinator. Domain validation and mutation remain with the supplied operation contract. */
+/**
+ * Central Approval coordinator. Domain validation and mutation remain with the supplied operation contract.
+ * @phpstan-type RequestRow object{id:string, operation:string, state:string, execution_control:string, current_stage:int|null, target_reference:string, requester_reference:string, beneficiary_references:string, business_context:string, request_key:string, payload_hash:string, frozen_payload:string, valid_until:string, execution_attempt_id:?string}
+ * @phpstan-type StageRow object{id:string, ordinal:int, required_count:int, status:string}
+ * @phpstan-type CandidateRow object{id:string, stage_id:string, reviewer_reference:string, status:string}
+ */
 final class ApprovalService
 {
     public function __construct(
@@ -100,6 +105,7 @@ final class ApprovalService
     public function decide(string $requestId, string $reviewerReference, ApprovalDecision $decision, ApprovalOperationContract $operation, ApprovalResolutionContext $context): ApprovalRequestState
     {
         return DB::transaction(function () use ($requestId, $reviewerReference, $decision, $operation, $context): ApprovalRequestState {
+            /** @var self::RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
             if ($request === null || $request->operation !== $operation->identity() || $request->state !== ApprovalRequestState::PENDING->value
                 || $request->execution_control !== ApprovalExecutionControl::READY->value) {
@@ -110,10 +116,12 @@ final class ApprovalService
             if ($revalidation !== null) {
                 return $revalidation;
             }
+            /** @var self::StageRow|null $stage */
             $stage = DB::table('approval_request_stages')->where('request_id', $requestId)->where('ordinal', $request->current_stage)->lockForUpdate()->first();
             if ($stage === null) {
                 throw new ApprovalSecureError;
             }
+            /** @var self::CandidateRow|null $candidate */
             $candidate = DB::table('approval_request_candidates')->where('stage_id', $stage->id)
                 ->where('reviewer_reference', $reviewerReference)->where('status', 'frozen')->first();
             if ($candidate === null || $reviewerReference !== $context->actorReference
@@ -172,20 +180,22 @@ final class ApprovalService
     /** Execute only an Approved request through the existing idempotency and audit envelope. */
     public function execute(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, bool $controlledRetry = false): string
     {
+        /** @var self::RequestRow|null $request */
         $request = DB::table('approval_requests')->where('id', $requestId)->first();
         if ($request === null || $request->operation !== $operation->identity() || $request->state !== ApprovalRequestState::APPROVED
             || ! in_array($request->execution_control, [ApprovalExecutionControl::READY->value, ApprovalExecutionControl::RECONCILED->value], true)
             || CarbonImmutable::parse((string) $request->valid_until)->lessThanOrEqualTo(CarbonImmutable::now())) {
             throw new ApprovalSecureError;
         }
-        $operation->revalidate($context, json_decode($request->frozen_payload, true, flags: JSON_THROW_ON_ERROR));
+        $operation->revalidate($context, $this->decodePayload($request->frozen_payload));
         $binding = hash('sha256', 'approval-request:'.$requestId);
         try {
             return $this->execution->execute('Approval', $operation->identity(), $request->business_context, $request->request_key,
                 $request->payload_hash, $context->actorReference, function (string $attemptId) use ($request, $operation, $context): ExecutionOutcome {
-                    $payload = json_decode($request->frozen_payload, true, flags: JSON_THROW_ON_ERROR);
+                    $payload = $this->decodePayload($request->frozen_payload);
                     $operation->revalidate($context, $payload);
                     $outcome = $operation->execute($context, $payload, $attemptId);
+                    /** @var self::RequestRow|null $fresh */
                     $fresh = DB::table('approval_requests')->where('id', $request->id)->lockForUpdate()->first();
                     if ($fresh === null || $fresh->state !== ApprovalRequestState::APPROVED || $fresh->execution_control === ApprovalExecutionControl::INTEGRITY_INCIDENT->value) {
                         throw new InvalidArgumentException('Approval request is no longer executable.');
@@ -207,11 +217,12 @@ final class ApprovalService
     public function reconcile(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, bool $retryPermitted = false): ExecutionEvidence
     {
         return DB::transaction(function () use ($requestId, $operation, $context, $retryPermitted): ExecutionEvidence {
+            /** @var self::RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
             if ($request === null || $request->execution_control !== ApprovalExecutionControl::UNCERTAIN->value || $request->execution_attempt_id === null) {
                 throw new ApprovalSecureError;
             }
-            $payload = json_decode($request->frozen_payload, true, flags: JSON_THROW_ON_ERROR);
+            $payload = $this->decodePayload($request->frozen_payload);
             $evidence = $operation->authoritativeOutcome($context, $payload, $request->execution_attempt_id);
             if ($evidence->outcome === 'uncertain') {
                 return $evidence;
@@ -278,8 +289,9 @@ final class ApprovalService
 
     private function revalidateCandidatesAndVotes(object $request, ReviewerAuthorityBinding $binding, ApprovalResolutionContext $context): ?ApprovalRequestState
     {
-        $beneficiaries = json_decode($request->beneficiary_references, true, flags: JSON_THROW_ON_ERROR);
-        $candidates = DB::table('approval_request_candidates')->where('request_id', $request->id)->get();
+        $beneficiaries = $this->decodeStringList($request->beneficiary_references);
+        /** @var list<self::CandidateRow> $candidates */
+        $candidates = DB::table('approval_request_candidates')->where('request_id', $request->id)->get()->all();
         foreach ($candidates as $candidate) {
             $hasVote = DB::table('approval_request_decisions')->where('stage_id', $candidate->stage_id)->where('reviewer_reference', $candidate->reviewer_reference)->exists();
             $eligible = $binding->isEligible($candidate->reviewer_reference, $context, $request->target_reference, $request->operation)
@@ -292,7 +304,8 @@ final class ApprovalService
                 DB::table('approval_request_candidates')->where('id', $candidate->id)->update(['status' => 'excluded', 'exclusion_reason' => 'current_eligibility_lost', 'excluded_at' => now()]);
             }
         }
-        $stages = DB::table('approval_request_stages')->where('request_id', $request->id)->where('status', 'pending')->get();
+        /** @var list<self::StageRow> $stages */
+        $stages = DB::table('approval_request_stages')->where('request_id', $request->id)->where('status', 'pending')->get()->all();
         foreach ($stages as $stage) {
             $approved = DB::table('approval_request_decisions')->where('stage_id', $stage->id)->where('decision', 'approve')->count();
             $available = DB::table('approval_request_candidates')->where('stage_id', $stage->id)->where('status', 'frozen')->count();
@@ -308,6 +321,7 @@ final class ApprovalService
     private function transitionById(string $id, ApprovalRequestState $to, string $actor, string $event, ?CarbonImmutable $at = null): void
     {
         DB::transaction(function () use ($id, $to, $actor, $event, $at): void {
+            /** @var self::RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $id)->lockForUpdate()->first();
             if ($request === null) {
                 throw new ApprovalSecureError;
@@ -317,7 +331,7 @@ final class ApprovalService
     }
 
     /** @param array<string,mixed> $facts */
-    private function transitionRequest(object $request, ApprovalRequestState $to, string $actor, string $event, ?CarbonImmutable $at = null, array $facts = []): void
+    private function transitionRequest(object $request, ApprovalRequestState $to, string $actor, string $event, ?\DateTimeInterface $at = null, array $facts = []): void
     {
         $from = ApprovalRequestState::from($request->state);
         ApprovalRequestLifecycle::transition($from, $to);
@@ -334,12 +348,30 @@ final class ApprovalService
     }
 
     /** @param array<string,mixed> $facts */
-    private function event(string $requestId, string $event, ?ApprovalRequestState $from, ?ApprovalRequestState $to, string $actor, CarbonImmutable|\DateTimeInterface $at, array $facts): void
+    private function event(string $requestId, string $event, ?ApprovalRequestState $from, ?ApprovalRequestState $to, string $actor, \DateTimeInterface $at, array $facts): void
     {
         DB::table('approval_request_events')->insert([
             'id' => CanonicalIdentifier::generate()->value, 'request_id' => $requestId, 'event' => $event,
             'from_state' => $from?->value, 'to_state' => $to?->value, 'actor_reference' => $actor,
             'facts' => json_encode($facts, JSON_THROW_ON_ERROR), 'effective_at' => $at,
         ]);
+    }
+
+    /** @return array<string,mixed> */
+    private function decodePayload(string $encoded): array
+    {
+        /** @var array<string,mixed> $payload */
+        $payload = json_decode($encoded, true, flags: JSON_THROW_ON_ERROR);
+
+        return $payload;
+    }
+
+    /** @return list<string> */
+    private function decodeStringList(string $encoded): array
+    {
+        /** @var list<string> $values */
+        $values = json_decode($encoded, true, flags: JSON_THROW_ON_ERROR);
+
+        return $values;
     }
 }

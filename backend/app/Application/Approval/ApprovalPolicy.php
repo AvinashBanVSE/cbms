@@ -9,7 +9,7 @@ use InvalidArgumentException;
 /** Stable policy identity and versioned, source-scoped configuration. */
 final readonly class ApprovalPolicy
 {
-    /** @param list<ApprovalCondition> $conditions @param list<ApprovalStage> $stages @param array<string,mixed> $targetBoundary @param array<string,mixed> $provenance */
+    /** @param array<string,mixed> $targetBoundary @param list<ApprovalCondition> $conditions @param list<ApprovalStage> $stages @param array<string,mixed> $provenance */
     public function __construct(
         public string $id,
         public string $governingEntity,

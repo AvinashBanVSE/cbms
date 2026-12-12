@@ -27,7 +27,7 @@ final class ExecutionTransaction
             throw new InvalidArgumentException('Invalid operation envelope.');
         }
 
-        return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $actor, $work, $requestBinding): string {
+        return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $actor, $work, $requestBinding, $controlledRetry): string {
             $identity = hash('sha256', json_encode([$owner, $operation, $context, $key], JSON_THROW_ON_ERROR));
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$identity]);
             $attempt = DB::table('execution_attempts')->where('owner', $owner)->where('operation', $operation)
@@ -35,7 +35,7 @@ final class ExecutionTransaction
 
             if ($attempt !== null && $attempt->status === 'aborted' && $controlledRetry) {
                 if ($requestBinding === null || $attempt->fingerprint !== $fingerprint || $attempt->request_binding !== $requestBinding
-                    || (int) ($attempt->retry_count ?? 0) > 0) {
+                    || (int) (is_numeric($attempt->retry_count ?? null) ? $attempt->retry_count : 0) > 0) {
                     throw new InvalidArgumentException('Attempt conflict or uncertain outcome.');
                 }
                 DB::table('execution_attempts')->where('id', $attempt->id)->update([
@@ -52,7 +52,7 @@ final class ExecutionTransaction
                 return $attempt->outcome_key;
             }
 
-            $id = $attempt?->id ?? CanonicalIdentifier::generate()->value;
+            $id = $attempt === null ? CanonicalIdentifier::generate()->value : $attempt->id;
             if ($attempt === null) {
                 DB::table('execution_attempts')->insert([
                     'id' => $id, 'owner' => $owner, 'operation' => $operation, 'context_key' => $context,
@@ -60,6 +60,7 @@ final class ExecutionTransaction
                     'status' => 'pending', 'retry_count' => 0, 'created_at' => now(),
                 ]);
             }
+            /** @var string|ExecutionOutcome $result */
             $result = $work($id);
             $outcome = $result instanceof ExecutionOutcome ? $result->key : $result;
             $facts = $result instanceof ExecutionOutcome ? $result->auditFacts : (object) [];

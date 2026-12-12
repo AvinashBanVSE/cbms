@@ -46,7 +46,8 @@ final readonly class ApprovalCondition
             ApprovalConditionOperator::GREATER_THAN_OR_EQUAL => $actual >= $expected,
             ApprovalConditionOperator::LESS_THAN => $actual < $expected,
             ApprovalConditionOperator::LESS_THAN_OR_EQUAL => $actual <= $expected,
-            ApprovalConditionOperator::EXISTS, ApprovalConditionOperator::IN, ApprovalConditionOperator::NOT_IN => false,
+            ApprovalConditionOperator::EXISTS => false,
+            default => false,
         };
     }
 

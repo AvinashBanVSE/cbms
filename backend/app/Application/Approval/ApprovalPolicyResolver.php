@@ -12,6 +12,7 @@ final class ApprovalPolicyResolver
     /** @param iterable<ApprovalPolicy> $policies */
     public function resolve(ApprovalResolutionContext $context, iterable $policies): ApprovalResolution
     {
+        /** @var list<ApprovalPolicy> $applicable */
         $applicable = [];
         foreach ($policies as $policy) {
             if ($policy->matches($context) && $this->conditionsMatch($policy, $context->facts)) {
@@ -23,6 +24,7 @@ final class ApprovalPolicyResolver
         }
 
         foreach ([ApprovalPolicySource::USER, ApprovalPolicySource::ROLE, ApprovalPolicySource::BUSINESS, ApprovalPolicySource::INHERITED] as $source) {
+            /** @var list<ApprovalPolicy> $sourcePolicies */
             $sourcePolicies = array_values(array_filter($applicable, static fn (ApprovalPolicy $policy): bool => $policy->source === $source));
             if ($sourcePolicies === []) {
                 continue;
@@ -35,13 +37,19 @@ final class ApprovalPolicyResolver
                     : ApprovalResolution::noApproval($selected);
             }
 
+            /** @var list<ApprovalPolicy> $selected */
             $selected = $this->selectRoles($sourcePolicies);
             if ($selected === []) {
                 continue;
             }
-            if (array_reduce($selected, static fn (bool $allNone, ApprovalPolicy $policy): bool => $allNone && ! $policy->isRequired(), true)) {
+            $allNone = true;
+            foreach ($selected as $policy) {
+                $allNone = $allNone && ! $policy->isRequired();
+            }
+            if ($allNone) {
                 return new ApprovalResolution(true, false, $selected, []);
             }
+            /** @var list<ApprovalStage> $stages */
             $stages = [];
             foreach ($selected as $policy) {
                 foreach ($policy->stages as $stage) {
@@ -78,6 +86,7 @@ final class ApprovalPolicyResolver
             $byRole[$policy->subjectReference ?? ''] ??= [];
             $byRole[$policy->subjectReference ?? ''][] = $policy;
         }
+        /** @var list<ApprovalPolicy> $selected */
         $selected = [];
         foreach ($byRole as $rolePolicies) {
             $selected[] = $this->selectSpecific($rolePolicies);

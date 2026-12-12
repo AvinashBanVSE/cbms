@@ -23,7 +23,7 @@ final readonly class ApprovalStage
         }
         $seen = [];
         foreach ($reviewerSelectors as $selector) {
-            if (! isset($selector['kind'], $selector['reference']) || ! in_array($selector['kind'], ['user', 'role'], true) || $selector['reference'] === '') {
+            if (! in_array($selector['kind'], ['user', 'role'], true) || $selector['reference'] === '') {
                 throw new InvalidArgumentException('Invalid reviewer selector.');
             }
             $identity = $selector['kind'].':'.$selector['reference'];
