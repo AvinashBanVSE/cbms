@@ -69,7 +69,8 @@ SQL)->fetch(PDO::FETCH_ASSOC);
         self::assertSame('0', (string) $facts['owned_sequence_count']);
         self::assertSame(false, $facts['executable_definer']);
 
-        foreach (['business_entities', 'authorization_scope_mappings', 'sensitive_clearance_grants'] as $table) {
+        foreach (['business_entities', 'authorization_scope_mappings', 'sensitive_clearance_grants',
+            'clearance_management_ceilings', 'clearance_delegation_ceilings', 'clearance_account_restoration_reviews'] as $table) {
             self::assertFalse($this->database->query(
                 "SELECT has_table_privilege(current_user, '$table', 'SELECT')"
             )->fetchColumn());

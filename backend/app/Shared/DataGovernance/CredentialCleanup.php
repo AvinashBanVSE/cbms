@@ -12,9 +12,10 @@ final class CredentialCleanup
         return ! $revoked && ! $consumed && ! $expired && $accountEligible;
     }
 
-    /** A confirmed terminal secret may be cleared after independent non-secret evidence is retained. */
-    public static function verifierCleanupEligible(bool $terminal, bool $evidenceRecorded, bool $outcomeResolved): bool
+    /** Owner-confirmed preservation and hold status are independent from terminal credential validity. */
+    public static function verifierCleanupEligible(bool $terminal, bool $evidenceRecorded, bool $outcomeResolved,
+        ?bool $preservationClear = null, ?bool $holdAbsent = null): bool
     {
-        return $terminal && $evidenceRecorded && $outcomeResolved;
+        return $terminal && $evidenceRecorded && $outcomeResolved && $preservationClear === true && $holdAbsent === true;
     }
 }

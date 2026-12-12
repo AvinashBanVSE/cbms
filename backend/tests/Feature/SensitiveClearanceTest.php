@@ -117,7 +117,7 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
         $renamedRegistry->register($renamed);
         self::assertSame($original->identity, $renamedRegistry->getByIdentity($original->identity)->identity);
         self::assertSame('credential_store', $renamedRegistry->getByIdentity($original->identity)->resource);
-        self::assertCount(86, $registry->all());
+        self::assertCount(113, $registry->all());
         foreach ($registry->all() as $element) {
             self::assertContains($element->baseline, ['normal', 'sensitive']);
             self::assertNotSame('', $element->identity);

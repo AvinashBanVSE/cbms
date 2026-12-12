@@ -123,6 +123,9 @@ final class DataGovernanceBoundaryTest extends TestCase
         $this->assertFalse(CredentialCleanup::verifierCleanupEligible(true, false, true));
         $this->assertFalse(CredentialCleanup::verifierCleanupEligible(true, true, false));
         $this->assertFalse(CredentialCleanup::verifierCleanupEligible(false, true, true));
-        $this->assertTrue(CredentialCleanup::verifierCleanupEligible(true, true, true));
+        $this->assertFalse(CredentialCleanup::verifierCleanupEligible(true, true, true));
+        $this->assertFalse(CredentialCleanup::verifierCleanupEligible(true, true, true, true, false));
+        $this->assertFalse(CredentialCleanup::verifierCleanupEligible(true, true, true, false, true));
+        $this->assertTrue(CredentialCleanup::verifierCleanupEligible(true, true, true, true, true));
     }
 }

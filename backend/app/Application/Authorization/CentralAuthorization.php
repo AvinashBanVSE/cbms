@@ -66,7 +66,8 @@ final class CentralAuthorization
         CanonicalIdentifier $target,
     ): EffectiveGrant {
         [$working, $root] = $this->actor($actor, $session, $secret);
-        if (str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
+        if (str_starts_with($operation, 'clearances.') || str_starts_with($operation, 'classifications.')
+            || str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
             || SecurityPolicyOperation::tryFrom($operation) !== null
             || in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace'], true)) {
             $this->reject();
@@ -107,6 +108,28 @@ final class CentralAuthorization
         }
 
         return new EffectiveGrant('independent', $source);
+    }
+
+    /** @return list<string> Current eligible administrative Delegations for one Clearance capability. */
+    public function clearanceDelegations(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        string $operation,
+        RoleOwner $owner,
+    ): array {
+        [$working, $root] = $this->actor($actor, $session, $secret);
+        $target = $this->scopes->resolve($owner->id);
+        if ($root !== null || $target->type !== $owner->type || ! str_starts_with($operation, 'clearances.')) {
+            return [];
+        }
+        $permission = $this->permission($operation, $target, $working, null, null);
+        if (! $this->independent->inScope($actor->account, $working, $target)
+            || $this->restrictions->blocks($actor->account, $working, $target, $permission)) {
+            return [];
+        }
+
+        return $this->delegations->effective($actor->account, $working, $target, $permission, [$permission->value]);
     }
 
     /**

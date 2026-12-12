@@ -57,7 +57,7 @@ final class OrganizationClassificationGovernance
             $authority->authorize(new DataProtectionChange('classifications.customize', $organization,
                 $record === null ? $targetBusiness : CanonicalIdentifier::fromString($record->id),
                 $record === null ? [] : [$this->encode($this->snapshot($record))],
-                [$this->encode($snapshot)], $accounts, $actor));
+                [$this->encode($snapshot)], $accounts, $actor, $reason));
 
             if ($record === null) {
                 $id = CanonicalIdentifier::generate()->value;
@@ -117,7 +117,7 @@ final class OrganizationClassificationGovernance
             $nextVersion = $expectedVersion + 1;
             $snapshot = [...$this->snapshot($record), 'state' => 'Removed', 'version' => $nextVersion, 'reason' => $reason];
             $authority->authorize(new DataProtectionChange('classifications.customize', $organization, CanonicalIdentifier::fromString($record->id),
-                [$this->encode($this->snapshot($record))], [$this->encode($snapshot)], $accounts, $actor));
+                [$this->encode($this->snapshot($record))], [$this->encode($snapshot)], $accounts, $actor, $reason));
             $this->history($record->id, $nextVersion, 'Removed', $actor, $reason, $snapshot);
             DB::table('organization_data_classifications')->where('id', $record->id)->update([
                 'state' => 'Removed', 'version' => $nextVersion, 'updated_by' => $actor->value,

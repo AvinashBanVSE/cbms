@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\DataProtection;
 
+use App\Application\Authorization\AuthorityScope;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\EffectiveClassificationResolver;
 use App\Shared\DataGovernance\OrganizationDataClassification;
+use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -27,6 +29,9 @@ final class DatabaseEffectiveClassificationResolver
         $element = $this->elements->get($resource, $field);
         $row = DB::table('business_entities')->where('id', $business)->sharedLock()
             ->first(['id', 'kind', 'state', 'parent_organization_id']);
+        if ($row === null && (new AuthorityScope)->resolve(CanonicalIdentifier::fromString($business))->type === 'main') {
+            return $this->resolver->resolve($element);
+        }
         if ($row === null || $row->state !== 'Active') {
             throw new InvalidArgumentException('Classification context is unavailable.');
         }

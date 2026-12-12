@@ -11,6 +11,7 @@ final readonly class DataElement
 {
     public string $identity;
 
+    /** @param list<string> $clearanceOperations */
     public function __construct(
         public string $resource,
         public string $field,
@@ -18,6 +19,7 @@ final readonly class DataElement
         public bool $nonDisclosable = false,
         ?string $identity = null,
         public bool $customerCustomizable = false,
+        public array $clearanceOperations = [],
     ) {
         $this->identity = $identity ?? $resource.'.'.$field;
         if (preg_match('/^[a-z][a-z0-9_.]*$/D', $resource) !== 1

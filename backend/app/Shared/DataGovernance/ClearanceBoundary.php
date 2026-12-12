@@ -85,7 +85,8 @@ final readonly class ClearanceBoundary
     {
         return $this->business === $proposed->business && $this->resource === $proposed->resource
             && ($proposed->selector !== 'ExplicitDynamicEligible' || $this->selector === 'ExplicitDynamicEligible')
-            && array_diff($proposed->elements, $this->elements) === []
+            && (($this->selector === 'ExplicitDynamicEligible' && $proposed->selector === 'ExplicitDynamicEligible')
+                || array_diff($proposed->elements, $this->elements) === [])
             && array_diff($proposed->operations, $this->operations) === []
             && array_diff($proposed->targets, $this->targets) === []
             && $proposed->startsAt >= $this->startsAt

@@ -37,6 +37,21 @@ final class DataElementRegistry
             ?? throw new InvalidArgumentException('Data element is unclassified.');
     }
 
+    /** @return list<string> Stable IDs of explicitly eligible elements for one registered Resource/Operation. */
+    public function clearanceSelection(string $resource, string $operation): array
+    {
+        $ids = [];
+        foreach ($this->elements as $element) {
+            if ($element->resource === $resource && ! $element->nonDisclosable
+                && in_array($operation, $element->clearanceOperations, true)) {
+                $ids[] = $element->identity;
+            }
+        }
+        sort($ids);
+
+        return $ids;
+    }
+
     /** @return list<DataElement> */
     public function all(): array
     {

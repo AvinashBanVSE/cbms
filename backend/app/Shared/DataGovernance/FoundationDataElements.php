@@ -9,6 +9,33 @@ final class FoundationDataElements
 {
     /** @var array<string, string> Stable semantic IDs retained across technical field/resource renames. */
     private const IDENTITIES = [
+        'user_masters.id' => 'foundation.user-masters.id',
+        'user_masters.user_code' => 'foundation.user-masters.user-code',
+        'user_masters.email' => 'foundation.user-masters.email',
+        'user_masters.email_verified' => 'foundation.user-masters.email-verified',
+        'user_masters.email_login_enabled' => 'foundation.user-masters.email-login-enabled',
+        'user_masters.username' => 'foundation.user-masters.username',
+        'user_masters.username_login_enabled' => 'foundation.user-masters.username-login-enabled',
+        'user_masters.mobile' => 'foundation.user-masters.mobile',
+        'user_masters.mobile_verified' => 'foundation.user-masters.mobile-verified',
+        'user_masters.mobile_login_enabled' => 'foundation.user-masters.mobile-login-enabled',
+        'user_masters.state' => 'foundation.user-masters.state',
+        'user_masters.version' => 'foundation.user-masters.version',
+        'user_masters.lifecycle_operation_id' => 'foundation.user-masters.lifecycle-operation-id',
+        'user_masters.lifecycle_actor' => 'foundation.user-masters.lifecycle-actor',
+        'user_masters.lifecycle_reason' => 'foundation.user-masters.lifecycle-reason',
+        'user_masters.lifecycle_at' => 'foundation.user-masters.lifecycle-at',
+        'user_masters.created_at' => 'foundation.user-masters.created-at',
+        'user_masters.updated_at' => 'foundation.user-masters.updated-at',
+        'user_account_history.operation_id' => 'foundation.user-account-history.operation-id',
+        'user_account_history.user_id' => 'foundation.user-account-history.user-id',
+        'user_account_history.prior_state' => 'foundation.user-account-history.prior-state',
+        'user_account_history.next_state' => 'foundation.user-account-history.next-state',
+        'user_account_history.version' => 'foundation.user-account-history.version',
+        'user_account_history.actor_reference' => 'foundation.user-account-history.actor-reference',
+        'user_account_history.reason' => 'foundation.user-account-history.reason',
+        'user_account_history.effective_at' => 'foundation.user-account-history.effective-at',
+        'user_account_history.recorded_at' => 'foundation.user-account-history.recorded-at',
         'credential_identities.user_id' => 'foundation.credential-identities.user-id',
         'credential_identities.password_hash' => 'foundation.credential-identities.password-hash',
         'credential_identities.established_at' => 'foundation.credential-identities.established-at',
@@ -99,6 +126,34 @@ final class FoundationDataElements
 
     /** @var array<string, string> Explicit development-controlled baseline for each inventoried field. */
     private const BASELINES = [
+        // Groups 03 and 05 protect Account identity, binding and lifecycle evidence. Group 13 protects retained History.
+        'user_masters.id' => 'sensitive',
+        'user_masters.user_code' => 'sensitive',
+        'user_masters.email' => 'sensitive',
+        'user_masters.email_verified' => 'sensitive',
+        'user_masters.email_login_enabled' => 'sensitive',
+        'user_masters.username' => 'sensitive',
+        'user_masters.username_login_enabled' => 'sensitive',
+        'user_masters.mobile' => 'sensitive',
+        'user_masters.mobile_verified' => 'sensitive',
+        'user_masters.mobile_login_enabled' => 'sensitive',
+        'user_masters.state' => 'sensitive',
+        'user_masters.version' => 'sensitive',
+        'user_masters.lifecycle_operation_id' => 'sensitive',
+        'user_masters.lifecycle_actor' => 'sensitive',
+        'user_masters.lifecycle_reason' => 'sensitive',
+        'user_masters.lifecycle_at' => 'sensitive',
+        'user_masters.created_at' => 'sensitive',
+        'user_masters.updated_at' => 'sensitive',
+        'user_account_history.operation_id' => 'sensitive',
+        'user_account_history.user_id' => 'sensitive',
+        'user_account_history.prior_state' => 'sensitive',
+        'user_account_history.next_state' => 'sensitive',
+        'user_account_history.version' => 'sensitive',
+        'user_account_history.actor_reference' => 'sensitive',
+        'user_account_history.reason' => 'sensitive',
+        'user_account_history.effective_at' => 'sensitive',
+        'user_account_history.recorded_at' => 'sensitive',
         'credential_identities.user_id' => 'sensitive',
         'credential_identities.password_hash' => 'sensitive',
         'credential_identities.established_at' => 'sensitive',
@@ -191,6 +246,37 @@ final class FoundationDataElements
     {
         $registry = new DataElementRegistry;
         $definitions = [
+            'user_masters' => [
+                'id' => false,
+                'user_code' => false,
+                'email' => false,
+                'email_verified' => false,
+                'email_login_enabled' => false,
+                'username' => false,
+                'username_login_enabled' => false,
+                'mobile' => false,
+                'mobile_verified' => false,
+                'mobile_login_enabled' => false,
+                'state' => false,
+                'version' => false,
+                'lifecycle_operation_id' => false,
+                'lifecycle_actor' => false,
+                'lifecycle_reason' => false,
+                'lifecycle_at' => false,
+                'created_at' => false,
+                'updated_at' => false,
+            ],
+            'user_account_history' => [
+                'operation_id' => false,
+                'user_id' => false,
+                'prior_state' => false,
+                'next_state' => false,
+                'version' => false,
+                'actor_reference' => false,
+                'reason' => false,
+                'effective_at' => false,
+                'recorded_at' => false,
+            ],
             'credential_identities' => ['user_id' => false, 'password_hash' => true, 'established_at' => false,
                 'generation' => false, 'mfa_reenrollment_required' => false, 'user_activation_generation' => false],
             'password_history' => ['id' => false, 'user_id' => false, 'hash' => true, 'created_at' => false],
@@ -225,7 +311,10 @@ final class FoundationDataElements
                 $key = $resource.'.'.$field;
                 $classification = self::required(self::BASELINES, $key, 'Foundation data element has no explicit baseline classification.');
                 $identity = self::required(self::IDENTITIES, $key, 'Foundation data element has no stable semantic identity.');
-                $registry->register(new DataElement($resource, $field, $classification, $nonDisclosable, $identity));
+                $operations = $resource === 'normal_sessions' && in_array($field, ['id', 'client', 'state'], true)
+                    ? ['sessions.view_other'] : [];
+                $registry->register(new DataElement($resource, $field, $classification, $nonDisclosable, $identity,
+                    clearanceOperations: $operations));
             }
         }
 

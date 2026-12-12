@@ -7,6 +7,7 @@ namespace App\Application\DataProtection;
 use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\RoleOwner;
 use App\Shared\DataGovernance\ClearanceLifecycle;
+use App\Shared\DataGovernance\ClearanceSelector;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\SensitiveClearanceGrant;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -29,8 +30,9 @@ final class SensitiveClearanceGovernance
         CanonicalIdentifier $actor,
         string $reason,
         DataProtectionChangeAuthority $authority,
+        ClearanceSelector $selector = ClearanceSelector::Selected,
     ): CanonicalIdentifier {
-        return DB::transaction(function () use ($governing, $grant, $actor, $reason, $authority): CanonicalIdentifier {
+        return DB::transaction(function () use ($governing, $grant, $actor, $reason, $authority, $selector): CanonicalIdentifier {
             $this->requireTransaction();
             AdministrativeLockout::serializeChange();
             if ($grant->state !== 'Active' || $reason === '' || trim($reason) !== $reason) {
@@ -41,11 +43,12 @@ final class SensitiveClearanceGovernance
             }
             $accounts = $this->beneficiaries($governing, $grant, $actor);
             $snapshot = $this->snapshot($grant, $governing, $reason);
+            $snapshot = [...$snapshot, ...$this->selection($selector, $grant->resource, $grant->operation, $grant->field)];
             $authority->authorize(new DataProtectionChange('clearances.grant', $governing, CanonicalIdentifier::fromString($grant->id), [],
-                [$this->encode($snapshot)], $accounts, $actor));
+                [$this->encode($snapshot)], $accounts, $actor, $reason));
             if ($grant->subjectKind === 'role') {
                 $authority->authorize(new DataProtectionChange('clearances.expand', $governing, CanonicalIdentifier::fromString($grant->id), [],
-                    [$this->encode($snapshot)], $accounts, $actor));
+                    [$this->encode($snapshot)], $accounts, $actor, $reason));
             }
 
             DB::table('sensitive_clearance_grants')->insert([
@@ -60,8 +63,8 @@ final class SensitiveClearanceGovernance
                 'field_key' => $grant->field,
                 'target_key' => $grant->target,
                 'state' => 'Active',
-                'starts_at' => $grant->startsAt,
-                'ends_at' => $grant->endsAt,
+                'starts_at' => $grant->startsAt->format('Y-m-d\TH:i:s.uP'),
+                'ends_at' => $grant->endsAt?->format('Y-m-d\TH:i:s.uP'),
                 'version' => 1,
                 'issuer_id' => $actor->value,
                 'reason' => $reason,
@@ -119,11 +122,14 @@ final class SensitiveClearanceGovernance
                 ->where('governing_type', $governing->type)->where('governing_id', $governing->id->value)
                 ->lockForUpdate()->first();
             if ($row === null || $row->version !== $expectedVersion
-                || ! in_array($row->state, ['Active', 'Suspended'], true)) {
+                || ! in_array($row->state, ['Active', 'Suspended'], true)
+                || ($row->ends_at !== null && new DateTimeImmutable($row->ends_at) <= new DateTimeImmutable)) {
                 throw new InvalidArgumentException('Clearance grant is unavailable, stale, or terminal.');
             }
             $accounts = $this->rowBeneficiaries($row, $actor);
             $before = $this->rowSnapshot($row);
+            $selection = $this->selectorSnapshot($grantId, $expectedVersion);
+            $nextSelection = $selection;
             $after = $before;
             $update = ['version' => $expectedVersion + 1, 'updated_at' => now()];
             foreach ($changes as $key => $value) {
@@ -140,7 +146,7 @@ final class SensitiveClearanceGovernance
                     $normalized = $value;
                 }
                 $after[$key] = $normalized;
-                $update[$key] = $value;
+                $update[$key] = $value === null ? null : $normalized;
             }
             $starts = new DateTimeImmutable((string) $after['starts_at']);
             $ends = trim((string) $after['ends_at']) === '' ? null : new DateTimeImmutable((string) $after['ends_at']);
@@ -151,17 +157,22 @@ final class SensitiveClearanceGovernance
             if ($element->nonDisclosable) {
                 throw new InvalidArgumentException('Non-disclosable security material cannot receive Clearance.');
             }
+            if (array_intersect(array_keys($changes), ['resource_key', 'operation_key', 'field_key', 'target_key']) !== []) {
+                $selector = ClearanceSelector::from($selection['selector'] ?? ClearanceSelector::Selected->value);
+                $nextSelection = $this->selection($selector, (string) $after['resource_key'],
+                    (string) $after['operation_key'], (string) $after['field_key']);
+            }
             if ($before === $after) {
                 throw new InvalidArgumentException('Clearance modification must change an applicable boundary or validity.');
             }
             $after['version'] = $expectedVersion + 1;
-            $authority->authorize(new DataProtectionChange('clearances.modify', $governing, $grantId, [$this->encode($before)],
-                [$this->encode($after)], $accounts, $actor));
+            $authority->authorize(new DataProtectionChange('clearances.modify', $governing, $grantId, [$this->encode([...$before, ...$selection])],
+                [$this->encode([...$after, ...$nextSelection])], $accounts, $actor, $reason));
             if ($row->subject_kind === 'role') {
-                $authority->authorize(new DataProtectionChange('clearances.expand', $governing, $grantId, [$this->encode($before)],
-                    [$this->encode($after)], $accounts, $actor));
+                $authority->authorize(new DataProtectionChange('clearances.expand', $governing, $grantId, [$this->encode([...$before, ...$selection])],
+                    [$this->encode([...$after, ...$nextSelection])], $accounts, $actor, $reason));
             }
-            $snapshot = [...$after, 'reason' => $reason];
+            $snapshot = [...$after, ...$nextSelection, 'reason' => $reason];
             $this->history($grantId->value, $expectedVersion + 1, 'Modified', $actor, $reason, $snapshot);
             DB::table('sensitive_clearance_grants')->where('id', $grantId->value)->update($update);
             if ($row->subject_kind === 'role') {
@@ -211,12 +222,16 @@ final class SensitiveClearanceGovernance
             if ($row === null || $row->version !== $expectedVersion || $reason === '' || trim($reason) !== $reason) {
                 throw new InvalidArgumentException('Clearance grant is unavailable or stale.');
             }
+            if ($next !== 'Expired' && $row->ends_at !== null && new DateTimeImmutable($row->ends_at) <= new DateTimeImmutable) {
+                throw new InvalidArgumentException('Clearance has reached its terminal end time.');
+            }
             $termination = $next === 'Terminated';
             $dependencyEnded = $termination && $this->dependencyEnded($row);
-            $accounts = $termination
+            $accounts = ($termination || $next === 'Expired')
                 ? $this->terminationBeneficiaries($row)
                 : $this->rowBeneficiaries($row, $actor, requireActiveSubject: $next === 'Active');
             $before = $this->rowSnapshot($row);
+            $selection = $this->selectorSnapshot($grantId, $expectedVersion);
             $after = [...$before, 'state' => $next, 'version' => $expectedVersion + 1];
             $operation = match ($next) {
                 'Suspended' => 'clearances.suspend',
@@ -226,8 +241,8 @@ final class SensitiveClearanceGovernance
                 default => throw new InvalidArgumentException('Invalid clearance state.'),
             };
             if ($operation !== null) {
-                $authority->authorize(new DataProtectionChange($operation, $governing, $grantId, [$this->encode($before)],
-                    [$this->encode($after)], $accounts, $actor));
+                $authority->authorize(new DataProtectionChange($operation, $governing, $grantId, [$this->encode([...$before, ...$selection])],
+                    [$this->encode([...$after, ...$selection])], $accounts, $actor, $reason));
             }
             $restoration = null;
             if ($next === 'Active') {
@@ -253,7 +268,7 @@ final class SensitiveClearanceGovernance
                 'Active' => 'Restored', 'Suspended' => 'Suspended', 'Expired' => 'Expired',
                 'Revoked' => 'Revoked', 'Terminated' => 'Terminated',
             };
-            $snapshot = [...$after, 'reason' => $reason];
+            $snapshot = [...$after, ...$selection, 'reason' => $reason];
             if ($restoration !== null) {
                 $snapshot['restoration'] = $restoration->snapshot();
             }
@@ -264,6 +279,43 @@ final class SensitiveClearanceGovernance
 
             return $expectedVersion + 1;
         }, 3);
+    }
+
+    /** @return array{selector?: string, selector_elements?: list<string>} */
+    private function selectorSnapshot(CanonicalIdentifier $grant, int $version): array
+    {
+        $history = DB::table('sensitive_clearance_history')->where('grant_id', $grant->value)->where('version', $version)
+            ->value('snapshot');
+        if (! is_string($history)) {
+            throw new InvalidArgumentException('Clearance selector history is unavailable.');
+        }
+        $snapshot = json_decode($history, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($snapshot) || ! isset($snapshot['selector'])) {
+            return [];
+        }
+        $kind = $snapshot['selector'];
+        $ids = $snapshot['selector_elements'] ?? null;
+        if (! is_string($kind) || ClearanceSelector::tryFrom($kind) === null
+            || ! is_array($ids) || ! array_is_list($ids) || array_filter($ids, 'is_string') !== $ids || $ids === []) {
+            throw new InvalidArgumentException('Invalid persisted Clearance selector.');
+        }
+
+        return ['selector' => $kind, 'selector_elements' => $ids];
+    }
+
+    /** @return array{selector: string, selector_elements: list<string>} */
+    private function selection(ClearanceSelector $selector, string $resource, string $operation, string $field): array
+    {
+        $anchor = $this->elements->get($resource, $field);
+        $ids = [$anchor->identity];
+        if ($selector !== ClearanceSelector::Selected) {
+            $ids = $this->elements->clearanceSelection($resource, $operation);
+            if (! in_array($anchor->identity, $ids, true)) {
+                throw new InvalidArgumentException('Clearance selector has no supported eligibility for its anchor.');
+            }
+        }
+
+        return ['selector' => $selector->value, 'selector_elements' => $ids];
     }
 
     /** @return list<string> */
@@ -412,7 +464,7 @@ final class SensitiveClearanceGovernance
         ]);
     }
 
-    /** @param array<string, string|int> $value */
+    /** @param array<string, mixed> $value */
     private function encode(array $value): string
     {
         try {

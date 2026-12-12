@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Authorization;
 
+use App\Application\DataProtection\ClearanceDependencyLifecycle;
 use App\Application\DataProtection\ClearanceRoleReviews;
 use App\Application\DataProtection\DataProtectionChange;
 use App\Application\DataProtection\DataProtectionChangeAuthority;
@@ -19,6 +20,7 @@ final class EntityRoles
         private readonly RoleTemplates $templates,
         private readonly RoleChangeAuthority $authority,
         private readonly ?AdministrativeLockout $lockout = null,
+        private readonly ?DataProtectionChangeAuthority $clearanceAuthority = null,
     ) {}
 
     /** @param list<string> $permissionIds */
@@ -118,7 +120,7 @@ final class EntityRoles
             $this->authority->assertCurrent($operation, $owner, $role, $ids, $state === 'Archived' ? [] : $ids, $this->assignees($role));
             if ($state === 'Active') {
                 $this->assertCurrentAssignments($owner, $role);
-                ClearanceRoleReviews::reviewReactivation($owner, $role, $expectedVersion + 1, $this->authority);
+                ClearanceRoleReviews::reviewReactivation($owner, $role, $expectedVersion + 1, $this->clearanceAuthority);
             }
             if ($state === 'Archived') {
                 DB::table('authorization_role_assignments')->where('role_id', $role->value)->whereNull('ended_at')->update(['ended_at' => now()]);
@@ -126,6 +128,9 @@ final class EntityRoles
             $next = $expectedVersion + 1;
             $this->record($role, $next, $row->name, $previous->description, $state, $ids, $this->provenance($previous));
             DB::table('authorization_roles')->where('id', $role->value)->update(['state' => $state, 'version' => $next]);
+            if ($state === 'Archived') {
+                ClearanceDependencyLifecycle::roleArchived($role, $next);
+            }
             $this->lockout?->assertPreserved();
 
             return $next;
@@ -145,10 +150,10 @@ final class EntityRoles
             $this->authority->assertCurrent('assignments.grant', $owner, $role, [], $ids, [$account->value]);
             $clearanceGrants = ClearanceRoleReviews::activeGrants($role->value);
             if ($clearanceGrants !== []) {
-                if (! $this->authority instanceof DataProtectionChangeAuthority) {
+                if ($this->clearanceAuthority === null) {
                     throw new InvalidArgumentException('Role clearance expansion requires its independent authority.');
                 }
-                $this->authority->authorize(new DataProtectionChange('clearances.expand', $owner, $role, [],
+                $this->clearanceAuthority->authorize(new DataProtectionChange('clearances.expand', $owner, $role, [],
                     array_map(static fn (object $grant): string => $grant->id, $clearanceGrants), [$account->value]));
             }
             $assignment = CanonicalIdentifier::generate();

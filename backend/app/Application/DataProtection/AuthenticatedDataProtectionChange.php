@@ -8,6 +8,7 @@ use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Execution\TrustedContext;
 use App\Shared\DataGovernance\ClearanceBoundary;
+use App\Shared\DataGovernance\ClearanceSelector;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\Identity\CanonicalIdentifier;
 use DateTimeImmutable;
@@ -27,13 +28,12 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
         if ($change->actor !== null && $change->actor->value !== $this->actor->account->value) {
             throw new InvalidArgumentException('Data protection audit actor does not match the authenticated actor.');
         }
-        $this->authorization->dataProtectionManagement($this->actor, $this->session, $this->secret,
-            $change->operation, $change->owner);
         if (in_array($this->actor->account->value, $change->affectedAccounts, true)
             && str_starts_with($change->operation, 'clearances.')) {
             throw new InvalidArgumentException('Clearance management cannot amplify its actor.');
         }
         if (str_starts_with($change->operation, 'clearances.')) {
+            $boundaries = [];
             foreach ([...$change->before, ...$change->after] as $evidence) {
                 if (str_starts_with($evidence, '{')) {
                     $snapshot = json_decode($evidence, true, flags: JSON_THROW_ON_ERROR);
@@ -44,7 +44,15 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
                     if ($stored === null) {
                         throw new InvalidArgumentException('Clearance source is unavailable.');
                     }
-                    $snapshot = (array) $stored;
+                    $history = DB::table('sensitive_clearance_history')->where('grant_id', $evidence)
+                        ->where('version', $stored->version)->value('snapshot');
+                    if (! is_string($history)) {
+                        throw new InvalidArgumentException('Clearance source history is unavailable.');
+                    }
+                    $snapshot = json_decode($history, true, flags: JSON_THROW_ON_ERROR);
+                    if (is_array($snapshot)) {
+                        $snapshot = [...$snapshot, ...(array) $stored];
+                    }
                 }
                 if (! is_array($snapshot)) {
                     throw new InvalidArgumentException('Clearance boundary evidence is invalid.');
@@ -62,15 +70,28 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
                 if ($end !== null && ! is_string($end)) {
                     throw new InvalidArgumentException('Clearance validity is invalid.');
                 }
-                $boundary = new ClearanceBoundary($snapshot['business_id'], $snapshot['resource_key'], 'Selected',
-                    [$element->identity], [$snapshot['operation_key']], [$snapshot['target_key']],
+                $kind = $snapshot['selector'] ?? ClearanceSelector::Selected->value;
+                $ids = $snapshot['selector_elements'] ?? [$element->identity];
+                if (! is_string($kind) || ClearanceSelector::tryFrom($kind) === null
+                    || ! is_array($ids) || ! array_is_list($ids) || array_filter($ids, 'is_string') !== $ids) {
+                    throw new InvalidArgumentException('Invalid Clearance selector evidence.');
+                }
+                $boundaries[] = new ClearanceBoundary($snapshot['business_id'], $snapshot['resource_key'], $kind,
+                    $ids, [$snapshot['operation_key']], [$snapshot['target_key']],
                     new DateTimeImmutable($snapshot['starts_at']), $end === null || $end === '' ? null : new DateTimeImmutable($end));
-                $this->ceilings->assertCovers($this->actor, $this->session, $this->secret, $change->operation,
-                    $change->owner, $boundary);
             }
+            if ($boundaries === []) {
+                throw new InvalidArgumentException('Management requires an exact Clearance boundary.');
+            }
+            $authority = $this->ceilings->authorize($this->actor, $this->session, $this->secret, $change->operation,
+                $change->owner, $boundaries, $change->affectedAccounts);
+        } else {
+            $grant = $this->authorization->dataProtectionManagement($this->actor, $this->session, $this->secret,
+                $change->operation, $change->owner);
+            $authority = ['type' => $grant->source, 'id' => $grant->id];
         }
         $this->safeguards->verify($change->operation, $this->actor->account,
             ['records' => $change->before], ['records' => $change->after, 'governing_id' => $change->owner->id->value,
-                'record_id' => $change->record->value, 'affected_accounts' => $change->affectedAccounts], 'Data protection management');
+                'record_id' => $change->record->value, 'affected_accounts' => $change->affectedAccounts, 'authority' => $authority], $change->reason);
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\AccountIdentity;
 
+use App\Application\Authorization\AdministrativeLockout;
+use App\Application\DataProtection\ClearanceDependencyLifecycle;
 use App\Application\Security\SecurityAccounts;
 use App\Domain\AccountIdentity\AccountState;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -19,6 +21,9 @@ final class AccountStateWriter
         if (DB::transactionLevel() < 1 || ! $before->mayTransitionTo($after)
             || $reason === '' || mb_strlen($reason) > 500 || $actor === '' || mb_strlen($actor) > 150) {
             throw new InvalidArgumentException('Account transition unavailable.');
+        }
+        if ($after === AccountState::Terminated) {
+            AdministrativeLockout::serializeChange();
         }
         $subject = SecurityAccounts::lock($account);
         if ($subject->state !== $before->value || $subject->version !== $version) {
@@ -40,6 +45,10 @@ final class AccountStateWriter
             'state' => $after->value, 'version' => $version + 1, 'lifecycle_operation_id' => $operation,
             'lifecycle_actor' => $actor, 'lifecycle_reason' => $reason, 'lifecycle_at' => $at,
         ]);
+
+        if ($after === AccountState::Terminated) {
+            ClearanceDependencyLifecycle::accountTerminated($account, $version + 1, $operation);
+        }
 
         return $version + 1;
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\DataProtection;
 
-use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Database\Query\Builder;
@@ -42,7 +41,7 @@ final class ClearanceRoleReviews
         RoleOwner $owner,
         CanonicalIdentifier $role,
         int $nextRoleVersion,
-        RoleChangeAuthority $authority,
+        ?DataProtectionChangeAuthority $authority,
     ): void {
         $grants = self::activeGrants($role->value);
         if ($grants === []) {
@@ -52,7 +51,7 @@ final class ClearanceRoleReviews
         $assignments = DB::table('authorization_role_assignments')->where('role_id', $role->value)
             ->whereNull('ended_at')->orderBy('id')->lockForUpdate()->get(['id', 'account_id'])->all();
         $accounts = array_map(static fn (object $assignment): string => $assignment->account_id, $assignments);
-        if (! $authority instanceof DataProtectionChangeAuthority) {
+        if ($authority === null) {
             throw new \InvalidArgumentException('Role clearance restoration requires its independent authority.');
         }
         $authority->authorize(new DataProtectionChange('clearances.restore', $owner, $role, [], array_map(

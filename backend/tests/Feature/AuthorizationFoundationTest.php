@@ -59,7 +59,7 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         $this->catalogue = new AuthorizationCatalogue;
         $this->catalogue->synchronizeFoundation(new OperationRegistry(new TypedConfiguration));
         $this->templates = new RoleTemplates($this->catalogue, $this);
-        $this->roles = new EntityRoles($this->catalogue, $this->templates, $this);
+        $this->roles = new EntityRoles($this->catalogue, $this->templates, $this, clearanceAuthority: $this);
     }
 
     public function assertCurrent(string $operation, RoleOwner $owner, CanonicalIdentifier $record, array $before, array $after, array $affectedAccounts): void
@@ -205,6 +205,10 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
     public function test_role_clearance_requires_expansion_and_fresh_review_after_role_reactivation(): void
     {
         $owner = $this->organization();
+        DB::table('business_entities')->where('id', $owner->id->value)->update([
+            'state' => 'Active', 'version' => 2, 'lifecycle_operation_id' => CanonicalIdentifier::generate()->value,
+            'lifecycle_actor' => 'Fixture', 'lifecycle_reason' => 'Fixture activation', 'lifecycle_effective_at' => now(),
+        ]);
         $actor = $this->account($owner);
         $target = $this->account($owner);
         $role = $this->roles->create($owner, 'Sensitive reviewer', '', []);
@@ -256,6 +260,9 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         self::assertTrue($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);
         self::assertNotSame($assignment->value, $nextAssignment->value);
         self::assertContains('clearances.expand', array_column($this->decisions, 0));
+        $this->roles->transition($owner, $role, 3, 'Archived');
+        self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $grantId->value, 'state' => 'Terminated']);
+        self::assertDatabaseHas('sensitive_clearance_history', ['grant_id' => $grantId->value, 'event' => 'Terminated']);
     }
 
     public function test_profile_publication_and_exact_unit_reuse_do_not_grant_authority(): void
