@@ -20,10 +20,12 @@ final class ApprovalPolicyStore
     public function create(ApprovalPolicy $policy, string $actorReference, string $reason): void
     {
         DB::transaction(function () use ($policy, $actorReference, $reason): void {
+            $this->lockPolicy($policy->id);
             if (DB::table('approval_policies')->where('id', $policy->id)->exists()) {
                 throw new InvalidArgumentException('Approval policy already exists.');
             }
             $this->insert($policy);
+            $this->revision($policy);
             $this->history($policy->id, $policy->version, 'created', null, $policy->state, $actorReference, $reason);
         }, 3);
     }
@@ -31,6 +33,7 @@ final class ApprovalPolicyStore
     public function transition(string $id, ApprovalPolicyState $to, string $actorReference, string $reason): ApprovalPolicyState
     {
         return DB::transaction(function () use ($id, $to, $actorReference, $reason): ApprovalPolicyState {
+            $this->lockPolicy($id);
             /** @var PolicyRow|null $row */
             $row = DB::table('approval_policies')->where('id', $id)->lockForUpdate()->first();
             if ($row === null) {
@@ -40,6 +43,7 @@ final class ApprovalPolicyStore
             $next = ApprovalPolicyLifecycle::transition($from, $to);
             DB::table('approval_policies')->where('id', $id)->update(['state' => $to->value, 'updated_at' => now()]);
             $this->historyFromRow((string) $row->id, (int) $row->version, 'transition', $from, $to, $actorReference, $reason);
+            $this->invalidateAffectedRequests($id, (int) $row->version, $actorReference, 'policy_'.$to->value);
 
             return $next;
         }, 3);
@@ -48,16 +52,26 @@ final class ApprovalPolicyStore
     public function modify(ApprovalPolicy $policy, string $actorReference, string $reason): void
     {
         DB::transaction(function () use ($policy, $actorReference, $reason): void {
+            $this->lockPolicy($policy->id);
             /** @var PolicyRow|null $row */
             $row = DB::table('approval_policies')->where('id', $policy->id)->lockForUpdate()->first();
-            if ($row === null || ApprovalPolicyState::from((string) $row->state) === ApprovalPolicyState::ARCHIVED || $policy->version <= (int) $row->version) {
+            if ($row === null || ApprovalPolicyState::from((string) $row->state) === ApprovalPolicyState::ARCHIVED
+                || $policy->version !== ((int) $row->version + 1)
+                || $policy->id !== (string) $row->id
+                || $policy->governingEntity !== (string) $row->governing_entity
+                || $policy->accountContext !== (string) $row->account_context
+                || $policy->businessContext !== (string) $row->business_context
+                || $policy->source->value !== (string) $row->source
+                || $policy->subjectReference !== $row->subject_reference
+                || $policy->operation !== (string) $row->operation) {
                 throw new InvalidArgumentException('Approval policy modification is unavailable.');
             }
-            DB::table('approval_policy_conditions')->where('policy_id', $policy->id)->where('policy_version', $row->version)->delete();
-            DB::table('approval_policy_stages')->where('policy_id', $policy->id)->where('policy_version', $row->version)->delete();
-            DB::table('approval_policies')->where('id', $policy->id)->update($this->columns($policy));
+            $this->revisionFromRow($row);
+            DB::table('approval_policies')->where('id', $policy->id)->update($this->columns($policy, $row));
             $this->children($policy);
+            $this->revision($policy);
             $this->historyFromRow((string) $row->id, (int) $row->version, 'modified', ApprovalPolicyState::from((string) $row->state), $policy->state, $actorReference, $reason);
+            $this->invalidateAffectedRequests($policy->id, $policy->version, $actorReference, 'policy_modified');
         }, 3);
     }
 
@@ -92,8 +106,103 @@ final class ApprovalPolicyStore
         $this->children($policy);
     }
 
+    private function lockPolicy(string $id): void
+    {
+        DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['approval-policy:'.$id]);
+    }
+
+    private function revision(ApprovalPolicy $policy): void
+    {
+        DB::table('approval_policy_revisions')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'policy_id' => $policy->id,
+            'version' => $policy->version,
+            'state' => $policy->state->value,
+            'identity_evidence' => json_encode([
+                'governing_entity' => $policy->governingEntity,
+                'account_context' => $policy->accountContext,
+                'business_context' => $policy->businessContext,
+                'source' => $policy->source->value,
+                'subject_reference' => $policy->subjectReference,
+                'operation' => $policy->operation,
+                'target_boundary' => $policy->targetBoundary,
+            ], JSON_THROW_ON_ERROR),
+            'configuration_evidence' => json_encode(['condition_joiner' => $policy->conditionJoiner], JSON_THROW_ON_ERROR),
+            'condition_evidence' => json_encode($policy->conditions, JSON_THROW_ON_ERROR),
+            'stage_evidence' => json_encode($policy->stages, JSON_THROW_ON_ERROR),
+            'provenance' => json_encode($policy->provenance, JSON_THROW_ON_ERROR),
+            'recorded_at' => now(),
+        ]);
+    }
+
+    /** @param PolicyRow $row */
+    private function revisionFromRow(object $row): void
+    {
+        if (DB::table('approval_policy_revisions')->where('policy_id', $row->id)->where('version', $row->version)->exists()) {
+            return;
+        }
+
+        $conditions = DB::table('approval_policy_conditions')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('condition_key')->get()->map(static fn (object $condition): array => [
+            'key' => $condition->condition_key, 'type' => $condition->value_type, 'operator' => $condition->comparison,
+            'expected' => json_decode($condition->expected_value, true, flags: JSON_THROW_ON_ERROR), 'joiner' => $condition->joiner,
+        ])->all();
+        $stages = DB::table('approval_policy_stages')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('ordinal')->get()->map(static fn (object $stage): array => [
+            'key' => $stage->stage_key, 'ordinal' => (int) $stage->ordinal, 'required_count' => (int) $stage->required_count,
+            'mode' => $stage->mode, 'reviewer_selectors' => json_decode($stage->reviewer_selectors, true, flags: JSON_THROW_ON_ERROR),
+        ])->all();
+        DB::table('approval_policy_revisions')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $row->id, 'version' => $row->version,
+            'state' => $row->state, 'identity_evidence' => json_encode([
+                'governing_entity' => $row->governing_entity, 'account_context' => $row->account_context,
+                'business_context' => $row->business_context, 'source' => $row->source,
+                'subject_reference' => $row->subject_reference, 'operation' => $row->operation,
+                'target_boundary' => json_decode($row->target_boundary, true, flags: JSON_THROW_ON_ERROR),
+            ], JSON_THROW_ON_ERROR), 'configuration_evidence' => $row->configuration,
+            'condition_evidence' => json_encode($conditions, JSON_THROW_ON_ERROR),
+            'stage_evidence' => json_encode($stages, JSON_THROW_ON_ERROR), 'provenance' => $row->provenance,
+            'recorded_at' => $row->updated_at,
+        ]);
+    }
+
+    private function invalidateAffectedRequests(string $policyId, int $policyVersion, string $actorReference, string $reason): void
+    {
+        $rows = DB::table('approval_requests')->whereIn('state', ['pending', 'approved'])->lockForUpdate()->get();
+        foreach ($rows as $row) {
+            /** @var array<string,mixed> $requirements */
+            $requirements = json_decode((string) $row->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
+            $affected = false;
+            foreach (($requirements['policies'] ?? []) as $policy) {
+                if (($policy['id'] ?? null) === $policyId && (int) ($policy['version'] ?? 0) <= $policyVersion) {
+                    $affected = true;
+                    break;
+                }
+            }
+            if (! $affected) {
+                continue;
+            }
+            $effectiveAt = now();
+            if ($row->execution_control === ApprovalExecutionControl::UNCERTAIN->value) {
+                DB::table('approval_request_terminal_events')->insertOrIgnore([
+                    'id' => CanonicalIdentifier::generate()->value, 'request_id' => $row->id,
+                    'candidate_state' => ApprovalRequestState::INVALIDATED->value, 'actor_reference' => $actorReference,
+                    'reason' => $reason, 'evidence' => json_encode(['policy_id' => $policyId, 'policy_version' => $policyVersion], JSON_THROW_ON_ERROR),
+                    'effective_at' => $effectiveAt, 'recorded_at' => now(),
+                ]);
+                continue;
+            }
+            DB::table('approval_requests')->where('id', $row->id)->update(['state' => ApprovalRequestState::INVALIDATED->value, 'updated_at' => $effectiveAt]);
+            DB::table('approval_request_events')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'request_id' => $row->id, 'event' => $reason,
+                'from_state' => $row->state, 'to_state' => ApprovalRequestState::INVALIDATED->value,
+                'actor_reference' => $actorReference, 'facts' => json_encode(['policy_id' => $policyId, 'policy_version' => $policyVersion], JSON_THROW_ON_ERROR),
+                'effective_at' => $effectiveAt,
+            ]);
+        }
+    }
+
     /** @return array<string,mixed> */
-    private function columns(ApprovalPolicy $policy): array
+    /** @param object|null $existing */
+    private function columns(ApprovalPolicy $policy, ?object $existing = null): array
     {
         return [
             'id' => $policy->id, 'governing_entity' => $policy->governingEntity, 'account_context' => $policy->accountContext,
@@ -101,7 +210,7 @@ final class ApprovalPolicyStore
             'operation' => $policy->operation, 'target_boundary' => json_encode($policy->targetBoundary, JSON_THROW_ON_ERROR),
             'configuration' => json_encode(['condition_joiner' => $policy->conditionJoiner], JSON_THROW_ON_ERROR),
             'version' => $policy->version, 'state' => $policy->state->value, 'creator_reference' => $policy->creatorReference,
-            'provenance' => json_encode($policy->provenance, JSON_THROW_ON_ERROR), 'created_at' => now(), 'updated_at' => now(),
+            'provenance' => json_encode($policy->provenance, JSON_THROW_ON_ERROR), 'created_at' => $existing?->created_at ?? now(), 'updated_at' => now(),
         ];
     }
 

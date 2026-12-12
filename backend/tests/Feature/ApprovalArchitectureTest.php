@@ -53,7 +53,7 @@ final class ApprovalArchitectureTest extends TestCase
 
     public function test_policy_precedence_and_role_composition_are_deterministic(): void
     {
-        $context = new ApprovalResolutionContext('user-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a', 'role-b'], facts: ['risk' => 12], governingEntity: 'business-1');
+        $context = ApprovalResolutionContext::fromVerifiedFacts('user-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a', 'role-b'], facts: ['risk' => 12], governingEntity: 'business-1');
         $resolver = new ApprovalPolicyResolver;
         $roleA = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('a', 0, 1)]);
         $roleB = $this->policy(ApprovalPolicySource::ROLE, 'role-b', [$this->stage('b', 0, 1)]);
@@ -72,7 +72,7 @@ final class ApprovalArchitectureTest extends TestCase
 
     public function test_same_source_overlap_and_invalid_condition_are_not_defaulted(): void
     {
-        $context = new ApprovalResolutionContext('user-1', 'account-1', 'business-1', 'orders.change', 'target-1');
+        $context = ApprovalResolutionContext::fromVerifiedFacts('user-1', 'account-1', 'business-1', 'orders.change', 'target-1');
         $a = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('a', 0, 1)], ['scope' => 'all']);
         $b = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('b', 0, 2)], ['scope' => 'all']);
         try {
@@ -101,7 +101,7 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $service = $this->service();
         $operation = new ApprovalOperationFake;
-        $context = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $resolver = new ApprovalPolicyResolver;
         $this->assertFalse($resolver->resolve($context, [])->configured);
         $noApproval = $resolver->resolve($context, [$this->policy(ApprovalPolicySource::BUSINESS, null, [])]);
@@ -141,9 +141,9 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $service = $this->service();
         $operation = new ApprovalOperationFake;
-        $context = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'rejected'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
-        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->assertSame(ApprovalRequestState::REJECTED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::REJECT, $operation, $reviewContext));
 
         $reconciler = new AttemptReconciler;
@@ -157,7 +157,7 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $service = $this->service();
         $operation = new ApprovalOperationFake;
-        $context = new ApprovalResolutionContext('owner-1', 'account-1', 'business-1', 'orders.change', 'target-1', protectedOwner: true);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('owner-1', 'account-1', 'business-1', 'orders.change', 'target-1', protectedOwner: true);
         $input = new ApprovalRequestInput(hash('sha256', 'owner'), $context, ['amount' => 1], CarbonImmutable::now(), CarbonImmutable::now()->addMinute(), 'owner-1');
         $submission = $service->submit($input, $operation, [$this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)])]);
         $this->assertFalse($submission->requestCreated);
@@ -171,11 +171,11 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $service = $this->service();
         $operation = new ApprovalOperationFake;
-        $context = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'], beneficiaryReferences: ['beneficiary-1']);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'], beneficiaryReferences: ['beneficiary-1']);
         $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'request'), $context, ['x' => 'frozen'], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 2)])]);
         $this->assertTrue($submission->requestCreated);
         $this->assertSame(2, DB::table('approval_request_candidates')->where('request_id', $submission->requestId)->count());
-        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->expectException(ApprovalSecureError::class);
         $service->decide($submission->requestId, 'requester-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
     }
@@ -184,9 +184,9 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $service = $this->service();
         $operation = new ApprovalOperationFake;
-        $requestContext = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'complete'), $requestContext, ['x' => 1], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
-        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->assertSame(ApprovalRequestState::APPROVED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext));
         $this->assertSame('result', $service->execute($submission->requestId, $operation, $reviewContext));
         $this->assertSame('completed', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
@@ -198,10 +198,10 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $service = $this->service();
         $operation = new ApprovalOperationFake;
-        $requestContext = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'loss'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $operation->binding->eligible = false;
-        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->assertSame(ApprovalRequestState::INVALIDATED, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext));
         $this->assertSame('invalidated', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
     }
@@ -210,9 +210,9 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $service = $this->service();
         $operation = new ApprovalOperationFake;
-        $requestContext = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'uncertain'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
-        $reviewContext = new ApprovalResolutionContext('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         $operation->mode = 'uncertain';
         try {
@@ -231,10 +231,12 @@ final class ApprovalArchitectureTest extends TestCase
     public function test_projection_and_secure_error_do_not_disclose_frozen_material(): void
     {
         $projection = new ApprovalProjection;
-        $summary = $projection->safeSummary(['id' => 'r', 'state' => 'pending', 'frozen_payload' => ['secret' => 'x']], true);
+        $access = new ApprovalProjectionAccessFake;
+        $summary = $projection->safeSummary(['id' => 'r', 'state' => 'pending', 'frozen_payload' => ['secret' => 'x']], $access);
         $this->assertArrayNotHasKey('frozen_payload', $summary);
         try {
-            $projection->safeHistory([], false);
+            $access->history = false;
+            $projection->safeHistory([], $access);
             $this->fail('Unauthorized history was disclosed.');
         } catch (ApprovalSecureError $error) {
             $this->assertSame('The approval operation is unavailable.', $error->getMessage());
@@ -255,6 +257,23 @@ final class ApprovalArchitectureTest extends TestCase
     private function stage(string $key, int $ordinal, int $required): \App\Application\Approval\ApprovalStage
     {
         return new \App\Application\Approval\ApprovalStage($key, $ordinal, $required, [['kind' => 'role', 'reference' => 'role-a']]);
+    }
+}
+
+final class ApprovalProjectionAccessFake implements \App\Application\Approval\ApprovalProjectionAccess
+{
+    public bool $summary = true;
+
+    public bool $history = true;
+
+    public function mayViewSummary(array $request): bool
+    {
+        return $this->summary;
+    }
+
+    public function mayViewHistory(array $event): bool
+    {
+        return $this->history;
     }
 }
 

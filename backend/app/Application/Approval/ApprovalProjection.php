@@ -11,12 +11,12 @@ final class ApprovalProjection
      * @param  object|array<string,mixed>  $request
      * @return array<string,mixed>
      */
-    public function safeSummary(object|array $request, bool $authorized): array
+    public function safeSummary(object|array $request, ApprovalProjectionAccess $access): array
     {
-        if (! $authorized) {
+        $value = is_array($request) ? $request : get_object_vars($request);
+        if (! $access->mayViewSummary($value)) {
             throw new ApprovalSecureError;
         }
-        $value = is_array($request) ? $request : get_object_vars($request);
 
         return array_intersect_key($value, array_flip([
             'id', 'state', 'execution_control', 'current_stage', 'valid_from', 'valid_until', 'approved_at', 'completed_at',
@@ -27,14 +27,14 @@ final class ApprovalProjection
      * @param  iterable<object|array<string,mixed>>  $events
      * @return list<array<string,mixed>>
      */
-    public function safeHistory(iterable $events, bool $authorized): array
+    public function safeHistory(iterable $events, ApprovalProjectionAccess $access): array
     {
-        if (! $authorized) {
-            throw new ApprovalSecureError;
-        }
         $result = [];
         foreach ($events as $event) {
             $value = is_array($event) ? $event : get_object_vars($event);
+            if (! $access->mayViewHistory($value)) {
+                throw new ApprovalSecureError;
+            }
             $result[] = array_intersect_key($value, array_flip(['event', 'from_state', 'to_state', 'effective_at']));
         }
 
@@ -45,9 +45,9 @@ final class ApprovalProjection
      * @param  object|array<string,mixed>  $request
      * @return array<string,mixed>
      */
-    public function reviewerView(object|array $request, ReviewerAuthorityBinding $binding, ApprovalResolutionContext $context, bool $authorized): array
+    public function reviewerView(object|array $request, ReviewerAuthorityBinding $binding, ApprovalResolutionContext $context, ApprovalProjectionAccess $access): array
     {
-        $summary = $this->safeSummary($request, $authorized);
+        $summary = $this->safeSummary($request, $access);
         $value = is_array($request) ? $request : get_object_vars($request);
         $reviewer = $binding->safeReviewerView($context->actorReference, $context);
 

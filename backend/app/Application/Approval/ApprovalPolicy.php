@@ -59,6 +59,11 @@ final readonly class ApprovalPolicy
         if (count($ordinals) !== count(array_unique($ordinals))) {
             throw new InvalidArgumentException('Duplicate approval stage.');
         }
+        foreach ($stages as $stage) {
+            if ($stage->policyId !== '' || $stage->policyVersion !== 0) {
+                throw new InvalidArgumentException('Policy stages must be locally defined before qualification.');
+            }
+        }
     }
 
     public function isRequired(): bool
