@@ -17,9 +17,31 @@ use InvalidArgumentException;
  */
 final class ApprovalPolicyStore
 {
+    public static function lockApplicability(string $accountContext, string $businessContext, string $operation): void
+    {
+        DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [self::applicabilityKey($accountContext, $businessContext, $operation)]);
+    }
+
+    public static function applicabilityKey(string $accountContext, string $businessContext, string $operation): string
+    {
+        return 'approval-applicability:'.hash('sha256', json_encode([$accountContext, $businessContext, $operation], JSON_THROW_ON_ERROR));
+    }
+
+    /** @return list<ApprovalPolicy> */
+    public function currentForContext(ApprovalResolutionContext $context): array
+    {
+        /** @var list<PolicyRow> $rows */
+        $rows = DB::table('approval_policies')->where('account_context', $context->accountContext)
+            ->where('business_context', $context->businessContext)->where('operation', $context->operation)
+            ->orderBy('id')->lockForUpdate()->get()->all();
+
+        return array_map(fn (object $row): ApprovalPolicy => $this->hydrate($row), $rows);
+    }
+
     public function create(ApprovalPolicy $policy, string $actorReference, string $reason): void
     {
         DB::transaction(function () use ($policy, $actorReference, $reason): void {
+            self::lockApplicability($policy->accountContext, $policy->businessContext, $policy->operation);
             $this->lockPolicy($policy->id);
             if (DB::table('approval_policies')->where('id', $policy->id)->exists()) {
                 throw new InvalidArgumentException('Approval policy already exists.');
@@ -32,6 +54,12 @@ final class ApprovalPolicyStore
     public function transition(string $id, ApprovalPolicyState $to, string $actorReference, string $reason): ApprovalPolicyState
     {
         return DB::transaction(function () use ($id, $to, $actorReference, $reason): ApprovalPolicyState {
+            /** @var PolicyRow|null $row */
+            $row = DB::table('approval_policies')->where('id', $id)->first();
+            if ($row === null) {
+                throw new InvalidArgumentException('Approval policy is unavailable.');
+            }
+            self::lockApplicability((string) $row->account_context, (string) $row->business_context, (string) $row->operation);
             $this->lockPolicy($id);
             /** @var PolicyRow|null $row */
             $row = DB::table('approval_policies')->where('id', $id)->lockForUpdate()->first();
@@ -51,6 +79,7 @@ final class ApprovalPolicyStore
     public function modify(ApprovalPolicy $policy, string $actorReference, string $reason): void
     {
         DB::transaction(function () use ($policy, $actorReference, $reason): void {
+            self::lockApplicability($policy->accountContext, $policy->businessContext, $policy->operation);
             $this->lockPolicy($policy->id);
             /** @var PolicyRow|null $row */
             $row = DB::table('approval_policies')->where('id', $policy->id)->lockForUpdate()->first();

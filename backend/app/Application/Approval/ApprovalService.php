@@ -40,22 +40,24 @@ final class ApprovalService
             throw new ApprovalSecureError;
         }
         $this->assertValidityWindow($input->validFrom, $input->validUntil, CarbonImmutable::now());
+        /** @var list<ApprovalPolicy> $suppliedPolicies */
+        $suppliedPolicies = array_values(is_array($policies) ? $policies : iterator_to_array($policies));
         $operation->validateRequest($input->context, $input->payload);
-        $resolution = $this->policies->resolve($input->context, $policies);
-        if (! $resolution->required) {
-            return ApprovalSubmission::noRequest($resolution, $input->context->protectedOwner);
-        }
-        if ($input->context->protectedOwner) {
-            return ApprovalSubmission::noRequest($resolution, true);
-        }
+        $resolution = $this->policies->resolve($input->context, $suppliedPolicies);
 
-        $binding = $operation->reviewerBinding();
+        $binding = $resolution->required && ! $input->context->protectedOwner ? $operation->reviewerBinding() : null;
         /** @var list<ApprovalStage> $stages */
         $stages = $resolution->stages;
         /** @var array<string,list<array{kind:string,reference:string}>> $stageCandidates */
         $stageCandidates = [];
         foreach ($stages as $stage) {
+            if ($input->context->protectedOwner) {
+                break;
+            }
             /** @var list<array{kind:string,reference:string}> $candidates */
+            if ($binding === null) {
+                throw new ApprovalSecureError;
+            }
             $candidates = $binding->resolveCandidates($stage, $input->context);
             $unique = [];
             foreach ($candidates as $candidate) {
@@ -71,13 +73,33 @@ final class ApprovalService
             $stage->validateCandidateCount(count($unique));
             $stageCandidates[$stage->qualifiedKey()] = array_values($unique);
         }
+        if (! $input->context->protectedOwner) {
+            $this->validateStageFeasibility($stages, $stageCandidates);
+        }
 
         $id = CanonicalIdentifier::generate()->value;
         $payloadHash = hash('sha256', json_encode($input->payload, JSON_THROW_ON_ERROR));
         $requestFingerprint = $this->requestFingerprint($input, $operation, $payloadHash, $resolution);
         $policySignature = $this->policySignature($resolution);
         try {
-            DB::transaction(function () use ($input, $operation, $resolution, $stages, $stageCandidates, $id, $payloadHash, $requestFingerprint, $policySignature): void {
+            /** @var ApprovalSubmission $submission */
+            $submission = DB::transaction(function () use ($input, $operation, $resolution, $stages, $stageCandidates, $id, $payloadHash, $requestFingerprint, $policySignature): ApprovalSubmission {
+                // Every policy writer uses this same applicability fence. This makes the
+                // resolution and the frozen evidence one serializable decision, including a
+                // newly-created higher-precedence policy.
+                ApprovalPolicyStore::lockApplicability($input->context->accountContext, $input->context->businessContext, $input->context->operation);
+                $currentPolicies = (new ApprovalPolicyStore)->currentForContext($input->context);
+                if ($currentPolicies !== []) {
+                    $currentResolution = $this->policies->resolve($input->context, $currentPolicies);
+                    if ($this->policySignature($currentResolution) !== $policySignature) {
+                        throw new ApprovalSecureError;
+                    }
+                    $resolution = $currentResolution;
+                }
+                if (! $resolution->required || $input->context->protectedOwner) {
+                    return ApprovalSubmission::noRequest($resolution, $input->context->protectedOwner);
+                }
+                $operation->validateRequest($input->context, $input->payload);
                 $now = now();
                 $request = [
                     'id' => $id, 'request_key' => $input->requestKey,
@@ -92,6 +114,7 @@ final class ApprovalService
                     'frozen_contract' => json_encode(['identity' => $operation->identity(), 'version' => $operation->version(), 'permission' => $operation->permissionReference(),
                         'target' => $input->context->targetReference, 'account_context' => $input->context->accountContext,
                         'business_context' => $input->context->businessContext, 'governing_entity' => $input->context->governingEntity,
+                        'role_references' => $input->context->roleReferences,
                         'request_key' => $input->requestKey, 'payload_hash' => $payloadHash, 'request_fingerprint' => $requestFingerprint,
                         'policy_signature' => $policySignature], JSON_THROW_ON_ERROR),
                     'request_fingerprint' => $requestFingerprint,
@@ -117,17 +140,20 @@ final class ApprovalService
                     }
                 }
                 $this->event($id, 'submitted', null, ApprovalRequestState::PENDING, $input->creatorReference, $now, ['policy_versions' => $this->frozenRequirements($resolution)]);
+
+                return ApprovalSubmission::request($id, $resolution);
             }, 3);
         } catch (QueryException) {
             throw new ApprovalSecureError;
         }
 
-        return ApprovalSubmission::request($id, $resolution);
+        return $submission;
     }
 
     public function decide(string $requestId, string $reviewerReference, ApprovalDecision $decision, ApprovalOperationContract $operation, ApprovalResolutionContext $context): ApprovalRequestState
     {
         return DB::transaction(function () use ($requestId, $reviewerReference, $decision, $operation, $context): ApprovalRequestState {
+            ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
             if ($request === null || $request->state !== ApprovalRequestState::PENDING->value
@@ -143,6 +169,11 @@ final class ApprovalService
                     return ApprovalRequestState::EXPIRED;
                 }
                 throw new ApprovalSecureError;
+            }
+            if (! $this->currentRequirementsMatch($request, $context)) {
+                $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'current_requirements_changed', $now);
+
+                return ApprovalRequestState::INVALIDATED;
             }
             $binding = $operation->reviewerBinding();
             $revalidation = $this->revalidateCandidatesAndVotes($request, $binding, $context);
@@ -192,7 +223,7 @@ final class ApprovalService
             $approvals = DB::table('approval_request_decisions')->where('stage_id', $stage->id)->where('decision', 'approve')->count();
             $available = DB::table('approval_request_candidates')->where('stage_id', $stage->id)->where('status', 'frozen')->count();
             $stageComplete = $stage->mode === 'all_eligible'
-                ? $approvals === $available
+                ? $approvals === $stage->required_count && $approvals === $available
                 : $approvals >= $stage->required_count;
             if (! $stageComplete) {
                 return ApprovalRequestState::PENDING;
@@ -223,19 +254,19 @@ final class ApprovalService
         }, 3);
     }
 
-    public function withdraw(string $requestId, ApprovalResolutionContext $context): void
+    public function withdraw(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context): void
     {
-        $this->transitionById($requestId, ApprovalRequestState::WITHDRAWN, $context, 'withdrawn');
+        $this->transitionById($requestId, $operation, $context, ApprovalRequestState::WITHDRAWN, 'withdrawn');
     }
 
-    public function expire(string $requestId, ApprovalResolutionContext $context, ?CarbonImmutable $at = null): void
+    public function expire(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, ?CarbonImmutable $at = null): void
     {
-        $this->transitionById($requestId, ApprovalRequestState::EXPIRED, $context, 'expired', $at ?? CarbonImmutable::now());
+        $this->transitionById($requestId, $operation, $context, ApprovalRequestState::EXPIRED, 'expired', $at ?? CarbonImmutable::now());
     }
 
-    public function invalidate(string $requestId, ApprovalResolutionContext $context, string $reason = 'current_requirements_failed'): void
+    public function invalidate(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, string $reason = 'current_requirements_failed'): void
     {
-        $this->transitionById($requestId, ApprovalRequestState::INVALIDATED, $context, $reason);
+        $this->transitionById($requestId, $operation, $context, ApprovalRequestState::INVALIDATED, $reason);
     }
 
     /** Execute only an Approved request through the existing idempotency and audit envelope. */
@@ -249,16 +280,18 @@ final class ApprovalService
         }
         $this->assertRequestBinding($request, $operation, $context);
         if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $request->valid_until))) {
-            $this->transitionById($requestId, ApprovalRequestState::EXPIRED, $context, 'expired_at_execution', CarbonImmutable::parse((string) $request->valid_until));
+            $this->transitionById($requestId, $operation, $context, ApprovalRequestState::EXPIRED, 'expired_at_execution', CarbonImmutable::parse((string) $request->valid_until));
             throw new ApprovalSecureError;
         }
-        if ($request->execution_control === ApprovalExecutionControl::RECONCILED->value && ! $controlledRetry) {
+        if ($request->execution_control === ApprovalExecutionControl::RECONCILED->value
+            && (! $controlledRetry || ! $this->retryIsAuthorisedByEvidence($request))) {
             throw new ApprovalSecureError;
         }
         $binding = hash('sha256', 'approval-request:'.$requestId);
         try {
             return $this->execution->execute('Approval', $operation->identity(), $request->business_context, $request->request_key,
                 $request->payload_hash, $context->actorReference, function (string $attemptId) use ($requestId, $operation, $context): ExecutionOutcome {
+                    ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
                     $this->lockFrozenPolicies($requestId);
                     /** @var RequestRow|null $fresh */
                     $fresh = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
@@ -268,6 +301,10 @@ final class ApprovalService
                         throw new InvalidArgumentException('Approval request is no longer executable.');
                     }
                     $this->assertRequestBinding($fresh, $operation, $context);
+                    if (! $this->currentRequirementsMatch($fresh, $context)
+                        || ! $this->recordedReviewersRemainEligible($fresh, $operation, $context)) {
+                        throw new CurrentApprovalRequirementsChanged;
+                    }
                     if (! $this->withinValidity($fresh, CarbonImmutable::now())) {
                         if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $fresh->valid_until))) {
                             throw new ApprovalExecutionCutoff;
@@ -292,7 +329,10 @@ final class ApprovalService
                     return new ExecutionOutcome($outcome->key, ['approval_request' => $requestId, 'attempt_id' => $attemptId]);
                 }, $binding, $controlledRetry);
         } catch (ApprovalExecutionCutoff) {
-            $this->transitionById($requestId, ApprovalRequestState::EXPIRED, $context, 'expired_at_execution', CarbonImmutable::parse((string) $request->valid_until));
+            $this->transitionById($requestId, $operation, $context, ApprovalRequestState::EXPIRED, 'expired_at_execution', CarbonImmutable::parse((string) $request->valid_until));
+            throw new ApprovalSecureError;
+        } catch (CurrentApprovalRequirementsChanged) {
+            $this->transitionById($requestId, $operation, $context, ApprovalRequestState::INVALIDATED, 'current_requirements_changed');
             throw new ApprovalSecureError;
         } catch (UncertainExecution) {
             $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $request->business_context, $request->request_key, $request->payload_hash, $binding);
@@ -312,6 +352,7 @@ final class ApprovalService
     public function reconcile(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, bool $retryPermitted = false): ExecutionEvidence
     {
         return DB::transaction(function () use ($requestId, $operation, $context): ExecutionEvidence {
+            ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
             if ($request === null || $request->execution_control !== ApprovalExecutionControl::UNCERTAIN->value || $request->execution_attempt_id === null) {
@@ -323,6 +364,8 @@ final class ApprovalService
             if (! is_string($attemptId) || $attemptId === '') {
                 throw new ApprovalSecureError;
             }
+            $requirementsChanged = ! $this->currentRequirementsMatch($request, $context)
+                || ! $this->recordedReviewersRemainEligible($request, $operation, $context);
             $evidence = $operation->authoritativeOutcome($context, $payload, $attemptId);
             $this->recordExecutionEvidence($request, $evidence);
             if ($evidence->outcome === 'uncertain') {
@@ -340,7 +383,7 @@ final class ApprovalService
                 return $evidence;
             }
             if ($evidence->outcome === 'success') {
-                if ($evidence->committedAt === null || ! $this->withinValidity($request, $evidence->committedAt)
+                if ($requirementsChanged || $evidence->committedAt === null || ! $this->withinValidity($request, $evidence->committedAt)
                     || $this->terminalEventBefore($request->id, $evidence->committedAt)) {
                     $this->recordIntegrityIncident($request, $evidence, 'success_outside_authorized_boundary');
 
@@ -354,18 +397,18 @@ final class ApprovalService
                 return $evidence;
             }
             $this->reconciler->proveNoncommit($attemptId, static fn (): bool => false, hash('sha256', 'approval-request:'.$requestId));
+            if ($requirementsChanged) {
+                $this->recordTerminalEvidence($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'current_requirements_changed', $evidence->effectiveAt);
+            } elseif ($evidence->outcome === 'no_success' && CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $request->valid_until))) {
+                $this->recordTerminalEvidence($request, ApprovalRequestState::EXPIRED, $context->actorReference, 'reconciled_expired', CarbonImmutable::parse((string) $request->valid_until));
+            } elseif ($evidence->outcome === 'definitive_failure') {
+                // Definitive failure competes with expiry/withdrawal/invalidation by
+                // authoritative effective time, not by whichever writer arrived first.
+                $this->recordTerminalEvidence($request, ApprovalRequestState::EXECUTION_FAILED, $context->actorReference, 'execution_failed', $evidence->effectiveAt);
+            }
             $terminal = $this->firstTerminalEvent($request->id);
             if ($terminal !== null) {
                 $this->finalizeTerminalEvidence($request, $terminal);
-            } elseif ($evidence->outcome === 'no_success' && CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $request->valid_until))) {
-                $this->recordTerminalEvidence($request, ApprovalRequestState::EXPIRED, $context->actorReference, 'reconciled_expired', CarbonImmutable::parse((string) $request->valid_until));
-                /** @var RequestRow|null $fresh */
-                $fresh = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
-                if ($fresh !== null) {
-                    $this->finalizeTerminalEvidence($fresh, $this->firstTerminalEvent($request->id));
-                }
-            } elseif ($evidence->outcome === 'definitive_failure') {
-                $this->transitionRequest($request, ApprovalRequestState::EXECUTION_FAILED, $context->actorReference, 'execution_failed', $evidence->effectiveAt);
             } elseif ($evidence->outcome === 'no_success') {
                 // RECONCILED is an execution-control condition only; it is not a Request state.
                 DB::table('approval_requests')->where('id', $requestId)->update(['execution_control' => ApprovalExecutionControl::RECONCILED->value, 'updated_at' => now()]);
@@ -484,6 +527,66 @@ final class ApprovalService
         $requirements = json_decode((string) $request->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
 
         return hash('sha256', $this->canonicalJson($requirements));
+    }
+
+    /** @param RequestRow $request */
+    private function currentRequirementsMatch(object $request, ApprovalResolutionContext $context): bool
+    {
+        /** @var array<string,mixed> $contract */
+        $contract = json_decode((string) $request->frozen_contract, true, flags: JSON_THROW_ON_ERROR);
+        $hasFrozenRoles = is_array($contract['role_references'] ?? null)
+            && array_is_list($contract['role_references'])
+            && array_reduce($contract['role_references'], static fn (bool $valid, mixed $role): bool => $valid && is_string($role), true);
+        /** @var list<string> $frozenRoleReferences */
+        $frozenRoleReferences = $contract['role_references'] ?? [];
+        /** @var list<string> $roleReferences */
+        $roleReferences = $hasFrozenRoles ? $frozenRoleReferences : $context->roleReferences;
+        $policyContext = ApprovalResolutionContext::fromVerifiedFacts(
+            $request->requester_reference,
+            $request->account_context,
+            $request->business_context,
+            $request->operation,
+            $request->target_reference,
+            $roleReferences,
+            $this->decodeStringList($request->beneficiary_references),
+            $context->facts,
+            false,
+            $request->governing_entity,
+        );
+        $current = (new ApprovalPolicyStore)->currentForContext($policyContext);
+        if ($current === []) {
+            return true;
+        }
+        if (! $hasFrozenRoles) {
+            return false;
+        }
+
+        return $this->policySignature($this->policies->resolve($policyContext, $current)) === $this->policySignatureFromStoredRequirements($request);
+    }
+
+    /** @param RequestRow $request */
+    private function recordedReviewersRemainEligible(object $request, ApprovalOperationContract $operation, ApprovalResolutionContext $context): bool
+    {
+        $binding = $operation->reviewerBinding();
+        /** @var list<object{reviewer_reference:string}> $decisions */
+        $decisions = DB::table('approval_request_decisions')->where('request_id', $request->id)->get()->all();
+        foreach ($decisions as $decision) {
+            if (! $binding->isEligible((string) $decision->reviewer_reference, $context, $request->target_reference, $request->operation)
+                || $decision->reviewer_reference === $request->requester_reference
+                || in_array($decision->reviewer_reference, $this->decodeStringList($request->beneficiary_references), true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @param RequestRow $request */
+    private function retryIsAuthorisedByEvidence(object $request): bool
+    {
+        return DB::table('approval_execution_evidence')->where('request_id', $request->id)
+            ->where('attempt_id', $request->execution_attempt_id)->where('outcome', 'no_success')->exists()
+            && DB::table('execution_attempts')->where('id', $request->execution_attempt_id)->where('status', 'aborted')->exists();
     }
 
     private function canonicalJson(mixed $value): string
@@ -628,28 +731,141 @@ final class ApprovalService
         $pendingStages = DB::table('approval_request_stages')->where('request_id', $request->id)->where('status', 'pending')->get()->all();
         foreach ($pendingStages as $stage) {
             $approved = DB::table('approval_request_decisions')->where('stage_id', $stage->id)->where('decision', 'approve')->count();
-            $available = DB::table('approval_request_candidates')->where('stage_id', $stage->id)->where('status', 'frozen')->count();
-            if ($approved + $available < $stage->required_count) {
+            $voted = DB::table('approval_request_decisions')->where('stage_id', $stage->id)->pluck('reviewer_reference')->all();
+            $unvoted = DB::table('approval_request_candidates')->where('stage_id', $stage->id)->where('status', 'frozen')
+                ->whereNotIn('reviewer_reference', $voted === [] ? [''] : $voted)->count();
+            // A frozen candidate who already approved is not an additional future vote.
+            // Count only approved votes plus genuinely unvoted, still-frozen candidates.
+            if ($approved + $unvoted < $stage->required_count) {
                 $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'quorum_no_longer_feasible');
 
                 return ApprovalRequestState::INVALIDATED;
             }
         }
 
+        if (! $this->requestReviewerConstraintsRemainFeasible($request)) {
+            $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'reviewer_quorum_no_longer_feasible');
+
+            return ApprovalRequestState::INVALIDATED;
+        }
+
         return null;
     }
 
-    private function transitionById(string $id, ApprovalRequestState $to, ApprovalResolutionContext $context, string $event, ?CarbonImmutable $at = null): void
+    /**
+     * @param  list<ApprovalStage>  $stages
+     * @param  array<string,list<array{kind:string,reference:string}>>  $candidates
+     */
+    private function validateStageFeasibility(array $stages, array $candidates): void
     {
-        DB::transaction(function () use ($id, $to, $context, $event, $at): void {
+        $distinctStages = array_values(array_filter($stages, static fn (ApprovalStage $stage): bool => $stage->reviewerConstraint === 'distinct_across_request'));
+        if ($distinctStages !== []) {
+            /** @var list<list<array{kind:string,reference:string}>> $slots */
+            $slots = [];
+            foreach ($distinctStages as $stage) {
+                $count = $stage->mode === 'all_eligible' ? count($candidates[$stage->qualifiedKey()]) : $stage->requiredCount;
+                for ($index = 0; $index < $count; $index++) {
+                    $slots[] = $candidates[$stage->qualifiedKey()];
+                }
+            }
+            if (! $this->canAssignDistinct($slots, [])) {
+                throw new InvalidArgumentException('Approval reviewer quorum is not feasible.');
+            }
+        }
+        $sameStages = array_values(array_filter($stages, static fn (ApprovalStage $stage): bool => $stage->reviewerConstraint === 'same_across_stages'));
+        if ($sameStages !== []) {
+            $common = null;
+            foreach ($sameStages as $stage) {
+                $refs = array_map(static fn (array $candidate): string => $candidate['reference'], $candidates[$stage->qualifiedKey()]);
+                $common = $common === null ? $refs : array_values(array_intersect($common, $refs));
+            }
+            if ($common === []) {
+                throw new InvalidArgumentException('Approval reviewer quorum is not feasible.');
+            }
+        }
+    }
+
+    /**
+     * @param  list<list<array{kind:string,reference:string}>>  $slots
+     * @param  list<string>  $used
+     */
+    private function canAssignDistinct(array $slots, array $used): bool
+    {
+        if ($slots === []) {
+            return true;
+        }
+        $options = array_values(array_filter($slots[0], static fn (array $candidate): bool => ! in_array($candidate['reference'], $used, true)));
+        foreach ($options as $candidate) {
+            if ($this->canAssignDistinct(array_slice($slots, 1), [...$used, $candidate['reference']])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param RequestRow $request */
+    private function requestReviewerConstraintsRemainFeasible(object $request): bool
+    {
+        /** @var list<object{id:string,required_count:int,reviewer_constraint:string}> $stages */
+        $stages = DB::table('approval_request_stages')->where('request_id', $request->id)->orderBy('ordinal')->get()->all();
+        /** @var list<list<string>> $slots */
+        $slots = [];
+        /** @var list<list<string>> $same */
+        $same = [];
+        /** @var list<string> $sameVoters */
+        $sameVoters = [];
+        foreach ($stages as $stage) {
+            /** @var list<string> $candidates */
+            $candidates = DB::table('approval_request_candidates')->where('stage_id', $stage->id)->where('status', 'frozen')->pluck('reviewer_reference')->all();
+            /** @var list<object{reviewer_reference:string,decision:string}> $decisions */
+            $decisions = DB::table('approval_request_decisions')->where('stage_id', $stage->id)->get()->all();
+            $approved = count(array_filter($decisions, static fn (object $decision): bool => $decision->decision === 'approve'));
+            $voted = array_map(static fn (object $decision): string => $decision->reviewer_reference, $decisions);
+            $remaining = array_values(array_diff($candidates, $voted));
+            if ($stage->reviewer_constraint === 'distinct_across_request') {
+                $needed = max(0, $stage->required_count - $approved);
+                for ($index = 0; $index < $needed; $index++) {
+                    $slots[] = $remaining;
+                }
+            }
+            if ($stage->reviewer_constraint === 'same_across_stages') {
+                $same[] = $candidates;
+                foreach ($decisions as $decision) {
+                    $sameVoters[] = $decision->reviewer_reference;
+                }
+            }
+        }
+        if ($slots !== [] && ! $this->canAssignDistinct(array_map(static fn (array $refs): array => array_map(static fn (string $ref): array => ['kind' => 'user', 'reference' => $ref], $refs), $slots), [])) {
+            return false;
+        }
+        if ($same !== []) {
+            $common = array_shift($same);
+            foreach ($same as $refs) {
+                $common = array_values(array_intersect($common, $refs));
+            }
+            $sameVoters = array_values(array_unique($sameVoters));
+            if ($common === [] || count($sameVoters) > 1 || ($sameVoters !== [] && ! in_array($sameVoters[0], $common, true))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function transitionById(string $id, ApprovalOperationContract $operation, ApprovalResolutionContext $context, ApprovalRequestState $to, string $event, ?CarbonImmutable $at = null): void
+    {
+        DB::transaction(function () use ($id, $operation, $to, $context, $event, $at): void {
+            ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $id)->lockForUpdate()->first();
             if ($request === null) {
                 throw new ApprovalSecureError;
             }
+            $this->assertRequestBinding($request, $operation, $context);
             $effectiveAt = $at ?? CarbonImmutable::now();
             if ($to === ApprovalRequestState::EXPIRED && ($effectiveAt->lessThan(CarbonImmutable::parse((string) $request->valid_from))
-                || $effectiveAt->lessThan(CarbonImmutable::parse((string) $request->valid_until)))) {
+                || $effectiveAt->greaterThan(CarbonImmutable::parse((string) $request->valid_until)))) {
                 throw new ApprovalSecureError;
             }
             if ($request->execution_control === ApprovalExecutionControl::UNCERTAIN->value
