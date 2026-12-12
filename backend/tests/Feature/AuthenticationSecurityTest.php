@@ -226,8 +226,15 @@ final class AuthenticationSecurityTest extends TestCase
         $this->setupPolicy('temporary');
         app()->instance(SetupSessionValidityResolver::class, new class implements SetupSessionValidityResolver
         {
-            public function minutes(CanonicalIdentifier $scope): int { return 15; }
-            public function temporaryPasswordMinutes(CanonicalIdentifier $scope): int { return 5; }
+            public function minutes(CanonicalIdentifier $scope): int
+            {
+                return 15;
+            }
+
+            public function temporaryPasswordMinutes(CanonicalIdentifier $scope): int
+            {
+                return 5;
+            }
             public function policy(CanonicalIdentifier $scope): array
             {
                 return ['sessionMinutes' => 15, 'temporaryPasswordMinutes' => 5, 'provenance' => ['source' => 'test']];
