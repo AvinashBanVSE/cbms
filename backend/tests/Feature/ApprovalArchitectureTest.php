@@ -110,15 +110,15 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertFalse($noApproval->required);
 
         $withdrawn = $service->submit(new ApprovalRequestInput(hash('sha256', 'withdrawn'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
-        $service->withdraw($withdrawn->requestId, 'requester-1');
+        $service->withdraw($withdrawn->requestId, $context);
         $this->assertSame('withdrawn', DB::table('approval_requests')->where('id', $withdrawn->requestId)->value('state'));
 
         $expired = $service->submit(new ApprovalRequestInput(hash('sha256', 'expired'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
-        $service->expire($expired->requestId, 'requester-1');
+        $service->expire($expired->requestId, $context, CarbonImmutable::now()->addHours(2));
         $this->assertSame('expired', DB::table('approval_requests')->where('id', $expired->requestId)->value('state'));
 
         $invalidated = $service->submit(new ApprovalRequestInput(hash('sha256', 'invalidated'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
-        $service->invalidate($invalidated->requestId, 'requester-1');
+        $service->invalidate($invalidated->requestId, $context);
         $this->assertSame('invalidated', DB::table('approval_requests')->where('id', $invalidated->requestId)->value('state'));
     }
 
@@ -345,7 +345,7 @@ final class ApprovalArchitectureTest extends TestCase
         } catch (ApprovalSecureError) {
             // The request remains Approved while the terminal event is only evidence.
         }
-        $service->withdraw($submission->requestId, 'requester-1');
+        $service->withdraw($submission->requestId, $requestContext);
         $this->assertSame('approved', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
         $operation->evidence = ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'authoritative-no-success');
         $service->reconcile($submission->requestId, $operation, $reviewContext);
@@ -378,6 +378,27 @@ final class ApprovalArchitectureTest extends TestCase
             DB::purge('gf04c_second');
         }
         $this->assertSame(0, $operation->calls);
+    }
+
+    public function test_relevant_policy_change_invalidates_only_affected_requests_and_preserves_revisions(): void
+    {
+        $store = new ApprovalPolicyStore;
+        $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
+        $unrelatedBase = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
+        $unrelated = new ApprovalPolicy($unrelatedBase->id, $unrelatedBase->governingEntity, $unrelatedBase->accountContext, $unrelatedBase->businessContext, $unrelatedBase->source, null, 'orders.other', $unrelatedBase->targetBoundary, [], $unrelatedBase->stages, 1, ApprovalPolicyState::ACTIVE, $unrelatedBase->creatorReference);
+        $store->create($policy, 'admin-1', 'create');
+        $store->create($unrelated, 'admin-1', 'create');
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1');
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'policy-revision'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, $store->all());
+        $revisedUnrelated = new ApprovalPolicy($unrelated->id, $unrelated->governingEntity, $unrelated->accountContext, $unrelated->businessContext, $unrelated->source, null, $unrelated->operation, $unrelated->targetBoundary, [], $unrelated->stages, 2, ApprovalPolicyState::ACTIVE, $unrelated->creatorReference);
+        $store->modify($revisedUnrelated, 'admin-1', 'unrelated');
+        $this->assertSame('pending', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+        $revised = new ApprovalPolicy($policy->id, $policy->governingEntity, $policy->accountContext, $policy->businessContext, $policy->source, null, $policy->operation, $policy->targetBoundary, [], $policy->stages, 2, ApprovalPolicyState::ACTIVE, $policy->creatorReference);
+        $store->modify($revised, 'admin-1', 'relevant');
+        $this->assertSame('invalidated', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+        $this->assertSame(2, DB::table('approval_policy_revisions')->where('policy_id', $policy->id)->count());
     }
 
     private function service(): ApprovalService
