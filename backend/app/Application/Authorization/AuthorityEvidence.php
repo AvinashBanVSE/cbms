@@ -31,9 +31,15 @@ final class AuthorityEvidence
         ]);
     }
 
-    /** @return list<object> Safe summary after the owning guard. */
-    public static function history(CanonicalIdentifier $id): array
+    /**
+     * @param array<string, mixed> $boundary
+     * @return list<object> Safe summary after the owning guard.
+     */
+    public static function history(CanonicalIdentifier $id, AuthorityChangeGuard $guard,
+        CanonicalIdentifier $actor, string $operation, array $boundary): array
     {
+        self::requireTransaction();
+        $guard->verify($operation, $actor, $boundary, $boundary, 'Authority history');
         $elements = FoundationDataElements::registry();
         $resolver = new EffectiveClassificationResolver;
         foreach (['version', 'action', 'effective_at'] as $field) {

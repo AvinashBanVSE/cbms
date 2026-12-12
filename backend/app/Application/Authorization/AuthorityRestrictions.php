@@ -193,9 +193,7 @@ final readonly class AuthorityRestrictions
         $row = $this->find($id->value, lock: false);
         /** @var array<string,mixed> $data */
         $data = get_object_vars($row);
-        $guard->verify($row->kind.'.history', $actor, $data, $data, 'Authority history');
-
-        return AuthorityEvidence::history($id);
+        return AuthorityEvidence::history($id, $guard, $actor, $row->kind.'.history', $data);
     }
 
     /** @param Restriction $rule */

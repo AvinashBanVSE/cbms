@@ -2066,6 +2066,25 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny($project);
         $review($grant);
         self::assertSame($record->value, $project()[0]['id']);
+        // A populated upgrade cannot retroactively prove whether a historical
+        // association transition removed Scope. NULL remains review-required.
+        DB::table('user_business_associations')->where('id', $loss->value)->update(['suspended_at' => now()]);
+        DB::table('user_business_association_history')->insert([
+            'association_id' => $loss->value, 'version' => 6, 'action' => 'suspend',
+            'actor_id' => $root->account->value, 'actor_context_id' => $owner->id->value,
+            'reason' => 'Legacy unresolved Scope effect', 'recorded_at' => now(), 'scope_lost' => null,
+        ]);
+        DB::table('user_business_associations')->where('id', $loss->value)->update(['suspended_at' => null]);
+        DB::table('user_business_association_history')->insert([
+            'association_id' => $loss->value, 'version' => 7, 'action' => 'activate',
+            'actor_id' => $root->account->value, 'actor_context_id' => $owner->id->value,
+            'reason' => 'Legacy association reactivation', 'recorded_at' => now(), 'scope_lost' => false,
+        ]);
+        $this->deny($project);
+        $review($grant);
+        self::assertSame($record->value, $project()[0]['id']);
+        self::assertDatabaseHas('clearance_association_restoration_reviews',
+            ['grant_id' => $grant->value, 'association_id' => $loss->value, 'association_version' => 6]);
     }
 
     public function test_closed_business_reconciles_only_its_dependent_clearance(): void

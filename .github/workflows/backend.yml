@@ -120,6 +120,8 @@ jobs:
           APP_ENV: testing
           CBMS_TEST_DB_MODE: migration
           CBMS_TEST_DB_ROLE: cbms_test_migrator
+      - name: Confirm checks used the exact committed source
+        run: git diff --exit-code -- .
       - name: Transfer schema ownership to isolated fixture identity
         run: |
           set -euo pipefail
