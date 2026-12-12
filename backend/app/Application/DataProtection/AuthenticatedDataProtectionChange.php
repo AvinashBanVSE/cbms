@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\DataProtection;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Execution\TrustedContext;
 use App\Shared\DataGovernance\ClearanceBoundary;
@@ -31,6 +32,18 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
         if (in_array($this->actor->account->value, $change->affectedAccounts, true)
             && str_starts_with($change->operation, 'clearances.')) {
             throw new InvalidArgumentException('Clearance management cannot amplify its actor.');
+        }
+        if (in_array($change->operation, ['clearances.grant', 'clearances.modify', 'clearances.expand', 'clearances.restore'], true)) {
+            $scopes = new AuthorityScope;
+            foreach ($change->affectedAccounts as $account) {
+                $beneficiary = CanonicalIdentifier::fromString($account);
+                $home = $scopes->accountContext($beneficiary);
+                if (! DB::table('user_masters')->where('id', $account)->where('state', 'Active')->sharedLock()->exists()
+                    || ($home->id->value !== $change->owner->id->value
+                        && (! $scopes->isDirectChild($home, $change->owner) || ! $scopes->associated($beneficiary, $change->owner)))) {
+                    throw new InvalidArgumentException('Clearance beneficiary is outside the current governing boundary.');
+                }
+            }
         }
         if (str_starts_with($change->operation, 'clearances.')) {
             $boundaries = [];

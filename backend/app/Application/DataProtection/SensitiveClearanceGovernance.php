@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Application\DataProtection;
 
 use App\Application\Authorization\AdministrativeLockout;
+use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\RoleOwner;
+use App\Shared\DataGovernance\ClearanceContext;
 use App\Shared\DataGovernance\ClearanceLifecycle;
 use App\Shared\DataGovernance\ClearanceSelector;
 use App\Shared\DataGovernance\DataElementRegistry;
@@ -228,6 +230,59 @@ final class SensitiveClearanceGovernance
             }
 
             return $projection;
+        }, 3);
+    }
+
+    /**
+     * Resolve remaining effective sources for one affected beneficiary after a revocation.
+     * Every returned source has independently passed the exact history disclosure boundary.
+     *
+     * @return list<string>
+     */
+    public function visibleRemainingSources(RoleOwner $owner, CanonicalIdentifier $revoked, CanonicalIdentifier $account,
+        string $field, DataProtectionChangeAuthority $authority): array
+    {
+        return DB::transaction(function () use ($owner, $revoked, $account, $field, $authority): array {
+            $this->history($owner, $revoked, $authority);
+            /** @var object{subject_kind: string, subject_id: string, version: int, resource_key: string,
+             * operation_key: string, field_key: string, target_key: string}|null $grant
+             */
+            $grant = DB::table('sensitive_clearance_grants')->where('id', $revoked->value)
+                ->where('state', 'Revoked')->sharedLock()->first();
+            if ($grant === null || ($grant->subject_kind === 'user' && $grant->subject_id !== $account->value)
+                || ($grant->subject_kind === 'role' && ! DB::table('authorization_role_assignments')
+                    ->where('role_id', $grant->subject_id)->where('account_id', $account->value)->whereNull('ended_at')->exists())) {
+                throw new InvalidArgumentException('Authorization unavailable.');
+            }
+            $scope = new AuthorityScope;
+            $context = $scope->accountContext($account);
+            if (! $scope->available($context, $owner) || ! $scope->assigned($account, $context, $owner)) {
+                return [];
+            }
+            $element = $this->elements->get($grant->resource_key, $field);
+            $selection = $this->selectorSnapshot($revoked, $grant->version);
+            $eligible = match ($selection['selector'] ?? null) {
+                null => $field === $grant->field_key,
+                ClearanceSelector::ExplicitDynamicEligible->value => in_array($grant->operation_key, $element->clearanceOperations, true),
+                default => in_array($element->identity, $selection['selector_elements'] ?? [], true),
+            };
+            if (! $eligible || $element->nonDisclosable) {
+                return [];
+            }
+            $access = new ClearanceContext($owner->id->value, $grant->resource_key, $grant->operation_key,
+                $field, $grant->target_key, true, $context->id->value);
+            $remaining = (new DatabaseClearanceResolver(elements: $this->elements))->resolve($access, $account->value, new DateTimeImmutable);
+            $visible = [];
+            foreach ($remaining->grantIds as $source) {
+                try {
+                    $this->history($owner, CanonicalIdentifier::fromString($source), $authority);
+                    $visible[] = $source;
+                } catch (InvalidArgumentException) {
+                    // Source visibility is independently bounded from the revoked grant.
+                }
+            }
+
+            return $visible;
         }, 3);
     }
 

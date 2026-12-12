@@ -1730,6 +1730,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'state', $record->value, 'Active', $boundary->startsAt, $boundary->endsAt), $manager->account,
             'Grant under current persisted ceiling', $adapter);
         self::assertDatabaseHas('sensitive_clearance_grants', ['id' => $grantId->value, 'issuer_id' => $manager->account->value]);
+        [$foreign] = $this->account($this->business('organization'));
+        $unauthorizedId = CanonicalIdentifier::generate();
+        $this->deny(fn () => $writer->grant($organization, new SensitiveClearanceGrant($unauthorizedId->value,
+            'user', $foreign->account->value, $organization->id->value, 'normal_sessions', 'sessions.view_other',
+            'state', $record->value, 'Active', $boundary->startsAt, $boundary->endsAt), $manager->account,
+            'Attempt foreign beneficiary', $adapter));
+        self::assertDatabaseMissing('sensitive_clearance_grants', ['id' => $unauthorizedId->value]);
 
         $this->governanceAllowed = false;
         $this->deny(fn () => $adapter->authorize($change));
@@ -1852,6 +1859,15 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $fixed = $issue(ClearanceSelector::CurrentEligibleSnapshot);
         self::assertSame([['id' => $record->value, 'client' => 'web', 'state' => 'Active']],
             $access->sessionProjection($actor, $session, self::SECRET, $subject->account, [$record]));
+        $writer->transition($organization, $selected, 1, 'Revoked', $root->account, 'Revoke one source', $authority);
+        $remaining = $writer->visibleRemainingSources($organization, $selected, $actor->account, 'id', $authority);
+        sort($remaining);
+        $expected = [$fixed->value, $subset->value];
+        sort($expected);
+        self::assertSame($expected, $remaining);
+        $unqualified = new AuthenticatedDataProtectionChange($this->evaluator, new ClearanceManagementCeilings($this->evaluator),
+            $elements, $actor, $session, self::SECRET, $this);
+        $this->deny(fn () => $writer->visibleRemainingSources($organization, $selected, $actor->account, 'id', $unqualified));
         $elements->register(new DataElement('normal_sessions', 'new_safe_field', 'sensitive',
             clearanceOperations: ['sessions.view_other']));
         $newField = new ClearanceContext($organization->id->value, 'normal_sessions', 'sessions.view_other',
