@@ -397,7 +397,8 @@ final class AuthenticationSecurityTest extends TestCase
         $seed = $this->totp->prepareEnrollment($account, $flow['id'], $flow['secret']);
         $this->totp->enroll($account, $flow['id'], $flow['secret'], $seed, $this->totpCode($seed));
         $wrong = $this->totpCode($seed) === '000000' ? '000001' : '000000';
-        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver {
+        app()->instance(TotpChallengePolicyResolver::class, new class implements TotpChallengePolicyResolver
+        {
             public function limits(CanonicalIdentifier $scope): array
             {
                 \App\Application\Configuration\SessionSettings::serializePolicy();
