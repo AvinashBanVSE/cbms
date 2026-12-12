@@ -181,11 +181,11 @@ final class ApprovalPolicyStore
         /** @var list<object{id:string,state:string,execution_control:string,frozen_requirements:string}> $rows */
         $rows = DB::table('approval_requests')->whereIn('state', ['pending', 'approved'])->lockForUpdate()->get()->all();
         foreach ($rows as $row) {
-            /** @var array{policies?:list<array{id:mixed,version:mixed}>} $requirements */
+            /** @var array{policies?:list<array{id:string,version:int}>} $requirements */
             $requirements = json_decode((string) $row->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
             $affected = false;
             foreach ($requirements['policies'] ?? [] as $policy) {
-                if (($policy['id'] ?? null) === $policyId && (int) ($policy['version'] ?? 0) <= $policyVersion) {
+                if (($policy['id'] ?? null) === $policyId && ($policy['version'] ?? 0) <= $policyVersion) {
                     $affected = true;
                     break;
                 }
