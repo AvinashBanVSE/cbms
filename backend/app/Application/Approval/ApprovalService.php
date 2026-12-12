@@ -307,11 +307,14 @@ final class ApprovalService
             $hasVote = $this->voteExists($candidate->stage_id, $candidate->reviewer_reference);
             $eligible = (bool) ($binding->isEligible($candidate->reviewer_reference, $context, $request->target_reference, $request->operation)
                 && $candidate->reviewer_reference !== $request->requester_reference && ! in_array($candidate->reviewer_reference, $beneficiaries, true));
-            if ($eligible === false && $hasVote) {
+            if ($eligible) {
+                continue;
+            }
+            if ($hasVote) {
                 $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'recorded_reviewer_lost_eligibility');
                 return ApprovalRequestState::INVALIDATED;
             }
-            if ($eligible === false && $hasVote === false && $candidate->status === 'frozen') {
+            if ($candidate->status === 'frozen') {
                 DB::table('approval_request_candidates')->where('id', $candidate->id)->update(['status' => 'excluded', 'exclusion_reason' => 'current_eligibility_lost', 'excluded_at' => now()]);
             }
         }
