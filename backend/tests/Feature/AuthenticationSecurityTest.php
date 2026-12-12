@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Configuration\SessionSettings;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\AdministrativeRecoveryEffects;
@@ -235,6 +236,7 @@ final class AuthenticationSecurityTest extends TestCase
             {
                 return 5;
             }
+
             public function policy(CanonicalIdentifier $scope): array
             {
                 return ['sessionMinutes' => 15, 'temporaryPasswordMinutes' => 5, 'provenance' => ['source' => 'test']];
@@ -406,7 +408,7 @@ final class AuthenticationSecurityTest extends TestCase
         $wrong = $this->totpCode($seed) === '000000' ? '000001' : '000000';
         $policy = \Mockery::mock(TotpChallengePolicyResolver::class);
         $policy->shouldReceive('limits')->twice()->andReturnUsing(function (): array {
-            \App\Application\Configuration\SessionSettings::serializePolicy();
+            SessionSettings::serializePolicy();
 
             return ['attempts' => 5, 'windowSeconds' => 60];
         });
