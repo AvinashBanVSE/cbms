@@ -15,8 +15,8 @@ final readonly class DataElement
     public array $baselineHistory;
 
     /**
-     * @param list<string> $clearanceOperations
-     * @param list<array{version: int, classification: string, provenance: string}> $baselineHistory
+     * @param  list<string>  $clearanceOperations
+     * @param  list<array{version: int, classification: string, provenance: string}>  $baselineHistory
      */
     public function __construct(
         public string $resource,

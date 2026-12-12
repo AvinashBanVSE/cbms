@@ -35,7 +35,7 @@ final class OrganizationClassificationGovernance
             $element = $this->elements->getByIdentity($elementIdentity);
             if ($organization->type !== 'organization' || ! $element->customerCustomizable
                 || $element->baseline !== 'normal' || $element->nonDisclosable
-                || (new EffectiveClassificationResolver)->resolve($element, $this->elements->boundaries($element->resource)) !== 'normal'
+                || (new EffectiveClassificationResolver)->resolve($element, $this->elements->resourceBoundary($element->resource)) !== 'normal'
                 || $reason === '' || trim($reason) !== $reason || $expectedVersion < 0) {
                 throw new InvalidArgumentException('Organization classification request is ineligible.');
             }

@@ -32,7 +32,7 @@ final class AuthorityEvidence
     }
 
     /**
-     * @param array<string, mixed> $boundary
+     * @param  array<string, mixed>  $boundary
      * @return list<object> Safe summary after the owning guard.
      */
     public static function history(CanonicalIdentifier $id, AuthorityChangeGuard $guard,

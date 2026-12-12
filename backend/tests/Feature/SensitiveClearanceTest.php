@@ -94,10 +94,16 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         $resolver = new EffectiveClassificationResolver;
         self::assertSame('sensitive', $resolver->resolve($element, $registry->boundaries('contacts', 'record-one')));
         self::assertSame('normal', $resolver->resolve($element, $registry->boundaries('contacts', 'record-two')));
-        self::assertSame('normal', $resolver->resolve($element, $registry->boundaries('contacts')));
+        self::assertSame('normal', $resolver->resolve($element, $registry->resourceBoundary('contacts')));
+        try {
+            $registry->boundaries('contacts');
+            self::fail('A registered Record boundary was skipped.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
         $registry->registerResource('history', 'sensitive');
         $registry->register(new DataElement('history', 'label', 'normal'));
-        self::assertSame('sensitive', $resolver->resolve($registry->get('history', 'label'), $registry->boundaries('history')));
+        self::assertSame('sensitive', $resolver->resolve($registry->get('history', 'label'), $registry->resourceBoundary('history')));
     }
 
     public function test_development_baseline_revisions_preserve_provenance_and_current_minimum(): void
@@ -209,13 +215,13 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         self::assertSame('normal', $resolver->resolve($organizationId, 'contact_records', 'email_address', 'other-record'));
         self::assertSame(1, $writer->strengthen($owner, $element->identity, $targetId, 0, $actor,
             'Strengthen contact protection', $this));
-        self::assertSame('sensitive', $resolver->resolve($organizationId, 'contact_records', 'email_address'));
+        self::assertSame('sensitive', $resolver->resolve($organizationId, 'contact_records', 'email_address', 'other-record'));
         self::assertSame(2, $writer->remove($owner, $element->identity, $targetId, 1, $actor,
             'Remove additional protection', $this));
-        self::assertSame('normal', $resolver->resolve($organizationId, 'contact_records', 'email_address'));
+        self::assertSame('normal', $resolver->resolve($organizationId, 'contact_records', 'email_address', 'other-record'));
         self::assertSame(3, $writer->strengthen($owner, $element->identity, $targetId, 2, $actor,
             'Restore additional protection', $this));
-        self::assertSame('sensitive', $resolver->resolve($organizationId, 'contact_records', 'email_address'));
+        self::assertSame('sensitive', $resolver->resolve($organizationId, 'contact_records', 'email_address', 'other-record'));
         self::assertSame(['Strengthened', 'Removed', 'Restored'], DB::table('organization_data_classification_history')
             ->orderBy('version')->pluck('event')->all());
         self::assertSame(['classifications.customize', 'classifications.customize', 'classifications.customize'],

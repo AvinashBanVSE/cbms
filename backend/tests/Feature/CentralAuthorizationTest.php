@@ -2051,9 +2051,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         try {
             DB::transaction(function () use ($review, $grant): void {
                 $review($grant);
-                throw new \InvalidArgumentException('Roll back the exact association review.');
+                throw new InvalidArgumentException('Roll back the exact association review.');
             });
-        } catch (\InvalidArgumentException) {
+        } catch (InvalidArgumentException) {
             self::assertDatabaseMissing('clearance_association_restoration_reviews', ['grant_id' => $grant->value]);
         }
         $this->deny($project);

@@ -45,12 +45,22 @@ final class DataElementRegistry
     {
         $resourceBoundary = $this->resources[$resource]
             ?? throw new InvalidArgumentException('Resource classification is unregistered.');
+        if ($record === null && isset($this->records[$resource])) {
+            throw new InvalidArgumentException('Record classification requires an exact Record.');
+        }
         if ($record !== null && trim($record) === '') {
             throw new InvalidArgumentException('Record identity is invalid.');
         }
 
         return $record === null || ! isset($this->records[$resource][$record])
             ? [$resourceBoundary] : [$resourceBoundary, $this->records[$resource][$record]];
+    }
+
+    /** @return list<string> Resource-only boundary for a Resource-wide policy change. */
+    public function resourceBoundary(string $resource): array
+    {
+        return [$this->resources[$resource]
+            ?? throw new InvalidArgumentException('Resource classification is unregistered.')];
     }
 
     public function register(DataElement $element): void

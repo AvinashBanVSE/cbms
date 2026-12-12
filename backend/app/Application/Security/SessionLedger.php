@@ -382,7 +382,7 @@ final class SessionLedger
      * The ID/current marker is a development-defined safe own-account projection. Client
      * remains optional and respects stronger current Organization protection on its source.
      *
-     * @param list<object{id: string, client: string}> $rows
+     * @param  list<object{id: string, client: string}>  $rows
      * @return list<array{id: string, client?: string}>
      */
     private function ownSessionProjection(CanonicalIdentifier $account, array $rows, ?CanonicalIdentifier $current = null): array
