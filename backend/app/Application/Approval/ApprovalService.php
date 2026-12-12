@@ -202,7 +202,7 @@ final class ApprovalService
                     $outcome = $operation->execute($context, $payload, $attemptId);
                     /** @var RequestRow|null $fresh */
                     $fresh = DB::table('approval_requests')->where('id', $request->id)->lockForUpdate()->first();
-                    if ($fresh === null || $fresh->state !== ApprovalRequestState::APPROVED || $fresh->execution_control === ApprovalExecutionControl::INTEGRITY_INCIDENT->value) {
+                    if ($fresh === null || $fresh->state !== ApprovalRequestState::APPROVED->value || $fresh->execution_control === ApprovalExecutionControl::INTEGRITY_INCIDENT->value) {
                         throw new InvalidArgumentException('Approval request is no longer executable.');
                     }
                     $this->transitionRequest($fresh, ApprovalRequestState::COMPLETED, $context->actorReference, 'completed', now(), ['attempt_id' => $attemptId]);
@@ -307,11 +307,11 @@ final class ApprovalService
             $hasVote = DB::table('approval_request_decisions')->where('stage_id', $candidate->stage_id)->where('reviewer_reference', $candidate->reviewer_reference)->exists();
             $eligible = $binding->isEligible($candidate->reviewer_reference, $context, $request->target_reference, $request->operation)
                 && $candidate->reviewer_reference !== $request->requester_reference && ! in_array($candidate->reviewer_reference, $beneficiaries, true);
-            if (! $eligible && $hasVote) {
+            if ($eligible === false && $hasVote) {
                 $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'recorded_reviewer_lost_eligibility');
                 return ApprovalRequestState::INVALIDATED;
             }
-            if (! $eligible && ! $hasVote && $candidate->status === 'frozen') {
+            if ($eligible === false && $hasVote === false && $candidate->status === 'frozen') {
                 DB::table('approval_request_candidates')->where('id', $candidate->id)->update(['status' => 'excluded', 'exclusion_reason' => 'current_eligibility_lost', 'excluded_at' => now()]);
             }
         }

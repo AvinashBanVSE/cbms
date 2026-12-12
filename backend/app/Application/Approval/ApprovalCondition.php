@@ -39,15 +39,22 @@ final readonly class ApprovalCondition
             return $this->operator === ApprovalConditionOperator::IN ? $matched : ! $matched;
         }
 
-        return match ($this->operator) {
-            ApprovalConditionOperator::EQUALS => $actual === $expected,
-            ApprovalConditionOperator::NOT_EQUALS => $actual !== $expected,
-            ApprovalConditionOperator::GREATER_THAN => $actual > $expected,
-            ApprovalConditionOperator::GREATER_THAN_OR_EQUAL => $actual >= $expected,
-            ApprovalConditionOperator::LESS_THAN => $actual < $expected,
-            ApprovalConditionOperator::LESS_THAN_OR_EQUAL => $actual <= $expected,
-            default => false,
-        };
+        switch ($this->operator) {
+            case ApprovalConditionOperator::EQUALS:
+                return $actual === $expected;
+            case ApprovalConditionOperator::NOT_EQUALS:
+                return $actual !== $expected;
+            case ApprovalConditionOperator::GREATER_THAN:
+                return $actual > $expected;
+            case ApprovalConditionOperator::GREATER_THAN_OR_EQUAL:
+                return $actual >= $expected;
+            case ApprovalConditionOperator::LESS_THAN:
+                return $actual < $expected;
+            case ApprovalConditionOperator::LESS_THAN_OR_EQUAL:
+                return $actual <= $expected;
+            default:
+                return false;
+        }
     }
 
     /** @param mixed $value */

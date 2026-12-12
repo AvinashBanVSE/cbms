@@ -83,7 +83,10 @@ final class ApprovalPolicyResolver
         return $top[0];
     }
 
-    /** @param list<ApprovalPolicy> $policies @return list<ApprovalPolicy> */
+    /**
+     * @param list<ApprovalPolicy> $policies
+     * @return list<ApprovalPolicy>
+     */
     private function selectRoles(array $policies): array
     {
         /** @var array<string,list<ApprovalPolicy>> $byRole */
