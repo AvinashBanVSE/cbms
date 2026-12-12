@@ -1,6 +1,6 @@
 # GF-04C corrective evidence — 2026-12-12
 
-This document records candidate-only corrective evidence for Master §§11.6–11.15, Group 09 and Decision 09.08-A. Final implementation revision: `a9d432f996a6bea5e7fe02cf1313bc9b2838e6f6`. It is not independent acceptance and does not authorize promotion or GF-04D.
+This document records candidate-only corrective evidence for Master §§11.6–11.15, Group 09 and Decision 09.08-A. Final implementation revision: `216e366e050d8929a1c1d161f447e40afbc1b501`. It is not independent acceptance and does not authorize promotion or GF-04D.
 
 ## Finding matrix
 
@@ -21,9 +21,9 @@ This document records candidate-only corrective evidence for Master §§11.6–1
 - Pint: passed. PHPStan: passed with no errors.
 - Fresh migration through 000055: passed.
 - Populated upgrade sequence: passed, including known evidence preservation and explicit unknown legacy evidence.
-- Exact-revision GitHub Actions Backend run `49029841499` / run number `234`: green for `a9d432f996a6bea5e7fe02cf1313bc9b2838e6f6`.
+- Exact-revision GitHub Actions Backend run `49030225967` / run number `235`: green for `216e366e050d8929a1c1d161f447e40afbc1b501`.
 
-The wrapper's Composer audit could not run in the local container because its certificate chain rejected `repo.packagist.org`; the migration sequence itself was executed directly and passed. CI run 234 completed the authoritative publication checks successfully.
+The wrapper's Composer audit could not run in the local container because its certificate chain rejected `repo.packagist.org`; the migration sequence itself was executed directly and passed. CI run 235 completed the authoritative publication checks successfully.
 
 ## Scope boundary
 
