@@ -97,6 +97,29 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertTrue(ApprovalRequestState::INVALIDATED->isTerminal());
     }
 
+    public function test_terminal_request_controls_and_unconfigured_resolution_are_explicit(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = new ApprovalResolutionContext('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $resolver = new ApprovalPolicyResolver;
+        $this->assertFalse($resolver->resolve($context, [])->configured);
+        $noApproval = $resolver->resolve($context, [$this->policy(ApprovalPolicySource::BUSINESS, null, [])]);
+        $this->assertFalse($noApproval->required);
+
+        $withdrawn = $service->submit(new ApprovalRequestInput(hash('sha256', 'withdrawn'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->withdraw($withdrawn->requestId, 'requester-1');
+        $this->assertSame('withdrawn', DB::table('approval_requests')->where('id', $withdrawn->requestId)->value('state'));
+
+        $expired = $service->submit(new ApprovalRequestInput(hash('sha256', 'expired'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->expire($expired->requestId, 'requester-1');
+        $this->assertSame('expired', DB::table('approval_requests')->where('id', $expired->requestId)->value('state'));
+
+        $invalidated = $service->submit(new ApprovalRequestInput(hash('sha256', 'invalidated'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->invalidate($invalidated->requestId, 'requester-1');
+        $this->assertSame('invalidated', DB::table('approval_requests')->where('id', $invalidated->requestId)->value('state'));
+    }
+
     public function test_store_preserves_policy_identity_history_and_archived_finality(): void
     {
         $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
