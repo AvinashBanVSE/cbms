@@ -97,6 +97,21 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
         $registry->get('accounts', 'unregistered');
     }
 
+    public function test_foundation_inventory_uses_explicit_stable_semantic_identities(): void
+    {
+        $registry = FoundationDataElements::registry();
+        $original = $registry->get('credential_identities', 'password_hash');
+        self::assertSame('foundation.credential-identities.password-hash', $original->identity);
+
+        // A technical schema/API rename rebinds the same meaning without changing the identity.
+        $renamed = new DataElement('credential_store', 'verifier', 'sensitive', true, $original->identity);
+        $renamedRegistry = new DataElementRegistry;
+        $renamedRegistry->register($renamed);
+        self::assertSame($original->identity, $renamedRegistry->getByIdentity($original->identity)->identity);
+        self::assertSame('credential_store', $renamedRegistry->getByIdentity($original->identity)->resource);
+        self::assertCount(86, $registry->all());
+    }
+
     public function test_organization_classification_is_exact_versioned_and_removal_preserves_history(): void
     {
         $organizationId = $this->activeOrganization();
