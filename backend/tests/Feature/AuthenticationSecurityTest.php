@@ -398,7 +398,7 @@ final class AuthenticationSecurityTest extends TestCase
         $this->totp->enroll($account, $flow['id'], $flow['secret'], $seed, $this->totpCode($seed));
         $wrong = $this->totpCode($seed) === '000000' ? '000001' : '000000';
         $policy = \Mockery::mock(TotpChallengePolicyResolver::class);
-        $policy->shouldReceive('limits')->once()->andReturnUsing(function (): array {
+        $policy->shouldReceive('limits')->twice()->andReturnUsing(function (): array {
             \App\Application\Configuration\SessionSettings::serializePolicy();
 
             return ['attempts' => 5, 'windowSeconds' => 60];
