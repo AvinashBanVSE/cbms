@@ -12,6 +12,8 @@ use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
 use App\Application\DataProtection\DatabaseClearanceResolver;
+use App\Application\DataProtection\DataProtectionChange;
+use App\Application\DataProtection\DataProtectionChangeAuthority;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
@@ -30,7 +32,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Tests\TestCase;
 
-final class AuthorizationFoundationTest extends TestCase implements RoleChangeAuthority
+final class AuthorizationFoundationTest extends TestCase implements DataProtectionChangeAuthority, RoleChangeAuthority
 {
     use DatabaseTransactions;
 
@@ -44,6 +46,12 @@ final class AuthorizationFoundationTest extends TestCase implements RoleChangeAu
     private array $decisions = [];
 
     private bool $deny = false;
+
+    public function authorize(DataProtectionChange $change): void
+    {
+        $this->assertCurrent($change->operation, $change->owner, $change->record, $change->before,
+            $change->after, $change->affectedAccounts);
+    }
 
     protected function setUp(): void
     {
@@ -206,6 +214,21 @@ final class AuthorizationFoundationTest extends TestCase implements RoleChangeAu
             'normal_sessions', 'sessions.view_other', 'state', $target->value, 'Active', new \DateTimeImmutable, null);
         $governance = new SensitiveClearanceGovernance(FoundationDataElements::registry());
         $governance->grant($owner, $grant, $actor, 'Reviewed exact beneficiaries', $this);
+        $permissionOnly = new class($this) implements RoleChangeAuthority
+        {
+            public function __construct(private RoleChangeAuthority $delegate) {}
+
+            public function assertCurrent(string $operation, RoleOwner $owner, CanonicalIdentifier $record,
+                array $before, array $after, array $affectedAccounts): void
+            {
+                $this->delegate->assertCurrent($operation, $owner, $record, $before, $after, $affectedAccounts);
+            }
+        };
+        $unqualified = new EntityRoles($this->catalogue, $this->templates, $permissionOnly);
+        $additionalAccount = $this->account($owner);
+        $this->rejected(fn () => $unqualified->assign($owner, $role, 1, $additionalAccount));
+        self::assertFalse(DB::table('authorization_role_assignments')->where('role_id', $role->value)
+            ->where('account_id', $additionalAccount->value)->exists());
         $resolver = new DatabaseClearanceResolver;
         $context = new ClearanceContext($owner->id->value, 'normal_sessions', 'sessions.view_other', 'state', $target->value, true);
         self::assertTrue($resolver->resolve($context, $target->value, new \DateTimeImmutable)->sensitive);

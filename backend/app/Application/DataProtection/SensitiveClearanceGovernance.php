@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\DataProtection;
 
 use App\Application\Authorization\AdministrativeLockout;
-use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Shared\DataGovernance\ClearanceLifecycle;
 use App\Shared\DataGovernance\DataElementRegistry;
@@ -29,7 +28,7 @@ final class SensitiveClearanceGovernance
         SensitiveClearanceGrant $grant,
         CanonicalIdentifier $actor,
         string $reason,
-        RoleChangeAuthority $authority,
+        DataProtectionChangeAuthority $authority,
     ): CanonicalIdentifier {
         return DB::transaction(function () use ($governing, $grant, $actor, $reason, $authority): CanonicalIdentifier {
             $this->requireTransaction();
@@ -42,11 +41,11 @@ final class SensitiveClearanceGovernance
             }
             $accounts = $this->beneficiaries($governing, $grant, $actor);
             $snapshot = $this->snapshot($grant, $governing, $reason);
-            $authority->assertCurrent('clearances.grant', $governing, CanonicalIdentifier::fromString($grant->id), [],
-                [$this->encode($snapshot)], $accounts);
+            $authority->authorize(new DataProtectionChange('clearances.grant', $governing, CanonicalIdentifier::fromString($grant->id), [],
+                [$this->encode($snapshot)], $accounts));
             if ($grant->subjectKind === 'role') {
-                $authority->assertCurrent('clearances.expand', $governing, CanonicalIdentifier::fromString($grant->id), [],
-                    [$this->encode($snapshot)], $accounts);
+                $authority->authorize(new DataProtectionChange('clearances.expand', $governing, CanonicalIdentifier::fromString($grant->id), [],
+                    [$this->encode($snapshot)], $accounts));
             }
 
             DB::table('sensitive_clearance_grants')->insert([
@@ -102,7 +101,7 @@ final class SensitiveClearanceGovernance
         array $changes,
         CanonicalIdentifier $actor,
         string $reason,
-        RoleChangeAuthority $authority,
+        DataProtectionChangeAuthority $authority,
     ): int {
         return DB::transaction(function () use ($governing, $grantId, $expectedVersion, $changes, $actor, $reason, $authority): int {
             $this->requireTransaction();
@@ -156,11 +155,11 @@ final class SensitiveClearanceGovernance
                 throw new InvalidArgumentException('Clearance modification must change an applicable boundary or validity.');
             }
             $after['version'] = $expectedVersion + 1;
-            $authority->assertCurrent('clearances.modify', $governing, $grantId, [$this->encode($before)],
-                [$this->encode($after)], $accounts);
+            $authority->authorize(new DataProtectionChange('clearances.modify', $governing, $grantId, [$this->encode($before)],
+                [$this->encode($after)], $accounts));
             if ($row->subject_kind === 'role') {
-                $authority->assertCurrent('clearances.expand', $governing, $grantId, [$this->encode($before)],
-                    [$this->encode($after)], $accounts);
+                $authority->authorize(new DataProtectionChange('clearances.expand', $governing, $grantId, [$this->encode($before)],
+                    [$this->encode($after)], $accounts));
             }
             $snapshot = [...$after, 'reason' => $reason];
             $this->history($grantId->value, $expectedVersion + 1, 'Modified', $actor, $reason, $snapshot);
@@ -194,7 +193,7 @@ final class SensitiveClearanceGovernance
         string $next,
         CanonicalIdentifier $actor,
         string $reason,
-        RoleChangeAuthority $authority,
+        DataProtectionChangeAuthority $authority,
         ?ClearanceRestorationReadiness $restorationReadiness = null,
     ): int {
         return DB::transaction(function () use ($governing, $grantId, $expectedVersion, $next, $actor, $reason, $authority, $restorationReadiness): int {
@@ -227,8 +226,8 @@ final class SensitiveClearanceGovernance
                 default => throw new InvalidArgumentException('Invalid clearance state.'),
             };
             if ($operation !== null) {
-                $authority->assertCurrent($operation, $governing, $grantId, [$this->encode($before)],
-                    [$this->encode($after)], $accounts);
+                $authority->authorize(new DataProtectionChange($operation, $governing, $grantId, [$this->encode($before)],
+                    [$this->encode($after)], $accounts));
             }
             $restoration = null;
             if ($next === 'Active') {

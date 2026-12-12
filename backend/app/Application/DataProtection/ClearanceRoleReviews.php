@@ -52,8 +52,11 @@ final class ClearanceRoleReviews
         $assignments = DB::table('authorization_role_assignments')->where('role_id', $role->value)
             ->whereNull('ended_at')->orderBy('id')->lockForUpdate()->get(['id', 'account_id'])->all();
         $accounts = array_map(static fn (object $assignment): string => $assignment->account_id, $assignments);
-        $authority->assertCurrent('clearances.restore', $owner, $role, [], array_map(
-            static fn (object $grant): string => $grant->id, $grants), $accounts);
+        if (! $authority instanceof DataProtectionChangeAuthority) {
+            throw new \InvalidArgumentException('Role clearance restoration requires its independent authority.');
+        }
+        $authority->authorize(new DataProtectionChange('clearances.restore', $owner, $role, [], array_map(
+            static fn (object $grant): string => $grant->id, $grants), $accounts));
         foreach ($assignments as $assignment) {
             self::record($role->value, $assignment->id, $nextRoleVersion, $grants);
         }

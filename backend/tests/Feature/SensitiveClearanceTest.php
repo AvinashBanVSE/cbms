@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Authorization\AdministrativeLockout;
-use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\DataProtection\ClearanceRestorationCause;
 use App\Application\DataProtection\ClearanceRestorationEvidence;
 use App\Application\DataProtection\ClearanceRestorationReadiness;
 use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
+use App\Application\DataProtection\DataProtectionChange;
+use App\Application\DataProtection\DataProtectionChangeAuthority;
 use App\Application\DataProtection\OrganizationClassificationGovernance;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Shared\DataGovernance\ClearanceContext;
@@ -32,7 +33,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-final class SensitiveClearanceTest extends TestCase implements ClearanceRestorationReadiness, RoleChangeAuthority
+final class SensitiveClearanceTest extends TestCase implements ClearanceRestorationReadiness, DataProtectionChangeAuthority
 {
     use DatabaseTransactions;
 
@@ -43,12 +44,12 @@ final class SensitiveClearanceTest extends TestCase implements ClearanceRestorat
 
     private bool $rejectGovernance = false;
 
-    public function assertCurrent(string $operation, RoleOwner $owner, CanonicalIdentifier $record, array $before, array $after, array $affectedAccounts): void
+    public function authorize(DataProtectionChange $change): void
     {
         if ($this->rejectGovernance) {
             throw new InvalidArgumentException('Current management authority was withdrawn.');
         }
-        $this->governedOperations[] = $operation;
+        $this->governedOperations[] = $change->operation;
     }
 
     public function evaluate(

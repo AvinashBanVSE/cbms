@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Authorization;
 
 use App\Application\DataProtection\ClearanceRoleReviews;
+use App\Application\DataProtection\DataProtectionChange;
+use App\Application\DataProtection\DataProtectionChangeAuthority;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -143,8 +145,11 @@ final class EntityRoles
             $this->authority->assertCurrent('assignments.grant', $owner, $role, [], $ids, [$account->value]);
             $clearanceGrants = ClearanceRoleReviews::activeGrants($role->value);
             if ($clearanceGrants !== []) {
-                $this->authority->assertCurrent('clearances.expand', $owner, $role, [],
-                    array_map(static fn (object $grant): string => $grant->id, $clearanceGrants), [$account->value]);
+                if (! $this->authority instanceof DataProtectionChangeAuthority) {
+                    throw new InvalidArgumentException('Role clearance expansion requires its independent authority.');
+                }
+                $this->authority->authorize(new DataProtectionChange('clearances.expand', $owner, $role, [],
+                    array_map(static fn (object $grant): string => $grant->id, $clearanceGrants), [$account->value]));
             }
             $assignment = CanonicalIdentifier::generate();
             DB::table('authorization_role_assignments')->insert([

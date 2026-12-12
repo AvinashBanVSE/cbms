@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\DataProtection;
 
 use App\Application\Authorization\AdministrativeLockout;
-use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -26,7 +25,7 @@ final class OrganizationClassificationGovernance
         int $expectedVersion,
         CanonicalIdentifier $actor,
         string $reason,
-        RoleChangeAuthority $authority,
+        DataProtectionChangeAuthority $authority,
     ): int {
         return DB::transaction(function () use ($organization, $elementIdentity, $targetBusiness, $expectedVersion,
             $actor, $reason, $authority): int {
@@ -55,10 +54,10 @@ final class OrganizationClassificationGovernance
                 'element_identity' => $elementIdentity, 'resource_key' => $element->resource, 'field_key' => $element->field,
                 'baseline' => $element->baseline, 'classification' => 'sensitive', 'state' => 'Active',
                 'version' => $nextVersion, 'reason' => $reason];
-            $authority->assertCurrent('classifications.customize', $organization,
+            $authority->authorize(new DataProtectionChange('classifications.customize', $organization,
                 $record === null ? $targetBusiness : CanonicalIdentifier::fromString($record->id),
                 $record === null ? [] : [$this->encode($this->snapshot($record))],
-                [$this->encode($snapshot)], $accounts);
+                [$this->encode($snapshot)], $accounts));
 
             if ($record === null) {
                 $id = CanonicalIdentifier::generate()->value;
@@ -92,7 +91,7 @@ final class OrganizationClassificationGovernance
         int $expectedVersion,
         CanonicalIdentifier $actor,
         string $reason,
-        RoleChangeAuthority $authority,
+        DataProtectionChangeAuthority $authority,
     ): int {
         return DB::transaction(function () use ($organization, $elementIdentity, $targetBusiness, $expectedVersion,
             $actor, $reason, $authority): int {
@@ -117,8 +116,8 @@ final class OrganizationClassificationGovernance
             }
             $nextVersion = $expectedVersion + 1;
             $snapshot = [...$this->snapshot($record), 'state' => 'Removed', 'version' => $nextVersion, 'reason' => $reason];
-            $authority->assertCurrent('classifications.customize', $organization, CanonicalIdentifier::fromString($record->id),
-                [$this->encode($this->snapshot($record))], [$this->encode($snapshot)], $accounts);
+            $authority->authorize(new DataProtectionChange('classifications.customize', $organization, CanonicalIdentifier::fromString($record->id),
+                [$this->encode($this->snapshot($record))], [$this->encode($snapshot)], $accounts));
             $this->history($record->id, $nextVersion, 'Removed', $actor, $reason, $snapshot);
             DB::table('organization_data_classifications')->where('id', $record->id)->update([
                 'state' => 'Removed', 'version' => $nextVersion, 'updated_by' => $actor->value,

@@ -349,6 +349,9 @@ final class CentralAuthorization
         array $before,
         array $after,
     ): ?string {
+        if (str_starts_with($operation, 'clearances.') || str_starts_with($operation, 'classifications.')) {
+            $this->reject();
+        }
         [$working, $root] = $this->actor($actor, $session, $secret);
         $target = $this->scopes->resolve($owner->id);
         $permission = $this->permission($operation, $target, $working, $root, null);
