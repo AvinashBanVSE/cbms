@@ -140,17 +140,19 @@ final class ApprovalService
                 return $revalidation;
             }
             /** @var StageRow|null $stage */
-            /** @var StageRow|null $stage */
             if (is_string($request->current_stage_key) && $request->current_stage_key !== '') {
+                /** @var StageRow|null $stage */
                 $stage = DB::table('approval_request_stages')->where('request_id', $requestId)
                     ->where('qualified_key', $request->current_stage_key)->lockForUpdate()->first();
             } else {
+                /** @var StageRow|null $stage */
                 $stage = DB::table('approval_request_stages')->where('request_id', $requestId)
                     ->where('ordinal', $request->current_stage)->lockForUpdate()->first();
             }
             if ($stage === null) {
                 throw new ApprovalSecureError;
             }
+            /** @var StageRow $stage */
             /** @var CandidateRow|null $candidate */
             $candidate = DB::table('approval_request_candidates')->where('stage_id', $stage->id)
                 ->where('reviewer_reference', $reviewerReference)->where('status', 'frozen')->first();
@@ -187,12 +189,18 @@ final class ApprovalService
                 return ApprovalRequestState::PENDING;
             }
             DB::table('approval_request_stages')->where('id', $stage->id)->update(['status' => 'approved']);
-            $next = DB::table('approval_request_stages')->where('request_id', $requestId)
-                ->where(function ($query) use ($stage): void {
-                    $query->where('ordinal', '>', $stage->ordinal)->orWhere(function ($nested) use ($stage): void {
-                        $nested->where('ordinal', $stage->ordinal)->where('qualified_key', '>', $stage->qualified_key);
-                    });
-                })->orderBy('ordinal')->orderBy('qualified_key')->first();
+            /** @var list<StageRow> $orderedStages */
+            $orderedStages = DB::table('approval_request_stages')->where('request_id', $requestId)
+                ->orderBy('ordinal')->orderBy('qualified_key')->get()->all();
+            /** @var StageRow|null $next */
+            $next = null;
+            foreach ($orderedStages as $candidateStage) {
+                if ($candidateStage->ordinal > $stage->ordinal
+                    || ($candidateStage->ordinal === $stage->ordinal && $candidateStage->qualified_key > $stage->qualified_key)) {
+                    $next = $candidateStage;
+                    break;
+                }
+            }
             if ($next !== null) {
                 DB::table('approval_requests')->where('id', $requestId)->update([
                     'current_stage' => $next->ordinal, 'current_stage_key' => $next->qualified_key, 'updated_at' => now(),
@@ -335,6 +343,7 @@ final class ApprovalService
                 $this->finalizeTerminalEvidence($request, $terminal);
             } elseif ($evidence->outcome === 'no_success' && CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $request->valid_until))) {
                 $this->recordTerminalEvidence($request, ApprovalRequestState::EXPIRED, $context->actorReference, 'reconciled_expired', CarbonImmutable::parse((string) $request->valid_until));
+                /** @var RequestRow|null $fresh */
                 $fresh = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
                 if ($fresh !== null) {
                     $this->finalizeTerminalEvidence($fresh, $this->firstTerminalEvent($request->id));
@@ -534,7 +543,10 @@ final class ApprovalService
     /** @return TerminalRow|null */
     private function firstTerminalEvent(string $requestId): ?object
     {
-        return DB::table('approval_request_terminal_events')->where('request_id', $requestId)->orderBy('effective_at')->orderBy('recorded_at')->first();
+        /** @var TerminalRow|null $terminal */
+        $terminal = DB::table('approval_request_terminal_events')->where('request_id', $requestId)->orderBy('effective_at')->orderBy('recorded_at')->first();
+
+        return $terminal;
     }
 
     /** @param RequestRow $request @param TerminalRow|null $terminal */

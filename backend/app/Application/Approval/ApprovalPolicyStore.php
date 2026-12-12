@@ -168,10 +168,10 @@ final class ApprovalPolicyStore
     {
         $rows = DB::table('approval_requests')->whereIn('state', ['pending', 'approved'])->lockForUpdate()->get();
         foreach ($rows as $row) {
-            /** @var array<string,mixed> $requirements */
+            /** @var array{policies?:list<array{id:mixed,version:mixed}>} $requirements */
             $requirements = json_decode((string) $row->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
             $affected = false;
-            foreach (($requirements['policies'] ?? []) as $policy) {
+            foreach ($requirements['policies'] ?? [] as $policy) {
                 if (($policy['id'] ?? null) === $policyId && (int) ($policy['version'] ?? 0) <= $policyVersion) {
                     $affected = true;
                     break;
@@ -201,7 +201,7 @@ final class ApprovalPolicyStore
     }
 
     /** @return array<string,mixed> */
-    /** @param object|null $existing */
+    /** @param PolicyRow|null $existing */
     private function columns(ApprovalPolicy $policy, ?object $existing = null): array
     {
         return [

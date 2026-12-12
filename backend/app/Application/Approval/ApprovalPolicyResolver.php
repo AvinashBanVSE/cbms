@@ -69,7 +69,10 @@ final class ApprovalPolicyResolver
         return ApprovalResolution::notConfigured();
     }
 
-    /** @param list<ApprovalPolicy> $policies @return list<ApprovalStage> */
+    /**
+     * @param list<ApprovalPolicy> $policies
+     * @return list<ApprovalStage>
+     */
     private function qualifiedStages(array $policies): array
     {
         /** @var list<ApprovalStage> $stages */
@@ -80,7 +83,10 @@ final class ApprovalPolicyResolver
             }
         }
 
-        return $stages;
+        /** @var list<ApprovalStage> $result */
+        $result = $stages;
+
+        return $result;
     }
 
     /** @param list<ApprovalPolicy> $policies */
