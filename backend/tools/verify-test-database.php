@@ -90,7 +90,8 @@ SELECT current_database() AS database_name, current_user AS role_name,
 FROM pg_database d JOIN pg_roles r ON r.rolname = current_user
 WHERE d.datname = current_database() AND d.datallowconn AND NOT d.datistemplate
 SQL);
-} catch (Throwable) {
+} catch (Throwable $exception) {
+    fwrite(STDERR, 'Database attestation query failed: '.get_class($exception).': '.$exception->getMessage()."\n");
     $deny();
 }
 
@@ -107,6 +108,28 @@ if ($row === null || $row->database_name !== $name || $row->role_name !== $role 
         || (int) $row->object_privileges !== 0 || (int) $row->sequence_privileges !== 0
         || (int) $row->runtime_policies !== 0 || (int) $row->security_definer_privileges !== 0
         || (int) $row->rls_table_count === 0))) {
+    if ($row !== null) {
+        fwrite(STDERR, 'Database attestation catalogue: '.json_encode([
+            'database_matches' => $row->database_name === $name,
+            'role_matches' => $row->role_name === $role,
+            'database_is_owner' => $row->database_owner === $role,
+            'privileged' => (int) $row->privileged,
+            'role_member' => (int) $row->role_member,
+            'other_database_access' => (int) $row->other_database_access,
+            'schema_create' => (int) $row->schema_create,
+            'schema_owner' => (int) $row->schema_owner,
+            'table_count' => (int) $row->table_count,
+            'rls_table_count' => (int) $row->rls_table_count,
+            'owned_tables' => (int) $row->owned_table_count,
+            'owned_sequences' => (int) $row->owned_sequence_count,
+            'sequences' => (int) $row->sequence_count,
+            'object_privileges' => (int) $row->object_privileges,
+            'sequence_privileges' => (int) $row->sequence_privileges,
+            'runtime_policies' => (int) $row->runtime_policies,
+            'security_definer_privileges' => (int) $row->security_definer_privileges,
+        ], JSON_THROW_ON_ERROR)."\n");
+    }
+
     $deny();
 }
 
