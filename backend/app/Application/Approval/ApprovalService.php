@@ -420,9 +420,6 @@ final class ApprovalService
                 return $evidence;
             }
             $this->reconciler->proveNoncommit($attemptId, static fn (): bool => false, hash('sha256', 'approval-request:'.$requestId));
-            if ($requirementsChanged) {
-                $this->recordTerminalEvidence($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'current_requirements_changed', $evidence->effectiveAt);
-            }
             if ($evidence->outcome !== 'success' && CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $request->valid_until))) {
                 $this->recordTerminalEvidence($request, ApprovalRequestState::EXPIRED, $context->actorReference, 'reconciled_expired', CarbonImmutable::parse((string) $request->valid_until));
             }
@@ -430,6 +427,14 @@ final class ApprovalService
                 // Definitive failure competes with expiry/withdrawal/invalidation by
                 // authoritative effective time, not by whichever writer arrived first.
                 $this->recordTerminalEvidence($request, ApprovalRequestState::EXECUTION_FAILED, $context->actorReference, 'execution_failed', $evidence->effectiveAt);
+            }
+            if ($requirementsChanged && ! DB::table('approval_request_terminal_events')->where('request_id', $request->id)
+                ->where('candidate_state', ApprovalRequestState::INVALIDATED->value)->exists()) {
+                // Neither the proof timestamp nor observation time establishes when authority was lost.
+                // Preserve known terminal causes and block classification until authoritative ordering exists.
+                $this->recordIntegrityIncident($request, $evidence, 'unverified_invalidation_order');
+
+                return $evidence;
             }
             $terminal = $this->firstTerminalEvent($request->id);
             if ($terminal !== null) {

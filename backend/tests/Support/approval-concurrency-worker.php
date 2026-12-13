@@ -190,7 +190,7 @@ try {
             DB::transaction(function () use ($requestId, $signal, $wait): void {
                 $request = DB::table('approval_requests')->where('id', $requestId)->first();
                 $requirements = json_decode((string) $request->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
-                (new ApprovalPolicyStore)->transition($requirements['policies'][0]['id'], ApprovalPolicyState::INACTIVE, 'fixture-admin', 'Concurrent policy change');
+                (new ApprovalPolicyStore)->transition(getenv('GF04C_POLICY_ID') ?: $requirements['policies'][0]['id'], ApprovalPolicyState::INACTIVE, 'fixture-admin', 'Concurrent policy change');
                 if (getenv('GF04C_HOLD_LIFECYCLE') === '1') {
                     $signal('lifecycle-locked');
                     $wait('release');

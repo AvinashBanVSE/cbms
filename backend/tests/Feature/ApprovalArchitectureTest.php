@@ -757,6 +757,61 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
+    public function test_unrelated_policy_writer_does_not_lock_an_executing_request(): void
+    {
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-concurrency', 'business-concurrency', 'orders.concurrent', 'target-concurrency', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-concurrency', 'business-concurrency', 'orders.concurrent', 'target-concurrency', ['role-a']);
+        $request = $this->createApprovedConcurrencyRequest('unrelated-policy-contention', $context, $reviewer);
+        $unrelated = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-concurrency', 'account-concurrency', 'business-concurrency',
+            ApprovalPolicySource::ROLE, 'role-a', 'orders.unrelated.'.bin2hex(random_bytes(8)), [], [], [$this->stage('one', 0, 1)], 1,
+            ApprovalPolicyState::ACTIVE, 'fixture-admin');
+        (new ApprovalPolicyStore)->create($unrelated, 'fixture-admin', 'Unrelated policy contention fixture');
+        DB::commit();
+        DB::beginTransaction();
+        $barrier = $this->concurrencyBarrier();
+        $execute = $this->startConcurrencyWorker('execute', $request, $barrier, 'unrelated-execute', ['GF04C_HOLD_EXECUTION' => '1']);
+        $this->waitForBarrier($barrier, 'mutation-ready');
+        $policy = $this->startConcurrencyWorker('policy', $request, $barrier, 'unrelated-policy', ['GF04C_POLICY_ID' => $unrelated->id]);
+        self::assertSame('policy_changed', $this->finishConcurrencyWorker($policy, $barrier, 'unrelated-policy'));
+        self::assertSame('inactive', DB::table('approval_policies')->where('id', $unrelated->id)->value('state'));
+        self::assertSame('approved', DB::table('approval_requests')->where('id', $request)->value('state'));
+        self::assertSame(0, DB::table('approval_request_terminal_events')->where('request_id', $request)->count());
+        file_put_contents($barrier.'/release', 'go', LOCK_EX);
+        self::assertSame('executed', $this->finishConcurrencyWorker($execute, $barrier, 'unrelated-execute'));
+        self::assertSame('completed', DB::table('approval_requests')->where('id', $request)->value('state'));
+        $this->removeConcurrencyBarrier($barrier);
+    }
+
+    public function test_unknown_authority_loss_time_blocks_classification_without_fabricated_order(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $base = CarbonImmutable::now();
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'observed-invalidation-order'), $requester, [], $base->subMinute(), $base->addHour(), 'requester-1'), $operation,
+            [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($submission->requestId, $operation, $reviewer);
+        } catch (ApprovalSecureError) {
+        }
+        $operation->currentRequesterRoles = [];
+        $operation->evidence = ExecutionEvidence::definitiveFailure($base->addSecond(), 'earlier-authoritative-failure');
+        CarbonImmutable::setTestNow($base->addMinute());
+        try {
+            $service->reconcile($submission->requestId, $operation, $reviewer);
+            self::assertSame('approved', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+            self::assertSame('integrity_incident', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
+            self::assertSame(0, DB::table('approval_request_terminal_events')->where('request_id', $submission->requestId)->where('candidate_state', 'invalidated')->count());
+            self::assertSame(1, DB::table('approval_request_terminal_events')->where('request_id', $submission->requestId)->where('candidate_state', 'execution_failed')->count());
+            self::assertSame('unverified_invalidation_order', DB::table('approval_integrity_incidents')->where('request_id', $submission->requestId)->value('kind'));
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function createApprovedConcurrencyRequest(string $key, ApprovalResolutionContext $requestContext, ApprovalResolutionContext $reviewContext, bool $approve = true): string
     {
         $operation = new ApprovalOperationFake;
@@ -1140,13 +1195,13 @@ final class ApprovalArchitectureTest extends TestCase
         foreach (['requester-1', 'beneficiary-1', 'beneficiary-2', 'new-reviewer'] as $actor) {
             try {
                 $service->decide($submission->requestId, $actor, ApprovalDecision::APPROVE, $operation,
-                    ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']));
+                    ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'], beneficiaryReferences: ['beneficiary-1', 'beneficiary-2']));
                 self::fail('An excluded or newly added reviewer voted.');
             } catch (ApprovalSecureError) {
                 self::assertSame(0, DB::table('approval_request_decisions')->where('request_id', $submission->requestId)->count());
             }
         }
-        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'], beneficiaryReferences: ['beneficiary-1', 'beneficiary-2']);
         self::assertSame(ApprovalRequestState::PENDING, $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer));
         try {
             $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
@@ -1155,7 +1210,7 @@ final class ApprovalArchitectureTest extends TestCase
             self::assertSame(1, DB::table('approval_request_decisions')->where('request_id', $submission->requestId)->count());
         }
         self::assertSame(ApprovalRequestState::APPROVED, $service->decide($submission->requestId, 'reviewer-2', ApprovalDecision::APPROVE, $operation,
-            ApprovalResolutionContext::fromVerifiedFacts('reviewer-2', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'])));
+            ApprovalResolutionContext::fromVerifiedFacts('reviewer-2', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a'], beneficiaryReferences: ['beneficiary-1', 'beneficiary-2'])));
         self::assertSame(2, DB::table('approval_request_decisions')->where('request_id', $submission->requestId)->count());
     }
 

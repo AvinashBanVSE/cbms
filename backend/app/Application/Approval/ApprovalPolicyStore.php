@@ -209,7 +209,9 @@ final class ApprovalPolicyStore
     private function invalidateAffectedRequests(string $policyId, int $policyVersion, string $actorReference, string $reason): void
     {
         /** @var list<object{id:string,state:string,execution_control:string,frozen_requirements:string}> $rows */
-        $rows = DB::table('approval_requests')->whereIn('state', ['pending', 'approved'])->lockForUpdate()->get()->all();
+        $rows = DB::table('approval_requests')->whereIn('state', ['pending', 'approved'])
+            ->whereJsonContains('frozen_requirements->policies', [['id' => $policyId]])
+            ->orderBy('id')->lockForUpdate()->get()->all();
         foreach ($rows as $row) {
             /** @var array{policies?:list<array{id:string,version:int}>} $requirements */
             $requirements = json_decode((string) $row->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
