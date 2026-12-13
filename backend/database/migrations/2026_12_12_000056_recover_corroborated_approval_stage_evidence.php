@@ -32,7 +32,7 @@ return new class extends Migration
                            jsonb_array_elements(COALESCE(revision.stage_evidence, '[]'::jsonb)) AS historical(value)
                       WHERE revision.policy_id = p.policy_id AND revision.version = p.policy_version
                         AND COALESCE(historical.value->>'stage_key', historical.value->>'key') = p.stage_key
-                        AND (NOT (historical.value ? 'reviewer_constraint')
+                        AND (NOT (jsonb_exists(historical.value, 'reviewer_constraint'))
                              OR historical.value->>'reviewer_constraint' = frozen.value->>'reviewer_constraint')
                   )
                   AND NOT EXISTS (
@@ -79,8 +79,8 @@ return new class extends Migration
               AND policy_stage.stage_key = s.stage_key
               AND policy_stage.mode = requirement.value->>'mode'
               AND policy_stage.reviewer_constraint = requirement.value->>'reviewer_constraint'
-              AND (NOT (stage_evidence.value ? 'mode') OR stage_evidence.value->>'mode' = requirement.value->>'mode')
-              AND (NOT (stage_evidence.value ? 'reviewer_constraint')
+              AND (NOT (jsonb_exists(stage_evidence.value, 'mode')) OR stage_evidence.value->>'mode' = requirement.value->>'mode')
+              AND (NOT (jsonb_exists(stage_evidence.value, 'reviewer_constraint'))
                    OR stage_evidence.value->>'reviewer_constraint' = requirement.value->>'reviewer_constraint')
         SQL);
 
