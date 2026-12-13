@@ -48,7 +48,7 @@ return new class extends Migration
             $table->foreign('policy_id')->references('id')->on('approval_policies')->restrictOnDelete();
         });
 
-        DB::statement("ALTER TABLE approval_policy_revisions ADD CONSTRAINT approval_revision_version CHECK (version > 0)");
+        DB::statement('ALTER TABLE approval_policy_revisions ADD CONSTRAINT approval_revision_version CHECK (version > 0)');
         DB::statement("ALTER TABLE approval_policy_revisions ADD CONSTRAINT approval_revision_state CHECK (state IN ('active','inactive','archived'))");
 
         Schema::create('approval_policy_conditions', function (Blueprint $table): void {
@@ -131,6 +131,7 @@ return new class extends Migration
         DB::statement("ALTER TABLE approval_requests ADD CONSTRAINT approval_request_state CHECK (state IN ('pending', 'approved', 'completed', 'rejected', 'withdrawn', 'expired', 'invalidated', 'execution_failed'))");
         DB::statement("ALTER TABLE approval_requests ADD CONSTRAINT approval_request_execution_control CHECK (execution_control IN ('ready', 'uncertain', 'integrity_incident', 'reconciled'))");
         DB::statement('ALTER TABLE approval_requests ADD CONSTRAINT approval_request_validity CHECK (valid_until > valid_from)');
+        DB::statement("ALTER TABLE approval_requests ADD CONSTRAINT approval_request_fingerprint_shape CHECK (request_fingerprint ~ '^[0-9a-f]{64}$')");
 
         DB::statement("CREATE FUNCTION cbms_reject_approval_request_freeze() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.request_key IS DISTINCT FROM OLD.request_key OR NEW.governing_entity IS DISTINCT FROM OLD.governing_entity OR NEW.account_context IS DISTINCT FROM OLD.account_context OR NEW.business_context IS DISTINCT FROM OLD.business_context OR NEW.operation IS DISTINCT FROM OLD.operation OR NEW.target_reference IS DISTINCT FROM OLD.target_reference OR NEW.requester_reference IS DISTINCT FROM OLD.requester_reference OR NEW.beneficiary_references IS DISTINCT FROM OLD.beneficiary_references OR NEW.frozen_payload IS DISTINCT FROM OLD.frozen_payload OR NEW.payload_hash IS DISTINCT FROM OLD.payload_hash OR NEW.frozen_requirements IS DISTINCT FROM OLD.frozen_requirements OR NEW.frozen_candidates IS DISTINCT FROM OLD.frozen_candidates OR NEW.frozen_contract IS DISTINCT FROM OLD.frozen_contract OR NEW.request_fingerprint IS DISTINCT FROM OLD.request_fingerprint OR NEW.valid_from IS DISTINCT FROM OLD.valid_from OR NEW.valid_until IS DISTINCT FROM OLD.valid_until THEN RAISE EXCEPTION 'Frozen approval request evidence is immutable'; END IF; RETURN NEW; END \$\$");
         DB::statement('CREATE TRIGGER approval_request_frozen_fields BEFORE UPDATE ON approval_requests FOR EACH ROW EXECUTE FUNCTION cbms_reject_approval_request_freeze()');

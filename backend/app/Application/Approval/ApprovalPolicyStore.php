@@ -35,7 +35,11 @@ final class ApprovalPolicyStore
             ->where('business_context', $context->businessContext)->where('operation', $context->operation)
             ->orderBy('id')->lockForUpdate()->get()->all();
 
-        return array_map(fn (object $row): ApprovalPolicy => $this->hydrate($row), $rows);
+        return array_map(function (object $row): ApprovalPolicy {
+            $this->requireRevision($row);
+
+            return $this->hydrate($row);
+        }, $rows);
     }
 
     public function create(ApprovalPolicy $policy, string $actorReference, string $reason): void
@@ -66,6 +70,7 @@ final class ApprovalPolicyStore
             if ($row === null) {
                 throw new InvalidArgumentException('Approval policy is unavailable.');
             }
+            $this->requireRevision($row);
             $from = ApprovalPolicyState::from((string) $row->state);
             $next = ApprovalPolicyLifecycle::transition($from, $to);
             DB::table('approval_policies')->where('id', $id)->update(['state' => $to->value, 'updated_at' => now()]);

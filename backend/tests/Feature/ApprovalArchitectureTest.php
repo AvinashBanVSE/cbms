@@ -1459,6 +1459,32 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame(1, DB::table('approval_request_stages')->where('request_id', $submission->requestId)->count());
     }
 
+    public function test_missing_canonical_revision_is_denied_without_reconstructing_history(): void
+    {
+        $store = new ApprovalPolicyStore;
+        $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
+        $store->create($policy, 'fixture-admin', 'Canonical revision fixture');
+        $missingId = CanonicalIdentifier::generate()->value;
+        $row = (array) DB::table('approval_policies')->where('id', $policy->id)->first();
+        DB::table('approval_policies')->insert([...$row, 'id' => $missingId]);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1');
+        foreach (['resolve', 'transition'] as $action) {
+            try {
+                if ($action === 'resolve') {
+                    $store->currentForContext($context);
+                } else {
+                    $store->transition($missingId, ApprovalPolicyState::INACTIVE, 'fixture-admin', 'Missing revision');
+                }
+                self::fail('Missing authoritative revision was accepted.');
+            } catch (InvalidArgumentException $error) {
+                self::assertSame('Authoritative approval revision is unavailable.', $error->getMessage());
+                self::assertSame(0, DB::table('approval_policy_revisions')->where('policy_id', $missingId)->count());
+                self::assertSame(0, DB::table('approval_policy_history')->where('policy_id', $missingId)->count());
+                self::assertSame('active', DB::table('approval_policies')->where('id', $missingId)->value('state'));
+            }
+        }
+    }
+
     private function service(): ApprovalService
     {
         return new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
