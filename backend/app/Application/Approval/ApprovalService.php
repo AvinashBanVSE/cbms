@@ -293,45 +293,45 @@ final class ApprovalService
                 DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
                 try {
                     return $this->execution->execute('Approval', $operation->identity(), $request->business_context, $request->request_key,
-                $request->payload_hash, $context->actorReference, function (string $attemptId) use ($requestId, $operation, $context): ExecutionOutcome {
-                    ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
-                    $this->lockFrozenPolicies($requestId);
-                    /** @var RequestRow|null $fresh */
-                    $fresh = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
-                    if ($fresh === null || $fresh->state !== ApprovalRequestState::APPROVED->value
-                        || $fresh->execution_control === ApprovalExecutionControl::INTEGRITY_INCIDENT->value
-                    || ! in_array($fresh->execution_control, [ApprovalExecutionControl::READY->value, ApprovalExecutionControl::RECONCILED->value], true)
-                        || ($fresh->execution_control === ApprovalExecutionControl::RECONCILED->value && $fresh->execution_attempt_id === null)) {
-                        throw new InvalidArgumentException('Approval request is no longer executable.');
-                    }
-                    $this->assertRequestBinding($fresh, $operation, $context);
-                    if (! $this->currentRequirementsMatch($fresh, $operation, $context)
-                        || ! $this->recordedReviewersRemainEligible($fresh, $operation, $context)) {
-                        throw new CurrentApprovalRequirementsChanged;
-                    }
-                    if (! $this->withinValidity($fresh, CarbonImmutable::now())) {
-                        if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $fresh->valid_until))) {
-                            throw new ApprovalExecutionCutoff;
-                        }
-                        throw new InvalidArgumentException('Approval request is outside its validity window.');
-                    }
-                    if ($fresh->execution_control === ApprovalExecutionControl::RECONCILED->value
-                        && DB::table('approval_request_terminal_events')->where('request_id', $requestId)->exists()) {
-                        throw new InvalidArgumentException('Approval request has a terminal execution boundary.');
-                    }
-                    $payload = $this->decodePayload($fresh->frozen_payload);
-                    $operation->revalidate($context, $payload);
-                    // This lock and validation are held until the operation contract returns: withdrawal,
-                    // expiry, invalidation and relevant policy changes serialize behind the mutation boundary.
-                    if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $fresh->valid_until))) {
-                        throw new ApprovalExecutionCutoff;
-                    }
-                    $outcome = $operation->execute($context, $payload, $attemptId);
-                    $this->assertRequestBinding($fresh, $operation, $context);
-                    $this->transitionRequest($fresh, ApprovalRequestState::COMPLETED, $context->actorReference, 'completed', now(), ['attempt_id' => $attemptId]);
+                        $request->payload_hash, $context->actorReference, function (string $attemptId) use ($requestId, $operation, $context): ExecutionOutcome {
+                            ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
+                            $this->lockFrozenPolicies($requestId);
+                            /** @var RequestRow|null $fresh */
+                            $fresh = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
+                            if ($fresh === null || $fresh->state !== ApprovalRequestState::APPROVED->value
+                                || $fresh->execution_control === ApprovalExecutionControl::INTEGRITY_INCIDENT->value
+                            || ! in_array($fresh->execution_control, [ApprovalExecutionControl::READY->value, ApprovalExecutionControl::RECONCILED->value], true)
+                                || ($fresh->execution_control === ApprovalExecutionControl::RECONCILED->value && $fresh->execution_attempt_id === null)) {
+                                throw new InvalidArgumentException('Approval request is no longer executable.');
+                            }
+                            $this->assertRequestBinding($fresh, $operation, $context);
+                            if (! $this->currentRequirementsMatch($fresh, $operation, $context)
+                                || ! $this->recordedReviewersRemainEligible($fresh, $operation, $context)) {
+                                throw new CurrentApprovalRequirementsChanged;
+                            }
+                            if (! $this->withinValidity($fresh, CarbonImmutable::now())) {
+                                if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $fresh->valid_until))) {
+                                    throw new ApprovalExecutionCutoff;
+                                }
+                                throw new InvalidArgumentException('Approval request is outside its validity window.');
+                            }
+                            if ($fresh->execution_control === ApprovalExecutionControl::RECONCILED->value
+                                && DB::table('approval_request_terminal_events')->where('request_id', $requestId)->exists()) {
+                                throw new InvalidArgumentException('Approval request has a terminal execution boundary.');
+                            }
+                            $payload = $this->decodePayload($fresh->frozen_payload);
+                            $operation->revalidate($context, $payload);
+                            // This lock and validation are held until the operation contract returns: withdrawal,
+                            // expiry, invalidation and relevant policy changes serialize behind the mutation boundary.
+                            if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $fresh->valid_until))) {
+                                throw new ApprovalExecutionCutoff;
+                            }
+                            $outcome = $operation->execute($context, $payload, $attemptId);
+                            $this->assertRequestBinding($fresh, $operation, $context);
+                            $this->transitionRequest($fresh, ApprovalRequestState::COMPLETED, $context->actorReference, 'completed', now(), ['attempt_id' => $attemptId]);
 
-                    return new ExecutionOutcome($outcome->key, ['approval_request' => $requestId, 'attempt_id' => $attemptId]);
-                    }, $binding, $controlledRetry);
+                            return new ExecutionOutcome($outcome->key, ['approval_request' => $requestId, 'attempt_id' => $attemptId]);
+                        }, $binding, $controlledRetry);
                 } catch (UncertainExecution) {
                     $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $request->business_context,
                         $request->request_key, $request->payload_hash, $binding);
@@ -584,6 +584,7 @@ final class ApprovalService
             // approval. Missing current policy evidence cannot turn it into No Approval.
             return false;
         }
+
         return $this->policySignature($this->policies->resolve($policyContext, $current)) === $this->policySignatureFromStoredRequirements($request);
     }
 
@@ -896,9 +897,9 @@ final class ApprovalService
     }
 
     /**
-     * @param list<string> $common
-     * @param list<list<string>> $distinctSlots
-     * @param list<string> $shared
+     * @param  list<string>  $common
+     * @param  list<list<string>>  $distinctSlots
+     * @param  list<string>  $shared
      */
     private function canChooseSharedReviewers(array $common, int $needed, array $distinctSlots, array $shared): bool
     {

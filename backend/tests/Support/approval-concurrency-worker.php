@@ -3,16 +3,19 @@
 declare(strict_types=1);
 
 use App\Application\Approval\ApprovalOperationContract;
+use App\Application\Approval\ApprovalPolicyResolver;
 use App\Application\Approval\ApprovalRequestState;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
 use App\Application\Approval\ApprovalService;
+use App\Application\Approval\ApprovalStage;
 use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\ReviewerAuthorityBinding;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
+use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
@@ -45,10 +48,11 @@ $wait = static function (string $name) use ($barrier): void {
     }
 };
 
-$binding = new class($signal, $wait) implements ReviewerAuthorityBinding {
+$binding = new class($signal, $wait) implements ReviewerAuthorityBinding
+{
     public function __construct(private Closure $signal, private Closure $wait) {}
 
-    public function resolveCandidates(App\Application\Approval\ApprovalStage $stage, ApprovalResolutionContext $context): array
+    public function resolveCandidates(ApprovalStage $stage, ApprovalResolutionContext $context): array
     {
         return [['kind' => 'user', 'reference' => 'reviewer-1']];
     }
@@ -64,20 +68,38 @@ $binding = new class($signal, $wait) implements ReviewerAuthorityBinding {
     }
 };
 
-$operation = new class($action, $requestId, $operationIdentity, $binding, $signal, $wait) implements ApprovalOperationContract {
+$operation = new class($action, $requestId, $operationIdentity, $binding, $signal, $wait) implements ApprovalOperationContract
+{
     public function __construct(private string $action, private string $requestId, private string $operationIdentity, private ReviewerAuthorityBinding $binding,
         private Closure $signal, private Closure $wait) {}
 
-    public function identity(): string { return $this->operationIdentity; }
-    public function version(): int { return 1; }
-    public function permissionReference(): string { return 'orders.change.permission'; }
-    public function reviewerBinding(): ReviewerAuthorityBinding { return $this->binding; }
+    public function identity(): string
+    {
+        return $this->operationIdentity;
+    }
+
+    public function version(): int
+    {
+        return 1;
+    }
+
+    public function permissionReference(): string
+    {
+        return 'orders.change.permission';
+    }
+
+    public function reviewerBinding(): ReviewerAuthorityBinding
+    {
+        return $this->binding;
+    }
+
     public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
     {
         return ApprovalResolutionContext::fromVerifiedFacts($requesterReference, $actorContext->accountContext, $actorContext->businessContext,
             $actorContext->operation, $actorContext->targetReference, ['role-a'], [], [], false,
             $actorContext->governingEntity !== '' ? $actorContext->governingEntity : $actorContext->businessContext);
     }
+
     public function authorizeLifecycle(string $action, ApprovalResolutionContext $context, ApprovalRequestState $currentState): void
     {
         if ($action === 'withdrawal' && $context->actorReference === 'requester-1' && getenv('GF04C_HOLD_LIFECYCLE') === '1') {
@@ -85,18 +107,21 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
             ($this->wait)('release');
         }
     }
+
     public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}
+
     public function revalidate(ApprovalResolutionContext $context, array $payload): void {}
+
     public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
     {
         DB::table('approval_request_events')->insert([
-            'id' => \App\Shared\Identity\CanonicalIdentifier::generate()->value, 'request_id' => $this->requestId,
+            'id' => CanonicalIdentifier::generate()->value, 'request_id' => $this->requestId,
             'event' => 'concurrency_effect', 'from_state' => null, 'to_state' => null,
             'actor_reference' => $context->actorReference, 'facts' => json_encode(['attempt_id' => $attemptId], JSON_THROW_ON_ERROR),
             'effective_at' => now(),
         ]);
         DB::table('business_legal_identities')->insert([
-            'id' => \App\Shared\Identity\CanonicalIdentifier::generate()->value,
+            'id' => CanonicalIdentifier::generate()->value,
             'legal_name' => 'GF-04C concurrency '.$this->requestId, 'legal_form' => 'Synthetic test record',
             'created_at' => now(), 'updated_at' => now(),
         ]);
@@ -107,6 +132,7 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
 
         return new ExecutionOutcome('concurrency-effect', []);
     }
+
     public function authoritativeOutcome(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionEvidence
     {
         return ExecutionEvidence::noSuccess(now(), 'test-no-success');
@@ -115,7 +141,7 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
 
 $actor = $action === 'withdraw' ? 'requester-1' : 'reviewer-1';
 $context = ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-concurrency', 'business-concurrency', $operationIdentity, 'target-concurrency', ['role-a']);
-$service = new ApprovalService(new App\Application\Approval\ApprovalPolicyResolver,
+$service = new ApprovalService(new ApprovalPolicyResolver,
     new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
 try {
     if ($action === 'execute') {
