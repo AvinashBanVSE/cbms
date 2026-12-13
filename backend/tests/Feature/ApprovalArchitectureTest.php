@@ -1456,6 +1456,27 @@ final class ApprovalArchitectureTest extends TestCase
                 self::assertSame('23514', $error->getCode());
             }
         }
+        foreach (['{}', '{"condition_joiner":"invalid"}'] as $configuration) {
+            try {
+                DB::transaction(function () use ($stage, $configuration): void {
+                    DB::table('approval_policies')->where('id', $stage['policy_id'])->update(['configuration' => $configuration]);
+                });
+                self::fail('Missing or invalid canonical condition configuration was accepted.');
+            } catch (QueryException $error) {
+                self::assertSame('23514', $error->getCode());
+            }
+        }
+        $request = (array) DB::table('approval_requests')->where('id', $submission->requestId)->first();
+        foreach (['request_fingerprint', 'current_stage_key'] as $field) {
+            try {
+                DB::transaction(function () use ($request, $field): void {
+                    DB::table('approval_requests')->insert([...$request, 'id' => CanonicalIdentifier::generate()->value, 'request_key' => hash('sha256', random_bytes(16)), $field => null]);
+                });
+                self::fail('Canonical request accepted missing '.$field);
+            } catch (QueryException $error) {
+                self::assertSame('23502', $error->getCode());
+            }
+        }
         self::assertSame(1, DB::table('approval_request_stages')->where('request_id', $submission->requestId)->count());
     }
 

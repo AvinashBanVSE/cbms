@@ -32,6 +32,7 @@ return new class extends Migration
         DB::statement("ALTER TABLE approval_policies ADD CONSTRAINT approval_policy_source CHECK (source IN ('user', 'role', 'business', 'inherited'))");
         DB::statement("ALTER TABLE approval_policies ADD CONSTRAINT approval_policy_state CHECK (state IN ('active', 'inactive', 'archived'))");
         DB::statement('ALTER TABLE approval_policies ADD CONSTRAINT approval_policy_version CHECK (version > 0)');
+        DB::statement("ALTER TABLE approval_policies ADD CONSTRAINT approval_policy_configuration CHECK (jsonb_exists(configuration, 'condition_joiner') AND jsonb_typeof(configuration->'condition_joiner') = 'string' AND configuration->>'condition_joiner' IN ('AND','OR'))");
 
         Schema::create('approval_policy_revisions', function (Blueprint $table): void {
             $table->uuid('id')->primary();

@@ -287,6 +287,9 @@ final class ApprovalPolicyStore
         }
         /** @var array<string,mixed> $configuration */
         $configuration = json_decode($row->configuration, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_string($configuration['condition_joiner'] ?? null)) {
+            throw new InvalidArgumentException('Approval condition configuration is unavailable.');
+        }
 
         /** @var array<string,mixed> $targetBoundary */
         $targetBoundary = json_decode($row->target_boundary, true, flags: JSON_THROW_ON_ERROR);
@@ -296,6 +299,6 @@ final class ApprovalPolicyStore
         return new ApprovalPolicy($row->id, $row->governing_entity, $row->account_context, $row->business_context,
             ApprovalPolicySource::from($row->source), $row->subject_reference, $row->operation,
             $targetBoundary, $conditions, $stages, (int) $row->version,
-            ApprovalPolicyState::from($row->state), $row->creator_reference, $provenance, is_string($configuration['condition_joiner'] ?? null) ? $configuration['condition_joiner'] : 'AND');
+            ApprovalPolicyState::from($row->state), $row->creator_reference, $provenance, $configuration['condition_joiner']);
     }
 }
