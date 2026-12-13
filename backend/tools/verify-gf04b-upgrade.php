@@ -160,6 +160,25 @@ if ($mode === 'populate') {
         }
     });
     echo "Populated known pre-000051 Approval policy/request evidence.\n";
+} elseif ($mode === 'simulate-applied-000055') {
+    // Reproduce the persisted loss from the earlier 000055 candidate using only
+    // isolated synthetic fixtures. Immutable request/revision evidence stays intact.
+    DB::transaction(static function (): void {
+        $policy = DB::table('approval_policies')->where('creator_reference', 'fixture-admin')->where('operation', 'orders.change')->value('id');
+        if ($policy === null) {
+            throw new RuntimeException('Missing historical Approval fixture.');
+        }
+        DB::statement('DROP TRIGGER approval_policy_stage_immutable ON approval_policy_stages');
+        DB::statement('DROP TRIGGER approval_request_stage_frozen_fields ON approval_request_stages');
+        DB::table('approval_policy_stages')->where('policy_id', $policy)->update(['reviewer_constraint' => 'unknown']);
+        $requests = DB::table('approval_requests')->whereIn('request_key', [hash('sha256', 'pre-000051-approval-request'), hash('sha256', 'pre-000051-conflicting-approval-request')])->pluck('id');
+        DB::table('approval_request_stages')->whereIn('request_id', $requests)->update([
+            'policy_id' => null, 'policy_version' => null, 'qualified_key' => 'legacy:review', 'mode' => 'unknown', 'reviewer_constraint' => 'unknown',
+        ]);
+        DB::statement('CREATE TRIGGER approval_request_stage_frozen_fields BEFORE UPDATE ON approval_request_stages FOR EACH ROW EXECUTE FUNCTION cbms_reject_approval_stage_freeze()');
+        DB::statement('CREATE TRIGGER approval_policy_stage_immutable BEFORE UPDATE OR DELETE ON approval_policy_stages FOR EACH ROW EXECUTE FUNCTION cbms_reject_approval_policy_record_mutation()');
+    });
+    echo "Reproduced historical 000055 evidence loss on isolated fixtures before forward recovery.\n";
 } elseif ($mode === 'verify') {
     $rows = DB::table('user_business_association_history')->orderBy('version')->get()->all();
     if (count($rows) !== 2 || $rows[0]->action !== 'establish' || $rows[1]->action !== 'suspend'

@@ -39,6 +39,8 @@ for migration in "${legacy_migrations[@]:1:4}"; do
 done
 bash tools/prepublish.sh --migrate
 cp "$saved_dir/2026_12_12_000055_preserve_legacy_approval_uncertainty.php" database/migrations/2026_12_12_000055_preserve_legacy_approval_uncertainty.php
+bash tools/prepublish.sh --migrate
+php tools/verify-gf04b-upgrade.php simulate-applied-000055
 cp "$saved_dir/2026_12_12_000056_recover_corroborated_approval_stage_evidence.php" database/migrations/2026_12_12_000056_recover_corroborated_approval_stage_evidence.php
 bash tools/prepublish.sh --migrate
 php tools/verify-gf04b-upgrade.php verify
