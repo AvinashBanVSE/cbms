@@ -35,7 +35,6 @@ use App\Application\Execution\ExecutionTransaction;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
@@ -56,8 +55,6 @@ final class ApprovalArchitectureTest extends TestCase
         }
         parent::tearDown();
     }
-
-    use DatabaseTransactions;
 
     public function test_typed_conditions_are_server_evaluated_and_fail_closed(): void
     {
@@ -130,6 +127,9 @@ final class ApprovalArchitectureTest extends TestCase
         $service->withdraw($withdrawn->requestId, $operation, $context);
         $this->assertSame('withdrawn', DB::table('approval_requests')->where('id', $withdrawn->requestId)->value('state'));
 
+        DB::rollBack();
+        DB::beginTransaction();
+
         $expiredUntil = CarbonImmutable::now()->addHour();
         $expired = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'expired'), $context, [], CarbonImmutable::now(), $expiredUntil, 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         CarbonImmutable::setTestNow($expiredUntil->addSecond());
@@ -139,6 +139,9 @@ final class ApprovalArchitectureTest extends TestCase
             CarbonImmutable::setTestNow();
         }
         $this->assertSame('expired', DB::table('approval_requests')->where('id', $expired->requestId)->value('state'));
+
+        DB::rollBack();
+        DB::beginTransaction();
 
         $invalidated = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'invalidated'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
         $service->invalidate($invalidated->requestId, $operation, $context);
@@ -295,11 +298,17 @@ final class ApprovalArchitectureTest extends TestCase
         $oneOfTwoSubmission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'one-of-two'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$oneOfTwo]);
         $this->assertSame(ApprovalRequestState::APPROVED, $service->decide($oneOfTwoSubmission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer));
 
+        DB::rollBack();
+        DB::beginTransaction();
+
         $allEligible = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [new ApprovalStage('all', 0, 2, [['kind' => 'role', 'reference' => 'role-a']], 'all_eligible')]);
         $allSubmission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'all-eligible'), $requester, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$allEligible]);
         $this->assertSame(ApprovalRequestState::PENDING, $service->decide($allSubmission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer));
         $reviewerTwo = ApprovalResolutionContext::fromVerifiedFacts('reviewer-2', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->assertSame(ApprovalRequestState::APPROVED, $service->decide($allSubmission->requestId, 'reviewer-2', ApprovalDecision::APPROVE, $operation, $reviewerTwo));
+
+        DB::rollBack();
+        DB::beginTransaction();
 
         $same = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [
             new ApprovalStage('first', 0, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'same_across_stages'),
@@ -523,14 +532,21 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $service = $this->service();
         $operation = new ApprovalOperationFake;
-        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.fence', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.fence', 'target-1', ['role-a']);
+        $operation->identityValue = 'orders.fence';
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-1', 'account-1', 'business-1',
+            ApprovalPolicySource::ROLE, 'role-a', 'orders.fence', [], [], [$this->stage('one', 0, 1)], 1,
+            ApprovalPolicyState::ACTIVE, 'fixture-admin');
         $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'postgres-fence'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        self::assertSame(1, DB::transactionLevel());
+        DB::commit();
+        DB::beginTransaction();
         config(['database.connections.gf04c_second' => config('database.connections.pgsql')]);
         $second = DB::connection('gf04c_second');
         $second->beginTransaction();
+        $second->statement("SET LOCAL lock_timeout TO '2s'");
         try {
             $second->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['approval-policy:'.$policy->id]);
             DB::statement("SET LOCAL lock_timeout TO '100ms'");
@@ -596,6 +612,12 @@ final class ApprovalArchitectureTest extends TestCase
         $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-concurrency', 'account-concurrency', 'business-concurrency',
             ApprovalPolicySource::ROLE, 'role-a', 'orders.concurrent', [], [], [$this->stage('one', 0, 1)], 1,
             ApprovalPolicyState::ACTIVE, 'fixture-admin');
+        foreach ((new ApprovalPolicyStore)->all() as $existing) {
+            if ($existing->operation === 'orders.concurrent') {
+                $policy = $existing;
+                break;
+            }
+        }
         $submission = $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', $key), $requestContext, [],
             CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'),
             $operation, [$policy]);
@@ -925,6 +947,9 @@ final class ApprovalArchitectureTest extends TestCase
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewerOne = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewerTwo = ApprovalResolutionContext::fromVerifiedFacts('reviewer-2', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        DB::rollBack();
+        DB::beginTransaction();
+
         $same = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [
             new ApprovalStage('first', 0, 2, [['kind' => 'role', 'reference' => 'role-a']], 'multiple', 'same_across_stages'),
             new ApprovalStage('second', 1, 2, [['kind' => 'role', 'reference' => 'role-a']], 'multiple', 'same_across_stages'),
@@ -934,6 +959,9 @@ final class ApprovalArchitectureTest extends TestCase
         $service->decide($submission->requestId, 'reviewer-2', ApprovalDecision::APPROVE, $operation, $reviewerTwo);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewerOne);
         self::assertSame(ApprovalRequestState::APPROVED, $service->decide($submission->requestId, 'reviewer-2', ApprovalDecision::APPROVE, $operation, $reviewerTwo));
+
+        DB::rollBack();
+        DB::beginTransaction();
 
         $asymmetric = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [
             new ApprovalStage('ordinary', 0, 1, [['kind' => 'role', 'reference' => 'role-a']]),
