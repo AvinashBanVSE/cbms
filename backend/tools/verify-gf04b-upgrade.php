@@ -119,6 +119,29 @@ if ($mode === 'populate') {
             'id' => $stage, 'request_id' => $request, 'stage_key' => $stageKey, 'ordinal' => 0, 'required_count' => 1,
             'status' => 'approved', 'frozen_candidates' => json_encode([['kind' => 'user', 'reference' => 'reviewer-1']]),
         ]);
+        // Deliberately preserve a conflicting immutable snapshot. The forward
+        // recovery must not rewrite this legacy stage using evidence from another mode.
+        $mismatchedRequest = CanonicalIdentifier::generate()->value;
+        $mismatchedStage = CanonicalIdentifier::generate()->value;
+        $mismatchedKey = hash('sha256', 'pre-000051-conflicting-approval-request');
+        $mismatchedRequirements = ['policies' => [['id' => $policy, 'version' => 1, 'state' => 'active']], 'stages' => [[
+            'policy_id' => $policy, 'policy_version' => 1, 'key' => $stageKey, 'qualified_key' => $qualified,
+            'mode' => 'multiple', 'reviewer_constraint' => 'distinct_per_stage',
+        ]]];
+        DB::table('approval_requests')->insert([
+            'id' => $mismatchedRequest, 'request_key' => $mismatchedKey, 'governing_entity' => 'business-1',
+            'account_context' => 'account-1', 'business_context' => 'business-1', 'operation' => 'orders.change',
+            'target_reference' => 'target-2', 'requester_reference' => 'requester-2', 'beneficiary_references' => json_encode([]),
+            'frozen_payload' => json_encode($payload), 'payload_hash' => $payloadHash,
+            'frozen_requirements' => json_encode($mismatchedRequirements), 'frozen_candidates' => json_encode([$stageKey => [['kind' => 'user', 'reference' => 'reviewer-2']]]),
+            'frozen_contract' => json_encode(['identity' => 'orders.change', 'version' => 1, 'permission' => 'orders.change.permission', 'target' => 'target-2', 'request_key' => $mismatchedKey, 'payload_hash' => $payloadHash]),
+            'valid_from' => now()->subMinute(), 'valid_until' => now()->addHour(), 'state' => 'approved', 'execution_control' => 'ready',
+            'current_stage' => 0, 'approved_at' => $at, 'created_at' => $at, 'updated_at' => $at,
+        ]);
+        DB::table('approval_request_stages')->insert([
+            'id' => $mismatchedStage, 'request_id' => $mismatchedRequest, 'stage_key' => $stageKey, 'ordinal' => 0, 'required_count' => 1,
+            'status' => 'approved', 'frozen_candidates' => json_encode([['kind' => 'user', 'reference' => 'reviewer-2']]),
+        ]);
         DB::table('approval_request_candidates')->insert([
             'id' => $candidate, 'request_id' => $request, 'stage_id' => $stage, 'reviewer_reference' => 'reviewer-1',
             'reviewer_kind' => 'user', 'status' => 'frozen',
@@ -156,7 +179,8 @@ if ($mode === 'populate') {
         || DB::table('approval_request_decisions')->where('request_id', $request->id)->where('decision', 'approve')->count() !== 1
         || DB::table('approval_request_events')->where('request_id', $request->id)->count() !== 3
         || $request->request_fingerprint !== null
-        || DB::table('approval_request_stages')->where('request_id', $request->id)->where('mode', 'unknown')->count() !== 1) {
+        || DB::table('approval_request_stages')->where('request_id', DB::table('approval_requests')->where('request_key', hash('sha256', 'pre-000051-conflicting-approval-request'))->value('id'))
+            ->where('mode', 'unknown')->where('qualified_key', 'legacy:review')->count() !== 1) {
         throw new RuntimeException('The populated Approval upgrade did not preserve known evidence or keep unavailable legacy fingerprint unknown.');
     }
     echo "Preserved known Approval evidence; unavailable legacy fingerprint remains unknown.\n";

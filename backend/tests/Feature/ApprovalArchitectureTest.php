@@ -445,6 +445,39 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertSame('uncertain', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
     }
 
+    public function test_equal_effective_time_terminal_events_open_incident_without_fabricating_order(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'terminal-tie'), $requestContext, [],
+            CarbonImmutable::now()->subHour(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation,
+            [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($submission->requestId, $operation, $reviewContext);
+        } catch (ApprovalSecureError) {
+        }
+
+        $tie = CarbonImmutable::now();
+        CarbonImmutable::setTestNow($tie);
+        try {
+            $service->withdraw($submission->requestId, $operation, $requestContext);
+            $service->invalidate($submission->requestId, $operation, $requestContext, 'same_time_authority_loss');
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+        $operation->evidence = ExecutionEvidence::noSuccess($tie->addSecond(), 'reconciled-no-success');
+        $service->reconcile($submission->requestId, $operation, $reviewContext);
+
+        self::assertSame('approved', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+        self::assertSame('integrity_incident', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
+        self::assertSame('ambiguous_terminal_order', DB::table('approval_integrity_incidents')->where('request_id', $submission->requestId)->value('kind'));
+        self::assertSame(2, DB::table('approval_request_terminal_events')->where('request_id', $submission->requestId)->count());
+    }
+
     public function test_success_evidence_after_a_terminal_event_opens_an_integrity_incident(): void
     {
         $service = $this->service();
@@ -530,6 +563,7 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame('denied', $this->finishConcurrencyWorker($withdraw, $barrier, 'withdraw-behind-execute'));
         self::assertSame('completed', DB::table('approval_requests')->where('id', $first)->value('state'));
         self::assertSame(1, DB::table('approval_request_events')->where('request_id', $first)->where('event', 'concurrency_effect')->count());
+        self::assertSame(1, DB::table('business_legal_identities')->where('legal_name', 'GF-04C concurrency '.$first)->count());
         $firstKey = DB::table('approval_requests')->where('id', $first)->value('request_key');
         $firstAttempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $firstKey)->first();
         self::assertSame('committed', $firstAttempt->status);
@@ -549,6 +583,9 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame('denied', $this->finishConcurrencyWorker($execute, $barrier, 'execute-behind-withdraw'));
         self::assertSame('withdrawn', DB::table('approval_requests')->where('id', $second)->value('state'));
         self::assertSame(0, DB::table('approval_request_events')->where('request_id', $second)->where('event', 'concurrency_effect')->count());
+        self::assertSame(0, DB::table('business_legal_identities')->where('legal_name', 'GF-04C concurrency '.$second)->count());
+        $secondKey = DB::table('approval_requests')->where('id', $second)->value('request_key');
+        self::assertSame(0, DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $secondKey)->count());
         $this->removeConcurrencyBarrier($barrier);
     }
 
@@ -712,6 +749,25 @@ final class ApprovalArchitectureTest extends TestCase
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $this->expectException(ApprovalSecureError::class);
         $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', 'stale-policy'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), new ApprovalOperationFake, [$policy]);
+    }
+
+    public function test_unpersisted_caller_policy_cannot_authorize_approval_or_no_approval(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $required = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
+        $explicitNoApproval = $this->policy(ApprovalPolicySource::USER, 'requester-1', []);
+
+        foreach ([$required, $explicitNoApproval] as $unpersistedPolicy) {
+            try {
+                $service->submit(new ApprovalRequestInput(hash('sha256', 'unpersisted-'.$unpersistedPolicy->id), $context, [],
+                    CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$unpersistedPolicy]);
+                self::fail('Caller-provided policy was accepted without matching current database policy evidence.');
+            } catch (ApprovalSecureError) {
+                self::assertSame(0, DB::table('approval_requests')->count());
+            }
+        }
     }
 
     public function test_review_revalidates_a_newly_applicable_higher_precedence_policy(): void

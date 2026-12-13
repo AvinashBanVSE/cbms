@@ -89,17 +89,11 @@ final class ApprovalService
                 // newly-created higher-precedence policy.
                 ApprovalPolicyStore::lockApplicability($input->context->accountContext, $input->context->businessContext, $input->context->operation);
                 $currentPolicies = (new ApprovalPolicyStore)->currentForContext($input->context);
-                if ($currentPolicies === []) {
-                    if ($resolution->required) {
-                        throw new ApprovalSecureError;
-                    }
-                } else {
-                    $currentResolution = $this->policies->resolve($input->context, $currentPolicies);
-                    if ($this->policySignature($currentResolution) !== $policySignature) {
-                        throw new ApprovalSecureError;
-                    }
-                    $resolution = $currentResolution;
+                $currentResolution = $this->policies->resolve($input->context, $currentPolicies);
+                if ($this->policySignature($currentResolution) !== $policySignature) {
+                    throw new ApprovalSecureError;
                 }
+                $resolution = $currentResolution;
                 if (! $resolution->required || $input->context->protectedOwner) {
                     return ApprovalSubmission::noRequest($resolution, $input->context->protectedOwner);
                 }
@@ -438,6 +432,8 @@ final class ApprovalService
             $terminal = $this->firstTerminalEvent($request->id);
             if ($terminal !== null) {
                 $this->finalizeTerminalEvidence($request, $terminal);
+            } elseif ($this->hasAmbiguousTerminalOrder($request->id)) {
+                $this->recordTerminalOrderingIncident($request, $evidence);
             } elseif ($evidence->outcome === 'no_success') {
                 // RECONCILED is an execution-control condition only; it is not a Request state.
                 DB::table('approval_requests')->where('id', $requestId)->update(['execution_control' => ApprovalExecutionControl::RECONCILED->value, 'updated_at' => now()]);
@@ -655,18 +651,19 @@ final class ApprovalService
                 || $prior->contains('reviewer_constraint', 'distinct_across_request')) && $prior->isNotEmpty()) {
             throw new ApprovalSecureError;
         }
+        /** @var list<object{id:string,required_count:int}> $sameStageRows */
         $sameStageRows = DB::table('approval_request_stages')->where('request_id', $requestId)
-            ->where('reviewer_constraint', 'same_across_stages')->get(['id', 'required_count']);
+            ->where('reviewer_constraint', 'same_across_stages')->get(['id', 'required_count'])->all();
         $sameReviewers = DB::table('approval_request_decisions as d')->join('approval_request_stages as s', 's.id', '=', 'd.stage_id')
             ->where('d.request_id', $requestId)->where('s.reviewer_constraint', 'same_across_stages')
             ->distinct()->pluck('d.reviewer_reference')->all();
-        if (($stage->reviewer_constraint === 'same_across_stages' || $sameReviewers !== []) && $sameStageRows->isNotEmpty()) {
-            $required = (int) $sameStageRows->first()->required_count;
+        if (($stage->reviewer_constraint === 'same_across_stages' || $sameReviewers !== []) && $sameStageRows !== []) {
+            $required = $sameStageRows[0]->required_count;
             $completedSets = [];
             foreach ($sameStageRows as $sameStage) {
                 $decisions = DB::table('approval_request_decisions')->where('stage_id', $sameStage->id)
                     ->orderBy('reviewer_reference')->pluck('reviewer_reference')->all();
-                if (count($decisions) >= (int) $sameStage->required_count) {
+                if (count($decisions) >= $sameStage->required_count) {
                     $completedSets[] = $decisions;
                 }
             }
@@ -739,15 +736,58 @@ final class ApprovalService
 
     private function firstTerminalEvent(string $requestId): ?object
     {
-        /** @var TerminalRow|null $terminal */
-        $terminal = DB::table('approval_request_terminal_events')->where('request_id', $requestId)
-            ->orderBy('effective_at')
-            // Equal effective instants use fixed domain precedence. Observation and
-            // insert order are not authority; cutoff and loss boundaries win ties.
-            ->orderByRaw("CASE candidate_state WHEN 'expired' THEN 0 WHEN 'invalidated' THEN 1 WHEN 'rejected' THEN 2 WHEN 'withdrawn' THEN 3 WHEN 'execution_failed' THEN 4 ELSE 5 END")
-            ->orderBy('candidate_state')->first();
+        /** @var TerminalRow|null $first */
+        $first = DB::table('approval_request_terminal_events')->where('request_id', $requestId)
+            ->orderBy('effective_at')->first();
+        if ($first === null) {
+            return null;
+        }
 
-        return $terminal;
+        // Equal effective times do not establish an authoritative order. Do not
+        // manufacture precedence between distinct terminal outcomes.
+        $sameInstant = DB::table('approval_request_terminal_events')->where('request_id', $requestId)
+            ->where('effective_at', $first->effective_at)->count();
+        if ($sameInstant !== 1) {
+            return null;
+        }
+
+        return $first;
+    }
+
+    private function hasAmbiguousTerminalOrder(string $requestId): bool
+    {
+        /** @var TerminalRow|null $first */
+        $first = DB::table('approval_request_terminal_events')->where('request_id', $requestId)
+            ->orderBy('effective_at')->first();
+        if ($first === null) {
+            return false;
+        }
+
+        return DB::table('approval_request_terminal_events')->where('request_id', $requestId)
+            ->where('effective_at', $first->effective_at)->count() > 1;
+    }
+
+    /** @param RequestRow $request */
+    private function recordTerminalOrderingIncident(object $request, ExecutionEvidence $evidence): void
+    {
+        $incident = CanonicalIdentifier::generate()->value;
+        $events = DB::table('approval_request_terminal_events')->where('request_id', $request->id)
+            ->orderBy('effective_at')->get(['candidate_state', 'effective_at']);
+        DB::table('approval_integrity_incidents')->insert([
+            'id' => $incident, 'request_id' => $request->id, 'attempt_id' => $request->execution_attempt_id,
+            'kind' => 'ambiguous_terminal_order', 'status' => 'open',
+            'evidence' => json_encode([
+                'outcome' => $evidence->outcome, 'reference' => $evidence->reference,
+                'terminal_events' => $events->map(static fn (object $event): array => [
+                    'state' => $event->candidate_state, 'effective_at' => $event->effective_at,
+                ])->all(),
+            ], JSON_THROW_ON_ERROR),
+            'occurred_at' => $evidence->effectiveAt,
+        ]);
+        DB::table('approval_requests')->where('id', $request->id)->update([
+            'execution_control' => ApprovalExecutionControl::INTEGRITY_INCIDENT->value,
+            'integrity_incident_id' => $incident, 'updated_at' => now(),
+        ]);
     }
 
     /** @param RequestRow $request @param TerminalRow|null $terminal */
@@ -841,6 +881,7 @@ final class ApprovalService
                     throw new InvalidArgumentException('Same-across-stages quorum is not feasible.');
                 }
             }
+            /** @var list<list<string>> $distinctSlots */
             $distinctSlots = [];
             foreach ($distinctStages as $stage) {
                 $count = $stage->mode === 'all_eligible' ? count($candidates[$stage->qualifiedKey()]) : $stage->requiredCount;
@@ -854,10 +895,15 @@ final class ApprovalService
         }
     }
 
-    /** @param list<string> $common @param list<list<string>> $distinctSlots @param list<string> $shared */
+    /**
+     * @param list<string> $common
+     * @param list<list<string>> $distinctSlots
+     * @param list<string> $shared
+     */
     private function canChooseSharedReviewers(array $common, int $needed, array $distinctSlots, array $shared): bool
     {
         if ($needed === 0) {
+            /** @var list<list<array{kind:string,reference:string}>> $slots */
             $slots = [];
             foreach ($distinctSlots as $slot) {
                 $slots[] = array_map(static fn (string $reference): array => ['kind' => 'user', 'reference' => $reference], $slot);

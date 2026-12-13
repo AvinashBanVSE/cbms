@@ -27,12 +27,19 @@ return new class extends Migration
                   AND frozen.value->>'policy_id' = p.policy_id::text
                   AND frozen.value->>'policy_version' = p.policy_version::text
                   AND frozen.value->>'reviewer_constraint' IN ('distinct_per_stage','distinct_across_request','same_across_stages')
-                  AND EXISTS (SELECT 1 FROM approval_policy_revisions revision WHERE revision.policy_id = p.policy_id AND revision.version = p.policy_version)
+                  AND EXISTS (
+                      SELECT 1 FROM approval_policy_revisions revision,
+                           jsonb_array_elements(COALESCE(revision.stage_evidence, '[]'::jsonb)) AS historical(value)
+                      WHERE revision.policy_id = p.policy_id AND revision.version = p.policy_version
+                        AND COALESCE(historical.value->>'stage_key', historical.value->>'key') = p.stage_key
+                        AND (NOT (historical.value ? 'reviewer_constraint')
+                             OR historical.value->>'reviewer_constraint' = frozen.value->>'reviewer_constraint')
+                  )
                   AND NOT EXISTS (
                       SELECT 1 FROM approval_policy_revisions revision,
                            jsonb_array_elements(COALESCE(revision.stage_evidence, '[]'::jsonb)) AS historical(value)
                       WHERE revision.policy_id = p.policy_id AND revision.version = p.policy_version
-                        AND historical.value->>'stage_key' = p.stage_key
+                        AND COALESCE(historical.value->>'stage_key', historical.value->>'key') = p.stage_key
                         AND historical.value ? 'reviewer_constraint'
                         AND historical.value->>'reviewer_constraint' <> frozen.value->>'reviewer_constraint'
                   )
@@ -57,7 +64,8 @@ return new class extends Migration
             FROM approval_requests request,
                  jsonb_array_elements(COALESCE(request.frozen_requirements->'stages', '[]'::jsonb)) AS requirement(value),
                  approval_policy_revisions revision,
-                 jsonb_array_elements(COALESCE(revision.stage_evidence, '[]'::jsonb)) AS stage_evidence(value)
+                 jsonb_array_elements(COALESCE(revision.stage_evidence, '[]'::jsonb)) AS stage_evidence(value),
+                 approval_policy_stages policy_stage
             WHERE s.request_id = request.id
               AND s.qualified_key LIKE 'legacy:%'
               AND requirement.value->>'key' = s.stage_key
@@ -65,7 +73,15 @@ return new class extends Migration
               AND requirement.value->>'policy_version' ~ '^[1-9][0-9]*$'
               AND revision.policy_id = (requirement.value->>'policy_id')::uuid
               AND revision.version = (requirement.value->>'policy_version')::bigint
-              AND stage_evidence.value->>'stage_key' = s.stage_key
+              AND COALESCE(stage_evidence.value->>'stage_key', stage_evidence.value->>'key') = s.stage_key
+              AND policy_stage.policy_id = revision.policy_id
+              AND policy_stage.policy_version = revision.version
+              AND policy_stage.stage_key = s.stage_key
+              AND policy_stage.mode = requirement.value->>'mode'
+              AND policy_stage.reviewer_constraint = requirement.value->>'reviewer_constraint'
+              AND (NOT (stage_evidence.value ? 'mode') OR stage_evidence.value->>'mode' = requirement.value->>'mode')
+              AND (NOT (stage_evidence.value ? 'reviewer_constraint')
+                   OR stage_evidence.value->>'reviewer_constraint' = requirement.value->>'reviewer_constraint')
         SQL);
 
         DB::statement('CREATE TRIGGER approval_request_stage_frozen_fields BEFORE UPDATE ON approval_request_stages FOR EACH ROW EXECUTE FUNCTION cbms_reject_approval_stage_freeze()');

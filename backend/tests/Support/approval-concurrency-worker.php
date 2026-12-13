@@ -95,6 +95,11 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
             'actor_reference' => $context->actorReference, 'facts' => json_encode(['attempt_id' => $attemptId], JSON_THROW_ON_ERROR),
             'effective_at' => now(),
         ]);
+        DB::table('business_legal_identities')->insert([
+            'id' => \App\Shared\Identity\CanonicalIdentifier::generate()->value,
+            'legal_name' => 'GF-04C concurrency '.$this->requestId, 'legal_form' => 'Synthetic test record',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
         if (getenv('GF04C_HOLD_EXECUTION') === '1') {
             ($this->signal)('mutation-ready');
             ($this->wait)('release');
