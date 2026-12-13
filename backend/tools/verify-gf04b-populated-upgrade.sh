@@ -38,9 +38,6 @@ for migration in "${legacy_migrations[@]:1:4}"; do
   cp "$saved_dir/$(basename "$migration")" "$migration"
 done
 bash tools/prepublish.sh --migrate
-git show 5962ba251223284436f200c6c6e6f516f4df265b:backend/database/migrations/2026_12_12_000055_preserve_legacy_approval_uncertainty.php \
-  > database/migrations/2026_12_12_000055_preserve_legacy_approval_uncertainty.php
-bash tools/prepublish.sh --migrate
 cp "$saved_dir/2026_12_12_000055_preserve_legacy_approval_uncertainty.php" database/migrations/2026_12_12_000055_preserve_legacy_approval_uncertainty.php
 cp "$saved_dir/2026_12_12_000056_recover_corroborated_approval_stage_evidence.php" database/migrations/2026_12_12_000056_recover_corroborated_approval_stage_evidence.php
 bash tools/prepublish.sh --migrate
