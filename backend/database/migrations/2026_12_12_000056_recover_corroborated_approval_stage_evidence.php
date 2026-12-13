@@ -40,7 +40,7 @@ return new class extends Migration
                            jsonb_array_elements(COALESCE(revision.stage_evidence, '[]'::jsonb)) AS historical(value)
                       WHERE revision.policy_id = p.policy_id AND revision.version = p.policy_version
                         AND COALESCE(historical.value->>'stage_key', historical.value->>'key') = p.stage_key
-                        AND historical.value ? 'reviewer_constraint'
+                        AND jsonb_exists(historical.value, 'reviewer_constraint')
                         AND historical.value->>'reviewer_constraint' <> frozen.value->>'reviewer_constraint'
                   )
                 GROUP BY p.policy_id, p.policy_version, p.stage_key
