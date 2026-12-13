@@ -28,10 +28,12 @@ $operationIdentity = getenv('GF04C_OPERATION') ?: '';
 $requestId = getenv('GF04C_REQUEST_ID') ?: '';
 $barrier = getenv('GF04C_BARRIER_DIR') ?: '';
 $appName = getenv('GF04C_APP_NAME') ?: '';
-if (! in_array($action, ['execute', 'withdraw'], true) || $requestId === '' || $barrier === '' || $appName === '' || $operationIdentity === '') {
+if (! in_array($action, ['execute', 'withdraw', 'invalidate', 'expire', 'policy'], true) || $requestId === '' || $barrier === '' || $appName === '' || $operationIdentity === '') {
     fwrite(STDERR, "Invalid worker configuration.\n");
     exit(2);
 }
+DB::statement("SET lock_timeout TO '10s'");
+DB::statement("SET statement_timeout TO '30s'");
 DB::select('SELECT set_config(?, ?, false)', ['application_name', $appName]);
 file_put_contents($barrier.'/pid-'.$action, (string) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, LOCK_EX);
 
@@ -102,7 +104,7 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
 
     public function authorizeLifecycle(string $action, ApprovalResolutionContext $context, ApprovalRequestState $currentState): void
     {
-        if ($action === 'withdrawal' && $context->actorReference === 'requester-1' && getenv('GF04C_HOLD_LIFECYCLE') === '1') {
+        if (in_array($action, ['withdrawal', 'invalidation', 'expiry'], true) && $context->actorReference === 'requester-1' && getenv('GF04C_HOLD_LIFECYCLE') === '1') {
             ($this->signal)('lifecycle-locked');
             ($this->wait)('release');
         }
@@ -130,6 +132,13 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
             ($this->wait)('release');
         }
 
+        if (getenv('GF04C_EXECUTION_MODE') === 'uncertain') {
+            throw new \App\Application\Approval\UncertainExecution;
+        }
+        if (getenv('GF04C_EXECUTION_MODE') === 'rollback') {
+            throw new RuntimeException('Synthetic mutation rollback');
+        }
+
         return new ExecutionOutcome('concurrency-effect', []);
     }
 
@@ -139,7 +148,7 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
     }
 };
 
-$actor = $action === 'withdraw' ? 'requester-1' : 'reviewer-1';
+$actor = $action !== 'execute' ? 'requester-1' : 'reviewer-1';
 $context = ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-concurrency', 'business-concurrency', $operationIdentity, 'target-concurrency', ['role-a']);
 $service = new ApprovalService(new ApprovalPolicyResolver,
     new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
@@ -148,12 +157,37 @@ try {
         $service->execute($requestId, $operation, $context);
         file_put_contents($barrier.'/result-'.$appName, 'executed', LOCK_EX);
     } else {
-        $signal('withdraw-started');
-        $service->withdraw($requestId, $operation, $context);
-        file_put_contents($barrier.'/result-'.$appName, 'withdrawn', LOCK_EX);
+        if ($action === 'policy') {
+            DB::transaction(function () use ($requestId, $signal, $wait): void {
+                $request = DB::table('approval_requests')->where('id', $requestId)->first();
+                $requirements = json_decode((string) $request->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
+                (new \App\Application\Approval\ApprovalPolicyStore)->transition($requirements['policies'][0]['id'], \App\Application\Approval\ApprovalPolicyState::INACTIVE, 'fixture-admin', 'Concurrent policy change');
+                if (getenv('GF04C_HOLD_LIFECYCLE') === '1') {
+                    $signal('lifecycle-locked');
+                    $wait('release');
+                }
+            });
+            $result = 'policy_changed';
+        } elseif ($action === 'expire') {
+            \Carbon\CarbonImmutable::setTestNow(\Carbon\CarbonImmutable::parse((string) DB::table('approval_requests')->where('id', $requestId)->value('valid_until')));
+            $service->expire($requestId, $operation, $context);
+            $result = 'expired';
+        } elseif ($action === 'invalidate') {
+            $service->invalidate($requestId, $operation, $context);
+            $result = 'invalidated';
+        } else {
+            $service->withdraw($requestId, $operation, $context);
+            $result = 'withdrawn';
+        }
+        file_put_contents($barrier.'/result-'.$appName, $result, LOCK_EX);
     }
 } catch (ApprovalSecureError) {
     file_put_contents($barrier.'/result-'.$appName, 'denied', LOCK_EX);
 } catch (InvalidArgumentException) {
     file_put_contents($barrier.'/result-'.$appName, 'denied', LOCK_EX);
+} catch (RuntimeException $error) {
+    if ($error->getMessage() !== 'Synthetic mutation rollback') {
+        throw $error;
+    }
+    file_put_contents($barrier.'/result-'.$appName, 'rolled_back', LOCK_EX);
 }
