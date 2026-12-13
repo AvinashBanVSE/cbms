@@ -12,6 +12,7 @@ fi
 migration=database/migrations/2026_12_12_000048_preserve_association_scope_restoration.php
 saved_dir=$(mktemp -d)
 cp "$migration" "$saved_dir/migration.php"
+export CBMS_APPROVAL_PRESERVATION_FILE="$saved_dir/approval.json"
 restore() {
   cp "$saved_dir/migration.php" "$migration"
   rm -rf "$saved_dir"
@@ -21,7 +22,6 @@ rm "$migration"
 bash tools/prepublish.sh --migrate
 php tools/verify-gf04b-upgrade.php populate
 php tools/verify-gf04b-upgrade.php populate-approval
-restore
-trap - EXIT
+cp "$saved_dir/migration.php" "$migration"
 bash tools/prepublish.sh --migrate
 php tools/verify-gf04b-upgrade.php verify

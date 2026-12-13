@@ -2,9 +2,24 @@
 
 declare(strict_types=1);
 
+use App\Application\Approval\ApprovalDecision;
+use App\Application\Approval\ApprovalPolicy;
+use App\Application\Approval\ApprovalPolicyResolver;
+use App\Application\Approval\ApprovalPolicySource;
+use App\Application\Approval\ApprovalPolicyState;
+use App\Application\Approval\ApprovalPolicyStore;
+use App\Application\Approval\ApprovalRequestInput;
+use App\Application\Approval\ApprovalResolutionContext;
+use App\Application\Approval\ApprovalService;
+use App\Application\Approval\ApprovalStage;
+use App\Application\Execution\AttemptReconciler;
+use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionTransaction;
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Tests\Feature\ApprovalOperationFake;
 
 require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
@@ -13,6 +28,23 @@ $app->make(Kernel::class)->bootstrap();
 if (getenv('APP_ENV') !== 'testing' || getenv('CBMS_TEST_DB_MODE') !== 'migration'
     || getenv('CBMS_TEST_DB_ROLE') !== 'cbms_test_migrator') {
     throw new RuntimeException('Populated upgrade requires the isolated migration identity.');
+}
+
+// Preserve actual rows produced by the sole Approval implementation, not reconstructed snapshots.
+$approvalSnapshot = static function (): string {
+    $rows = [];
+    foreach (['approval_policies', 'approval_policy_revisions', 'approval_policy_conditions', 'approval_policy_stages',
+        'approval_policy_history', 'approval_requests', 'approval_request_stages', 'approval_request_candidates',
+        'approval_request_decisions', 'approval_request_events', 'approval_integrity_incidents',
+        'approval_request_terminal_events', 'approval_execution_evidence'] as $table) {
+        $rows[$table] = DB::table($table)->orderBy('id')->get()->all();
+    }
+
+    return json_encode($rows, JSON_THROW_ON_ERROR);
+};
+$preservationFile = getenv('CBMS_APPROVAL_PRESERVATION_FILE');
+if (! is_string($preservationFile) || $preservationFile === '') {
+    throw new RuntimeException('Canonical preservation requires its isolated temporary snapshot path.');
 }
 
 $mode = $argv[1] ?? '';
@@ -71,79 +103,27 @@ if ($mode === 'populate') {
     });
     echo "Populated pre-000048 association history.\n";
 } elseif ($mode === 'populate-approval') {
+    // Reuse the existing non-serving operation fixture; do not duplicate the business writer.
+    require_once __DIR__.'/../tests/Feature/ApprovalArchitectureTest.php';
     DB::transaction(static function (): void {
-        $policy = CanonicalIdentifier::generate()->value;
-        $request = CanonicalIdentifier::generate()->value;
-        $stage = CanonicalIdentifier::generate()->value;
-        $candidate = CanonicalIdentifier::generate()->value;
-        $decision = CanonicalIdentifier::generate()->value;
-        $at = now();
-        $payload = ['amount' => 1];
-        $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
-        $requestKey = hash('sha256', 'canonical-approval-request');
-        $stageKey = 'review';
-        $qualified = $policy.':1:'.$stageKey;
-        DB::table('approval_policies')->insert([
-            'id' => $policy, 'governing_entity' => 'business-1', 'account_context' => 'account-1',
-            'business_context' => 'business-1', 'source' => 'business', 'subject_reference' => null,
-            'operation' => 'orders.change', 'target_boundary' => json_encode([]),
-            'configuration' => json_encode(['condition_joiner' => 'AND']), 'version' => 1, 'state' => 'active',
-            'creator_reference' => 'fixture-admin', 'provenance' => json_encode(['fixture' => 'canonical-known']),
-            'created_at' => $at, 'updated_at' => $at,
-        ]);
-        DB::table('approval_policy_revisions')->insert([
-            'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $policy, 'version' => 1, 'state' => 'active',
-            'identity_evidence' => json_encode(['operation' => 'orders.change', 'account_context' => 'account-1', 'business_context' => 'business-1']),
-            'configuration_evidence' => json_encode(['condition_joiner' => 'AND']), 'condition_evidence' => '[]',
-            'stage_evidence' => json_encode([['key' => $stageKey, 'mode' => 'single', 'reviewer_constraint' => 'distinct_per_stage']]),
-            'provenance' => json_encode(['fixture' => 'canonical']), 'recorded_at' => $at,
-        ]);
-        DB::table('approval_policy_stages')->insert([
-            'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $policy, 'policy_version' => 1,
-            'stage_key' => $stageKey, 'ordinal' => 0, 'required_count' => 1, 'mode' => 'single', 'reviewer_constraint' => 'distinct_per_stage',
-            'reviewer_selectors' => json_encode([['kind' => 'role', 'reference' => 'role-a']]),
-        ]);
-        DB::table('approval_policy_history')->insert([
-            'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $policy, 'version' => 1,
-            'action' => 'created', 'from_state' => null, 'to_state' => 'active', 'actor_reference' => 'fixture-admin',
-            'reason' => 'Known populated-upgrade fixture', 'facts' => json_encode(['fixture' => true]), 'effective_at' => $at,
-        ]);
-        $requirements = ['policies' => [['id' => $policy, 'version' => 1, 'state' => 'active']], 'stages' => [[
-            'policy_id' => $policy, 'policy_version' => 1, 'key' => $stageKey, 'qualified_key' => $qualified,
-            'mode' => 'single', 'reviewer_constraint' => 'distinct_per_stage',
-        ]]];
-        DB::table('approval_requests')->insert([
-            'id' => $request, 'request_key' => $requestKey, 'request_fingerprint' => hash('sha256', 'canonical-fixture-payload'), 'current_stage_key' => $qualified, 'governing_entity' => 'business-1',
-            'account_context' => 'account-1', 'business_context' => 'business-1', 'operation' => 'orders.change',
-            'target_reference' => 'target-1', 'requester_reference' => 'requester-1', 'beneficiary_references' => json_encode([]),
-            'frozen_payload' => json_encode($payload), 'payload_hash' => $payloadHash,
-            'frozen_requirements' => json_encode($requirements), 'frozen_candidates' => json_encode([$stageKey => [['kind' => 'user', 'reference' => 'reviewer-1']]]),
-            'frozen_contract' => json_encode(['identity' => 'orders.change', 'version' => 1, 'permission' => 'orders.change.permission', 'target' => 'target-1', 'request_key' => $requestKey, 'payload_hash' => $payloadHash]),
-            'valid_from' => now()->subMinute(), 'valid_until' => now()->addHour(), 'state' => 'approved', 'execution_control' => 'ready',
-            'current_stage' => 0, 'approved_at' => $at, 'created_at' => $at, 'updated_at' => $at,
-        ]);
-        DB::table('approval_request_stages')->insert([
-            'id' => $stage, 'request_id' => $request, 'stage_key' => $stageKey, 'policy_id' => $policy, 'policy_version' => 1, 'qualified_key' => $qualified, 'mode' => 'single', 'reviewer_constraint' => 'distinct_per_stage', 'ordinal' => 0, 'required_count' => 1,
-            'status' => 'approved', 'frozen_candidates' => json_encode([['kind' => 'user', 'reference' => 'reviewer-1']]),
-        ]);
-        DB::table('approval_request_candidates')->insert([
-            'id' => $candidate, 'request_id' => $request, 'stage_id' => $stage, 'reviewer_reference' => 'reviewer-1',
-            'reviewer_kind' => 'user', 'status' => 'frozen',
-        ]);
-        DB::table('approval_request_decisions')->insert([
-            'id' => $decision, 'request_id' => $request, 'stage_id' => $stage, 'reviewer_reference' => 'reviewer-1',
-            'decision' => 'approve', 'eligibility_fingerprint' => hash('sha256', 'reviewer-1|orders.change|target-1'),
-            'facts' => json_encode(['fixture' => true]), 'recorded_at' => $at,
-        ]);
-        foreach ([['submitted', null, 'pending'], ['decision_recorded', 'pending', 'pending'], ['quorum_reached', 'pending', 'approved']] as $event) {
-            DB::table('approval_request_events')->insert([
-                'id' => CanonicalIdentifier::generate()->value, 'request_id' => $request, 'event' => $event[0],
-                'from_state' => $event[1], 'to_state' => $event[2], 'actor_reference' => 'fixture-admin',
-                'facts' => json_encode(['fixture' => true]), 'effective_at' => $at,
-            ]);
-        }
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-1', 'account-1', 'business-1',
+            ApprovalPolicySource::BUSINESS, null, 'orders.change', [], [],
+            [new ApprovalStage('review', 0, 1, [['kind' => 'role', 'reference' => 'role-a']])], 1,
+            ApprovalPolicyState::ACTIVE, 'fixture-admin', ['fixture' => 'canonical-preservation']);
+        (new ApprovalPolicyStore)->create($policy, 'fixture-admin', 'Canonical preservation fixture');
+        $service = new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
+        $operation = new ApprovalOperationFake;
+        $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'canonical-approval-request'), $requester, ['amount' => 1],
+            CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
     });
-    echo "Populated canonical Approval policy/request evidence.\n";
+    $snapshot = $approvalSnapshot();
+    if (file_put_contents($preservationFile, $snapshot, LOCK_EX) !== strlen($snapshot)) {
+        throw new RuntimeException('Canonical preservation snapshot could not be recorded.');
+    }
+    echo "Populated canonical Approval records through the authoritative service.\n";
 } elseif ($mode === 'verify') {
     $rows = DB::table('user_business_association_history')->orderBy('version')->get()->all();
     if (count($rows) !== 2 || $rows[0]->action !== 'establish' || $rows[1]->action !== 'suspend'
@@ -152,20 +132,12 @@ if ($mode === 'populate') {
         throw new RuntimeException('The populated upgrade did not preserve unresolved association evidence.');
     }
     echo "Preserved both pre-upgrade rows with unresolved Scope evidence.\n";
-    $policy = DB::table('approval_policies')->where('operation', 'orders.change')->where('creator_reference', 'fixture-admin')->first();
     $request = DB::table('approval_requests')->where('request_key', hash('sha256', 'canonical-approval-request'))->first();
-    if ($policy === null || DB::table('approval_policy_revisions')->where('policy_id', $policy->id)->where('version', 1)->count() !== 1
-        || $request === null || $request->state !== 'approved'
-        || DB::table('approval_policy_stages')->where('policy_id', $policy->id)->where('reviewer_constraint', 'distinct_per_stage')->count() !== 1
-        || DB::table('approval_request_stages')->where('request_id', $request->id)->where('policy_id', $policy->id)->where('policy_version', 1)
-            ->where('qualified_key', $policy->id.':1:review')->where('mode', 'single')->where('reviewer_constraint', 'distinct_per_stage')->count() !== 1
-        || DB::table('approval_request_candidates')->where('request_id', $request->id)->count() !== 1
-        || DB::table('approval_request_decisions')->where('request_id', $request->id)->where('decision', 'approve')->count() !== 1
-        || DB::table('approval_request_events')->where('request_id', $request->id)->count() !== 3
-        || $request->request_fingerprint !== hash('sha256', 'canonical-fixture-payload')) {
-        throw new RuntimeException('Populated migration did not preserve canonical Approval evidence.');
+    if ($request === null || $request->state !== 'approved' || ! is_file($preservationFile)
+        || file_get_contents($preservationFile) !== $approvalSnapshot()) {
+        throw new RuntimeException('Populated migration changed canonical Approval records or evidence.');
     }
-    echo "Preserved canonical Approval identities, decisions, events and revisions.\n";
+    echo "Preserved exact canonical Approval records, immutable revisions, decisions and evidence.\n";
 } else {
-    throw new RuntimeException('Usage: verify-gf04b-upgrade.php populate|verify');
+    throw new RuntimeException('Usage: verify-gf04b-upgrade.php populate|populate-approval|verify');
 }
