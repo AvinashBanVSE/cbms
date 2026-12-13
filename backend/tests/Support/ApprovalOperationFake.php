@@ -22,6 +22,9 @@ final class ApprovalOperationFake implements ApprovalOperationContract
 
     public int $calls = 0;
 
+    /** @var array<string,mixed> */
+    public array $executedPayload = [];
+
     public ApprovalBindingFake $binding;
 
     public ?ExecutionEvidence $evidence = null;
@@ -100,6 +103,7 @@ final class ApprovalOperationFake implements ApprovalOperationContract
     public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
     {
         $this->calls++;
+        $this->executedPayload = $payload;
         if ($this->mode === 'uncertain') {
             throw new UncertainExecution;
         }

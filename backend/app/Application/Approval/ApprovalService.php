@@ -444,20 +444,62 @@ final class ApprovalService
         }, 3);
     }
 
-    /** Execute a protected Owner's eligible operation without fabricating an Approval Request or vote. */
-    public function executeProtectedOwner(ApprovalOperationContract $operation, ApprovalResolutionContext $context, string $key, string $fingerprint): string
+    /**
+     * Execute an eligible direct operation when current policy requires no approval or protected Owner authority applies.
+     *
+     * @param  array<string,mixed>  $payload
+     */
+    public function executeDirect(ApprovalOperationContract $operation, ApprovalResolutionContext $context, string $key, array $payload): string
     {
-        if (! $context->protectedOwner || $context->operation !== $operation->identity()) {
+        if ($context->operation !== $operation->identity()) {
             throw new ApprovalSecureError;
         }
 
-        return $this->execution->execute('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint,
-            $context->actorReference, function (string $attemptId) use ($operation, $context): ExecutionOutcome {
-                $operation->revalidate($context, []);
-                $outcome = $operation->execute($context, [], $attemptId);
+        $fingerprint = hash('sha256', json_encode([
+            $operation->identity(),
+            $operation->version(),
+            $operation->permissionReference(),
+            $context->actorReference,
+            $context->accountContext,
+            $context->businessContext,
+            $context->governingEntity,
+            $context->targetReference,
+            $context->beneficiaryReferences,
+            $payload,
+        ], JSON_THROW_ON_ERROR));
 
-                return new ExecutionOutcome($outcome->key, ['protected_owner_direct_authority' => true, 'attempt_id' => $attemptId]);
-            });
+        $operation->validateRequest($context, $payload);
+
+        return DB::transaction(function () use ($operation, $context, $key, $payload, $fingerprint): string {
+            ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
+            if (! $context->protectedOwner) {
+                $current = $operation->currentRequesterContext($context, $context->actorReference);
+                if ($current === null || $current->actorReference !== $context->actorReference
+                    || $current->accountContext !== $context->accountContext || $current->businessContext !== $context->businessContext
+                    || $current->operation !== $context->operation || $current->targetReference !== $context->targetReference
+                    || $current->beneficiaryReferences !== $context->beneficiaryReferences
+                    || $current->governingEntity !== $context->governingEntity || $current->protectedOwner) {
+                    throw new ApprovalSecureError;
+                }
+                $currentPolicies = (new ApprovalPolicyStore)->currentForContext($current);
+                if ($this->policies->resolve($current, $currentPolicies)->required) {
+                    throw new ApprovalSecureError;
+                }
+                $context = $current;
+            }
+
+            return $this->execution->execute('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint,
+                $context->actorReference, function (string $attemptId) use ($operation, $context, $payload): ExecutionOutcome {
+                    $operation->revalidate($context, $payload);
+                    $outcome = $operation->execute($context, $payload, $attemptId);
+
+                    return new ExecutionOutcome($outcome->key, [
+                        ...$outcome->auditFacts,
+                        'protected_owner_direct_authority' => $context->protectedOwner,
+                        'attempt_id' => $attemptId,
+                    ]);
+                });
+        }, 3);
     }
 
     /** @return array<string,mixed> */

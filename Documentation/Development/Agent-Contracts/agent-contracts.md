@@ -306,6 +306,15 @@ Master §§11.6–11.15 and Group 09 remain authoritative. The following entries
 
 Concrete writer/reviewer bindings, fresh proof, reauthentication, risk confirmation and serving operation execution remain GF-04D responsibilities. The candidate is developer-verified and not independently accepted; no serving adapter is claimed.
 
+## GF-04D direct operation execution
+
+| Requirement | Source and regression binding |
+| --- | --- |
+| Master §§11.9, 11.10, 15.13 and Group 09 configured-only approval and protected Owner direct authority | `ApprovalService::executeDirect` uses the policy applicability fence and the existing resolver. It resolves current ordinary requester facts before evaluating configured approval. The protected Owner path still runs owning request validation and final revalidation. The existing execution envelope binds the command and its exact target, preserves owning audit facts and adds direct authority evidence. |
+| Master §11.9 exact operation execution, idempotency and audit | `ApprovalArchitectureTest::test_no_approval_and_configured_owner_paths_create_no_request_or_vote` covers the exact payload, same-command replay and direct audit. `test_protected_owner_cannot_replay_an_attempt_with_a_different_target_or_payload` rejects command substitution. `test_ordinary_direct_execution_observes_current_policy_without_an_approval_floor` covers ordinary direct execution and rejection after a policy change applicable to the current Role. |
+
+This internal slice supplies no serving adapter. Exact domain writer and reviewer bindings, fresh proof, risk confirmation, entitlement, bulk Session operations and their remaining verification stay within GF-04D.
+
 ## GF-04B data classification, clearance and preservation
 
 Master §§11.16–11.23, §§15.13 and 15.17, Group 10, Group 04 SES.R007 and SES.R010–R012, and Group 13 §§13.04–13.05 govern the Backend scope. The completed source checkpoint `b2c066dbec0e8cef8e74899083a48f2e134350df` descends from the verified recovery baseline `c5ddecdf1a60867657049893d81272ed44c38b1f`, official Backend baseline `9e660faa1e33308c4cd19e1ed6b621cabe535155` and normative checkpoint `9b42dd0f69c4fe26b9f0b5c270e375aef220c3b2`.
