@@ -47,6 +47,17 @@ if (! is_string($preservationFile) || $preservationFile === '') {
     throw new RuntimeException('Canonical preservation requires its isolated temporary snapshot path.');
 }
 
+$foundationSnapshot = static function (array $tables): string {
+    $snapshot = [];
+    foreach ($tables as $table) {
+        $rows = array_map(static fn (object $row): string => json_encode($row, JSON_THROW_ON_ERROR), DB::table($table)->get()->all());
+        sort($rows, SORT_STRING);
+        $snapshot[$table] = $rows;
+    }
+
+    return json_encode($snapshot, JSON_THROW_ON_ERROR);
+};
+
 $mode = $argv[1] ?? '';
 if ($mode === 'populate') {
     DB::transaction(static function (): void {
@@ -102,6 +113,21 @@ if ($mode === 'populate') {
         ]);
     });
     echo "Populated pre-000048 association history.\n";
+    $tables = array_map(static fn (object $table): string => $table->tablename,
+        DB::select("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'migrations' ORDER BY tablename"));
+    $foundation = json_encode(['tables' => $tables, 'snapshot' => $foundationSnapshot($tables)], JSON_THROW_ON_ERROR);
+    if (file_put_contents($preservationFile.'.foundation', $foundation, LOCK_EX) !== strlen($foundation)) {
+        throw new RuntimeException('Foundation preservation snapshot could not be recorded.');
+    }
+} elseif ($mode === 'verify-foundation') {
+    if (! is_file($preservationFile.'.foundation')) {
+        throw new RuntimeException('Foundation preservation snapshot is unavailable.');
+    }
+    $before = json_decode((string) file_get_contents($preservationFile.'.foundation'), true, flags: JSON_THROW_ON_ERROR);
+    if ($before['snapshot'] !== $foundationSnapshot($before['tables'])) {
+        throw new RuntimeException('Canonical Approval installation changed existing Foundation records.');
+    }
+    echo "Canonical Approval installation preserved exact populated Foundation records.\n";
 } elseif ($mode === 'populate-approval') {
     // Reuse the existing non-serving operation fixture; do not duplicate the business writer.
     require_once __DIR__.'/../tests/Feature/ApprovalArchitectureTest.php';
@@ -140,5 +166,5 @@ if ($mode === 'populate') {
     }
     echo "Preserved exact canonical Approval records, immutable revisions, decisions and evidence.\n";
 } else {
-    throw new RuntimeException('Usage: verify-gf04b-upgrade.php populate|populate-approval|verify');
+    throw new RuntimeException('Usage: verify-gf04b-upgrade.php populate|verify-foundation|populate-approval|verify');
 }
