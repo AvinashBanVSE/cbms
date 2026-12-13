@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Application\Approval\ApprovalOperationContract;
 use App\Application\Approval\ApprovalPolicyResolver;
+use App\Application\Approval\ApprovalPolicyState;
+use App\Application\Approval\ApprovalPolicyStore;
 use App\Application\Approval\ApprovalRequestState;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
@@ -11,11 +13,13 @@ use App\Application\Approval\ApprovalService;
 use App\Application\Approval\ApprovalStage;
 use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\ReviewerAuthorityBinding;
+use App\Application\Approval\UncertainExecution;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 
@@ -133,7 +137,7 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
         }
 
         if (getenv('GF04C_EXECUTION_MODE') === 'uncertain') {
-            throw new \App\Application\Approval\UncertainExecution;
+            throw new UncertainExecution;
         }
         if (getenv('GF04C_EXECUTION_MODE') === 'rollback') {
             throw new RuntimeException('Synthetic mutation rollback');
@@ -161,7 +165,7 @@ try {
             DB::transaction(function () use ($requestId, $signal, $wait): void {
                 $request = DB::table('approval_requests')->where('id', $requestId)->first();
                 $requirements = json_decode((string) $request->frozen_requirements, true, flags: JSON_THROW_ON_ERROR);
-                (new \App\Application\Approval\ApprovalPolicyStore)->transition($requirements['policies'][0]['id'], \App\Application\Approval\ApprovalPolicyState::INACTIVE, 'fixture-admin', 'Concurrent policy change');
+                (new ApprovalPolicyStore)->transition($requirements['policies'][0]['id'], ApprovalPolicyState::INACTIVE, 'fixture-admin', 'Concurrent policy change');
                 if (getenv('GF04C_HOLD_LIFECYCLE') === '1') {
                     $signal('lifecycle-locked');
                     $wait('release');
@@ -169,7 +173,7 @@ try {
             });
             $result = 'policy_changed';
         } elseif ($action === 'expire') {
-            \Carbon\CarbonImmutable::setTestNow(\Carbon\CarbonImmutable::parse((string) DB::table('approval_requests')->where('id', $requestId)->value('valid_until')));
+            CarbonImmutable::setTestNow(CarbonImmutable::parse((string) DB::table('approval_requests')->where('id', $requestId)->value('valid_until')));
             $service->expire($requestId, $operation, $context);
             $result = 'expired';
         } elseif ($action === 'invalidate') {

@@ -988,6 +988,62 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame('withdrawn', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
     }
 
+    public function test_every_lifecycle_path_rejects_substituted_or_stale_authority_without_evidence_changes(): void
+    {
+        $service = $this->service();
+        $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $operation = new ApprovalOperationFake;
+        $until = CarbonImmutable::now()->addHour();
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'all-lifecycle-denials'), $requester, [], CarbonImmutable::now(), $until, 'requester-1'), $operation,
+            [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($submission->requestId, $operation, $reviewer);
+        } catch (ApprovalSecureError) {
+        }
+        $actions = ['withdrawal', 'expiry', 'invalidation', 'reconciliation'];
+        foreach ($actions as $action) {
+            $operation->authorizedLifecycleActorsByAction[$action] = ['requester-1'];
+        }
+        $contexts = [
+            $reviewer,
+            ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'wrong-account', 'business-1', 'orders.change', 'target-1', ['role-a']),
+            ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'wrong-business', 'orders.change', 'target-1', ['role-a']),
+            ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.other', 'target-1', ['role-a']),
+            ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'wrong-target', ['role-a']),
+        ];
+        CarbonImmutable::setTestNow($until->addSecond());
+        try {
+            foreach ($actions as $action) {
+                foreach ([...$contexts, $requester] as $context) {
+                    $operation->deniedLifecycleActions = $context === $requester ? [$action] : [];
+                    $before = DB::table('approval_requests')->where('id', $submission->requestId)->first();
+                    $events = DB::table('approval_request_events')->where('request_id', $submission->requestId)->get()->all();
+                    $evidence = DB::table('approval_execution_evidence')->where('request_id', $submission->requestId)->get()->all();
+                    try {
+                        match ($action) {
+                            'withdrawal' => $service->withdraw($submission->requestId, $operation, $context),
+                            'expiry' => $service->expire($submission->requestId, $operation, $context),
+                            'invalidation' => $service->invalidate($submission->requestId, $operation, $context),
+                            'reconciliation' => $service->reconcile($submission->requestId, $operation, $context),
+                        };
+                        self::fail('Substituted or stale lifecycle authority was accepted.');
+                    } catch (ApprovalSecureError $error) {
+                        self::assertSame('The approval operation is unavailable.', $error->getMessage());
+                        self::assertEquals($before, DB::table('approval_requests')->where('id', $submission->requestId)->first());
+                        self::assertEquals($events, DB::table('approval_request_events')->where('request_id', $submission->requestId)->get()->all());
+                        self::assertEquals($evidence, DB::table('approval_execution_evidence')->where('request_id', $submission->requestId)->get()->all());
+                        self::assertSame(0, DB::table('approval_request_terminal_events')->where('request_id', $submission->requestId)->count());
+                    }
+                }
+            }
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     public function test_same_stage_and_mixed_reviewer_constraints_fail_closed_when_infeasible(): void
     {
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
@@ -1150,6 +1206,48 @@ final class ApprovalArchitectureTest extends TestCase
             'expired' => 0, 'withdrawn' => 1, default => 2,
         })->values()->all());
         self::assertSame('expired', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+    }
+
+    public function test_terminal_causes_choose_authoritative_effective_order_for_every_terminal_kind(): void
+    {
+        foreach ([
+            ['withdrawn', 5, 10, 40],
+            ['invalidated', 10, 5, 40],
+            ['expired', 40, 50, 60],
+            ['execution_failed', 10, 20, 5],
+        ] as [$expected, $withdrawAt, $invalidateAt, $failureAt]) {
+            DB::rollBack();
+            DB::beginTransaction();
+            $base = CarbonImmutable::now();
+            $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+            $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+            $service = $this->service();
+            $operation = new ApprovalOperationFake;
+            $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'terminal-matrix-'.$expected), $requester, [], $base->subMinute(), $base->addSeconds(30), 'requester-1'), $operation,
+                [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+            $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+            $operation->mode = 'uncertain';
+            try {
+                $service->execute($submission->requestId, $operation, $reviewer);
+            } catch (ApprovalSecureError) {
+            }
+            try {
+                CarbonImmutable::setTestNow($base->addSeconds(70));
+                $service->expire($submission->requestId, $operation, $requester);
+                CarbonImmutable::setTestNow($base->addSeconds($invalidateAt));
+                $service->invalidate($submission->requestId, $operation, $requester);
+                CarbonImmutable::setTestNow($base->addSeconds($withdrawAt));
+                $service->withdraw($submission->requestId, $operation, $requester);
+                CarbonImmutable::setTestNow($base->addSeconds(80));
+                $operation->evidence = ExecutionEvidence::definitiveFailure($base->addSeconds($failureAt), 'ordered-failure-proof');
+                $service->reconcile($submission->requestId, $operation, $reviewer);
+                self::assertSame($expected, DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+                self::assertSame(4, DB::table('approval_request_terminal_events')->where('request_id', $submission->requestId)->count());
+                self::assertSame(1, $operation->calls);
+            } finally {
+                CarbonImmutable::setTestNow();
+            }
+        }
     }
 
     private function service(): ApprovalService
