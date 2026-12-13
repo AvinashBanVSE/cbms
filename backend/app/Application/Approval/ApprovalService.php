@@ -83,7 +83,7 @@ final class ApprovalService
         $policySignature = $this->policySignature($resolution);
         try {
             /** @var ApprovalSubmission $submission */
-            $submission = DB::transaction(function () use ($input, $operation, $resolution, $stages, $stageCandidates, $id, $payloadHash, $requestFingerprint, $policySignature): ApprovalSubmission {
+            $submission = DB::transaction(function () use ($input, $operation, $stages, $stageCandidates, $id, $payloadHash, $requestFingerprint, $policySignature): ApprovalSubmission {
                 // Every policy writer uses this same applicability fence. This makes the
                 // resolution and the frozen evidence one serializable decision, including a
                 // newly-created higher-precedence policy.
