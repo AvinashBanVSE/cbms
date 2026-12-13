@@ -1446,7 +1446,7 @@ final class ApprovalArchitectureTest extends TestCase
                 self::assertSame('23502', $error->getCode());
             }
         }
-        foreach (['mode' => 'unknown', 'reviewer_constraint' => 'unknown', 'qualified_key' => 'unqualified'] as $field => $value) {
+        foreach (['mode' => 'unknown', 'reviewer_constraint' => 'unknown', 'qualified_key' => 'unqualified', 'ordinal' => -1, 'required_count' => 0, 'stage_key' => ''] as $field => $value) {
             try {
                 DB::transaction(function () use ($stage, $field, $value): void {
                     DB::table('approval_request_stages')->insert([...$stage, 'id' => CanonicalIdentifier::generate()->value, $field => $value]);
@@ -1476,6 +1476,17 @@ final class ApprovalArchitectureTest extends TestCase
             } catch (QueryException $error) {
                 self::assertSame('23502', $error->getCode());
             }
+        }
+        try {
+            DB::transaction(function () use ($stage, $submission): void {
+                DB::table('approval_request_candidates')->insert([
+                    'id' => CanonicalIdentifier::generate()->value, 'request_id' => $submission->requestId,
+                    'stage_id' => $stage['id'], 'reviewer_reference' => 'unresolved-role', 'reviewer_kind' => 'role', 'status' => 'frozen',
+                ]);
+            });
+            self::fail('Canonical candidate accepted an unresolved Role instead of an individual.');
+        } catch (QueryException $error) {
+            self::assertSame('23514', $error->getCode());
         }
         self::assertSame(1, DB::table('approval_request_stages')->where('request_id', $submission->requestId)->count());
     }

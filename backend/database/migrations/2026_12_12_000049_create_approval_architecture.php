@@ -27,7 +27,6 @@ return new class extends Migration
             $table->jsonb('provenance');
             $table->timestampTz('created_at', 6);
             $table->timestampTz('updated_at', 6);
-            $table->unique(['id', 'version'], 'approval_policy_version_identity');
         });
         DB::statement("ALTER TABLE approval_policies ADD CONSTRAINT approval_policy_source CHECK (source IN ('user', 'role', 'business', 'inherited'))");
         DB::statement("ALTER TABLE approval_policies ADD CONSTRAINT approval_policy_state CHECK (state IN ('active', 'inactive', 'archived'))");
@@ -83,7 +82,8 @@ return new class extends Migration
             $table->unique(['policy_id', 'policy_version', 'ordinal'], 'approval_stage_order');
         });
         DB::statement("ALTER TABLE approval_policy_stages ADD CONSTRAINT approval_stage_mode CHECK (mode IN ('single', 'multiple', 'parallel', 'sequential', 'one_of_two', 'all_eligible', 'count'))");
-        DB::statement('ALTER TABLE approval_policy_stages ADD CONSTRAINT approval_stage_count CHECK (required_count > 0)');
+        DB::statement('ALTER TABLE approval_policy_stages ADD CONSTRAINT approval_stage_count CHECK (required_count > 0 AND ordinal >= 0)');
+        DB::statement("ALTER TABLE approval_policy_stages ADD CONSTRAINT approval_stage_key CHECK (stage_key <> '')");
 
         Schema::create('approval_policy_history', function (Blueprint $table): void {
             $table->uuid('id')->primary();
@@ -169,7 +169,7 @@ return new class extends Migration
             $table->foreign('stage_id')->references('id')->on('approval_request_stages')->restrictOnDelete();
             $table->unique(['stage_id', 'reviewer_reference'], 'approval_candidate_identity');
         });
-        DB::statement("ALTER TABLE approval_request_candidates ADD CONSTRAINT approval_candidate_kind CHECK (reviewer_kind IN ('user', 'role'))");
+        DB::statement("ALTER TABLE approval_request_candidates ADD CONSTRAINT approval_candidate_kind CHECK (reviewer_kind = 'user')");
         DB::statement("ALTER TABLE approval_request_candidates ADD CONSTRAINT approval_candidate_status CHECK (status IN ('frozen', 'excluded'))");
 
         Schema::create('approval_request_decisions', function (Blueprint $table): void {
@@ -251,7 +251,7 @@ return new class extends Migration
         DB::statement("CREATE UNIQUE INDEX approval_request_equivalent_active ON approval_requests (operation, request_fingerprint) WHERE state IN ('pending','approved')");
         DB::statement("ALTER TABLE approval_request_stages ADD CONSTRAINT approval_request_stage_mode CHECK (mode IN ('single','multiple','parallel','sequential','one_of_two','all_eligible','count'))");
         DB::statement("ALTER TABLE approval_request_stages ADD CONSTRAINT approval_request_stage_reviewer_constraint CHECK (reviewer_constraint IN ('distinct_per_stage','distinct_across_request','same_across_stages'))");
-        DB::statement('ALTER TABLE approval_request_stages ADD CONSTRAINT approval_request_stage_shape CHECK (ordinal >= 0 AND required_count > 0)');
+        DB::statement("ALTER TABLE approval_request_stages ADD CONSTRAINT approval_request_stage_shape CHECK (ordinal >= 0 AND required_count > 0 AND stage_key <> '')");
         DB::statement("ALTER TABLE approval_request_stages ADD CONSTRAINT approval_stage_qualified_binding CHECK (qualified_key = concat(policy_id, ':', policy_version, ':', stage_key))");
         DB::statement("CREATE FUNCTION cbms_reject_approval_stage_freeze() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.request_id IS DISTINCT FROM OLD.request_id OR NEW.stage_key IS DISTINCT FROM OLD.stage_key OR NEW.ordinal IS DISTINCT FROM OLD.ordinal OR NEW.required_count IS DISTINCT FROM OLD.required_count OR NEW.policy_id IS DISTINCT FROM OLD.policy_id OR NEW.policy_version IS DISTINCT FROM OLD.policy_version OR NEW.qualified_key IS DISTINCT FROM OLD.qualified_key OR NEW.mode IS DISTINCT FROM OLD.mode OR NEW.reviewer_constraint IS DISTINCT FROM OLD.reviewer_constraint OR NEW.frozen_candidates IS DISTINCT FROM OLD.frozen_candidates THEN RAISE EXCEPTION 'Frozen approval stage evidence is immutable'; END IF; RETURN NEW; END \$\$");
         DB::statement('CREATE TRIGGER approval_request_stage_frozen_fields BEFORE UPDATE ON approval_request_stages FOR EACH ROW EXECUTE FUNCTION cbms_reject_approval_stage_freeze()');

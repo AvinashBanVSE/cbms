@@ -36,7 +36,7 @@ $approvalSnapshot = static function (): string {
     foreach (['approval_policies', 'approval_policy_revisions', 'approval_policy_conditions', 'approval_policy_stages',
         'approval_policy_history', 'approval_requests', 'approval_request_stages', 'approval_request_candidates',
         'approval_request_decisions', 'approval_request_events', 'approval_integrity_incidents',
-        'approval_request_terminal_events', 'approval_execution_evidence'] as $table) {
+        'approval_request_terminal_events', 'approval_execution_evidence', 'execution_attempts', 'mandatory_audit', 'durable_outbox'] as $table) {
         $rows[$table] = DB::table($table)->orderBy('id')->get()->all();
     }
 
@@ -118,6 +118,7 @@ if ($mode === 'populate') {
         $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'canonical-approval-request'), $requester, ['amount' => 1],
             CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+        $service->execute($submission->requestId, $operation, $reviewer);
     });
     $snapshot = $approvalSnapshot();
     if (file_put_contents($preservationFile, $snapshot, LOCK_EX) !== strlen($snapshot)) {
@@ -133,7 +134,7 @@ if ($mode === 'populate') {
     }
     echo "Preserved both pre-upgrade rows with unresolved Scope evidence.\n";
     $request = DB::table('approval_requests')->where('request_key', hash('sha256', 'canonical-approval-request'))->first();
-    if ($request === null || $request->state !== 'approved' || ! is_file($preservationFile)
+    if ($request === null || $request->state !== 'completed' || ! is_file($preservationFile)
         || file_get_contents($preservationFile) !== $approvalSnapshot()) {
         throw new RuntimeException('Populated migration changed canonical Approval records or evidence.');
     }
