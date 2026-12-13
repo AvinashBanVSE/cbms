@@ -563,7 +563,7 @@ final class ApprovalArchitectureTest extends TestCase
                 break;
             }
         }
-        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'postgres-fence-'.bin2hex(random_bytes(8))), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'postgres-fence-'.bin2hex(random_bytes(8))), $requestContext, ['nonce' => bin2hex(random_bytes(8))], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         self::assertSame(1, DB::transactionLevel());
         DB::commit();
@@ -672,12 +672,91 @@ final class ApprovalArchitectureTest extends TestCase
                 $operation->evidence = ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'independent-rollback-proof');
                 $this->service()->reconcile($request, $operation, $reviewer);
                 self::assertSame('withdrawn', DB::table('approval_requests')->where('id', $request)->value('state'));
+                DB::commit();
+                DB::beginTransaction();
             }
             $this->removeConcurrencyBarrier($barrier);
         }
     }
 
-    private function createApprovedConcurrencyRequest(string $key, ApprovalResolutionContext $requestContext, ApprovalResolutionContext $reviewContext): string
+    public function test_independent_reviewers_serialize_final_quorum_and_rejection_in_both_orders(): void
+    {
+        foreach (['approve' => 'approved', 'reject' => 'rejected'] as $firstAction => $expected) {
+            $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-concurrency', 'business-concurrency', 'orders.review.concurrent', 'target-concurrency', ['role-a']);
+            $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-concurrency', 'business-concurrency', 'orders.review.concurrent', 'target-concurrency', ['role-a']);
+            $operation = new ApprovalOperationFake;
+            $operation->identityValue = 'orders.review.concurrent';
+            $policy = null;
+            foreach ((new ApprovalPolicyStore)->all() as $existing) {
+                if ($existing->operation === 'orders.review.concurrent') {
+                    $policy = $existing;
+                    break;
+                }
+            }
+            $policy ??= new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-concurrency', 'account-concurrency', 'business-concurrency',
+                ApprovalPolicySource::ROLE, 'role-a', 'orders.review.concurrent', [], [], [$this->stage('two', 0, 2)], 1,
+                ApprovalPolicyState::ACTIVE, 'fixture-admin');
+            $submission = $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', random_bytes(16)), $context, [], CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+            $this->service()->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+            DB::commit();
+            DB::beginTransaction();
+            $barrier = $this->concurrencyBarrier();
+            $secondAction = $firstAction === 'approve' ? 'reject' : 'approve';
+            $extra = ['GF04C_OPERATION' => 'orders.review.concurrent', 'GF04C_REVIEWER' => 'reviewer-2'];
+            $first = $this->startConcurrencyWorker($firstAction, $submission->requestId, $barrier, 'review-first', [...$extra, 'GF04C_HOLD_REVIEW' => '1']);
+            $this->waitForBarrier($barrier, 'review-locked');
+            $second = $this->startConcurrencyWorker($secondAction, $submission->requestId, $barrier, 'review-second', $extra);
+            $this->waitForPostgresLock($barrier, $secondAction);
+            self::assertNotSame(file_get_contents($barrier.'/pid-'.$firstAction), file_get_contents($barrier.'/pid-'.$secondAction));
+            file_put_contents($barrier.'/release', 'go', LOCK_EX);
+            self::assertSame($expected, $this->finishConcurrencyWorker($first, $barrier, 'review-first'));
+            self::assertSame('denied', $this->finishConcurrencyWorker($second, $barrier, 'review-second'));
+            self::assertSame($expected, DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
+            self::assertSame(2, DB::table('approval_request_decisions')->where('request_id', $submission->requestId)->count());
+            self::assertSame(1, DB::table('approval_request_decisions')->where('request_id', $submission->requestId)->where('reviewer_reference', 'reviewer-2')->count());
+            self::assertSame(2, DB::table('approval_request_events')->where('request_id', $submission->requestId)->where('event', 'decision_recorded')->count());
+            self::assertSame(0, DB::table('execution_attempts')->where('request_key', DB::table('approval_requests')->where('id', $submission->requestId)->value('request_key'))->count());
+            $this->removeConcurrencyBarrier($barrier);
+        }
+    }
+
+    public function test_independent_submission_and_review_serialize_with_current_policy_changes_in_both_orders(): void
+    {
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-concurrency', 'business-concurrency', 'orders.concurrent', 'target-concurrency', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-concurrency', 'business-concurrency', 'orders.concurrent', 'target-concurrency', ['role-a']);
+        foreach (['submit', 'approve'] as $action) {
+            foreach ([true, false] as $operationFirst) {
+                $request = $this->createApprovedConcurrencyRequest('policy-race-'.$action, $context, $reviewer, false);
+                $initialCount = DB::table('approval_requests')->count();
+                DB::commit();
+                DB::beginTransaction();
+                $barrier = $this->concurrencyBarrier();
+                $firstAction = $operationFirst ? $action : 'policy';
+                $secondAction = $operationFirst ? 'policy' : $action;
+                $hold = $operationFirst ? ($action === 'submit' ? 'GF04C_HOLD_SUBMISSION' : 'GF04C_HOLD_REVIEW') : 'GF04C_HOLD_LIFECYCLE';
+                $first = $this->startConcurrencyWorker($firstAction, $request, $barrier, 'policy-first', [$hold => '1']);
+                $this->waitForBarrier($barrier, $operationFirst ? ($action === 'submit' ? 'submission-locked' : 'review-locked') : 'lifecycle-locked');
+                $second = $this->startConcurrencyWorker($secondAction, $request, $barrier, 'policy-second');
+                $this->waitForPostgresLock($barrier, $secondAction);
+                self::assertNotSame(file_get_contents($barrier.'/pid-'.$firstAction), file_get_contents($barrier.'/pid-'.$secondAction));
+                file_put_contents($barrier.'/release', 'go', LOCK_EX);
+                self::assertSame($operationFirst ? ($action === 'submit' ? 'submitted' : 'approved') : 'policy_changed', $this->finishConcurrencyWorker($first, $barrier, 'policy-first'));
+                self::assertSame($operationFirst ? 'policy_changed' : 'denied', $this->finishConcurrencyWorker($second, $barrier, 'policy-second'));
+                self::assertSame('invalidated', DB::table('approval_requests')->where('id', $request)->value('state'));
+                self::assertSame($action === 'approve' && $operationFirst ? 1 : 0, DB::table('approval_request_decisions')->where('request_id', $request)->count());
+                self::assertSame($initialCount + ($action === 'submit' && $operationFirst ? 1 : 0), DB::table('approval_requests')->count());
+                if ($action === 'submit' && $operationFirst) {
+                    $submitted = file_get_contents($barrier.'/submission-id');
+                    self::assertSame('invalidated', DB::table('approval_requests')->where('id', $submitted)->value('state'));
+                    self::assertSame(1, DB::table('approval_request_events')->where('request_id', $submitted)->where('event', 'submitted')->count());
+                }
+                self::assertSame(0, DB::table('execution_attempts')->where('request_key', DB::table('approval_requests')->where('id', $request)->value('request_key'))->count());
+                $this->removeConcurrencyBarrier($barrier);
+            }
+        }
+    }
+
+    private function createApprovedConcurrencyRequest(string $key, ApprovalResolutionContext $requestContext, ApprovalResolutionContext $reviewContext, bool $approve = true): string
     {
         $operation = new ApprovalOperationFake;
         $operation->identityValue = 'orders.concurrent';
@@ -690,10 +769,12 @@ final class ApprovalArchitectureTest extends TestCase
                 break;
             }
         }
-        $submission = $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', $key.bin2hex(random_bytes(8))), $requestContext, [],
+        $submission = $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', $key.bin2hex(random_bytes(8))), $requestContext, ['scenario' => $key, 'nonce' => bin2hex(random_bytes(8))],
             CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'),
             $operation, [$policy]);
-        $this->service()->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        if ($approve) {
+            $this->service()->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        }
 
         return $submission->requestId;
     }
@@ -784,7 +865,7 @@ final class ApprovalArchitectureTest extends TestCase
         }
         $resultPath = $barrier.'/result-gf04c-'.$name;
         $result = is_file($resultPath) ? trim((string) file_get_contents($resultPath)) : '';
-        if (! in_array($result, ['executed', 'withdrawn', 'invalidated', 'expired', 'policy_changed', 'rolled_back', 'denied'], true)) {
+        if (! in_array($result, ['executed', 'withdrawn', 'invalidated', 'expired', 'policy_changed', 'rolled_back', 'approved', 'pending', 'rejected', 'submitted', 'denied'], true)) {
             throw new RuntimeException('PostgreSQL concurrency worker returned no recognized result.');
         }
 

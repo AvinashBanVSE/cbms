@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Application\Approval\ApprovalDecision;
 use App\Application\Approval\ApprovalOperationContract;
 use App\Application\Approval\ApprovalPolicyResolver;
 use App\Application\Approval\ApprovalPolicyState;
 use App\Application\Approval\ApprovalPolicyStore;
+use App\Application\Approval\ApprovalRequestInput;
 use App\Application\Approval\ApprovalRequestState;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
@@ -32,7 +34,7 @@ $operationIdentity = getenv('GF04C_OPERATION') ?: '';
 $requestId = getenv('GF04C_REQUEST_ID') ?: '';
 $barrier = getenv('GF04C_BARRIER_DIR') ?: '';
 $appName = getenv('GF04C_APP_NAME') ?: '';
-if (! in_array($action, ['execute', 'withdraw', 'invalidate', 'expire', 'policy'], true) || $requestId === '' || $barrier === '' || $appName === '' || $operationIdentity === '') {
+if (! in_array($action, ['execute', 'withdraw', 'invalidate', 'expire', 'policy', 'approve', 'reject', 'submit'], true) || $requestId === '' || $barrier === '' || $appName === '' || $operationIdentity === '') {
     fwrite(STDERR, "Invalid worker configuration.\n");
     exit(2);
 }
@@ -65,7 +67,12 @@ $binding = new class($signal, $wait) implements ReviewerAuthorityBinding
 
     public function isEligible(string $reviewerReference, ApprovalResolutionContext $context, string $targetReference, string $operation): bool
     {
-        return $reviewerReference === 'reviewer-1';
+        if (getenv('GF04C_HOLD_REVIEW') === '1') {
+            ($this->signal)('review-locked');
+            ($this->wait)('release');
+        }
+
+        return in_array($reviewerReference, ['reviewer-1', 'reviewer-2'], true);
     }
 
     public function safeReviewerView(string $reviewerReference, ApprovalResolutionContext $context): array
@@ -114,7 +121,16 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
         }
     }
 
-    public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}
+    private int $validationCalls = 0;
+
+    public function validateRequest(ApprovalResolutionContext $context, array $payload): void
+    {
+        $this->validationCalls++;
+        if ($this->validationCalls === 2 && getenv('GF04C_HOLD_SUBMISSION') === '1') {
+            ($this->signal)('submission-locked');
+            ($this->wait)('release');
+        }
+    }
 
     public function revalidate(ApprovalResolutionContext $context, array $payload): void {}
 
@@ -152,14 +168,23 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
     }
 };
 
-$actor = $action !== 'execute' ? 'requester-1' : 'reviewer-1';
+$actor = in_array($action, ['approve', 'reject'], true) ? (getenv('GF04C_REVIEWER') ?: 'reviewer-1')
+    : ($action !== 'execute' ? 'requester-1' : 'reviewer-1');
 $context = ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-concurrency', 'business-concurrency', $operationIdentity, 'target-concurrency', ['role-a']);
 $service = new ApprovalService(new ApprovalPolicyResolver,
     new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
 try {
-    if ($action === 'execute') {
+    if ($action === 'submit') {
+        $policies = (new ApprovalPolicyStore)->all();
+        $submission = $service->submit(new ApprovalRequestInput(hash('sha256', random_bytes(16)), $context, ['race' => $appName], CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $actor), $operation, $policies);
+        file_put_contents($barrier.'/submission-id', $submission->requestId, LOCK_EX);
+        file_put_contents($barrier.'/result-'.$appName, 'submitted', LOCK_EX);
+    } elseif ($action === 'execute') {
         $service->execute($requestId, $operation, $context);
         file_put_contents($barrier.'/result-'.$appName, 'executed', LOCK_EX);
+    } elseif (in_array($action, ['approve', 'reject'], true)) {
+        $state = $service->decide($requestId, $actor, ApprovalDecision::from($action), $operation, $context);
+        file_put_contents($barrier.'/result-'.$appName, $state->value, LOCK_EX);
     } else {
         if ($action === 'policy') {
             DB::transaction(function () use ($requestId, $signal, $wait): void {
