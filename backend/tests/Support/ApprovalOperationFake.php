@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use App\Application\Approval\ApprovalOperationContract;
+use App\Application\Approval\ApprovalRequestState;
+use App\Application\Approval\ApprovalResolutionContext;
+use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\ExecutionEvidence;
+use App\Application\Approval\ReviewerAuthorityBinding;
+use App\Application\Approval\UncertainExecution;
+use App\Application\Execution\ExecutionOutcome;
+use Carbon\CarbonImmutable;
+
+final class ApprovalOperationFake implements ApprovalOperationContract
+{
+    public string $mode = 'success';
+
+    public string $identityValue = 'orders.change';
+
+    public int $calls = 0;
+
+    public ApprovalBindingFake $binding;
+
+    public ?ExecutionEvidence $evidence = null;
+
+    public ?CarbonImmutable $advanceAtRevalidate = null;
+
+    /** @var list<string>|null */
+    public ?array $currentRequesterRoles = null;
+
+    public bool $currentRequesterEvidenceAvailable = true;
+
+    /** @var list<string> */
+    public array $deniedLifecycleActions = [];
+
+    /** @var array<string,list<string>> */
+    public array $authorizedLifecycleActorsByAction = [];
+
+    public function __construct()
+    {
+        $this->binding = new ApprovalBindingFake;
+    }
+
+    public function identity(): string
+    {
+        return $this->identityValue;
+    }
+
+    public function version(): int
+    {
+        return 1;
+    }
+
+    public function permissionReference(): string
+    {
+        return 'orders.change.permission';
+    }
+
+    public function reviewerBinding(): ReviewerAuthorityBinding
+    {
+        return $this->binding;
+    }
+
+    public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
+    {
+        if (! $this->currentRequesterEvidenceAvailable) {
+            return null;
+        }
+
+        return ApprovalResolutionContext::fromVerifiedFacts(
+            $requesterReference, $actorContext->accountContext, $actorContext->businessContext,
+            $actorContext->operation, $actorContext->targetReference,
+            $this->currentRequesterRoles ?? $actorContext->roleReferences,
+            $actorContext->beneficiaryReferences, $actorContext->facts, false,
+            $actorContext->governingEntity !== '' ? $actorContext->governingEntity : $actorContext->businessContext,
+        );
+    }
+
+    public function authorizeLifecycle(string $action, ApprovalResolutionContext $context, ApprovalRequestState $currentState): void
+    {
+        if (in_array($action, $this->deniedLifecycleActions, true)
+            || (isset($this->authorizedLifecycleActorsByAction[$action])
+                && ! in_array($context->actorReference, $this->authorizedLifecycleActorsByAction[$action], true))) {
+            throw new ApprovalSecureError;
+        }
+    }
+
+    public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}
+
+    public function revalidate(ApprovalResolutionContext $context, array $payload): void
+    {
+        if ($this->advanceAtRevalidate !== null) {
+            CarbonImmutable::setTestNow($this->advanceAtRevalidate);
+        }
+    }
+
+    public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
+    {
+        $this->calls++;
+        if ($this->mode === 'uncertain') {
+            throw new UncertainExecution;
+        }
+
+        return new ExecutionOutcome('result', []);
+    }
+
+    public function authoritativeOutcome(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionEvidence
+    {
+        return $this->evidence ?? ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'no-success');
+    }
+}

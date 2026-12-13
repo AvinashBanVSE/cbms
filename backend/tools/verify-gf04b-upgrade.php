@@ -19,7 +19,7 @@ use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
-use Tests\Feature\ApprovalOperationFake;
+use Tests\Support\ApprovalOperationFake;
 
 require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
@@ -130,7 +130,6 @@ if ($mode === 'populate') {
     echo "Canonical Approval installation preserved exact populated Foundation records.\n";
 } elseif ($mode === 'populate-approval') {
     // Reuse the existing non-serving operation fixture; do not duplicate the business writer.
-    require_once __DIR__.'/../tests/Feature/ApprovalArchitectureTest.php';
     DB::transaction(static function (): void {
         $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-1', 'account-1', 'business-1',
             ApprovalPolicySource::BUSINESS, null, 'orders.change', [], [],

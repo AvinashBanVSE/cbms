@@ -26,11 +26,8 @@ use App\Application\Approval\ApprovalService;
 use App\Application\Approval\ApprovalStage;
 use App\Application\Approval\ApprovalSubmission;
 use App\Application\Approval\ExecutionEvidence;
-use App\Application\Approval\ReviewerAuthorityBinding;
-use App\Application\Approval\UncertainExecution;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\EventRegistry;
-use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -38,6 +35,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
+use Tests\Support\ApprovalOperationFake;
 use Tests\TestCase;
 
 final class ApprovalArchitectureTest extends TestCase
@@ -1562,139 +1560,5 @@ final class ApprovalProjectionAccessFake implements ApprovalProjectionAccess
     public function mayViewHistory(array $event): bool
     {
         return $this->history;
-    }
-}
-
-final class ApprovalBindingFake implements ReviewerAuthorityBinding
-{
-    public bool $eligible = true;
-
-    /** @var list<string> */
-    public array $ineligible = [];
-
-    /** @var list<string> */
-    public array $candidateReferences = ['reviewer-1', 'reviewer-2'];
-
-    /** @var list<string> */
-    public array $eligibleReferences = ['reviewer-1', 'reviewer-2'];
-
-    /** @var array<string,list<string>> */
-    public array $candidateReferencesByStage = [];
-
-    public function resolveCandidates(ApprovalStage $stage, ApprovalResolutionContext $context): array
-    {
-        $references = $this->candidateReferencesByStage[$stage->key] ?? $this->candidateReferences;
-
-        return array_map(static fn (string $reference): array => ['kind' => 'user', 'reference' => $reference], $references);
-    }
-
-    public function isEligible(string $reviewerReference, ApprovalResolutionContext $context, string $targetReference, string $operation): bool
-    {
-        return $this->eligible && ! in_array($reviewerReference, $this->ineligible, true)
-            && in_array($reviewerReference, $this->eligibleReferences, true);
-    }
-
-    public function safeReviewerView(string $reviewerReference, ApprovalResolutionContext $context): array
-    {
-        return ['eligible' => $this->eligible];
-    }
-}
-
-final class ApprovalOperationFake implements ApprovalOperationContract
-{
-    public string $mode = 'success';
-
-    public string $identityValue = 'orders.change';
-
-    public int $calls = 0;
-
-    public ApprovalBindingFake $binding;
-
-    public ?ExecutionEvidence $evidence = null;
-
-    public ?CarbonImmutable $advanceAtRevalidate = null;
-
-    /** @var list<string>|null */
-    public ?array $currentRequesterRoles = null;
-
-    public bool $currentRequesterEvidenceAvailable = true;
-
-    /** @var list<string> */
-    public array $deniedLifecycleActions = [];
-
-    /** @var array<string,list<string>> */
-    public array $authorizedLifecycleActorsByAction = [];
-
-    public function __construct()
-    {
-        $this->binding = new ApprovalBindingFake;
-    }
-
-    public function identity(): string
-    {
-        return $this->identityValue;
-    }
-
-    public function version(): int
-    {
-        return 1;
-    }
-
-    public function permissionReference(): string
-    {
-        return 'orders.change.permission';
-    }
-
-    public function reviewerBinding(): ReviewerAuthorityBinding
-    {
-        return $this->binding;
-    }
-
-    public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
-    {
-        if (! $this->currentRequesterEvidenceAvailable) {
-            return null;
-        }
-
-        return ApprovalResolutionContext::fromVerifiedFacts(
-            $requesterReference, $actorContext->accountContext, $actorContext->businessContext,
-            $actorContext->operation, $actorContext->targetReference,
-            $this->currentRequesterRoles ?? $actorContext->roleReferences,
-            $actorContext->beneficiaryReferences, $actorContext->facts, false,
-            $actorContext->governingEntity !== '' ? $actorContext->governingEntity : $actorContext->businessContext,
-        );
-    }
-
-    public function authorizeLifecycle(string $action, ApprovalResolutionContext $context, ApprovalRequestState $currentState): void
-    {
-        if (in_array($action, $this->deniedLifecycleActions, true)
-            || (isset($this->authorizedLifecycleActorsByAction[$action])
-                && ! in_array($context->actorReference, $this->authorizedLifecycleActorsByAction[$action], true))) {
-            throw new ApprovalSecureError;
-        }
-    }
-
-    public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}
-
-    public function revalidate(ApprovalResolutionContext $context, array $payload): void
-    {
-        if ($this->advanceAtRevalidate !== null) {
-            CarbonImmutable::setTestNow($this->advanceAtRevalidate);
-        }
-    }
-
-    public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
-    {
-        $this->calls++;
-        if ($this->mode === 'uncertain') {
-            throw new UncertainExecution;
-        }
-
-        return new ExecutionOutcome('result', []);
-    }
-
-    public function authoritativeOutcome(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionEvidence
-    {
-        return $this->evidence ?? ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'no-success');
     }
 }
