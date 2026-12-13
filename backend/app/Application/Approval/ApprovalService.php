@@ -288,6 +288,8 @@ final class ApprovalService
         $binding = hash('sha256', 'approval-request:'.$requestId);
         try {
             $outcome = DB::transaction(function () use ($requestId, $request, $operation, $context, $binding, $controlledRetry): ?string {
+                // Match policy and lifecycle writers: applicability always precedes request locks.
+                ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
                 // Hold the lifecycle row lock outside the execution savepoint. If the
                 // mutation response is uncertain, rollback and fencing stay serialized.
                 DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();

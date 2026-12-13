@@ -25,6 +25,18 @@ final class ExecutionIntegrityTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /** @var array<string, int> */
+    private array $initialCounts = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Independent PostgreSQL races preserve committed synthetic evidence.
+        foreach (['execution_attempts', 'mandatory_audit', 'durable_outbox'] as $table) {
+            $this->initialCounts[$table] = DB::table($table)->count();
+        }
+    }
+
     private function envelope(): ExecutionTransaction
     {
         $events = new EventRegistry;
@@ -47,14 +59,14 @@ final class ExecutionIntegrityTest extends TestCase
         $this->assertSame('entity-1', $envelope->execute(...[...$args, $work]));
         $this->assertSame('entity-1', $envelope->execute(...[...$args, $work]));
         $this->assertSame(1, $calls);
-        $this->assertSame(1, DB::table('mandatory_audit')->count());
-        $this->assertSame(1, DB::table('durable_outbox')->count());
+        $this->assertSame($this->initialCounts['mandatory_audit'] + 1, DB::table('mandatory_audit')->count());
+        $this->assertSame($this->initialCounts['durable_outbox'] + 1, DB::table('durable_outbox')->count());
 
         try {
             DB::transaction(fn () => DB::table('mandatory_audit')->update(['event' => 'tampered']));
             $this->fail('Audit history was mutable.');
         } catch (QueryException) {
-            $this->assertSame(1, DB::table('mandatory_audit')->count());
+            $this->assertSame($this->initialCounts['mandatory_audit'] + 1, DB::table('mandatory_audit')->count());
         }
 
         $this->expectException(InvalidArgumentException::class);
@@ -72,9 +84,9 @@ final class ExecutionIntegrityTest extends TestCase
                 });
             $this->fail('Failure was swallowed.');
         } catch (RuntimeException) {
-            $this->assertSame(0, DB::table('execution_attempts')->count());
-            $this->assertSame(0, DB::table('mandatory_audit')->count());
-            $this->assertSame(0, DB::table('durable_outbox')->count());
+            $this->assertSame($this->initialCounts['execution_attempts'] + 0, DB::table('execution_attempts')->count());
+            $this->assertSame($this->initialCounts['mandatory_audit'] + 0, DB::table('mandatory_audit')->count());
+            $this->assertSame($this->initialCounts['durable_outbox'] + 0, DB::table('durable_outbox')->count());
         }
         $this->expectException(InvalidArgumentException::class);
         $envelope->recordEvent(CanonicalIdentifier::generate()->value, 'provisioning.unknown', 'Provisioning', []);
@@ -214,7 +226,7 @@ final class ExecutionIntegrityTest extends TestCase
                 fn (): bool => false, fn (string $id): string => 'invalid');
             $this->fail('Stale creator was accepted.');
         } catch (InvalidArgumentException) {
-            $this->assertSame(0, DB::table('execution_attempts')->count());
+            $this->assertSame($this->initialCounts['execution_attempts'] + 0, DB::table('execution_attempts')->count());
         }
         $this->assertSame('entity-1', $boundary->provision('Provisioning', 'provisioning.create', 'tenant-1', 'valid',
             hash('sha256', 'valid'), 'actor-1', fn (): bool => true, fn (string $id): string => 'entity-1'));
@@ -297,7 +309,7 @@ final class ExecutionIntegrityTest extends TestCase
             ]));
             $this->fail('Foreign audit owner was accepted.');
         } catch (QueryException) {
-            $this->assertSame(1, DB::table('mandatory_audit')->count());
+            $this->assertSame($this->initialCounts['mandatory_audit'] + 1, DB::table('mandatory_audit')->count());
         }
         $this->expectException(QueryException::class);
         DB::transaction(fn () => DB::table('durable_outbox')->insert([

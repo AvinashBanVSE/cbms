@@ -42,6 +42,12 @@ use Tests\TestCase;
 
 final class ApprovalArchitectureTest extends TestCase
 {
+    /** @var list<resource> */
+    private array $concurrencyProcesses = [];
+
+    /** @var list<string> */
+    private array $concurrencyDirectories = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -50,6 +56,17 @@ final class ApprovalArchitectureTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach ($this->concurrencyProcesses as $process) {
+            if (is_resource($process)) {
+                proc_terminate($process, 9);
+                proc_close($process);
+            }
+        }
+        foreach ($this->concurrencyDirectories as $directory) {
+            if (is_dir($directory)) {
+                $this->removeConcurrencyBarrier($directory);
+            }
+        }
         while (DB::transactionLevel() > 0) {
             DB::rollBack();
         }
@@ -566,6 +583,7 @@ final class ApprovalArchitectureTest extends TestCase
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-concurrency', 'business-concurrency', 'orders.concurrent', 'target-concurrency', ['role-a']);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-concurrency', 'business-concurrency', 'orders.concurrent', 'target-concurrency', ['role-a']);
 
+        self::assertSame(1, DB::transactionLevel());
         $first = $this->createApprovedConcurrencyRequest('race-execute-first', $context, $reviewContext);
         DB::commit();
         DB::beginTransaction();
@@ -633,6 +651,8 @@ final class ApprovalArchitectureTest extends TestCase
             throw new RuntimeException('Concurrency barrier could not be created.');
         }
 
+        $this->concurrencyDirectories[] = $path;
+
         return $path;
     }
 
@@ -653,6 +673,7 @@ final class ApprovalArchitectureTest extends TestCase
         if (! is_resource($process)) {
             throw new RuntimeException('PostgreSQL concurrency worker failed to start.');
         }
+        $this->concurrencyProcesses[] = $process;
         fclose($pipes[0]);
 
         return [$process, $pipes];
@@ -775,6 +796,7 @@ final class ApprovalArchitectureTest extends TestCase
 
     public function test_unpersisted_caller_policy_cannot_authorize_approval_or_no_approval(): void
     {
+        $initialRequestCount = DB::table('approval_requests')->count();
         $service = $this->service();
         $operation = new ApprovalOperationFake;
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
@@ -787,7 +809,7 @@ final class ApprovalArchitectureTest extends TestCase
                     CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$unpersistedPolicy]);
                 self::fail('Caller-provided policy was accepted without matching current database policy evidence.');
             } catch (ApprovalSecureError) {
-                self::assertSame(0, DB::table('approval_requests')->count());
+                self::assertSame($initialRequestCount, DB::table('approval_requests')->count());
             }
         }
     }
