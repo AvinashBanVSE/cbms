@@ -17,7 +17,7 @@ use Throwable;
 /**
  * Central Approval coordinator. Domain validation and mutation remain with the supplied operation contract.
  *
- * @phpstan-type RequestRow object{id:string, operation:string, state:string, execution_control:string, current_stage:int|null, current_stage_key:?string, target_reference:string, requester_reference:string, beneficiary_references:string, business_context:string, account_context:string, governing_entity:string, request_key:string, request_fingerprint:?string, payload_hash:string, frozen_payload:string, frozen_contract:string, frozen_requirements:string, valid_from:string, valid_until:string, execution_attempt_id:?string}
+ * @phpstan-type RequestRow object{id:string, operation:string, state:string, execution_control:string, current_stage:int, current_stage_key:string, target_reference:string, requester_reference:string, beneficiary_references:string, business_context:string, account_context:string, governing_entity:string, request_key:string, request_fingerprint:string, payload_hash:string, frozen_payload:string, frozen_contract:string, frozen_requirements:string, valid_from:string, valid_until:string, execution_attempt_id:?string}
  * @phpstan-type StageRow object{id:string, qualified_key:string, ordinal:int, required_count:int, status:string, mode:string, reviewer_constraint:string, stage_id:string}
  * @phpstan-type TerminalRow object{id:string, candidate_state:string, actor_reference:string, reason:string, effective_at:string}
  * @phpstan-type CandidateRow object{id:string, stage_id:string, reviewer_reference:string, status:string}
@@ -178,15 +178,9 @@ final class ApprovalService
             if ($revalidation !== null) {
                 return $revalidation;
             }
-            if (is_string($request->current_stage_key) && $request->current_stage_key !== '') {
-                /** @var StageRow|null $stage */
-                $stage = DB::table('approval_request_stages')->where('request_id', $requestId)
-                    ->where('qualified_key', $request->current_stage_key)->lockForUpdate()->first();
-            } else {
-                /** @var StageRow|null $stage */
-                $stage = DB::table('approval_request_stages')->where('request_id', $requestId)
-                    ->where('ordinal', $request->current_stage)->lockForUpdate()->first();
-            }
+            /** @var StageRow|null $stage */
+            $stage = DB::table('approval_request_stages')->where('request_id', $requestId)
+                ->where('qualified_key', $request->current_stage_key)->lockForUpdate()->first();
             if ($stage === null) {
                 throw new ApprovalSecureError;
             }

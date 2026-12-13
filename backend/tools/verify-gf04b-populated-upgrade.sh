@@ -8,39 +8,20 @@ if [[ "${APP_ENV:-}" != testing || "${CBMS_TEST_DB_MODE:-}" != migration
     exit 2
 fi
 
-legacy_migrations=(
-  database/migrations/2026_12_12_000048_preserve_association_scope_restoration.php
-  database/migrations/2026_12_12_000051_close_approval_integrity_gaps.php
-  database/migrations/2026_12_12_000052_persist_policy_reviewer_constraints.php
-  database/migrations/2026_12_12_000053_protect_frozen_approval_projections.php
-  database/migrations/2026_12_12_000054_anchor_policy_children_to_revisions.php
-  database/migrations/2026_12_12_000055_preserve_legacy_approval_uncertainty.php
-  database/migrations/2026_12_12_000056_recover_corroborated_approval_stage_evidence.php
-)
+# Only the independently owned GF-04B association upgrade remains applicable.
+migration=database/migrations/2026_12_12_000048_preserve_association_scope_restoration.php
 saved_dir=$(mktemp -d)
+cp "$migration" "$saved_dir/migration.php"
 restore() {
-  for migration in "${legacy_migrations[@]}"; do
-    cp "$saved_dir/$(basename "$migration")" "$migration"
-  done
+  cp "$saved_dir/migration.php" "$migration"
   rm -rf "$saved_dir"
 }
-for migration in "${legacy_migrations[@]}"; do
-  cp "$migration" "$saved_dir/$(basename "$migration")"
-  rm "$migration"
-done
 trap restore EXIT
+rm "$migration"
 bash tools/prepublish.sh --migrate
 php tools/verify-gf04b-upgrade.php populate
-cp "$saved_dir/2026_12_12_000048_preserve_association_scope_restoration.php" database/migrations/2026_12_12_000048_preserve_association_scope_restoration.php
-bash tools/prepublish.sh --migrate
 php tools/verify-gf04b-upgrade.php populate-approval
-for migration in "${legacy_migrations[@]:1:4}"; do
-  cp "$saved_dir/$(basename "$migration")" "$migration"
-done
-bash tools/prepublish.sh --migrate
-cp "$saved_dir/2026_12_12_000055_preserve_legacy_approval_uncertainty.php" database/migrations/2026_12_12_000055_preserve_legacy_approval_uncertainty.php
-bash tools/prepublish.sh --migrate
-php tools/verify-gf04b-upgrade.php simulate-applied-000055
-cp "$saved_dir/2026_12_12_000056_recover_corroborated_approval_stage_evidence.php" database/migrations/2026_12_12_000056_recover_corroborated_approval_stage_evidence.php
+restore
+trap - EXIT
 bash tools/prepublish.sh --migrate
 php tools/verify-gf04b-upgrade.php verify

@@ -94,7 +94,7 @@ final class ApprovalPolicyStore
                 || $policy->operation !== (string) $row->operation) {
                 throw new InvalidArgumentException('Approval policy modification is unavailable.');
             }
-            $this->revisionFromRow($row);
+            $this->requireRevision($row);
             /** @var array<string,mixed> $columns */
             $columns = $this->columns($policy, $row);
             DB::table('approval_policies')->where('id', $policy->id)->update($columns);
@@ -167,43 +167,11 @@ final class ApprovalPolicyStore
     }
 
     /** @param PolicyRow $row */
-    private function revisionFromRow(object $row): void
+    private function requireRevision(object $row): void
     {
-        if (DB::table('approval_policy_revisions')->where('policy_id', $row->id)->where('version', $row->version)->exists()) {
-            return;
+        if (! DB::table('approval_policy_revisions')->where('policy_id', $row->id)->where('version', $row->version)->exists()) {
+            throw new InvalidArgumentException('Authoritative approval revision is unavailable.');
         }
-
-        /** @var list<object{condition_key:string,value_type:string,comparison:string,expected_value:string,joiner:string}> $conditionRows */
-        $conditionRows = DB::table('approval_policy_conditions')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('condition_key')->get()->all();
-        $conditions = [];
-        foreach ($conditionRows as $condition) {
-            $conditions[] = [
-                'key' => $condition->condition_key, 'type' => $condition->value_type, 'operator' => $condition->comparison,
-                'expected' => json_decode($condition->expected_value, true, flags: JSON_THROW_ON_ERROR), 'joiner' => $condition->joiner,
-            ];
-        }
-        /** @var list<object{stage_key:string,ordinal:int,required_count:int,mode:string,reviewer_constraint:string,reviewer_selectors:string}> $stageRows */
-        $stageRows = DB::table('approval_policy_stages')->where('policy_id', $row->id)->where('policy_version', $row->version)->orderBy('ordinal')->get()->all();
-        $stages = [];
-        foreach ($stageRows as $stage) {
-            $stages[] = [
-                'key' => $stage->stage_key, 'ordinal' => $stage->ordinal, 'required_count' => $stage->required_count,
-                'mode' => $stage->mode, 'reviewer_constraint' => $stage->reviewer_constraint,
-                'reviewer_selectors' => json_decode($stage->reviewer_selectors, true, flags: JSON_THROW_ON_ERROR),
-            ];
-        }
-        DB::table('approval_policy_revisions')->insert([
-            'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $row->id, 'version' => $row->version,
-            'state' => $row->state, 'identity_evidence' => json_encode([
-                'governing_entity' => $row->governing_entity, 'account_context' => $row->account_context,
-                'business_context' => $row->business_context, 'source' => $row->source,
-                'subject_reference' => $row->subject_reference, 'operation' => $row->operation,
-                'target_boundary' => json_decode($row->target_boundary, true, flags: JSON_THROW_ON_ERROR),
-            ], JSON_THROW_ON_ERROR), 'configuration_evidence' => $row->configuration,
-            'condition_evidence' => json_encode($conditions, JSON_THROW_ON_ERROR),
-            'stage_evidence' => json_encode($stages, JSON_THROW_ON_ERROR), 'provenance' => $row->provenance,
-            'recorded_at' => $row->updated_at,
-        ]);
     }
 
     private function invalidateAffectedRequests(string $policyId, int $policyVersion, string $actorReference, string $reason): void

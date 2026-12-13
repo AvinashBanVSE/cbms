@@ -80,20 +80,27 @@ if ($mode === 'populate') {
         $at = now();
         $payload = ['amount' => 1];
         $payloadHash = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
-        $requestKey = hash('sha256', 'pre-000051-approval-request');
+        $requestKey = hash('sha256', 'canonical-approval-request');
         $stageKey = 'review';
-        $qualified = 'legacy:'.$stageKey;
+        $qualified = $policy.':1:'.$stageKey;
         DB::table('approval_policies')->insert([
             'id' => $policy, 'governing_entity' => 'business-1', 'account_context' => 'account-1',
             'business_context' => 'business-1', 'source' => 'business', 'subject_reference' => null,
             'operation' => 'orders.change', 'target_boundary' => json_encode([]),
             'configuration' => json_encode(['condition_joiner' => 'AND']), 'version' => 1, 'state' => 'active',
-            'creator_reference' => 'fixture-admin', 'provenance' => json_encode(['fixture' => 'pre-000051-known']),
+            'creator_reference' => 'fixture-admin', 'provenance' => json_encode(['fixture' => 'canonical-known']),
             'created_at' => $at, 'updated_at' => $at,
+        ]);
+        DB::table('approval_policy_revisions')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $policy, 'version' => 1, 'state' => 'active',
+            'identity_evidence' => json_encode(['operation' => 'orders.change', 'account_context' => 'account-1', 'business_context' => 'business-1']),
+            'configuration_evidence' => json_encode(['condition_joiner' => 'AND']), 'condition_evidence' => '[]',
+            'stage_evidence' => json_encode([['key' => $stageKey, 'mode' => 'single', 'reviewer_constraint' => 'distinct_per_stage']]),
+            'provenance' => json_encode(['fixture' => 'canonical']), 'recorded_at' => $at,
         ]);
         DB::table('approval_policy_stages')->insert([
             'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $policy, 'policy_version' => 1,
-            'stage_key' => $stageKey, 'ordinal' => 0, 'required_count' => 1, 'mode' => 'single',
+            'stage_key' => $stageKey, 'ordinal' => 0, 'required_count' => 1, 'mode' => 'single', 'reviewer_constraint' => 'distinct_per_stage',
             'reviewer_selectors' => json_encode([['kind' => 'role', 'reference' => 'role-a']]),
         ]);
         DB::table('approval_policy_history')->insert([
@@ -106,7 +113,7 @@ if ($mode === 'populate') {
             'mode' => 'single', 'reviewer_constraint' => 'distinct_per_stage',
         ]]];
         DB::table('approval_requests')->insert([
-            'id' => $request, 'request_key' => $requestKey, 'governing_entity' => 'business-1',
+            'id' => $request, 'request_key' => $requestKey, 'request_fingerprint' => hash('sha256', 'canonical-fixture-payload'), 'current_stage_key' => $qualified, 'governing_entity' => 'business-1',
             'account_context' => 'account-1', 'business_context' => 'business-1', 'operation' => 'orders.change',
             'target_reference' => 'target-1', 'requester_reference' => 'requester-1', 'beneficiary_references' => json_encode([]),
             'frozen_payload' => json_encode($payload), 'payload_hash' => $payloadHash,
@@ -116,31 +123,8 @@ if ($mode === 'populate') {
             'current_stage' => 0, 'approved_at' => $at, 'created_at' => $at, 'updated_at' => $at,
         ]);
         DB::table('approval_request_stages')->insert([
-            'id' => $stage, 'request_id' => $request, 'stage_key' => $stageKey, 'ordinal' => 0, 'required_count' => 1,
+            'id' => $stage, 'request_id' => $request, 'stage_key' => $stageKey, 'policy_id' => $policy, 'policy_version' => 1, 'qualified_key' => $qualified, 'mode' => 'single', 'reviewer_constraint' => 'distinct_per_stage', 'ordinal' => 0, 'required_count' => 1,
             'status' => 'approved', 'frozen_candidates' => json_encode([['kind' => 'user', 'reference' => 'reviewer-1']]),
-        ]);
-        // Deliberately preserve a conflicting immutable snapshot. The forward
-        // recovery must not rewrite this legacy stage using evidence from another mode.
-        $mismatchedRequest = CanonicalIdentifier::generate()->value;
-        $mismatchedStage = CanonicalIdentifier::generate()->value;
-        $mismatchedKey = hash('sha256', 'pre-000051-conflicting-approval-request');
-        $mismatchedRequirements = ['policies' => [['id' => $policy, 'version' => 1, 'state' => 'active']], 'stages' => [[
-            'policy_id' => $policy, 'policy_version' => 1, 'key' => $stageKey, 'qualified_key' => $qualified,
-            'mode' => 'multiple', 'reviewer_constraint' => 'distinct_per_stage',
-        ]]];
-        DB::table('approval_requests')->insert([
-            'id' => $mismatchedRequest, 'request_key' => $mismatchedKey, 'governing_entity' => 'business-1',
-            'account_context' => 'account-1', 'business_context' => 'business-1', 'operation' => 'orders.change',
-            'target_reference' => 'target-2', 'requester_reference' => 'requester-2', 'beneficiary_references' => json_encode([]),
-            'frozen_payload' => json_encode($payload), 'payload_hash' => $payloadHash,
-            'frozen_requirements' => json_encode($mismatchedRequirements), 'frozen_candidates' => json_encode([$stageKey => [['kind' => 'user', 'reference' => 'reviewer-2']]]),
-            'frozen_contract' => json_encode(['identity' => 'orders.change', 'version' => 1, 'permission' => 'orders.change.permission', 'target' => 'target-2', 'request_key' => $mismatchedKey, 'payload_hash' => $payloadHash]),
-            'valid_from' => now()->subMinute(), 'valid_until' => now()->addHour(), 'state' => 'approved', 'execution_control' => 'ready',
-            'current_stage' => 0, 'approved_at' => $at, 'created_at' => $at, 'updated_at' => $at,
-        ]);
-        DB::table('approval_request_stages')->insert([
-            'id' => $mismatchedStage, 'request_id' => $mismatchedRequest, 'stage_key' => $stageKey, 'ordinal' => 0, 'required_count' => 1,
-            'status' => 'approved', 'frozen_candidates' => json_encode([['kind' => 'user', 'reference' => 'reviewer-2']]),
         ]);
         DB::table('approval_request_candidates')->insert([
             'id' => $candidate, 'request_id' => $request, 'stage_id' => $stage, 'reviewer_reference' => 'reviewer-1',
@@ -159,26 +143,7 @@ if ($mode === 'populate') {
             ]);
         }
     });
-    echo "Populated known pre-000051 Approval policy/request evidence.\n";
-} elseif ($mode === 'simulate-applied-000055') {
-    // Reproduce the persisted loss from the earlier 000055 candidate using only
-    // isolated synthetic fixtures. Immutable request/revision evidence stays intact.
-    DB::transaction(static function (): void {
-        $policy = DB::table('approval_policies')->where('creator_reference', 'fixture-admin')->where('operation', 'orders.change')->value('id');
-        if ($policy === null) {
-            throw new RuntimeException('Missing historical Approval fixture.');
-        }
-        DB::statement('DROP TRIGGER approval_policy_stage_immutable ON approval_policy_stages');
-        DB::statement('DROP TRIGGER approval_request_stage_frozen_fields ON approval_request_stages');
-        DB::table('approval_policy_stages')->where('policy_id', $policy)->update(['reviewer_constraint' => 'unknown']);
-        $requests = DB::table('approval_requests')->whereIn('request_key', [hash('sha256', 'pre-000051-approval-request'), hash('sha256', 'pre-000051-conflicting-approval-request')])->pluck('id');
-        DB::table('approval_request_stages')->whereIn('request_id', $requests)->update([
-            'policy_id' => null, 'policy_version' => null, 'qualified_key' => 'legacy:review', 'mode' => 'unknown', 'reviewer_constraint' => 'unknown',
-        ]);
-        DB::statement('CREATE TRIGGER approval_request_stage_frozen_fields BEFORE UPDATE ON approval_request_stages FOR EACH ROW EXECUTE FUNCTION cbms_reject_approval_stage_freeze()');
-        DB::statement('CREATE TRIGGER approval_policy_stage_immutable BEFORE UPDATE OR DELETE ON approval_policy_stages FOR EACH ROW EXECUTE FUNCTION cbms_reject_approval_policy_record_mutation()');
-    });
-    echo "Reproduced historical 000055 evidence loss on isolated fixtures before forward recovery.\n";
+    echo "Populated canonical Approval policy/request evidence.\n";
 } elseif ($mode === 'verify') {
     $rows = DB::table('user_business_association_history')->orderBy('version')->get()->all();
     if (count($rows) !== 2 || $rows[0]->action !== 'establish' || $rows[1]->action !== 'suspend'
@@ -188,7 +153,7 @@ if ($mode === 'populate') {
     }
     echo "Preserved both pre-upgrade rows with unresolved Scope evidence.\n";
     $policy = DB::table('approval_policies')->where('operation', 'orders.change')->where('creator_reference', 'fixture-admin')->first();
-    $request = DB::table('approval_requests')->where('request_key', hash('sha256', 'pre-000051-approval-request'))->first();
+    $request = DB::table('approval_requests')->where('request_key', hash('sha256', 'canonical-approval-request'))->first();
     if ($policy === null || DB::table('approval_policy_revisions')->where('policy_id', $policy->id)->where('version', 1)->count() !== 1
         || $request === null || $request->state !== 'approved'
         || DB::table('approval_policy_stages')->where('policy_id', $policy->id)->where('reviewer_constraint', 'distinct_per_stage')->count() !== 1
@@ -197,12 +162,10 @@ if ($mode === 'populate') {
         || DB::table('approval_request_candidates')->where('request_id', $request->id)->count() !== 1
         || DB::table('approval_request_decisions')->where('request_id', $request->id)->where('decision', 'approve')->count() !== 1
         || DB::table('approval_request_events')->where('request_id', $request->id)->count() !== 3
-        || $request->request_fingerprint !== null
-        || DB::table('approval_request_stages')->where('request_id', DB::table('approval_requests')->where('request_key', hash('sha256', 'pre-000051-conflicting-approval-request'))->value('id'))
-            ->where('mode', 'unknown')->where('qualified_key', 'legacy:review')->count() !== 1) {
-        throw new RuntimeException('The populated Approval upgrade did not preserve known evidence or keep unavailable legacy fingerprint unknown.');
+        || $request->request_fingerprint !== hash('sha256', 'canonical-fixture-payload')) {
+        throw new RuntimeException('Populated migration did not preserve canonical Approval evidence.');
     }
-    echo "Preserved known Approval evidence; unavailable legacy fingerprint remains unknown.\n";
+    echo "Preserved canonical Approval identities, decisions, events and revisions.\n";
 } else {
     throw new RuntimeException('Usage: verify-gf04b-upgrade.php populate|verify');
 }

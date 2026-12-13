@@ -1428,6 +1428,37 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
+    public function test_canonical_schema_rejects_missing_or_invented_stage_identity_and_modes(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(hash('sha256', 'canonical-schema'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation,
+            [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $stage = (array) DB::table('approval_request_stages')->where('request_id', $submission->requestId)->first();
+        foreach (['policy_id', 'policy_version', 'qualified_key', 'mode', 'reviewer_constraint'] as $field) {
+            try {
+                DB::transaction(function () use ($stage, $field): void {
+                    DB::table('approval_request_stages')->insert([...$stage, 'id' => CanonicalIdentifier::generate()->value, $field => null]);
+                });
+                self::fail('Canonical stage accepted missing '.$field);
+            } catch (QueryException $error) {
+                self::assertSame('23502', $error->getCode());
+            }
+        }
+        foreach (['mode' => 'unknown', 'reviewer_constraint' => 'unknown', 'qualified_key' => 'unqualified'] as $field => $value) {
+            try {
+                DB::transaction(function () use ($stage, $field, $value): void {
+                    DB::table('approval_request_stages')->insert([...$stage, 'id' => CanonicalIdentifier::generate()->value, $field => $value]);
+                });
+                self::fail('Canonical stage accepted unsupported '.$field);
+            } catch (QueryException $error) {
+                self::assertSame('23514', $error->getCode());
+            }
+        }
+        self::assertSame(1, DB::table('approval_request_stages')->where('request_id', $submission->requestId)->count());
+    }
+
     private function service(): ApprovalService
     {
         return new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
