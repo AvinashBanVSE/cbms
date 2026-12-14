@@ -314,6 +314,46 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame(2, $operation->calls);
     }
 
+    public function test_uncertain_direct_attempt_is_durable_and_blocks_equivalent_direct_or_approval_intent(): void
+    {
+        $operationIdentity = 'orders.direct.intent.'.str_replace('-', '', CanonicalIdentifier::generate()->value);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            $operationIdentity, 'target-1');
+        $operation = new ApprovalOperationFake;
+        $operation->identityValue = $operationIdentity;
+        $service = $this->service($operation);
+        $payload = ['amount' => 29];
+        $operation->mode = 'uncertain';
+        try {
+            $service->executeDirect($context, 'uncertain-direct-intent', $payload);
+            self::fail('Uncertain direct execution was reported as success.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(1, $operation->calls);
+        }
+
+        self::assertSame('uncertain', DB::table('execution_attempts')->where('owner', 'Approval')
+            ->where('operation', $operationIdentity)->where('request_key', 'uncertain-direct-intent')->value('status'));
+        $operation->mode = 'success';
+        try {
+            $service->executeDirect($context, 'new-direct-intent-key', $payload);
+            self::fail('Equivalent direct intent bypassed the uncertain attempt fence.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(0, DB::table('execution_attempts')->where('owner', 'Approval')
+                ->where('operation', $operationIdentity)->where('request_key', 'new-direct-intent-key')->count());
+        }
+
+        try {
+            $service->submit(new ApprovalRequestInput(hash('sha256', 'same-direct-intent'), $context, $payload,
+                CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, []);
+            self::fail('Approval submission bypassed the uncertain direct intent.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(0, DB::table('approval_requests')->where('operation', $operationIdentity)->count());
+        }
+
+        self::assertSame('result', $service->executeDirect($context, 'distinct-direct-intent-key', ['amount' => 30]));
+        self::assertSame(2, $operation->calls);
+    }
+
     public function test_unresolved_intent_blocks_execution_of_a_preexisting_equivalent_approved_request(): void
     {
         $operation = new ApprovalOperationFake;

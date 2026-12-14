@@ -94,7 +94,7 @@ final class ApprovalService
                 if ($this->policySignature($currentResolution) !== $policySignature) {
                     throw new ApprovalSecureError;
                 }
-                $this->assertNoUnresolvedIntent($input->context, $input->payload);
+                $this->assertNoUnresolvedIntent($operation, $input->context, $input->payload);
                 $resolution = $currentResolution;
                 if (! $resolution->required || $input->context->protectedOwner) {
                     return ApprovalSubmission::noRequest($resolution, $input->context->protectedOwner);
@@ -286,7 +286,7 @@ final class ApprovalService
             $outcome = DB::transaction(function () use ($requestId, $request, $operation, $context, $binding, $controlledRetry): ?string {
                 // Match policy and lifecycle writers: applicability always precedes request locks.
                 ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
-                $this->assertNoUnresolvedIntent($context, $this->decodePayload($request->frozen_payload), $request->requester_reference);
+                $this->assertNoUnresolvedIntent($operation, $context, $this->decodePayload($request->frozen_payload), $request->requester_reference);
                 // Hold the lifecycle row lock outside the execution savepoint. If the
                 // mutation response is uncertain, rollback and fencing stay serialized.
                 DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
@@ -463,22 +463,11 @@ final class ApprovalService
             throw new ApprovalSecureError;
         }
 
-        $fingerprint = hash('sha256', $this->canonicalJson([
-            $operation->identity(),
-            $operation->version(),
-            $operation->permissionReference(),
-            $context->actorReference,
-            $context->accountContext,
-            $context->businessContext,
-            $context->governingEntity,
-            $context->targetReference,
-            $context->beneficiaryReferences,
-            $payload,
-        ]));
+        $fingerprint = $this->directIntentFingerprint($operation, $context, $payload);
 
-        return DB::transaction(function () use ($operation, $context, $key, $payload, $fingerprint): string {
+        $outcome = DB::transaction(function () use ($operation, $context, $key, $payload, $fingerprint): ?string {
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
-            $this->assertNoUnresolvedIntent($context, $payload);
+            $this->assertNoUnresolvedIntent($operation, $context, $payload);
             if (! $context->protectedOwner) {
                 $current = $operation->currentRequesterContext($context, $context->actorReference);
                 if ($current === null || $current->actorReference !== $context->actorReference
@@ -497,18 +486,29 @@ final class ApprovalService
 
             $operation->validateRequest($context, $payload);
 
-            return $this->execution->execute('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint,
-                $context->actorReference, function (string $attemptId) use ($operation, $context, $payload): ExecutionOutcome {
-                    $operation->revalidate($context, $payload);
-                    $outcome = $operation->execute($context, $payload, $attemptId);
+            try {
+                return $this->execution->execute('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint,
+                    $context->actorReference, function (string $attemptId) use ($operation, $context, $payload): ExecutionOutcome {
+                        $operation->revalidate($context, $payload);
+                        $outcome = $operation->execute($context, $payload, $attemptId);
 
-                    return new ExecutionOutcome($outcome->key, [
-                        ...$outcome->auditFacts,
-                        'protected_owner_direct_authority' => $context->protectedOwner,
-                        'attempt_id' => $attemptId,
-                    ]);
-                });
+                        return new ExecutionOutcome($outcome->key, [
+                            ...$outcome->auditFacts,
+                            'protected_owner_direct_authority' => $context->protectedOwner,
+                            'attempt_id' => $attemptId,
+                        ]);
+                    });
+            } catch (UncertainExecution) {
+                $this->reconciler->fence('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint);
+
+                return null;
+            }
         }, 3);
+        if ($outcome === null) {
+            throw new ApprovalSecureError;
+        }
+
+        return $outcome;
     }
 
     /** @return array<string,mixed> */
@@ -541,7 +541,8 @@ final class ApprovalService
     }
 
     /** @param array<string,mixed> $payload */
-    private function assertNoUnresolvedIntent(ApprovalResolutionContext $context, array $payload, ?string $requester = null): void
+    private function assertNoUnresolvedIntent(ApprovalOperationContract $operation, ApprovalResolutionContext $context,
+        array $payload, ?string $requester = null): void
     {
         $unresolved = DB::table('approval_requests')->where('operation', $context->operation)
             ->where('account_context', $context->accountContext)->where('business_context', $context->businessContext)
@@ -549,9 +550,24 @@ final class ApprovalService
             ->whereIn('execution_control', [ApprovalExecutionControl::UNCERTAIN->value, ApprovalExecutionControl::INTEGRITY_INCIDENT->value])
             ->whereRaw('frozen_payload = CAST(? AS jsonb)', [json_encode($payload, JSON_THROW_ON_ERROR)])
             ->orderBy('id')->lockForUpdate()->first(['id']);
-        if ($unresolved !== null) {
+        $directFingerprint = $this->directIntentFingerprint($operation, $context, $payload, $requester);
+        $unresolvedDirectAttempt = DB::table('execution_attempts')->where('owner', 'Approval')
+            ->where('operation', $operation->identity())->where('context_key', $context->businessContext)
+            ->where('fingerprint', $directFingerprint)->where('status', 'uncertain')->exists();
+        if ($unresolved !== null || $unresolvedDirectAttempt) {
             throw new ApprovalSecureError;
         }
+    }
+
+    /** @param array<string,mixed> $payload */
+    private function directIntentFingerprint(ApprovalOperationContract $operation, ApprovalResolutionContext $context,
+        array $payload, ?string $requester = null): string
+    {
+        return hash('sha256', $this->canonicalJson([
+            $operation->identity(), $operation->version(), $operation->permissionReference(),
+            $requester ?? $context->actorReference, $context->accountContext, $context->businessContext,
+            $context->governingEntity, $context->targetReference, $context->beneficiaryReferences, $payload,
+        ]));
     }
 
     private function requestFingerprint(ApprovalRequestInput $input, ApprovalOperationContract $operation, string $payloadHash, ApprovalResolution $resolution): string
