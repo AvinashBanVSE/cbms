@@ -22,6 +22,7 @@ use App\Application\Approval\ApprovalReviewerSelectors;
 use App\Application\Approval\ApprovalSecureError;
 use App\Application\Approval\ApprovalService;
 use App\Application\Approval\ApprovalStage;
+use App\Application\Approval\UncertainExecution;
 use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AdministrativePathReadiness;
 use App\Application\Authorization\AuthenticatedAuthorityChange;
@@ -3148,7 +3149,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason,
                 string $fingerprint, CanonicalIdentifier $attempt, array $conditionFacts): array
             {
-                throw new \App\Application\Approval\UncertainExecution;
+                throw new UncertainExecution;
             }
 
             public function validateOutcomes(TrustedContext $actor, CanonicalIdentifier $account,

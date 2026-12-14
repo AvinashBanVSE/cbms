@@ -597,7 +597,7 @@ final class SessionLedger
     }
 
     /**
-     * @param object{idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string} $row
+     * @param  object{idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string}  $row
      *
      * Canonical deadline for a locked administrative target; no alternate expiry may be inferred by callers.
      */
