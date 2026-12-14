@@ -2571,9 +2571,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $this->evaluator->sessionRecords($first, $session, self::SECRET,
             SessionAdministrationOperation::RevokeSelected->reviewPermission(), $subject->account, [$target]));
         $roleOnly = new ApprovalStage('role-only', 0, 1, [['kind' => 'role', 'reference' => $role->value]]);
-        $this->accountState($second, 'Active', 'Suspended', 2);
+        $this->accountState($second, 'Active', 'Suspended', 3);
         self::assertSame([$first->account->value], array_column($selectors->resolve($roleOnly, $owner), 'reference'));
-        $this->accountState($second, 'Suspended', 'Active', 3);
+        $this->accountState($second, 'Suspended', 'Active', 4);
         $roles->revoke($owner, $role, 1, $assignment);
         self::assertSame([$second->account->value], array_column($selectors->resolve($roleOnly, $owner), 'reference'));
         $roles->transition($owner, $role, 1, 'Inactive');
@@ -2604,9 +2604,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertFalse($this->evaluator->sessionReviewerCandidate($candidate->account, $owner, $operation, $subject->account, [$foreign]));
         self::assertFalse($this->evaluator->sessionReviewerCandidate($candidate->account, $owner, $operation, $subject->account, [$target, $target]));
         self::assertFalse($this->evaluator->sessionReviewerCandidate($candidate->account, $owner, $operation, $candidate->account, [$target]));
-        $this->accountState($candidate, 'Active', 'Suspended', 2);
+        $this->accountState($candidate, 'Active', 'Suspended', 3);
         self::assertFalse($check());
-        $this->accountState($candidate, 'Suspended', 'Active', 3);
+        $this->accountState($candidate, 'Suspended', 'Active', 4);
         self::assertTrue($check());
         DB::table('authorization_direct_grants')->where('id', $grant)->update(['ended_at' => now()]);
         self::assertFalse($check());

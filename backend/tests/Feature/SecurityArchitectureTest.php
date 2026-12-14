@@ -43,7 +43,8 @@ final class SecurityArchitectureTest extends TestCase
     public function test_central_account_rows_are_locked_only_through_the_fenced_account_boundary(): void
     {
         foreach ([
-            'CentralAuthorization.php' => ['lockMany' => 4],
+            'CentralAuthorization.php' => ['lockMany' => 5],
+            '../Approval/ApprovalReviewerSelectors.php' => ['lockMany' => 1],
             'InitialRoleSelection.php' => ['lockMany' => 1],
         ] as $file => $expected) {
             $source = file_get_contents(dirname(__DIR__, 2).'/app/Application/Authorization/'.$file);
