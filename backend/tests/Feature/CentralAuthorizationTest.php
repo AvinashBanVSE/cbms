@@ -718,6 +718,49 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->assertDatabaseHas('authorization_restrictions', ['id' => $deny->value, 'state' => 'Active']);
     }
 
+    public function test_selected_child_deny_preserves_direct_only_and_role_only_grants_elsewhere(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+
+        foreach (['direct', 'role'] as $sourceKind) {
+            $organization = $this->business('organization');
+            $shops = [
+                $this->business('shop', $organization),
+                $this->business('shop', $organization),
+                $this->business('shop', $organization),
+            ];
+            [$subject, $session] = $this->account($organization);
+            [$governor] = $this->account($organization);
+            $this->scopeRow($subject, $organization, 'Self');
+            foreach ($shops as $shop) {
+                $this->associate($subject, $shop);
+                $this->scopeRow($subject, $shop, 'Selected');
+            }
+
+            $key = 'accounts.create';
+            $permission = $this->permission($key);
+            if ($sourceKind === 'direct') {
+                $source = $this->grant($subject, $key);
+            } else {
+                $roles = new EntityRoles($this->catalogue, new RoleTemplates($this->catalogue, $this), $this);
+                $role = $roles->create($organization, 'Role-only protected fixture', '', [$permission->value]);
+                $source = $roles->assign($organization, $role, 1, $subject->account)->value;
+            }
+
+            (new AuthorityRestrictions)->create($this, $governor->account, $subject->account, $organization,
+                $organization, $organization, $permission, 'Selected', [$shops[0]->id], $now, null,
+                'Exact child Direct Deny', 'protected-baseline-fixture');
+
+            $this->deny(fn () => $this->evaluator->businessGrant($subject, $session, self::SECRET, $key, $shops[0]->id));
+            foreach ([$shops[1], $shops[2]] as $shop) {
+                self::assertSame($source,
+                    $this->evaluator->businessGrant($subject, $session, self::SECRET, $key, $shop->id)->id,
+                    'A Direct Deny in one child must preserve the exact '.$sourceKind.' source in other children.');
+            }
+        }
+    }
+
     public function test_expired_direct_deny_stops_blocking_only_after_its_end_time(): void
     {
         $this->freezeTime();
@@ -1945,6 +1988,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     public function test_ordinary_main_operator_keeps_explicit_authority_without_protected_root_identity(): void
     {
         $main = $this->portal();
+        [$root] = $this->account($main);
+        $this->installRoot($main, $root);
         [$operator, $session] = $this->account($main);
         $this->scopeRow($operator, $main, 'Self');
         $grant = $this->grant($operator, 'accounts.create');
@@ -1953,6 +1998,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         self::assertSame('direct', $decision->source);
         self::assertDatabaseHas('authorization_direct_grants', ['id' => $grant, 'account_id' => $operator->account->value]);
+        self::assertDatabaseHas('protected_root_identity', ['account_id' => $root->account->value]);
         self::assertDatabaseMissing('protected_root_identity', ['account_id' => $operator->account->value]);
     }
 
