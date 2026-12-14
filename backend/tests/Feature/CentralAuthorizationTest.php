@@ -8,7 +8,9 @@ use App\Application\AccountIdentity\AccountLifecycle;
 use App\Application\AccountIdentity\AccountStateWriter;
 use App\Application\AccountIdentity\DesignationReplacement;
 use App\Application\AccountIdentity\UnitAssociationLifecycle;
+use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalReviewerSelectors;
+use App\Application\Approval\ApprovalSecureError;
 use App\Application\Approval\ApprovalStage;
 use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AdministrativePathReadiness;
@@ -80,6 +82,7 @@ use App\Application\Security\SessionAdministrationEventCapture;
 use App\Application\Security\SessionAdministrationHistory;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
+use App\Application\Security\SessionAdministrationReviewerBinding;
 use App\Application\Security\SessionAdministrationReviewerCandidates;
 use App\Application\Security\SessionAdministrationSafeguards;
 use App\Application\Security\SessionAdministrationSubscriptionEntitlement;
@@ -102,6 +105,7 @@ use App\Shared\DataGovernance\DataElement;
 use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\DataGovernance\SensitiveClearanceGrant;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\QueryException;
@@ -2543,6 +2547,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $writer->history($owner, $grant, $ordinary));
     }
 
+    public function test_reviewer_binding_fence_assertion_checks_the_actual_postgresql_lock(): void
+    {
+        $this->deny(fn () => SecurityChangeFence::assertHeld());
+        DB::select("SELECT pg_advisory_xact_lock_shared(hashtextextended('cbms-independent-administrative-paths', 0))");
+        $this->deny(fn () => SecurityChangeFence::assertHeld());
+        SecurityChangeFence::acquire();
+        SecurityChangeFence::assertHeld();
+        self::assertGreaterThan(0, DB::transactionLevel());
+    }
+
     public function test_reviewer_selectors_resolve_current_individuals_without_conferring_review_authority(): void
     {
         $owner = $this->business('organization');
@@ -2692,8 +2706,56 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $this->deny($project);
             }
         }
+        [$requester] = $this->account($owner);
+        $this->grant($requester, $operation->reviewPermission());
+        $this->scopeRow($requester, $owner, 'Self');
+        foreach (['id', 'state', 'generation'] as $field) {
+            $writer->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $requester->account->value,
+                $owner->id->value, 'normal_sessions', $operation->reviewPermission(), $field, $record->value,
+                'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Otherwise eligible requester review fixture', $authority);
+        }
+        self::assertNotEmpty($access->sessionReviewProjection($requester->account, $owner, $operation, $subject->account, [$record]));
         $generation = (int) DB::table('normal_sessions')->where('id', $record->value)->value('generation');
         self::assertSame([['id' => $record->value, 'state' => 'Active', 'generation' => $generation]], $project());
+        $request = ApprovalResolutionContext::fromVerifiedFacts($requester->account->value, 'organization', $owner->id->value,
+            $operation->value, $subject->account->value, beneficiaryReferences: [$subject->account->value], facts: $operation->conditionFacts(1));
+        $binding = new SessionAdministrationReviewerBinding(
+            new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator), $access, $this->evaluator,
+            $owner, $request, $operation, $subject->account, [new SessionAdministrationTarget($record, $generation)]);
+        $stage = new ApprovalStage('review', 0, 1, [
+            ['kind' => 'user', 'reference' => $actor->account->value],
+            ['kind' => 'user', 'reference' => $requester->account->value],
+            ['kind' => 'user', 'reference' => $subject->account->value],
+        ]);
+        self::assertSame([['kind' => 'user', 'reference' => $actor->account->value]], $binding->resolveCandidates($stage, $request));
+        self::assertFalse($binding->isEligible($requester->account->value, $request, $subject->account->value, $operation->value));
+        self::assertFalse($binding->isEligible($subject->account->value, $request, $subject->account->value, $operation->value));
+        $beneficiaryRequest = ApprovalResolutionContext::fromVerifiedFacts($requester->account->value, 'organization', $owner->id->value,
+            $operation->value, $subject->account->value, beneficiaryReferences: [$subject->account->value, $actor->account->value],
+            facts: $operation->conditionFacts(1));
+        $beneficiaryBinding = new SessionAdministrationReviewerBinding(
+            new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator), $access, $this->evaluator,
+            $owner, $beneficiaryRequest, $operation, $subject->account, [new SessionAdministrationTarget($record, $generation)]);
+        self::assertFalse($beneficiaryBinding->isEligible($actor->account->value, $beneficiaryRequest, $subject->account->value, $operation->value));
+        $wrongContext = ApprovalResolutionContext::fromVerifiedFacts($requester->account->value, 'organization', CanonicalIdentifier::generate()->value,
+            $operation->value, $subject->account->value, beneficiaryReferences: [$subject->account->value], facts: $operation->conditionFacts(1));
+        self::assertFalse($binding->isEligible($actor->account->value, $wrongContext, $subject->account->value, $operation->value));
+        self::assertFalse($binding->isEligible($actor->account->value, $request, $subject->account->value,
+            SessionAdministrationOperation::BulkRevoke->value));
+        $decision = ApprovalResolutionContext::fromVerifiedFacts($actor->account->value, 'organization', $owner->id->value,
+            $operation->value, $subject->account->value, beneficiaryReferences: [$subject->account->value], facts: $operation->conditionFacts(1));
+        $binding->authorizeDecision($actor, $session, self::SECRET, $decision);
+        $this->deny(fn () => $binding->authorizeDecision($actor, $session, 'wrong-session-secret', $decision));
+        self::assertSame(['operation' => $operation->value, 'targets' => $project()], $binding->safeReviewerView($actor->account->value, $request));
+        $this->sessionLedger->refresh($subject->account, $record, self::SECRET);
+        self::assertFalse($binding->isEligible($actor->account->value, $request, $subject->account->value, $operation->value));
+        try {
+            $binding->safeReviewerView($actor->account->value, $request);
+            self::fail('Changed target generation disclosed a stale review snapshot.');
+        } catch (ApprovalSecureError) {
+            self::addToAssertionCount(1);
+        }
+
         $this->deny(fn () => $access->sessionReviewProjection($actor->account, $owner,
             SessionAdministrationOperation::BulkRevoke, $subject->account, [$record]));
         $this->grant($actor, $operation->value);
