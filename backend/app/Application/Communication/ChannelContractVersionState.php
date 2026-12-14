@@ -40,6 +40,11 @@ enum ChannelContractVersionState: string
         return $this === self::Published && $channel !== ChannelCatalogueState::Archived;
     }
 
+    public function satisfiesDispatchStatePredicate(ChannelCatalogueState $channel): bool
+    {
+        return $this === self::Published && $channel === ChannelCatalogueState::Active;
+    }
+
     public function allowsTransitionTo(self $next): bool
     {
         return $this === self::Draft && in_array($next, [self::Published, self::Discarded], true);

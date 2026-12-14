@@ -63,6 +63,9 @@ final class ChannelLifecycleContractTest extends TestCase
                 self::assertSame($state === ChannelContractVersionState::Published
                     && $channel !== ChannelCatalogueState::Archived, $state->isStateEligibleForSelectionBy($channel),
                     $state->value.' selection under '.$channel->value);
+                self::assertSame($state === ChannelContractVersionState::Published
+                    && $channel === ChannelCatalogueState::Active, $state->satisfiesDispatchStatePredicate($channel),
+                    $state->value.' dispatch state under '.$channel->value);
             }
             $allowed = $matrix[$state->value];
             foreach (ChannelContractVersionState::cases() as $next) {
