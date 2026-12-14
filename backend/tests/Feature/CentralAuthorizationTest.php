@@ -22,6 +22,7 @@ use App\Application\Approval\ApprovalReviewerSelectors;
 use App\Application\Approval\ApprovalSecureError;
 use App\Application\Approval\ApprovalService;
 use App\Application\Approval\ApprovalStage;
+use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\UncertainExecution;
 use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AdministrativePathReadiness;
@@ -211,7 +212,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             if ($tables !== []) {
                 DB::statement('TRUNCATE TABLE '.implode(', ', $tables).' RESTART IDENTITY CASCADE');
             }
-            DB::beginTransaction();
         }
 
         parent::tearDown();
