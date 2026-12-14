@@ -52,4 +52,16 @@ final class SecurityArchitectureTest extends TestCase
             self::assertSame($expected['lockMany'], substr_count($source, 'SecurityAccounts::lockMany('));
         }
     }
+
+    public function test_restricted_proofs_depend_on_the_totp_capability_not_its_implementation(): void
+    {
+        $root = dirname(__DIR__, 2).'/app/';
+        $proofs = file_get_contents($root.'Application/Security/RestrictedProofs.php');
+        $authenticator = file_get_contents($root.'Application/Security/TotpAuthenticator.php');
+        self::assertIsString($proofs);
+        self::assertIsString($authenticator);
+        self::assertDoesNotMatchRegularExpression('/\\bTotpAuthenticator\\b/', $proofs);
+        self::assertStringContainsString('TotpChallengeVerifier', $proofs);
+        self::assertStringContainsString('implements TotpChallengeVerifier', $authenticator);
+    }
 }

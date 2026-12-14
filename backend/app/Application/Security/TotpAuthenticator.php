@@ -7,13 +7,14 @@ namespace App\Application\Security;
 use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\TotpChallengeVerifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
 
-final class TotpAuthenticator
+final class TotpAuthenticator implements TotpChallengeVerifier
 {
     public function __construct(private readonly RestrictedProofs $proofs, private readonly SecretVerifier $verifiers) {}
 

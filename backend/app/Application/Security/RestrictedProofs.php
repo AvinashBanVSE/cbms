@@ -9,6 +9,7 @@ use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Domain\AccountIdentity\AccountState;
 use App\Shared\DataGovernance\CredentialCleanup;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\TotpChallengeVerifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -116,7 +117,7 @@ final class RestrictedProofs
         CanonicalIdentifier $account,
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $mfaCode,
-        TotpAuthenticator $totp,
+        TotpChallengeVerifier $totp,
     ): array {
         $flow = DB::transaction(function () use ($account, $password, $mfaCode, $totp): ?array {
             $user = SecurityAccounts::lock($account);
@@ -199,7 +200,7 @@ final class RestrictedProofs
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $otp,
         #[SensitiveParameter] ?string $mfaCode,
-        TotpAuthenticator $totp,
+        TotpChallengeVerifier $totp,
     ): bool {
         return DB::transaction(function () use ($account, $flow, $secret, $otp, $mfaCode, $totp): bool {
             $proof = $this->locked($account, $flow, $secret, 'credential-recovery');
@@ -288,7 +289,7 @@ final class RestrictedProofs
         #[SensitiveParameter] string $temporary,
         #[SensitiveParameter] ?string $password,
         #[SensitiveParameter] ?string $mfaCode,
-        TotpAuthenticator $totp,
+        TotpChallengeVerifier $totp,
         ?ProtectedRecoveryAccess $console = null,
     ): ?string {
         return DB::transaction(function () use ($account, $flow, $temporary, $password, $mfaCode, $totp, $console): ?string {
@@ -376,7 +377,7 @@ final class RestrictedProofs
         string $purpose,
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] string $code,
-        TotpAuthenticator $totp,
+        TotpChallengeVerifier $totp,
     ): array {
         if (! in_array($purpose, ['mfa-replacement', 'mfa-disable'], true)) {
             throw new InvalidArgumentException('Invalid authenticator purpose.');
