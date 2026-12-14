@@ -17,6 +17,7 @@ final readonly class AdministrativeRecovery
 {
     public function __construct(
         private CentralAuthorization $authorization,
+        private SessionLedger $sessions,
         private RestrictedProofs $proofs,
         private AdministrativeRecoveryEffects $effects,
     ) {}
@@ -26,6 +27,8 @@ final readonly class AdministrativeRecovery
         TrustedContext $actor,
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
         CanonicalIdentifier $target,
         AdministrativeRecoveryPurpose $purpose,
         string $reason,
@@ -35,14 +38,19 @@ final readonly class AdministrativeRecovery
             throw new InvalidArgumentException('Recovery unavailable.');
         }
 
-        return DB::transaction(function () use ($actor, $session, $secret, $target, $purpose, $reason): array {
+        $handover = DB::transaction(function () use ($actor, $session, $secret, $password, $mfaCode, $target, $purpose, $reason): ?array {
             AdministrativeLockout::serializeChange();
             $this->authorization->accountRecovery($actor, $session, $secret, $target);
+            if (! $this->sessions->verifyCurrentFactors($actor->account, $session, $secret, $password, $mfaCode)) {
+                return null;
+            }
             $this->effects->verify($actor, $session, $target, $purpose, $reason);
             $flow = $this->proofs->issueAdministrativeRecovery($target, $purpose);
             $this->effects->initiated($actor, $target, $flow['id'], $purpose, $reason);
 
             return ['id' => $flow['id'], 'temporary' => $flow['secret']];
         }, 3);
+
+        return $handover ?? throw new InvalidArgumentException('Recovery unavailable.');
     }
 }

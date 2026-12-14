@@ -324,6 +324,19 @@ final class SessionLedger
         }
     }
 
+    /** Verify current factors for the exact session in the owning operation's transaction. */
+    public function verifyCurrentFactors(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+    ): bool {
+        $this->assertCurrent($account, $session, $secret);
+
+        return $this->verifyFreshFactors($account, $password, $mfaCode);
+    }
+
     /** Upper deadline for a qualified token issuer operating in this same transaction. */
     public function accessTokenDeadline(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): CarbonImmutable
     {

@@ -36,6 +36,9 @@ final class ApprovalOperationFake implements ApprovalOperationContract
 
     public bool $currentRequesterEvidenceAvailable = true;
 
+    /** @var list<string>|null */
+    public ?array $requiredValidationRoles = null;
+
     /** @var list<string> */
     public array $deniedLifecycleActions = [];
 
@@ -91,7 +94,12 @@ final class ApprovalOperationFake implements ApprovalOperationContract
         }
     }
 
-    public function validateRequest(ApprovalResolutionContext $context, array $payload): void {}
+    public function validateRequest(ApprovalResolutionContext $context, array $payload): void
+    {
+        if ($this->requiredValidationRoles !== null && $context->roleReferences !== $this->requiredValidationRoles) {
+            throw new ApprovalSecureError;
+        }
+    }
 
     public function revalidate(ApprovalResolutionContext $context, array $payload): void
     {

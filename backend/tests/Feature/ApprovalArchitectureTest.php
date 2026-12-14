@@ -237,6 +237,30 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertFalse(DB::table('execution_attempts')->where('request_key', 'ordinary-after-policy-change')->exists());
     }
 
+    public function test_direct_execution_validates_current_requester_and_replays_equivalent_commands(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $operation->currentRequesterRoles = ['current-role'];
+        $operation->requiredValidationRoles = ['current-role'];
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', ['stale-role'], governingEntity: 'business-1');
+
+        self::assertSame('result', $service->executeDirect($operation, $context, 'exact-command', [
+            'amount' => 1, 'details' => ['first' => true, 'second' => false],
+        ]));
+        self::assertSame('result', $service->executeDirect($operation, $context, 'exact-command', [
+            'details' => ['second' => false, 'first' => true], 'amount' => 1,
+        ]));
+        self::assertSame(1, $operation->calls);
+
+        $operation->currentRequesterRoles = ['revoked-role'];
+        $this->expectException(ApprovalSecureError::class);
+        $service->executeDirect($operation, $context, 'exact-command', [
+            'amount' => 1, 'details' => ['first' => true, 'second' => false],
+        ]);
+    }
+
     public function test_protected_owner_cannot_replay_an_attempt_with_a_different_target_or_payload(): void
     {
         $service = $this->service();

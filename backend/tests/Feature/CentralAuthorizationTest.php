@@ -1436,18 +1436,27 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
             public function completed(CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose): void {}
         };
-        $recovery = new AdministrativeRecovery($this->evaluator, $proofs, $effects);
-        $start = fn () => $recovery->initiate($admin, $session, self::SECRET, $target, AdministrativeRecoveryPurpose::Password, 'Fixture recovery');
+        $actorPassword = 'Fixture-actor-credential-435';
+        DB::table('credential_identities')->where('user_id', $admin->account->value)->update([
+            'password_hash' => password_hash($actorPassword, PASSWORD_BCRYPT), 'established_at' => now(),
+        ]);
+        $totp = new TotpAuthenticator($proofs, $this->verifier);
+        $ledger = new SessionLedger($this->verifier, $totp, $this, new SessionPolicy);
+        $recovery = new AdministrativeRecovery($this->evaluator, $ledger, $proofs, $effects);
+        $start = fn (string $password = 'Fixture-actor-credential-435') => $recovery->initiate(
+            $admin, $session, self::SECRET, $password, null, $target, AdministrativeRecoveryPurpose::Password, 'Fixture recovery',
+        );
         $this->deny($start);
         $effects->authorized = true;
         $this->deny($start);
         $this->assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 1]);
         $effects->effectivePath = true;
+        $this->deny(fn () => $start('Wrong fixture credential'));
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 1]);
         $handover = $start();
         $this->assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'password_hash' => null, 'generation' => 2]);
         $this->assertDatabaseHas('user_masters', ['id' => $target->value, 'state' => 'Suspended', 'version' => 3]);
         $this->assertDatabaseHas('normal_sessions', ['id' => $subjectSession->value, 'state' => 'Revoked']);
-        $totp = new TotpAuthenticator($proofs, $this->verifier);
         $restricted = $proofs->proveAdministrativeRecovery($target, $handover['id'], $handover['temporary'], null, null, $totp);
         self::assertIsString($restricted);
         self::assertNotSame($handover['temporary'], $restricted);

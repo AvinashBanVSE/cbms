@@ -455,7 +455,7 @@ final class ApprovalService
             throw new ApprovalSecureError;
         }
 
-        $fingerprint = hash('sha256', json_encode([
+        $fingerprint = hash('sha256', $this->canonicalJson([
             $operation->identity(),
             $operation->version(),
             $operation->permissionReference(),
@@ -466,9 +466,7 @@ final class ApprovalService
             $context->targetReference,
             $context->beneficiaryReferences,
             $payload,
-        ], JSON_THROW_ON_ERROR));
-
-        $operation->validateRequest($context, $payload);
+        ]));
 
         return DB::transaction(function () use ($operation, $context, $key, $payload, $fingerprint): string {
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
@@ -487,6 +485,8 @@ final class ApprovalService
                 }
                 $context = $current;
             }
+
+            $operation->validateRequest($context, $payload);
 
             return $this->execution->execute('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint,
                 $context->actorReference, function (string $attemptId) use ($operation, $context, $payload): ExecutionOutcome {
