@@ -708,8 +708,7 @@ final class AuthenticationSecurityTest extends TestCase
                 return new PasswordPolicy(minimum: 24, protectedOwner: $protectedOwner);
             }
         };
-        app()->instance(PasswordPolicyResolver::class, $policy);
-        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy, $policy, $this->proofs);
 
         $flow = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
 
@@ -724,7 +723,7 @@ final class AuthenticationSecurityTest extends TestCase
             }
         }, $this->proofs, $policy);
         $service->change($account, CanonicalIdentifier::fromString($flow['id']), $flow['secret'], 'New-Long-Password-251-Extra');
-        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'generation' => 2]);
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'generation' => 3]);
     }
 
     public function test_expiry_is_effective_at_deadline_and_logout_and_account_revocation_are_terminal(): void
