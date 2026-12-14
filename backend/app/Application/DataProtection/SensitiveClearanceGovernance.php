@@ -83,7 +83,7 @@ final class SensitiveClearanceGovernance
                     throw new InvalidArgumentException('Clearance Role is unavailable.');
                 }
                 $roleVersion = (int) $roleVersion;
-                $currentGrant = ClearanceRoleReviews::activeGrants($grant->subject);
+                $currentGrant = [(object) ['id' => $grant->id, 'version' => 1]];
                 /** @var list<string> $assignments */
                 $assignments = DB::table('authorization_role_assignments')->where('role_id', $grant->subject)
                     ->whereNull('ended_at')->orderBy('id')->lockForUpdate()->pluck('id')->all();

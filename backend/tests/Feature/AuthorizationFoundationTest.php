@@ -218,6 +218,15 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
             'normal_sessions', 'sessions.view_other', 'state', $target->value, 'Active', new \DateTimeImmutable, null);
         $governance = new SensitiveClearanceGovernance(FoundationDataElements::registry());
         $governance->grant($owner, $grant, $actor, 'Reviewed exact beneficiaries', $this);
+        $originalReviews = DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grantId->value)->get()->all();
+        $secondId = CanonicalIdentifier::generate();
+        $secondGrant = new SensitiveClearanceGrant($secondId->value, 'role', $role->value, $owner->id->value,
+            'normal_sessions', 'sessions.view_other', 'client', $target->value, 'Active', new \DateTimeImmutable, null);
+        $governance->grant($owner, $secondGrant, $actor, 'Reviewed additional field', $this);
+        self::assertEquals($originalReviews, DB::table('sensitive_clearance_role_reviews')
+            ->where('grant_id', $grantId->value)->get()->all());
+        self::assertSame(1, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $secondId->value)
+            ->where('assignment_id', $assignment->value)->count());
         $permissionOnly = new class($this) implements RoleChangeAuthority
         {
             public function __construct(private RoleChangeAuthority $delegate) {}

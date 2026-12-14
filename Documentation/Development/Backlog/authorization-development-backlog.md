@@ -143,3 +143,11 @@ Actual qualified environment, source-derived contracts, executed tests, provider
 ## Maintenance
 
 Record actual revision, authorized scope, requirement/operation/test/evidence references, dependencies, withheld operations and their named completion package, failures and blockers. Apply roadmap §5 and Group 14, independent coverage, original Foundation gates and BA/ED/CS/DWL/SUP/SES. Apply Roadmap §3 for Backend implementation entry and independent acceptance order. Keep the current register accurate; no parallel backlog or speculative completion counts.
+
+## Cumulative audit remediation A-01–A-11
+
+The Owner authorized bounded remediation using the supplied source-demonstrated audit of `d9f12642e490e27787540c82d92028a42fe96cd4` as supporting review evidence. Audit observations establish no executed historical failure or independent acceptance. Latest pre-remediation candidate `e6f1f2fee1ac7e7844f789753bab597494de4b01` passed exact CI 49205116405.
+
+A-06 is corrected in source: new Role Clearance grants create reviews only for their own grant/version. The existing assigned-Role regression now adds a second field grant and verifies the first grant's review rows are preserved exactly and the second grant receives its assignment review. Local isolated PostgreSQL Role suite passed 8 tests / 146 assertions and restricted runtime passed 2 tests / 40 assertions. Pint and PHPStan passed. Cumulative successor coverage and exact committed-source CI remain pending.
+
+A-01–A-05 and A-07–A-11 remain open for source reconciliation, corrective implementation and applicable execution evidence. GF-04D remains partial and non-serving. GF-05A–C implementation remains pending its safety-critical dependencies. No independent acceptance is recorded.
