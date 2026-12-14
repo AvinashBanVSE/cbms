@@ -73,6 +73,7 @@ use App\Application\Execution\InitializationSynchronization;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\RegisteredOperation;
 use App\Application\Execution\TrustedContext;
+use App\Application\Installation\MainPortalOperationalOverview;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedInstallationBoundary;
 use App\Application\Installation\ProtectedOwnerRecovery;
@@ -279,6 +280,42 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(60, $mainEntries['mfa.challenge_window_seconds']['effective']);
         self::assertTrue($mainEntries['mfa.challenge_attempts']['currentResolved']);
         self::assertSame(8, DB::table('session_setting_revisions')->count());
+    }
+
+    public function test_protected_main_portal_overview_reuses_canonical_inventory_without_mutation(): void
+    {
+        [$main, $root, $session] = $this->policyRoot();
+        $writer = $this->policyWriter();
+        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'overview-session');
+        $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'overview-security');
+        $target = DB::table('main_portal_identity')->where('id', $main->id->value)->value('target_id');
+        self::assertIsString($target);
+
+        $console = new class implements ProtectedConsoleAuthority
+        {
+            public ?string $purpose = null;
+
+            public function assertAuthorized(CanonicalIdentifier $target, string $purpose): void
+            {
+                $this->purpose = $purpose;
+                if ($purpose !== 'main-portal-setup-overview') {
+                    throw new InvalidArgumentException('Overview console purpose rejected.');
+                }
+            }
+        };
+        $before = DB::table('execution_attempts')->count();
+        $overview = (new MainPortalOperationalOverview(app(ConfigurationInitialization::class), $console))
+            ->read(CanonicalIdentifier::fromString($target));
+
+        self::assertSame('main-portal-setup-overview', $console->purpose);
+        self::assertSame($target, $overview['target']);
+        self::assertSame($main->id->value, $overview['portal']);
+        self::assertSame($root->account->value, $overview['owner']);
+        self::assertSame('installed', $overview['installation']);
+        self::assertGreaterThanOrEqual(1, $overview['generation']);
+        self::assertArrayHasKey('credential.setup_mode', array_column($overview['settings'], null, 'key'));
+        self::assertArrayNotHasKey('secret', $overview);
+        self::assertSame($before, DB::table('execution_attempts')->count());
     }
 
     public function test_persisted_session_policy_limits_token_deadline_and_cannot_revive_session_after_relaxation(): void
