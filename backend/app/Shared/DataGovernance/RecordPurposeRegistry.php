@@ -12,13 +12,24 @@ final class RecordPurposeRegistry
     /** @var array<string, RecordPurpose> */
     private array $purposes = [];
 
+    /** @var array<string, string> */
+    private array $tableOwners = [];
+
     public function register(RecordPurpose $purpose): void
     {
         if (isset($this->purposes[$purpose->code]) || $purpose->storage === ''
-            || $purpose->access === '' || $purpose->acceptance === '') {
+            || $purpose->access === '' || $purpose->acceptance === '' || $purpose->tables === []) {
             throw new InvalidArgumentException('Duplicate record purpose.');
         }
+        foreach ($purpose->tables as $table) {
+            if (isset($this->tableOwners[$table])) {
+                throw new InvalidArgumentException('Duplicate record purpose table.');
+            }
+        }
         $this->purposes[$purpose->code] = $purpose;
+        foreach ($purpose->tables as $table) {
+            $this->tableOwners[$table] = $purpose->code;
+        }
     }
 
     public function get(string $code, string $context): RecordPurpose
@@ -35,5 +46,11 @@ final class RecordPurposeRegistry
     public function all(): array
     {
         return array_values($this->purposes);
+    }
+
+    /** @return list<string> */
+    public function tables(): array
+    {
+        return array_keys($this->tableOwners);
     }
 }

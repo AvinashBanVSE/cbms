@@ -12,6 +12,7 @@ final readonly class RecordPurpose
     /**
      * @param  list<string>  $contexts
      * @param  list<string>  $dependencies
+     * @param  list<string>  $tables  Physical tables containing this record type
      */
     public function __construct(
         public string $code,
@@ -31,6 +32,7 @@ final readonly class RecordPurpose
         public string $access = '',
         public array $dependencies = [],
         public string $acceptance = '',
+        public array $tables = [],
     ) {
         if (preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D', $code) !== 1
             || $category < 1 || $category > 20 || $owner === '' || $source === '' || $purpose === ''
@@ -39,7 +41,9 @@ final readonly class RecordPurpose
             || count($contexts) !== count(array_unique($contexts))
             || array_diff($contexts, ['main', 'provider', 'organization', 'unit']) !== []
             || in_array($anchor, ['created', 'completed', 'effective_end', 'business_lifetime'], true) === false
-            || $policyCode === '' || count($dependencies) !== count(array_unique($dependencies))) {
+            || $policyCode === '' || count($dependencies) !== count(array_unique($dependencies))
+            || count($tables) !== count(array_unique($tables))
+            || array_filter($tables, static fn (string $table): bool => preg_match('/^[a-z][a-z0-9_]*$/D', $table) !== 1) !== []) {
             throw new InvalidArgumentException('Invalid record purpose.');
         }
     }

@@ -10,6 +10,7 @@ use App\Shared\DataGovernance\DisposalEligibility;
 use App\Shared\DataGovernance\FoundationRecordPurposes;
 use App\Shared\DataGovernance\RecordPurpose;
 use App\Shared\DataGovernance\RecordPurposeRegistry;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -19,7 +20,7 @@ final class DataGovernanceBoundaryTest extends TestCase
     {
         return new RecordPurpose('security.proof', 10, 'Security', 'Group 13 §13.01',
             'temporary authentication proof', 'sensitive', true, ['main'], 'created', $policy,
-            disposalEligible: true, storage: 'protected store', access: 'security owner', acceptance: 'GF-11B');
+            disposalEligible: true, storage: 'protected store', access: 'security owner', acceptance: 'GF-11B', tables: ['synthetic_proofs']);
     }
 
     /** @return array<string, bool|null> */
@@ -33,7 +34,6 @@ final class DataGovernanceBoundaryTest extends TestCase
     public function test_inventory_contains_only_actual_common_record_types_and_no_retention_guess(): void
     {
         $registry = FoundationRecordPurposes::common();
-        $this->assertCount(5, $registry->all());
         $this->assertSame(5, $registry->get('execution.audit', 'main')->category);
         $this->assertNull($registry->get('capacity.pool', 'unit')->policyCode);
         $this->assertFalse($registry->get('execution.audit', 'main')->disposalEligible);
@@ -45,7 +45,6 @@ final class DataGovernanceBoundaryTest extends TestCase
     public function test_data_protection_purposes_preserve_history_without_invented_disposal_policy(): void
     {
         $registry = FoundationRecordPurposes::dataProtection();
-        $this->assertCount(12, $registry->all());
         $history = $registry->get('data_protection.clearance.history', 'organization');
         $this->assertSame(4, $history->category);
         $this->assertNull($history->policyCode);
@@ -56,14 +55,29 @@ final class DataGovernanceBoundaryTest extends TestCase
     public function test_security_purposes_distinguish_credential_validity_from_retention(): void
     {
         $registry = FoundationRecordPurposes::security();
-        $this->assertCount(14, $registry->all());
         $proof = $registry->get('foundation.security.otp_issue', 'organization');
         $this->assertSame(10, $proof->category);
         $this->assertTrue($proof->nonDisclosable);
         $this->assertNull($proof->policyCode);
         $this->assertFalse(DisposalEligibility::eligible($proof, $this->completeEvidence()));
         $this->assertSame(4, $registry->get('foundation.account.association_history', 'organization')->category);
-        $this->assertCount(31, FoundationRecordPurposes::allRegistered()->all());
+    }
+
+    public function test_every_current_application_table_has_one_source_derived_record_purpose(): void
+    {
+        $registry = FoundationRecordPurposes::allRegistered();
+        $frameworkTables = ['cache', 'cache_locks', 'failed_jobs', 'job_batches', 'jobs', 'migrations', 'sessions'];
+        $physicalApplicationTables = array_values(array_diff(Schema::getTableListing(null, false), $frameworkTables));
+        sort($physicalApplicationTables);
+        $registeredTables = $registry->tables();
+        sort($registeredTables);
+
+        $this->assertSame($physicalApplicationTables, $registeredTables);
+        foreach ($registry->all() as $purpose) {
+            foreach ($purpose->tables as $table) {
+                $this->assertTrue(Schema::hasTable($table), $table.' is absent from the current schema.');
+            }
+        }
     }
 
     public function test_registration_rejects_duplicate_and_inapplicable_purposes(): void
@@ -75,6 +89,14 @@ final class DataGovernanceBoundaryTest extends TestCase
             $this->fail('Duplicate registration accepted.');
         } catch (InvalidArgumentException) {
             $this->assertCount(1, $registry->all());
+        }
+        try {
+            $registry->register(new RecordPurpose('security.second_proof', 10, 'Security', 'Group 13 §13.01',
+                'second temporary authentication proof', 'sensitive', true, ['main'], 'created',
+                storage: 'protected store', access: 'security owner', acceptance: 'GF-11B', tables: ['synthetic_proofs']));
+            $this->fail('Duplicate table binding accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertSame(['synthetic_proofs'], $registry->tables());
         }
         $this->expectException(InvalidArgumentException::class);
         $registry->get('security.proof', 'provider');

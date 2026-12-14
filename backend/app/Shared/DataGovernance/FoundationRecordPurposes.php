@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Shared\DataGovernance;
 
-/** Actual GF-01C common tables only; later business owners register their own exact types. */
+/** Inventory of implemented Foundation record families; no retention policy is inferred. */
 final class FoundationRecordPurposes
 {
     /** Complete currently registered Foundation metadata without creating a retention policy. */
     public static function allRegistered(): RecordPurposeRegistry
     {
         $registry = new RecordPurposeRegistry;
-        foreach ([self::common(), self::security(), self::dataProtection()] as $family) {
+        foreach ([self::common(), self::security(), self::dataProtection(), self::business(), self::ownership(),
+            self::authorization(), self::approval(), self::providerAndInstallation()] as $family) {
             foreach ($family->all() as $purpose) {
                 $registry->register($purpose);
             }
@@ -43,7 +44,7 @@ final class FoundationRecordPurposes
             $registry->register(new RecordPurpose('foundation.'.$code, $category, 'Account and Security',
                 'Foundation '.$table.' / Group 13 §§13.04–13.05', $purpose, 'sensitive', $nonDisclosable,
                 ['main', 'organization'], $anchor, storage: 'PostgreSQL',
-                access: 'exact Account or protected proof operation', acceptance: 'GF-04B metadata; GF-10A retention'));
+                access: 'exact Account or protected proof operation', acceptance: 'GF-04B metadata; GF-10A retention', tables: [$table]));
         }
 
         return $registry;
@@ -70,7 +71,7 @@ final class FoundationRecordPurposes
             $registry->register(new RecordPurpose('data_protection.'.$code, $category, 'Data Protection',
                 'GF-04B '.$table.' / Group 13 §§13.04–13.05', $purpose, 'sensitive', false,
                 ['main', 'organization'], $anchor, storage: 'PostgreSQL',
-                access: 'exact governed Backend operation', acceptance: 'GF-04B metadata; GF-10A retention'));
+                access: 'exact governed Backend operation', acceptance: 'GF-04B metadata; GF-10A retention', tables: [$table]));
         }
 
         return $registry;
@@ -89,9 +90,148 @@ final class FoundationRecordPurposes
         ] as [$code, $category, $owner, $purpose, $classification, $anchor]) {
             $registry->register(new RecordPurpose($code, $category, $owner, 'GF-01C common schema / Group 13 §13.01',
                 $purpose, $classification, false, $contexts, $anchor,
-                storage: 'PostgreSQL', access: 'registered internal operation', acceptance: 'GF-11B'));
+                storage: 'PostgreSQL', access: 'registered internal operation', acceptance: 'GF-11B', tables: [self::tableForCommon($code)]));
         }
 
         return $registry;
+    }
+
+    /** Current business identity and lifecycle records only. */
+    public static function business(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([
+            ['business.legal_identity', 1, 'business_legal_identities', 'registered legal identity', 'sensitive', 'business_lifetime', ['organization', 'unit']],
+            ['business.professional_identity', 1, 'business_professional_identities', 'registered professional identity', 'sensitive', 'business_lifetime', ['organization', 'unit']],
+            ['business.entity', 1, 'business_entities', 'current business entity identity and lifecycle state', 'sensitive', 'business_lifetime', ['organization', 'unit']],
+            ['business.tenant_context', 6, 'tenant_contexts', 'exact Organization tenant context binding', 'sensitive', 'business_lifetime', ['organization']],
+            ['business.lifecycle_history', 4, 'business_lifecycle_history', 'immutable business lifecycle and approval provenance', 'sensitive', 'created', ['organization', 'unit']],
+        ] as [$code, $category, $table, $purpose, $classification, $anchor, $contexts]) {
+            $registry->register(new RecordPurpose($code, $category, 'Business Identity', 'GF-01B '.$table.' / Group 13 §§13.01–13.05',
+                $purpose, $classification, false, $contexts, $anchor, storage: 'PostgreSQL', access: 'exact business identity or lifecycle operation',
+                acceptance: 'GF-01B and GF-11B', tables: [$table]));
+        }
+
+        return $registry;
+    }
+
+    /** Ownership, protected installation and exclusive Account bindings. */
+    public static function ownership(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([
+            ['ownership.owner', 1, 'owner_masters', 'current legal or natural Owner identity', 'sensitive', 'business_lifetime', ['main', 'provider', 'organization']],
+            ['ownership.set', 1, 'ownership_sets', 'exact business Ownership set and version', 'sensitive', 'business_lifetime', ['main', 'provider', 'organization']],
+            ['ownership.link', 1, 'ownership_links', 'current Owner membership', 'sensitive', 'business_lifetime', ['main', 'provider', 'organization']],
+            ['ownership.history', 4, 'ownership_change_history', 'immutable Ownership change provenance', 'sensitive', 'created', ['main', 'provider', 'organization']],
+            ['installation.control', 6, 'installation_controls', 'protected installation state and generation', 'sensitive', 'effective_end', ['main']],
+            ['installation.portal_identity', 8, 'main_portal_identity', 'exclusive Main Portal account identity', 'sensitive', 'business_lifetime', ['main']],
+            ['installation.portal_professional_identity', 8, 'main_portal_professional_identity', 'Main Portal professional identity', 'sensitive', 'business_lifetime', ['main']],
+            ['installation.protected_root', 8, 'protected_root_identity', 'exclusive protected root identity', 'sensitive', 'business_lifetime', ['main']],
+            ['account.main_binding', 8, 'main_account_bindings', 'exclusive Main Account binding', 'sensitive', 'business_lifetime', ['main']],
+            ['account.provider_binding', 8, 'provider_account_bindings', 'exclusive Provider Account binding', 'sensitive', 'business_lifetime', ['provider']],
+            ['account.customer_binding', 8, 'customer_account_bindings', 'exclusive customer Account binding', 'sensitive', 'business_lifetime', ['organization', 'unit']],
+            ['account.reserved_username', 8, 'reserved_usernames', 'protected reserved Account name', 'sensitive', 'business_lifetime', ['main']],
+            ['account.designation', 6, 'administrative_designations', 'current governed administrative designation', 'sensitive', 'effective_end', ['main', 'organization']],
+            ['account.designation_history', 4, 'administrative_designation_history', 'immutable designation replacement history', 'sensitive', 'created', ['main', 'organization']],
+            ['account.business_association', 8, 'user_business_associations', 'current exact User and business-unit association', 'sensitive', 'effective_end', ['organization', 'unit']],
+        ] as [$code, $category, $table, $purpose, $classification, $anchor, $contexts]) {
+            $registry->register(new RecordPurpose($code, $category, 'Ownership and Installation', 'GF-01A / Group 13 '.$table,
+                $purpose, $classification, false, $contexts, $anchor, storage: 'PostgreSQL', access: 'exact Owner, installation or Account operation',
+                acceptance: 'GF-01A and GF-11B', tables: [$table]));
+        }
+
+        return $registry;
+    }
+
+    /** Current authorization catalogues, versioned configurations and provenance. */
+    public static function authorization(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([
+            ['authorization.catalogue', 6, 'authorization_categories', 'governed category catalogue', 'effective_end'],
+            ['authorization.resource', 6, 'authorization_resources', 'governed resource catalogue', 'effective_end'],
+            ['authorization.action', 6, 'authorization_actions', 'governed action catalogue', 'effective_end'],
+            ['authorization.permission', 6, 'authorization_permissions', 'governed permission composition', 'effective_end'],
+            ['authorization.category_history', 4, 'authorization_category_history', 'immutable category change history', 'created'],
+            ['authorization.template', 6, 'authorization_templates', 'Role template identity', 'effective_end'],
+            ['authorization.template_version', 6, 'authorization_template_versions', 'versioned Role template', 'effective_end'],
+            ['authorization.template_choice', 6, 'authorization_template_choices', 'template selector configuration', 'effective_end'],
+            ['authorization.initial_profile', 6, 'authorization_initial_profiles', 'protected initial Role profile', 'effective_end'],
+            ['authorization.role', 6, 'authorization_roles', 'governed Role identity', 'effective_end'],
+            ['authorization.role_version', 6, 'authorization_role_versions', 'versioned Role permission and scope snapshot', 'effective_end'],
+            ['authorization.assignment', 6, 'authorization_role_assignments', 'current exact Role assignment', 'effective_end'],
+            ['authorization.scope', 6, 'authorization_scope_mappings', 'current exact Scope mapping', 'effective_end'],
+            ['authorization.direct_grant', 6, 'authorization_direct_grants', 'current direct permission grant', 'effective_end'],
+            ['authorization.restriction', 6, 'authorization_restrictions', 'current authority restriction', 'effective_end'],
+            ['authorization.delegation_eligibility', 6, 'authorization_delegation_eligibility', 'versioned Delegation eligibility', 'effective_end'],
+            ['authorization.delegation', 6, 'authorization_delegations', 'current bounded Delegation', 'effective_end'],
+            ['authorization.delegation_ceiling', 6, 'authorization_delegation_ceilings', 'bounded delegation ceiling', 'effective_end'],
+            ['authorization.restoration_block', 6, 'authorization_restoration_blocks', 'active Role or Scope restoration fence', 'effective_end'],
+            ['authorization.history', 4, 'authorization_authority_history', 'immutable authority change provenance', 'created'],
+        ] as [$code, $category, $table, $purpose, $anchor]) {
+            $registry->register(new RecordPurpose($code, $category, 'Central Authorization', 'GF-02A '.$table.' / Group 13 §§13.01,13.04–13.05',
+                $purpose, 'sensitive', false, ['main', 'provider', 'organization', 'unit'], $anchor, storage: 'PostgreSQL',
+                access: 'exact centrally authorized Backend operation', acceptance: 'GF-02A and GF-11B', tables: [$table]));
+        }
+
+        return $registry;
+    }
+
+    /** Current Approval configuration, workflow evidence and Provider relationships. */
+    public static function approval(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([
+            ['approval.policy', 7, 'approval_policies', 'current governed Approval policy', 'effective_end'],
+            ['approval.policy_revision', 6, 'approval_policy_revisions', 'immutable Approval policy revision', 'created'],
+            ['approval.policy_condition', 7, 'approval_policy_conditions', 'typed Approval condition configuration', 'effective_end'],
+            ['approval.policy_stage', 7, 'approval_policy_stages', 'versioned Approval workflow stage', 'effective_end'],
+            ['approval.policy_history', 4, 'approval_policy_history', 'immutable Approval policy history', 'created'],
+            ['approval.request', 7, 'approval_requests', 'Approval request and terminal outcome', 'completed'],
+            ['approval.request_stage', 7, 'approval_request_stages', 'exact Approval request stage', 'completed'],
+            ['approval.request_candidate', 7, 'approval_request_candidates', 'eligible Approval candidate evidence', 'completed'],
+            ['approval.request_decision', 7, 'approval_request_decisions', 'immutable Approval decision evidence', 'created'],
+            ['approval.request_event', 7, 'approval_request_events', 'immutable Approval workflow event', 'created'],
+            ['approval.integrity_incident', 5, 'approval_integrity_incidents', 'Approval integrity incident evidence', 'created'],
+            ['approval.terminal_event', 7, 'approval_request_terminal_events', 'immutable Approval terminal event', 'created'],
+            ['approval.execution_evidence', 17, 'approval_execution_evidence', 'Approval controlled execution evidence', 'created'],
+        ] as [$code, $category, $table, $purpose, $anchor]) {
+            $registry->register(new RecordPurpose($code, $category, 'Approval Governance', 'GF-03A '.$table.' / Group 13 §§13.01,13.04–13.05',
+                $purpose, 'sensitive', false, ['main', 'provider', 'organization', 'unit'], $anchor, storage: 'PostgreSQL',
+                access: 'exact Approval governance or resolution operation', acceptance: 'GF-03A and GF-11B', tables: [$table]));
+        }
+
+        return $registry;
+    }
+
+    /** Provider context and protected/session configuration records. */
+    public static function providerAndInstallation(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([
+            ['provider.relationship', 6, 'service_provider_relationships', 'versioned exact service Provider relationship', 'effective_end', ['provider', 'organization']],
+            ['installation.deployment_secret', 10, 'deployment_secrets', 'temporary protected installation proof', 'effective_end', ['main']],
+            ['security.session_setting_revision', 6, 'session_setting_revisions', 'versioned Session security configuration', 'effective_end', ['main']],
+            ['security.policy_revision', 6, 'security_setting_revisions', 'versioned Authentication security configuration', 'effective_end', ['main']],
+        ] as [$code, $category, $table, $purpose, $anchor, $contexts]) {
+            $registry->register(new RecordPurpose($code, $category, 'Provider and Security Configuration', 'GF-01B / Group 13 '.$table,
+                $purpose, 'sensitive', $category === 10, $contexts, $anchor, storage: 'PostgreSQL', access: 'exact Provider or security operation',
+                acceptance: 'GF-01B and GF-11B', tables: [$table]));
+        }
+
+        return $registry;
+    }
+
+    private static function tableForCommon(string $code): string
+    {
+        return match ($code) {
+            'execution.attempt' => 'execution_attempts',
+            'execution.audit' => 'mandatory_audit',
+            'execution.outbox' => 'durable_outbox',
+            'capacity.pool' => 'capacity_pools',
+            'capacity.allocation' => 'capacity_allocations',
+            default => throw new \InvalidArgumentException('Unknown common record purpose.'),
+        };
     }
 }
