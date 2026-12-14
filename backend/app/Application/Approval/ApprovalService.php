@@ -7,6 +7,8 @@ namespace App\Application\Approval;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Security\SessionAdministrationIntent;
+use App\Application\Security\SessionAdministrationOperation;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -545,6 +547,36 @@ final class ApprovalService
     private function assertNoUnresolvedIntent(ApprovalOperationContract $operation, ApprovalResolutionContext $context,
         array $payload, ?string $requester = null): void
     {
+        $sessionOperation = SessionAdministrationOperation::tryFrom($operation->identity());
+        if ($sessionOperation !== null) {
+            $effect = SessionAdministrationIntent::fromPayload($sessionOperation, $payload);
+            if ($effect->account->value !== $context->targetReference) {
+                throw new ApprovalSecureError;
+            }
+            $unresolvedRequests = DB::table('approval_requests')->where('operation', $context->operation)
+                ->where('account_context', $context->accountContext)->where('business_context', $context->businessContext)
+                ->where('target_reference', $context->targetReference)
+                ->whereIn('execution_control', [ApprovalExecutionControl::UNCERTAIN->value, ApprovalExecutionControl::INTEGRITY_INCIDENT->value])
+                ->orderBy('id')->lockForUpdate()->get(['frozen_payload']);
+            foreach ($unresolvedRequests as $request) {
+                try {
+                    $frozen = SessionAdministrationIntent::fromPayload($sessionOperation, $this->decodePayload($request->frozen_payload));
+                } catch (Throwable) {
+                    throw new ApprovalSecureError;
+                }
+                if ($frozen->effectFingerprint() === $effect->effectFingerprint()) {
+                    throw new ApprovalSecureError;
+                }
+            }
+            $uncertainDirect = DB::table('execution_attempts')->where('owner', 'Approval')
+                ->where('operation', $operation->identity())->where('context_key', $context->businessContext)
+                ->where('fingerprint', $effect->effectFingerprint())->where('status', 'uncertain')->exists();
+            if ($uncertainDirect) {
+                throw new ApprovalSecureError;
+            }
+
+            return;
+        }
         $unresolved = DB::table('approval_requests')->where('operation', $context->operation)
             ->where('account_context', $context->accountContext)->where('business_context', $context->businessContext)
             ->where('requester_reference', $requester ?? $context->actorReference)->where('target_reference', $context->targetReference)
@@ -564,6 +596,16 @@ final class ApprovalService
     private function directIntentFingerprint(ApprovalOperationContract $operation, ApprovalResolutionContext $context,
         array $payload, ?string $requester = null): string
     {
+        $sessionOperation = SessionAdministrationOperation::tryFrom($operation->identity());
+        if ($sessionOperation !== null) {
+            $intent = SessionAdministrationIntent::fromPayload($sessionOperation, $payload);
+            if ($intent->account->value !== $context->targetReference) {
+                throw new ApprovalSecureError;
+            }
+
+            return $intent->effectFingerprint();
+        }
+
         return hash('sha256', $this->canonicalJson([
             $operation->identity(), $operation->version(), $operation->permissionReference(),
             $requester ?? $context->actorReference, $context->accountContext, $context->businessContext,

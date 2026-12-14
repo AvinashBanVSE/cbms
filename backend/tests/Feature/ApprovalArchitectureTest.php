@@ -371,6 +371,49 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame(2, $operation->calls);
     }
 
+    public function test_session_uncertainty_fences_same_effect_across_reason_requester_and_request_key(): void
+    {
+        $account = CanonicalIdentifier::generate()->value;
+        $session = CanonicalIdentifier::generate()->value;
+        $operation = new ApprovalOperationFake;
+        $operation->identityValue = 'sessions.revoke_other';
+        $service = $this->service($operation);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            $operation->identity(), $account, governingEntity: 'business-1');
+        $payload = ['account' => $account, 'targets' => [['session' => $session, 'generation' => 1]], 'reason' => 'First reason'];
+        $operation->mode = 'uncertain';
+        try {
+            $service->executeDirect($context, 'first-session-attempt', $payload);
+            self::fail('Uncertain execution was reported as success.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(1, $operation->calls);
+        }
+
+        $operation->mode = 'success';
+        $changed = [...$payload, 'reason' => 'Different audit reason'];
+        $otherActor = ApprovalResolutionContext::fromVerifiedFacts('requester-2', 'account-1', 'business-1',
+            $operation->identity(), $account, governingEntity: 'business-1');
+        foreach ([$context, $otherActor] as $actor) {
+            try {
+                $service->executeDirect($actor, 'changed-session-attempt-'.$actor->actorReference, $changed);
+                self::fail('Equivalent session revocation bypassed uncertain execution.');
+            } catch (ApprovalSecureError) {
+                self::assertSame(1, $operation->calls);
+            }
+        }
+        try {
+            $service->submit(new ApprovalRequestInput(hash('sha256', 'changed-session-request'), $otherActor, $changed,
+                CarbonImmutable::now(), CarbonImmutable::now()->addHour(), $otherActor->actorReference), $operation, []);
+            self::fail('Equivalent session submission bypassed uncertain execution.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(0, DB::table('approval_requests')->where('operation', $operation->identity())->count());
+        }
+
+        self::assertSame('result', $service->executeDirect($context, 'distinct-session-generation',
+            [...$changed, 'targets' => [['session' => $session, 'generation' => 2]]]));
+        self::assertSame(2, $operation->calls);
+    }
+
     public function test_unresolved_intent_blocks_execution_of_a_preexisting_equivalent_approved_request(): void
     {
         $operation = new ApprovalOperationFake;
