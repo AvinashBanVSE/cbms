@@ -9,6 +9,7 @@ use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Installation\DeploymentSecretVerifier;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\InstallationInput;
 use App\Application\Installation\ProtectedConsoleAuthority;
@@ -193,7 +194,8 @@ final class ProtectedInstallationFoundationTest extends TestCase
 
     public function test_deployment_secret_verifier_is_keyed_one_way_and_fails_closed(): void
     {
-        $verifier = new HmacDeploymentSecretVerifier;
+        $verifier = app(DeploymentSecretVerifier::class);
+        $this->assertInstanceOf(HmacDeploymentSecretVerifier::class, $verifier);
         $secret = random_bytes(32);
         $protectedKey = random_bytes(32);
         $stored = $verifier->issueVerifier($secret, $protectedKey);
