@@ -2278,6 +2278,103 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('revoked', $result->outcomes[0]['outcome']);
     }
 
+    public function test_bulk_session_revoke_reports_expired_terminal_stale_and_revoked_targets_exactly(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $activeSession] = $this->account($owner);
+        $identity = (string) DB::table('account_session_identities')->where('user_id', $subject->account->value)->value('id');
+        $now = now();
+        $expiredSession = CanonicalIdentifier::generate();
+        $terminalSession = CanonicalIdentifier::generate();
+        $staleSession = CanonicalIdentifier::generate();
+        foreach ([$expiredSession, $terminalSession, $staleSession] as $id) {
+            DB::table('normal_sessions')->insert([
+                'id' => $id->value, 'identity_id' => $identity, 'client' => 'web', 'host_key' => 'fixture.example.test', 'host_generation' => 1,
+                'secret_verifier' => $this->verifier->digest($id->value, self::SECRET), 'state' => 'Active', 'mfa_proved' => false,
+                'credential_generation' => 1, 'authenticated_at' => $now, 'last_activity_at' => $now,
+                'idle_deadline' => $now->copy()->addMinutes(30), 'absolute_deadline' => $now->copy()->addHours(12),
+            ]);
+        }
+        DB::table('normal_sessions')->where('id', $expiredSession->value)->update(['idle_deadline' => $now->copy()->subMinute()]);
+        DB::table('normal_sessions')->where('id', $terminalSession->value)->update([
+            'state' => 'Revoked', 'end_reason' => 'Existing terminal fixture', 'ended_at' => $now,
+        ]);
+
+        $this->grant($actor, 'sessions.bulk_revoke');
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $writer = new SensitiveClearanceGovernance($elements);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        foreach ([[$activeSession, 'Active'], [$expiredSession, 'Active'], [$terminalSession, 'Revoked'], [$staleSession, 'Active']] as [$record, $state]) {
+            $writer->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
+                $owner->id->value, 'normal_sessions', 'sessions.bulk_revoke', 'state', $record->value,
+                $state, new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact bulk Session write Clearance', $authority);
+        }
+
+        $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $recorded = [];
+        $safeguards = new class($recorded) implements SessionAdministrationSafeguards
+        {
+            public array $recorded;
+
+            public function __construct(array &$recorded)
+            {
+                $this->recorded = &$recorded;
+            }
+
+            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
+                SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $targets,
+                CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason,
+                string $fingerprint, CanonicalIdentifier $attempt): array
+            {
+                if ($operation !== SessionAdministrationOperation::BulkRevoke || $targets === [] || $preview === null
+                    || $confirmation->value === '' || $fingerprint === '') {
+                    throw new \LogicException('Invalid bulk Session safeguards fixture.');
+                }
+
+                return [
+                    'proof' => CanonicalIdentifier::generate(),
+                    'approval' => null,
+                    'entitlementDecision' => CanonicalIdentifier::generate(),
+                    'riskConfirmation' => CanonicalIdentifier::generate(),
+                ];
+            }
+
+            public function recordOutcomes(TrustedContext $actor, CanonicalIdentifier $account,
+                SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence,
+                array $outcomes, string $reason): void
+            {
+                $this->recorded = $outcomes;
+            }
+        };
+        $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards,
+            new ExecutionTransaction(new EventRegistry), $this->registry);
+        $targets = [
+            new SessionAdministrationTarget($activeSession, 1),
+            new SessionAdministrationTarget($expiredSession, 1),
+            new SessionAdministrationTarget($terminalSession, 1),
+            new SessionAdministrationTarget($staleSession, 2),
+        ];
+        $command = new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $subject->account, $targets,
+            'Revoke explicit security selection', 'request-'.CanonicalIdentifier::generate()->value,
+            CanonicalIdentifier::generate(), CanonicalIdentifier::generate());
+
+        $result = $service->revoke($actor, $session, self::SECRET, $command);
+
+        self::assertSame(['Revoked', 'Expired', 'Revoked', 'Active'], array_map(
+            static fn (CanonicalIdentifier $id): string => (string) DB::table('normal_sessions')->where('id', $id->value)->value('state'),
+            [$activeSession, $expiredSession, $terminalSession, $staleSession],
+        ));
+        self::assertSame(['revoked', 'expired', 'already_terminal', 'denied_ineligible'], array_column($recorded, 'outcome'));
+        self::assertSame([1, 1, 1, 2], array_column($recorded, 'expected_generation'));
+        self::assertSame([1, 1, 1, 1], array_column($recorded, 'actual_generation'));
+        self::assertSame(['revoked', 'expired', 'already_terminal', 'denied_ineligible'], array_column($result->outcomes, 'outcome'));
+    }
+
     private function pendingAccount(RoleOwner $draft, bool $designate = true): CanonicalIdentifier
     {
         $account = CanonicalIdentifier::generate();
