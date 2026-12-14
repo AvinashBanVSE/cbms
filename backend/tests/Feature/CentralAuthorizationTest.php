@@ -3040,12 +3040,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'established_at' => now(),
         ]);
         $generation = (int) DB::table('normal_sessions')->where('id', $target->value)->value('generation');
+        DB::table('normal_sessions')->where('id', $target->value)->update([
+            'last_activity_at' => now()->subMinutes(28),
+        ]);
         $intent = new SessionAdministrationIntent($operation, $subject->account,
             [new SessionAdministrationTarget($target, $generation)], 'Confirmed exact administrative revocation');
         $contexts = new SessionAdministrationApprovalContext($this->evaluator);
-        $safeguards = new DatabaseSessionAdministrationSafeguards($this->evaluator, $protection, $contexts, new ApprovalPolicyResolver);
+        $safeguards = new DatabaseSessionAdministrationSafeguards($this->evaluator, $protection, $contexts, new ApprovalPolicyResolver, $this->sessionLedger);
         $prepared = $safeguards->prepare($actor, $session, self::SECRET, $intent);
         self::assertNull($prepared->preview);
+        $confirmation = DB::table('session_administration_confirmations')->where('confirmation_id', $prepared->confirmation->value)->first();
+        self::assertNotNull($confirmation);
+        self::assertTrue(CarbonImmutable::parse($confirmation->expires_at)->lessThan(
+            CarbonImmutable::parse($confirmation->prepared_at)->addMinutes(5),
+        ));
         $this->deny(fn () => $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, false));
         $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, true);
 
@@ -3107,6 +3115,82 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(1, DB::table('session_security_history')->where('attempt_id', $outcome)->count());
     }
 
+    public function test_session_gateway_preserves_durable_uncertainty_after_secure_denial(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $target] = $this->account($owner);
+        $operation = SessionAdministrationOperation::RevokeSelected;
+        $this->grant($actor, $operation->value);
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        (new SensitiveClearanceGovernance($elements))->grant($owner,
+            new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
+                $owner->id->value, 'normal_sessions', $operation->value, 'state', $target->value,
+                'Active', new \DateTimeImmutable('-1 minute'), null),
+            $root->account, 'Exact uncertain Session Clearance', $authority);
+        $protection = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $password = 'fixture-uncertain-session-password';
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'established_at' => now(),
+        ]);
+        $generation = (int) DB::table('normal_sessions')->where('id', $target->value)->value('generation');
+        $intent = new SessionAdministrationIntent($operation, $subject->account,
+            [new SessionAdministrationTarget($target, $generation)], 'Preserve uncertain security attempt');
+        $safeguards = new class implements SessionAdministrationSafeguards
+        {
+            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
+                SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $targets,
+                CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason,
+                string $fingerprint, CanonicalIdentifier $attempt, array $conditionFacts): array
+            {
+                throw new \App\Application\Approval\UncertainExecution;
+            }
+
+            public function validateOutcomes(TrustedContext $actor, CanonicalIdentifier $account,
+                SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence,
+                array $outcomes, string $reason): void {}
+        };
+        $events = new EventRegistry;
+        $execution = new ExecutionTransaction($events);
+        $writer = new AdministrativeSessionOperations($this->evaluator, $protection, $safeguards, $this->sessionLedger,
+            $execution, $this->registry, new SessionAdministrationHistory,
+            new SessionAdministrationEventCapture($execution, $events));
+        SecurityChangeFence::acquire();
+        $contexts = new SessionAdministrationApprovalContext($this->evaluator);
+        $request = $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        $reviewers = new SessionAdministrationReviewerBinding(
+            new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
+            $protection, $this->evaluator, $owner, $request, $operation, $subject->account, $intent->targets);
+        $bound = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $writer,
+            new SessionAdministrationExecutionBinding($actor, $session, self::SECRET,
+                new SessionAdministrationProof($password, null), CanonicalIdentifier::generate(), null));
+        $approvalRegistry = new ApprovalOperationRegistry;
+        $approvalRegistry->register($bound);
+        $gateway = new SessionAdministrationApprovalGateway(
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $approvalRegistry),
+            $this->evaluator, $protection, $this->sessionLedger);
+        $requestKey = hash('sha256', CanonicalIdentifier::generate()->value);
+
+        try {
+            $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request, $requestKey);
+            self::fail('An uncertain Session mutation was reported as committed.');
+        } catch (ApprovalSecureError) {
+            self::addToAssertionCount(1);
+        }
+
+        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $requestKey)->first();
+        self::assertNotNull($attempt);
+        self::assertSame('uncertain', $attempt->status);
+        self::assertSame([$intent->effectKeys()[0]], json_decode((string) $attempt->effect_keys, true, 512, JSON_THROW_ON_ERROR));
+        self::assertSame('Active', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
+        self::assertSame(0, DB::table('mandatory_audit')->where('attempt_id', $attempt->id)->count());
+    }
+
     public function test_configured_session_approval_executes_only_after_independent_review_with_database_safeguards(): void
     {
         [, $root, $rootSession] = $this->policyRoot();
@@ -3134,7 +3218,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $intent = new SessionAdministrationIntent($operation, $subject->account,
             [new SessionAdministrationTarget($target, $generation)], 'Confirmed exact administrative revocation');
         $contexts = new SessionAdministrationApprovalContext($this->evaluator);
-        $safeguards = new DatabaseSessionAdministrationSafeguards($this->evaluator, $protection, $contexts, new ApprovalPolicyResolver);
+        $safeguards = new DatabaseSessionAdministrationSafeguards($this->evaluator, $protection, $contexts, new ApprovalPolicyResolver, $this->sessionLedger);
         $prepared = $safeguards->prepare($actor, $session, self::SECRET, $intent);
         self::assertNull($prepared->preview);
         $this->deny(fn () => $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, false));
@@ -3178,6 +3262,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $submitted = $gateway->submit($actor, $session, self::SECRET, $bound, $intent, $input, [$policy]);
         self::assertTrue($submitted->requestCreated);
         self::assertNotNull($submitted->requestId);
+        $withdrawnInput = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
+            $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
+        $withdrawn = $gateway->submit($actor, $session, self::SECRET, $bound, $intent, $withdrawnInput, [$policy]);
+        self::assertNotNull($withdrawn->requestId);
+        $gateway->withdraw($actor, $session, self::SECRET, $bound, $request, $withdrawn->requestId);
+        self::assertSame(ApprovalRequestState::WITHDRAWN->value,
+            DB::table('approval_requests')->where('id', $withdrawn->requestId)->value('state'));
         self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession,
             self::SECRET, $bound, $request, $submitted->requestId, ApprovalDecision::APPROVE));
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
@@ -3235,7 +3326,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         }
         $intent = new SessionAdministrationIntent($operation, $subject->account, $targets, 'Explicit bulk risk confirmation');
         $contexts = new SessionAdministrationApprovalContext($this->evaluator);
-        $safeguards = new DatabaseSessionAdministrationSafeguards($this->evaluator, $protection, $contexts, new ApprovalPolicyResolver);
+        $safeguards = new DatabaseSessionAdministrationSafeguards($this->evaluator, $protection, $contexts, new ApprovalPolicyResolver, $this->sessionLedger);
         $oversized = array_map(static fn (): SessionAdministrationTarget => new SessionAdministrationTarget(
             CanonicalIdentifier::generate(), 1), range(1, 17));
         $this->deny(fn () => $safeguards->prepare($actor, $session, self::SECRET,
