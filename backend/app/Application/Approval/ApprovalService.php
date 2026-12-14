@@ -560,6 +560,9 @@ final class ApprovalService
                 ->orderBy('id')->lockForUpdate()->get(['frozen_payload']);
             foreach ($unresolvedRequests as $request) {
                 try {
+                    if (! is_string($request->frozen_payload)) {
+                        throw new ApprovalSecureError;
+                    }
                     $frozen = SessionAdministrationIntent::fromPayload($sessionOperation, $this->decodePayload($request->frozen_payload));
                 } catch (Throwable) {
                     throw new ApprovalSecureError;
