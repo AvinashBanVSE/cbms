@@ -72,6 +72,7 @@ use App\Application\Security\PasswordPolicy;
 use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
+use App\Application\Security\SessionAdministrationSafeguards;
 use App\Application\Security\SessionBinding;
 use App\Application\Security\SessionBindingProvider;
 use App\Application\Security\SessionLedger;
@@ -494,6 +495,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(2, app(SessionSettings::class)->readPolicy($main->id)[$web]);
         self::assertSame(2, DB::table('mandatory_audit')->where('owner', 'security')->count());
         self::assertFalse(app()->bound(SessionPolicySafeguards::class));
+        self::assertFalse(app()->bound(SessionAdministrationSafeguards::class));
     }
 
     /** @return array{RoleOwner, TrustedContext, CanonicalIdentifier} */

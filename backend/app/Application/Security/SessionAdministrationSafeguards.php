@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Security;
+
+use App\Application\Execution\TrustedContext;
+use App\Shared\Identity\CanonicalIdentifier;
+use SensitiveParameter;
+
+/** No default implementation: unqualified session administration remains non-serving. */
+interface SessionAdministrationSafeguards
+{
+    /**
+     * In the owning transaction, bind and consume fresh proof to this exact actor, session,
+     * operation, account, explicit target snapshot, host/client, confirmation, reason, fingerprint
+     * and attempt. Bulk preview evidence must bind the exact selected records and generations.
+     * Verify exact development operation and reviewer bindings, current operation readiness, the
+     * approved operation-specific batch bound, applicable approval, entitlement and clearance.
+     * Reject if no current qualified bound exists. Bulk
+     * revocation additionally requires qualified explicit risk confirmation. Return references
+     * only; no external I/O. A null approval means a qualified decision found none applicable.
+     *
+     * @param  non-empty-list<SessionAdministrationTarget>  $targets
+     * @return array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier, entitlementDecision: CanonicalIdentifier, riskConfirmation: ?CanonicalIdentifier}
+     */
+    public function verifyAndConsume(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        SessionAdministrationOperation $operation,
+        CanonicalIdentifier $account,
+        array $targets,
+        CanonicalIdentifier $confirmation,
+        ?CanonicalIdentifier $preview,
+        string $reason,
+        string $fingerprint,
+        CanonicalIdentifier $attempt,
+    ): array;
+
+    /**
+     * Persist per-target session history and stage only the registered events justified by actual
+     * committed outcomes in the same transaction. Perform no external I/O.
+     *
+     * @param  array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier, entitlementDecision: CanonicalIdentifier, riskConfirmation: ?CanonicalIdentifier}  $evidence
+     * @param  list<array{session: string, outcome: string, expected_generation: int, actual_generation: int}>  $outcomes
+     */
+    public function recordOutcomes(
+        TrustedContext $actor,
+        CanonicalIdentifier $account,
+        SessionAdministrationOperation $operation,
+        CanonicalIdentifier $attempt,
+        array $evidence,
+        array $outcomes,
+        string $reason,
+    ): void;
+}
