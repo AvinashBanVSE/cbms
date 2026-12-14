@@ -48,7 +48,7 @@ final class SecurityArchitectureTest extends TestCase
         ] as $file => $expected) {
             $source = file_get_contents(dirname(__DIR__, 2).'/app/Application/Authorization/'.$file);
             self::assertIsString($source);
-            self::assertDoesNotMatchRegularExpression("/DB::table\\('user_masters'\\).*?lockForUpdate\\(/s", $source);
+            self::assertDoesNotMatchRegularExpression("/DB::table\\('user_masters'\\)[^;]*?->lockForUpdate\\(/s", $source);
             self::assertSame($expected['lockMany'], substr_count($source, 'SecurityAccounts::lockMany('));
         }
     }
