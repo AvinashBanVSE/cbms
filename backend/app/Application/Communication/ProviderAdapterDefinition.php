@@ -16,8 +16,8 @@ final readonly class ProviderAdapterDefinition
     public array $capabilities;
 
     /**
-     * @param array<array-key,mixed> $channels
-     * @param array<array-key,mixed> $capabilities
+     * @param  array<array-key,mixed>  $channels
+     * @param  array<array-key,mixed>  $capabilities
      */
     public function __construct(
         public string $identity,
