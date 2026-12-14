@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Application\Approval\ApprovalDecision;
 use App\Application\Approval\ApprovalOperationContract;
+use App\Application\Approval\ApprovalOperationRegistry;
 use App\Application\Approval\ApprovalPolicyResolver;
 use App\Application\Approval\ApprovalPolicyState;
 use App\Application\Approval\ApprovalPolicyStore;

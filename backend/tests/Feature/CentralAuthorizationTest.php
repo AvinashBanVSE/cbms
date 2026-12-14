@@ -3023,6 +3023,18 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $owner = $this->business('organization');
         [$actor, $session] = $this->account($owner);
         [$subject, $target] = $this->account($owner);
+        $identity = DB::table('normal_sessions')->where('id', $target->value)->value('identity_id');
+        $historicalTarget = CanonicalIdentifier::generate();
+        $historicalActivity = now()->subMinutes(28);
+        DB::table('normal_sessions')->insert([
+            'id' => $historicalTarget->value, 'identity_id' => $identity, 'client' => 'web', 'host_key' => 'fixture.example.test',
+            'host_generation' => 1, 'secret_verifier' => $this->verifier->digest($historicalTarget->value, self::SECRET),
+            'state' => 'Active', 'mfa_proved' => false, 'credential_generation' => 1,
+            'authenticated_at' => $historicalActivity, 'last_activity_at' => $historicalActivity,
+            'idle_deadline' => $historicalActivity->copy()->addMinutes(30),
+            'absolute_deadline' => $historicalActivity->copy()->addHours(12),
+        ]);
+        $target = $historicalTarget;
         $operation = SessionAdministrationOperation::RevokeSelected;
         $this->grant($actor, $operation->value);
         $this->scopeRow($actor, $owner, 'Self');
@@ -3041,9 +3053,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'established_at' => now(),
         ]);
         $generation = (int) DB::table('normal_sessions')->where('id', $target->value)->value('generation');
-        DB::table('normal_sessions')->where('id', $target->value)->update([
-            'last_activity_at' => now()->subMinutes(28),
-        ]);
         $intent = new SessionAdministrationIntent($operation, $subject->account,
             [new SessionAdministrationTarget($target, $generation)], 'Confirmed exact administrative revocation');
         $contexts = new SessionAdministrationApprovalContext($this->evaluator);
@@ -3258,19 +3267,28 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             [new ApprovalStage('review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
             1, ApprovalPolicyState::ACTIVE, $root->account->value);
         (new ApprovalPolicyStore)->create($policy, $root->account->value, 'Configured Session review');
-        $input = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
-            $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
-        $submitted = $gateway->submit($actor, $session, self::SECRET, $bound, $intent, $input, [$policy]);
-        self::assertTrue($submitted->requestCreated);
-        self::assertNotNull($submitted->requestId);
+        $variant = function (string $reason) use ($operation, $subject, $intent, $actor, $owner, $contexts, $reviewers, $writer, $execution, $protection): array {
+            $variantIntent = new SessionAdministrationIntent($operation, $subject->account, $intent->targets, $reason);
+            $variantOperation = new SessionAdministrationApprovalOperation($variantIntent, $actor->account, $owner, $contexts, $reviewers, $writer);
+            $variantRegistry = new ApprovalOperationRegistry;
+            $variantRegistry->register($variantOperation);
+            $variantGateway = new SessionAdministrationApprovalGateway(
+                new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $variantRegistry),
+                $this->evaluator, $protection, $this->sessionLedger);
 
-        $staleReviewer = $gateway->submit($actor, $session, self::SECRET, $bound, $intent,
-            new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
-                $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), [$policy]);
+            return [$variantIntent, $variantOperation, $variantGateway,
+                $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets)];
+        };
+
+        [$staleIntent, $staleOperation, $staleGateway, $staleRequest] = $variant('Stale reviewer authority');
+        $staleReviewer = $staleGateway->submit($actor, $session, self::SECRET, $staleOperation, $staleIntent,
+            new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $staleRequest,
+                $staleIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), [$policy]);
         self::assertNotNull($staleReviewer->requestId);
         DB::table('authorization_direct_grants')->where('id', $reviewerGrant)->update(['ended_at' => now()]);
         try {
-            $gateway->decide($reviewer, $reviewSession, self::SECRET, $bound, $request, $staleReviewer->requestId, ApprovalDecision::APPROVE);
+            $staleGateway->decide($reviewer, $reviewSession, self::SECRET, $staleOperation, $staleRequest,
+                $staleReviewer->requestId, ApprovalDecision::APPROVE);
             self::fail('A reviewer whose current Review Permission was revoked was accepted.');
         } catch (ApprovalSecureError) {
             self::addToAssertionCount(1);
@@ -3278,53 +3296,65 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(ApprovalRequestState::PENDING->value,
             DB::table('approval_requests')->where('id', $staleReviewer->requestId)->value('state'));
         $this->grant($reviewer, $operation->reviewPermission());
+        $staleGateway->withdraw($actor, $session, self::SECRET, $staleOperation, $staleRequest, $staleReviewer->requestId);
+        self::assertSame(ApprovalRequestState::WITHDRAWN->value,
+            DB::table('approval_requests')->where('id', $staleReviewer->requestId)->value('state'));
 
-        $stalePolicy = $gateway->submit($actor, $session, self::SECRET, $bound, $intent,
-            new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
-                $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), [$policy]);
+        [$stalePolicyIntent, $stalePolicyOperation, $stalePolicyGateway, $stalePolicyRequest] = $variant('Stale policy state');
+        $stalePolicy = $stalePolicyGateway->submit($actor, $session, self::SECRET, $stalePolicyOperation, $stalePolicyIntent,
+            new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $stalePolicyRequest,
+                $stalePolicyIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), [$policy]);
         self::assertNotNull($stalePolicy->requestId);
         $policyStore = new ApprovalPolicyStore;
         $policyStore->transition($policy->id, ApprovalPolicyState::INACTIVE, $root->account->value, 'Stale policy regression');
-        self::assertSame(ApprovalRequestState::INVALIDATED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
-            $bound, $request, $stalePolicy->requestId, ApprovalDecision::APPROVE));
+        self::assertSame(ApprovalRequestState::INVALIDATED, $stalePolicyGateway->decide($reviewer, $reviewSession, self::SECRET,
+            $stalePolicyOperation, $stalePolicyRequest, $stalePolicy->requestId, ApprovalDecision::APPROVE));
         $policyStore->transition($policy->id, ApprovalPolicyState::ACTIVE, $root->account->value, 'Restore policy regression fixture');
         $policy = $policyStore->get($policy->id);
 
-        $cutoff = $gateway->submit($actor, $session, self::SECRET, $bound, $intent,
-            new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
-                $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addSecond(), $actor->account->value), [$policy]);
+        [$cutoffIntent, $cutoffOperation, $cutoffGateway, $cutoffRequest] = $variant('Short approval cutoff');
+        $cutoff = $cutoffGateway->submit($actor, $session, self::SECRET, $cutoffOperation, $cutoffIntent,
+            new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $cutoffRequest,
+                $cutoffIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addSecond(), $actor->account->value), [$policy]);
         self::assertNotNull($cutoff->requestId);
         CarbonImmutable::setTestNow(CarbonImmutable::now()->addMinutes(2));
         try {
-            self::assertSame(ApprovalRequestState::EXPIRED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
-                $bound, $request, $cutoff->requestId, ApprovalDecision::APPROVE));
+            self::assertSame(ApprovalRequestState::EXPIRED, $cutoffGateway->decide($reviewer, $reviewSession, self::SECRET,
+                $cutoffOperation, $cutoffRequest, $cutoff->requestId, ApprovalDecision::APPROVE));
         } finally {
             CarbonImmutable::setTestNow();
         }
 
-        $authorityLoss = $gateway->submit($actor, $session, self::SECRET, $bound, $intent,
-            new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
-                $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), [$policy]);
+        [$authorityLossIntent, $authorityLossOperation, $authorityLossGateway, $authorityLossRequest] = $variant('Authenticated expiry after authority loss');
+        $authorityLoss = $authorityLossGateway->submit($actor, $session, self::SECRET, $authorityLossOperation, $authorityLossIntent,
+            new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $authorityLossRequest,
+                $authorityLossIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), [$policy]);
         self::assertNotNull($authorityLoss->requestId);
+        [$withdrawalIntent, $withdrawalOperation, $withdrawalGateway, $withdrawalRequest] = $variant('Withdrawal authority boundary');
+        $withdrawal = $withdrawalGateway->submit($actor, $session, self::SECRET, $withdrawalOperation, $withdrawalIntent,
+            new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $withdrawalRequest,
+                $withdrawalIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), [$policy]);
+        self::assertNotNull($withdrawal->requestId);
         DB::table('authorization_direct_grants')->where('id', $actorGrant)->update(['ended_at' => now()]);
-        $gateway->expire($actor, $session, self::SECRET, $bound, $request, $authorityLoss->requestId);
+        $authorityLossGateway->expire($actor, $session, self::SECRET, $authorityLossOperation, $authorityLossRequest, $authorityLoss->requestId);
         self::assertSame(ApprovalRequestState::EXPIRED->value,
             DB::table('approval_requests')->where('id', $authorityLoss->requestId)->value('state'));
         try {
-            $gateway->withdraw($actor, $session, self::SECRET, $bound, $request, $submitted->requestId);
+            $withdrawalGateway->withdraw($actor, $session, self::SECRET, $withdrawalOperation, $withdrawalRequest, $withdrawal->requestId);
             self::fail('Withdrawal retained ordinary authority after its current grant was revoked.');
         } catch (ApprovalSecureError) {
             self::addToAssertionCount(1);
         }
         $this->grant($actor, $operation->value);
-
-        $withdrawnInput = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
-            $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
-        $withdrawn = $gateway->submit($actor, $session, self::SECRET, $bound, $intent, $withdrawnInput, [$policy]);
-        self::assertNotNull($withdrawn->requestId);
-        $gateway->withdraw($actor, $session, self::SECRET, $bound, $request, $withdrawn->requestId);
+        $withdrawalGateway->withdraw($actor, $session, self::SECRET, $withdrawalOperation, $withdrawalRequest, $withdrawal->requestId);
         self::assertSame(ApprovalRequestState::WITHDRAWN->value,
-            DB::table('approval_requests')->where('id', $withdrawn->requestId)->value('state'));
+            DB::table('approval_requests')->where('id', $withdrawal->requestId)->value('state'));
+
+        $input = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
+            $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
+        $submitted = $gateway->submit($actor, $session, self::SECRET, $bound, $intent, $input, [$policy]);
+        self::assertTrue($submitted->requestCreated);
+        self::assertNotNull($submitted->requestId);
         self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession,
             self::SECRET, $bound, $request, $submitted->requestId, ApprovalDecision::APPROVE));
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
