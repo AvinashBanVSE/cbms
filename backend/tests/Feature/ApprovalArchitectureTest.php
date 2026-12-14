@@ -318,7 +318,7 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $operationIdentity = 'orders.direct.intent.'.str_replace('-', '', CanonicalIdentifier::generate()->value);
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
-            $operationIdentity, 'target-1');
+            $operationIdentity, 'target-1', governingEntity: 'business-1');
         $operation = new ApprovalOperationFake;
         $operation->identityValue = $operationIdentity;
         $service = $this->service($operation);
@@ -1297,6 +1297,7 @@ final class ApprovalArchitectureTest extends TestCase
 
     private function waitForPostgresLock(string $barrier, string $action): void
     {
+        $this->waitForBarrier($barrier, 'attempting-'.$action);
         $this->waitForBarrier($barrier, 'pid-'.$action);
         $pid = (int) file_get_contents($barrier.'/pid-'.$action);
         $deadline = microtime(true) + 15;

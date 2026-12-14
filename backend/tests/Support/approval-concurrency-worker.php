@@ -173,6 +173,7 @@ $actor = in_array($action, ['approve', 'reject'], true) ? (getenv('GF04C_REVIEWE
 $context = ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-concurrency', 'business-concurrency', $operationIdentity, 'target-concurrency', ['role-a']);
 $service = new ApprovalService(new ApprovalPolicyResolver,
     new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
+file_put_contents($barrier.'/attempting-'.$action, 'ready', LOCK_EX);
 try {
     if ($action === 'submit') {
         $policies = (new ApprovalPolicyStore)->all();
