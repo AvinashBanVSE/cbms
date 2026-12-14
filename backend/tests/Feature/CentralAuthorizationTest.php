@@ -1063,6 +1063,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertNotNull($identity);
         DB::table('authorization_scope_mappings')->where('account_id', $recipient->account->value)
             ->where('target_id', $unit->id->value)->update(['ended_at' => $now->addSecond()]);
+        $this->deny(fn () => $check($unit));
         $this->scopeRow($recipient, $unit, 'Selected');
         $this->deny(fn () => $check($unit));
         self::assertSame('delegated', $check($org)->source);
@@ -1088,6 +1089,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $engine->change($this, $delegation, 3, 'revoke', 'Revoke before expiry', $issuer->account);
         $this->travel(5)->minutes();
         $this->deny(fn () => $engine->change($this, $delegation, 4, 'clock', 'Terminal outcome stays revoked'));
+        $this->deny(fn () => $engine->change($this, $delegation, 4, 'review', 'Terminal delegation cannot be restored',
+            $issuer->account, reviewTarget: $unit->id));
+        $this->deny(fn () => $check($unit));
         self::assertSame('Revoked', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
     }
 
