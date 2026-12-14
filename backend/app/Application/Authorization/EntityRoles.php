@@ -9,6 +9,7 @@ use App\Application\DataProtection\ClearanceRoleReviews;
 use App\Application\DataProtection\DataProtectionChange;
 use App\Application\DataProtection\DataProtectionChangeAuthority;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -61,7 +62,7 @@ final class EntityRoles
         ?TemplateSelection $refreshFrom = null,
     ): int {
         return DB::transaction(function () use ($owner, $role, $expectedVersion, $name, $description, $permissionIds, $refreshFrom): int {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $row = $this->lock($owner, $role, $expectedVersion);
             $previous = $this->version($role, $expectedVersion);
             $baseline = $this->catalogue->strings($previous->permission_ids);
@@ -107,7 +108,7 @@ final class EntityRoles
     public function transition(RoleOwner $owner, CanonicalIdentifier $role, int $expectedVersion, string $state): int
     {
         return DB::transaction(function () use ($owner, $role, $expectedVersion, $state): int {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $row = $this->lock($owner, $role, $expectedVersion);
             $operation = match ([$row->state, $state]) {
                 ['Active', 'Inactive'] => 'roles.deactivate',
@@ -141,7 +142,7 @@ final class EntityRoles
     public function assign(RoleOwner $owner, CanonicalIdentifier $role, int $expectedVersion, CanonicalIdentifier $account): CanonicalIdentifier
     {
         return DB::transaction(function () use ($owner, $role, $expectedVersion, $account): CanonicalIdentifier {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $row = $this->lock($owner, $role, $expectedVersion);
             if ($row->state !== 'Active' || ! $this->eligibleAccount($owner, $account->value)) {
                 throw new InvalidArgumentException('Role assignment is ineligible.');
@@ -178,7 +179,7 @@ final class EntityRoles
     public function revoke(RoleOwner $owner, CanonicalIdentifier $role, int $expectedVersion, CanonicalIdentifier $assignment): void
     {
         DB::transaction(function () use ($owner, $role, $expectedVersion, $assignment): void {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $this->lock($owner, $role, $expectedVersion);
             $query = DB::table('authorization_role_assignments')->where('id', $assignment->value)
                 ->where('role_id', $role->value)->whereNull('ended_at');

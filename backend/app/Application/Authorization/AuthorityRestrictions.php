@@ -6,6 +6,7 @@ namespace App\Application\Authorization;
 
 use App\Application\Security\SecurityAccounts;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ final readonly class AuthorityRestrictions
         ?CanonicalIdentifier $parent = null,
         ?CanonicalIdentifier $sessionAccount = null,
     ): CanonicalIdentifier {
-        AdministrativeLockout::serializeChange();
+        SecurityChangeFence::acquire();
         SecurityAccounts::lock($subject);
         $at = CarbonImmutable::now();
         $kind = $parent === null ? 'deny' : 'exception';
@@ -133,7 +134,7 @@ final readonly class AuthorityRestrictions
         ?CanonicalIdentifier $reviewTarget = null,
         bool $removeEnd = false,
     ): void {
-        AdministrativeLockout::serializeChange();
+        SecurityChangeFence::acquire();
         $subject = $this->find($id->value, lock: false)->subject_id;
         SecurityAccounts::lock(CanonicalIdentifier::fromString($subject));
         $row = $this->find($id->value);

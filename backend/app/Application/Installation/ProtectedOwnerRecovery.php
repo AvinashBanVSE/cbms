@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Application\Installation;
 
 use App\Application\AccountIdentity\AccountStateWriter;
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Security\AdministrativeRecoveryPurpose;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecurityAccounts;
 use App\Domain\AccountIdentity\AccountState;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -28,7 +28,7 @@ final readonly class ProtectedOwnerRecovery
     public function begin(CanonicalIdentifier $account, AdministrativeRecoveryPurpose $purpose, string $reason): array
     {
         return DB::transaction(function () use ($account, $purpose, $reason): array {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $reason = $this->reason($reason);
             $this->access->assertCurrent($account);
             $operator = $this->effects->confirm($this->access->target, $account, $purpose->value, $reason);
@@ -47,7 +47,7 @@ final readonly class ProtectedOwnerRecovery
         }
 
         return DB::transaction(function () use ($account, $before, $version, $reason): int {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $reason = $this->reason($reason);
             $this->access->assertCurrent($account);
             $operator = $this->effects->confirm($this->access->target, $account, 'restore-protected-owner', $reason);

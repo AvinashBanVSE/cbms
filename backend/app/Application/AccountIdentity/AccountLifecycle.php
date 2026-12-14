@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\AccountIdentity;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Execution\TrustedContext;
@@ -12,6 +11,7 @@ use App\Application\Security\SecurityAccounts;
 use App\Application\Security\SessionPolicy;
 use App\Domain\AccountIdentity\AccountState;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -41,7 +41,7 @@ final readonly class AccountLifecycle
         }
 
         return DB::transaction(function () use ($actor, $session, $secret, $target, $before, $after, $version, $reason): int {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $this->authorization->accountLifecycle($actor, $session, $secret, $target);
 
             return $this->apply('accounts.lifecycle', $actor->account, $target, $before, $after, $version, $reason);
@@ -52,7 +52,7 @@ final readonly class AccountLifecycle
     public function activateAfterSetup(CanonicalIdentifier $account, int $version, string $reason): int
     {
         return DB::transaction(function () use ($account, $version, $reason): int {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $subject = SecurityAccounts::lock($account);
             if (! $subject->email_verified || SecurityAccounts::isProtected($account->value)
                 || ! DB::table('credential_identities')->where('user_id', $account->value)->whereNotNull('password_hash')->exists()
@@ -68,7 +68,7 @@ final readonly class AccountLifecycle
     public function lockForSecurity(CanonicalIdentifier $account, int $version, string $reason): int
     {
         return DB::transaction(function () use ($account, $version, $reason): int {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
 
             return $this->apply('accounts.security_lock', null, $account, AccountState::Active, AccountState::Locked, $version, $reason);
         }, 3);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\DataProtection;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthenticatedAuthorityChange;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\AuthorityDelegations;
@@ -15,6 +14,7 @@ use App\Application\Execution\TrustedContext;
 use App\Shared\DataGovernance\ClearanceBoundary;
 use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
@@ -86,7 +86,7 @@ final readonly class ClearanceManagementCeilings
     {
         return DB::transaction(function () use ($issuer, $session, $secret, $owner, $recipient, $recipientContext,
             $operation, $boundary, $starts, $ends, $reason, $safeguards): CanonicalIdentifier {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $source = $this->independentCeiling($issuer, $session, $secret, $operation, $owner, [$boundary]);
             if ($source === null || ! isset($source['ceiling_id']) || $boundary->startsAt < $starts
                 || $boundary->endsAt === null || $boundary->endsAt > $ends) {
@@ -175,7 +175,7 @@ final readonly class ClearanceManagementCeilings
         ClearanceBoundary $boundary, string $reason, AuthorityChangeGuard $safeguards): CanonicalIdentifier
     {
         return DB::transaction(function () use ($actor, $session, $secret, $owner, $source, $boundary, $reason, $safeguards): CanonicalIdentifier {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             /** @var object{account_id: string, context_id: string, permission_id: string, operation_key: string}|null $row */
             $row = DB::table('authorization_direct_grants as grant')
                 ->join('authorization_permissions as permission', 'permission.id', '=', 'grant.permission_id')
@@ -220,7 +220,7 @@ final readonly class ClearanceManagementCeilings
         RoleOwner $owner, CanonicalIdentifier $ceiling, string $reason, AuthorityChangeGuard $safeguards): void
     {
         DB::transaction(function () use ($actor, $session, $secret, $owner, $ceiling, $reason, $safeguards): void {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             /** @var object{account_id: string, operation_key: string, boundary: string, authority_source_id: string}|null $record */
             $record = DB::table('clearance_management_ceilings')->where('id', $ceiling->value)
                 ->where('governing_id', $owner->id->value)->lockForUpdate()->first();

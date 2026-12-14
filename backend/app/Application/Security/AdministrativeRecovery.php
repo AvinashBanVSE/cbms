@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -39,7 +39,7 @@ final readonly class AdministrativeRecovery
         }
 
         $handover = DB::transaction(function () use ($actor, $session, $secret, $password, $mfaCode, $target, $purpose, $reason): ?array {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $this->authorization->accountRecovery($actor, $session, $secret, $target);
             if (! $this->sessions->verifyCurrentFactors($actor->account, $session, $secret, $password, $mfaCode)) {
                 return null;

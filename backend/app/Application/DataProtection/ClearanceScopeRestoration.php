@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Application\DataProtection;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\RoleOwner;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -33,7 +33,7 @@ final class ClearanceScopeRestoration
         ?CanonicalIdentifier $affectedUnit = null): void
     {
         DB::transaction(function () use ($owner, $grant, $version, $account, $context, $reviewer, $reason, $authority, $affectedUnit): void {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             /** @var object{subject_kind: string, subject_id: string, created_at: string, target_key: string}|null $source */
             $source = DB::table('sensitive_clearance_grants')->where('id', $grant->value)->where('version', $version)
                 ->where('governing_id', $owner->id->value)->where('business_id', $owner->id->value)->where('governing_type', $owner->type)

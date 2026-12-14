@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use App\Shared\Security\TotpChallengeVerifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
@@ -79,7 +79,7 @@ final class TotpAuthenticator implements TotpChallengeVerifier
     ): void {
         $enrolled = DB::transaction(function () use ($account, $flow, $proof, $secret, $code, $purpose, $effects, $console): bool {
             if ($purpose === 'credential-recovery') {
-                AdministrativeLockout::serializeChange();
+                SecurityChangeFence::acquire();
             }
             $recovery = $this->requireSeedFlow($account, $flow, $proof, $purpose, $console);
             $replacement = $purpose === 'mfa-replacement';

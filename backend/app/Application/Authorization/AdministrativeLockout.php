@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /** Effective post-write guard for owning operations that can remove an independent administrative recovery path. */
-final readonly class AdministrativeLockout implements AuthorityChangeGuard
+final readonly class AdministrativeLockout implements AdministrativePathGuard, AuthorityChangeGuard
 {
     public function __construct(
         private CentralAuthorization $authorization,

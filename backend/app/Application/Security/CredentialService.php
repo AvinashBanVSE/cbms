@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -81,7 +81,7 @@ final class CredentialService
 
         DB::transaction(function () use ($account, $flow, $secret, $password, $hash, $initial, $recovery, $administrative, $console, $scope, $protectedOwner): void {
             if ($recovery !== null || $administrative !== null) {
-                AdministrativeLockout::serializeChange();
+                SecurityChangeFence::acquire();
             }
             SecurityAccounts::lock($account);
             if (SecurityAccounts::binding($account->value)['business'] !== $scope->value

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\DataProtection;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityEvidence;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use DateTimeImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -70,7 +70,7 @@ final class ClearanceDependencyLifecycle
     /** @param callable(Builder): Builder $affected */
     private static function terminate(string $cause, string $identity, int $version, string $operation, callable $affected): int
     {
-        AdministrativeLockout::serializeChange();
+        SecurityChangeFence::acquire();
         /** @var list<object{id: string, version: int, ends_at: string|null}> $grants */
         $grants = $affected(DB::table('sensitive_clearance_grants')->whereIn('state', ['Active', 'Suspended']))
             ->orderBy('id')->lockForUpdate()->get(['id', 'version', 'ends_at'])->all();

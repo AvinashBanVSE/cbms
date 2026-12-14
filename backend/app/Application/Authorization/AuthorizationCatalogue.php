@@ -6,13 +6,14 @@ namespace App\Application\Authorization;
 
 use App\Application\Execution\OperationRegistry;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /** Development synchronization and role selection read model. No runtime catalogue editor. */
 final class AuthorizationCatalogue
 {
-    public function __construct(private readonly ?AdministrativeLockout $lockout = null) {}
+    public function __construct(private readonly ?AdministrativePathGuard $lockout = null) {}
 
     public function synchronizeFoundation(OperationRegistry $operations): void
     {
@@ -134,7 +135,7 @@ final class AuthorizationCatalogue
         RoleChangeAuthority $authority,
     ): void {
         DB::transaction(function () use ($main, $key, $action, $column, $expected, $replacement, $authority): void {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             if ($main->type !== 'main' || ! DB::table('main_portal_identity')->where('id', $main->id->value)->exists()) {
                 throw new InvalidArgumentException('Catalogue governance requires Main Portal authority.');
             }

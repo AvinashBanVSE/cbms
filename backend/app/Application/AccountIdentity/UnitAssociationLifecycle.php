@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Application\AccountIdentity;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Execution\TrustedContext;
 use App\Domain\AccountIdentity\AssociationAction;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -36,7 +36,7 @@ final readonly class UnitAssociationLifecycle
         }
 
         return DB::transaction(function () use ($actor, $session, $secret, $account, $unit, $action, $expectedVersion, $reason): CanonicalIdentifier {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $this->authorization->unitAssociation($actor, $session, $secret, $account, $unit, $action);
             $query = DB::table('user_business_associations')->where('user_id', $account->value)->where('unit_id', $unit->value);
             /** @var object{id: string, version: int, ended_at: ?string, suspended_at: ?string}|null $association */

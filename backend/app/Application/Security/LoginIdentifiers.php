@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Configuration\SecuritySettings;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -56,7 +56,7 @@ final readonly class LoginIdentifiers
         $normalized = $this->contact($kind, $proposed);
 
         return DB::transaction(function () use ($account, $session, $sessionSecret, $kind, $normalized, $code): bool {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $this->sessions->assertCurrent($account, $session, $sessionSecret);
             $this->boundary->verify($account, $session, 'identifiers.complete_verification', ['kind' => $kind, 'destination' => $normalized]);
             if (! $this->otp->verify($account, 'identifier-'.$kind, $code, $this->binding($account, $session, $kind, $normalized))) {
@@ -83,7 +83,7 @@ final readonly class LoginIdentifiers
             throw new InvalidArgumentException('Identifier options unavailable.');
         }
         DB::transaction(function () use ($account, $session, $sessionSecret, $username, $emailEnabled, $mobileEnabled, $usernameEnabled): void {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $this->sessions->assertCurrent($account, $session, $sessionSecret);
             $binding = SecurityAccounts::binding($account->value);
             try {

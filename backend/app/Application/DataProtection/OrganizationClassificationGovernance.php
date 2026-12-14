@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\DataProtection;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\RoleOwner;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\EffectiveClassificationResolver;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use JsonException;
@@ -31,7 +31,7 @@ final class OrganizationClassificationGovernance
         return DB::transaction(function () use ($organization, $elementIdentity, $targetBusiness, $expectedVersion,
             $actor, $reason, $authority): int {
             $this->requireTransaction();
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $element = $this->elements->getByIdentity($elementIdentity);
             if ($organization->type !== 'organization' || ! $element->customerCustomizable
                 || $element->baseline !== 'normal' || $element->nonDisclosable
@@ -98,7 +98,7 @@ final class OrganizationClassificationGovernance
         return DB::transaction(function () use ($organization, $elementIdentity, $targetBusiness, $expectedVersion,
             $actor, $reason, $authority): int {
             $this->requireTransaction();
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $element = $this->elements->getByIdentity($elementIdentity);
             if ($organization->type !== 'organization' || ! $element->customerCustomizable
                 || $element->baseline !== 'normal' || $element->nonDisclosable

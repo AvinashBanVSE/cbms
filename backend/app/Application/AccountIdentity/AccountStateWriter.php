@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\AccountIdentity;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\DataProtection\ClearanceDependencyLifecycle;
 use App\Application\Security\SecurityAccounts;
 use App\Domain\AccountIdentity\AccountState;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -23,7 +23,7 @@ final class AccountStateWriter
             throw new InvalidArgumentException('Account transition unavailable.');
         }
         if ($after === AccountState::Terminated) {
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
         }
         $subject = SecurityAccounts::lock($account);
         if ($subject->state !== $before->value || $subject->version !== $version) {

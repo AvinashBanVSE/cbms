@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Domain\AccountIdentity\AccountState;
 use App\Shared\DataGovernance\CredentialCleanup;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use App\Shared\Security\TotpChallengeVerifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -251,7 +251,7 @@ final class RestrictedProofs
     /** @return array{id: CanonicalIdentifier, secret: string} Called inside the authorized issuance transaction. */
     public function issueAdministrativeRecovery(CanonicalIdentifier $account, AdministrativeRecoveryPurpose $purpose, ?ProtectedRecoveryAccess $console = null): array
     {
-        AdministrativeLockout::serializeChange();
+        SecurityChangeFence::acquire();
         $console?->assertCurrent($account);
         $user = SecurityAccounts::lock($account);
         /** @var object{password_hash: ?string, generation: int, mfa_reenrollment_required: bool}|null $credential */

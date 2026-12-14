@@ -6,6 +6,7 @@ namespace App\Application\Authorization;
 
 use App\Application\Security\SecurityAccounts;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -82,7 +83,7 @@ final readonly class AuthorityDelegations
         array $additionalPermissions = [],
         ?CanonicalIdentifier $exactOperationSource = null,
     ): CanonicalIdentifier {
-        AdministrativeLockout::serializeChange();
+        SecurityChangeFence::acquire();
         $this->lockAccounts($issuer->value, $recipient->value);
         $at = CarbonImmutable::now();
         $id = CanonicalIdentifier::generate();
@@ -153,7 +154,7 @@ final readonly class AuthorityDelegations
         ?array $managedPermissions = null,
         ?array $operationalPermissions = null,
     ): void {
-        AdministrativeLockout::serializeChange();
+        SecurityChangeFence::acquire();
         $row = $this->find($id);
         $this->lockAccounts($row->issuer_id, $row->recipient_id);
         $row = $this->find($id, lock: true);

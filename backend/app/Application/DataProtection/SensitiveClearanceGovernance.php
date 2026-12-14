@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\DataProtection;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\RoleOwner;
 use App\Shared\DataGovernance\ClearanceContext;
@@ -13,6 +12,7 @@ use App\Shared\DataGovernance\ClearanceSelector;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\SensitiveClearanceGrant;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -39,7 +39,7 @@ final class SensitiveClearanceGovernance
     ): CanonicalIdentifier {
         return DB::transaction(function () use ($governing, $grant, $actor, $reason, $authority, $selector, $selectedElements): CanonicalIdentifier {
             $this->requireTransaction();
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             if ($grant->state !== 'Active' || $reason === '' || trim($reason) !== $reason) {
                 throw new InvalidArgumentException('Clearance grant request is invalid.');
             }
@@ -113,7 +113,7 @@ final class SensitiveClearanceGovernance
     ): int {
         return DB::transaction(function () use ($governing, $grantId, $expectedVersion, $changes, $actor, $reason, $authority): int {
             $this->requireTransaction();
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $allowed = ['resource_key', 'operation_key', 'field_key', 'target_key', 'starts_at', 'ends_at'];
             if ($changes === [] || array_diff(array_keys($changes), $allowed) !== []
                 || $reason === '' || trim($reason) !== $reason) {
@@ -302,7 +302,7 @@ final class SensitiveClearanceGovernance
     ): int {
         return DB::transaction(function () use ($governing, $grantId, $expectedVersion, $next, $actor, $reason, $authority): int {
             $this->requireTransaction();
-            AdministrativeLockout::serializeChange();
+            SecurityChangeFence::acquire();
             $result = DB::table('sensitive_clearance_grants')->where('id', $grantId->value)
                 ->where('governing_type', $governing->type)->where('governing_id', $governing->id->value)
                 ->lockForUpdate()->first();
