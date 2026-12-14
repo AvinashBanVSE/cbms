@@ -37,6 +37,7 @@ final class ChannelCatalogueStore
                 throw new InvalidArgumentException('Communication channel catalogue already exists.');
             }
             $id = CanonicalIdentifier::generate();
+            /** @var array<string,mixed> $after */
             $after = ['id' => $id->value, 'channel' => $channel->value, 'state' => ChannelCatalogueState::Draft->value,
                 'metadata' => $metadata, 'version' => 1];
             DB::table('communication_channel_catalogues')->insert([
@@ -70,6 +71,7 @@ final class ChannelCatalogueStore
                 throw new InvalidArgumentException('Channel catalogue metadata is unavailable or stale.');
             }
             $next = $expectedVersion + 1;
+            /** @var array<string,mixed> $after */
             $after = ['id' => $row->id, 'channel' => $row->channel, 'state' => $row->state,
                 'metadata' => $metadata, 'version' => $next];
             $this->authority->verify('channel_catalogue.metadata_edit', $actor, $this->catalogueSnapshot($row), $after, $reason);
@@ -112,6 +114,7 @@ final class ChannelCatalogueStore
                 throw new InvalidArgumentException('Communication contract version sequence is corrupt.');
             }
             $id = CanonicalIdentifier::generate();
+            /** @var array<string,mixed> $after */
             $after = ['id' => $id->value, 'catalogue_id' => $row->id, 'version' => $version,
                 'revision' => 1, 'state' => ChannelContractVersionState::Draft->value, 'contract' => $contract];
             $this->authority->verify('channel_contract_versions.create_edit', $actor, $this->catalogueSnapshot($row), $after, $reason);
@@ -145,6 +148,7 @@ final class ChannelCatalogueStore
                 throw new InvalidArgumentException('Communication contract is unavailable or not editable.');
             }
             $next = $expectedRevision + 1;
+            /** @var array<string,mixed> $after */
             $after = ['id' => $row->id, 'catalogue_id' => $row->catalogue_id, 'version' => (int) $row->version,
                 'revision' => $next, 'state' => $row->state, 'contract' => $contract];
             $this->authority->verify('channel_contract_versions.create_edit', $actor, $this->contractSnapshot($row), $after, $reason);
@@ -174,6 +178,7 @@ final class ChannelCatalogueStore
                 throw new InvalidArgumentException('Communication contract is unavailable or not discardable.');
             }
             $next = $expectedRevision + 1;
+            /** @var array<string,mixed> $after */
             $after = ['id' => $row->id, 'catalogue_id' => $row->catalogue_id, 'version' => (int) $row->version,
                 'revision' => $next, 'state' => ChannelContractVersionState::Discarded->value,
                 'contract' => $this->decode((string) $row->contract)];
@@ -205,11 +210,11 @@ final class ChannelCatalogueStore
                 ->get()->all();
         $catalogueHistory = [];
         foreach ($catalogueRows as $row) {
-            $catalogueHistory[] = get_object_vars($row);
+            $catalogueHistory[] = $this->rowValues($row);
         }
         $contractHistory = [];
         foreach ($contractRows as $row) {
-            $contractHistory[] = get_object_vars($row);
+            $contractHistory[] = $this->rowValues($row);
         }
 
         return ['catalogue' => $catalogueHistory, 'contracts' => $contractHistory];
@@ -239,20 +244,33 @@ final class ChannelCatalogueStore
         return $row;
     }
 
-    /** @return array<string, mixed> */
-    /** @param object{id: string, channel: string, state: string, metadata: string, version: int} $row */
+    /**
+     * @param object{id: string, channel: string, state: string, metadata: string, version: int} $row
+     * @return array<string, mixed>
+     */
     private function catalogueSnapshot(object $row): array
     {
         return ['id' => $row->id, 'channel' => $row->channel, 'state' => $row->state,
             'metadata' => $this->decode((string) $row->metadata), 'version' => (int) $row->version];
     }
 
-    /** @return array<string, mixed> */
-    /** @param object{id: string, catalogue_id: string, version: int, revision: int, state: string, contract: string} $row */
+    /**
+     * @param object{id: string, catalogue_id: string, version: int, revision: int, state: string, contract: string} $row
+     * @return array<string, mixed>
+     */
     private function contractSnapshot(object $row): array
     {
         return ['id' => $row->id, 'catalogue_id' => $row->catalogue_id, 'version' => (int) $row->version,
             'revision' => (int) $row->revision, 'state' => $row->state, 'contract' => $this->decode((string) $row->contract)];
+    }
+
+    /** @return array<string,mixed> */
+    private function rowValues(object $row): array
+    {
+        /** @var array<string,mixed> $values */
+        $values = get_object_vars($row);
+
+        return $values;
     }
 
     /** @param array<string,mixed> $snapshot */
@@ -320,6 +338,7 @@ final class ChannelCatalogueStore
             throw new InvalidArgumentException('Communication record is corrupt.');
         }
 
+        /** @var array<string,mixed> $decoded */
         return $decoded;
     }
 
