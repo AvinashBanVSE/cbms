@@ -414,6 +414,36 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame(2, $operation->calls);
     }
 
+    public function test_session_approval_submission_requires_frozen_operation_registration(): void
+    {
+        $operation = new ApprovalOperationFake;
+        $operation->identityValue = 'sessions.revoke_other';
+        $account = CanonicalIdentifier::generate()->value;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            $operation->identity(), $account, governingEntity: 'business-1');
+        $payload = ['account' => $account, 'targets' => [[
+            'session' => CanonicalIdentifier::generate()->value, 'generation' => 1,
+        ]], 'reason' => 'Suspected compromise'];
+        $input = new ApprovalRequestInput(hash('sha256', 'registered-session-operation'), $context, $payload,
+            CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1');
+
+        try {
+            $this->service()->submit($input, $operation, []);
+            self::fail('An unregistered session operation was accepted.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(0, DB::table('approval_requests')->where('operation', $operation->identity())->count());
+        }
+
+        $service = $this->service($operation);
+        $operation->conditionParameterDefinitions = \App\Application\Security\SessionAdministrationOperation::RevokeSelected->conditionParameters();
+        try {
+            $service->submit($input, $operation, []);
+            self::fail('Changed session condition registration was accepted.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(0, DB::table('approval_requests')->where('operation', $operation->identity())->count());
+        }
+    }
+
     public function test_unresolved_intent_blocks_execution_of_a_preexisting_equivalent_approved_request(): void
     {
         $operation = new ApprovalOperationFake;
