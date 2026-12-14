@@ -9,60 +9,50 @@ use InvalidArgumentException;
 /** Immutable code-owned description of an adapter; it contains no endpoint or tenant secret. */
 final readonly class ProviderAdapterDefinition
 {
-    /** @var non-empty-list<ProviderChannel> */
-    public array $channels;
+    /** @var non-empty-array<string,non-empty-list<ProviderAdapterCapability>> */
+    public array $channelCapabilities;
 
-    /** @var non-empty-list<ProviderAdapterCapability> */
-    public array $capabilities;
-
-    /**
-     * @param  array<array-key,mixed>  $channels
-     * @param  array<array-key,mixed>  $capabilities
-     */
+    /** @param array<array-key,mixed> $channelCapabilities Exact capabilities for each supported provider-backed channel. */
     public function __construct(
         public string $identity,
         public int $version,
-        array $channels,
-        array $capabilities,
+        array $channelCapabilities,
     ) {
         if (preg_match('/^[a-z][a-z0-9_.-]{1,149}$/D', $identity) !== 1 || $version < 1
-            || ! array_is_list($channels) || ! array_is_list($capabilities)
-            || $channels === [] || $capabilities === []
-        ) {
+            || $channelCapabilities === []) {
             throw new InvalidArgumentException('Invalid provider adapter definition.');
         }
-
-        foreach ($channels as $channel) {
-            if (! $channel instanceof ProviderChannel) {
+        foreach ($channelCapabilities as $channel => $capabilities) {
+            if (! is_string($channel) || ProviderChannel::tryFrom($channel) === null
+                || ! is_array($capabilities) || ! array_is_list($capabilities) || $capabilities === []) {
+                throw new InvalidArgumentException('Invalid provider adapter definition.');
+            }
+            foreach ($capabilities as $capability) {
+                if (! $capability instanceof ProviderAdapterCapability) {
+                    throw new InvalidArgumentException('Invalid provider adapter definition.');
+                }
+            }
+            if (count(array_unique($capabilities, SORT_REGULAR)) !== count($capabilities)) {
                 throw new InvalidArgumentException('Invalid provider adapter definition.');
             }
         }
-        if (count(array_unique($channels, SORT_REGULAR)) !== count($channels)) {
-            throw new InvalidArgumentException('Invalid provider adapter definition.');
-        }
-        foreach ($capabilities as $capability) {
-            if (! $capability instanceof ProviderAdapterCapability) {
-                throw new InvalidArgumentException('Invalid provider adapter definition.');
-            }
-        }
-        if (count(array_unique($capabilities, SORT_REGULAR)) !== count($capabilities)) {
-            throw new InvalidArgumentException('Invalid provider adapter definition.');
-        }
-
-        /** @var non-empty-list<ProviderChannel> $channels */
-        $this->channels = $channels;
-        /** @var non-empty-list<ProviderAdapterCapability> $capabilities */
-        $this->capabilities = $capabilities;
+        /** @var non-empty-array<string,non-empty-list<ProviderAdapterCapability>> $channelCapabilities */
+        $this->channelCapabilities = $channelCapabilities;
     }
 
-    /** @return array{identity: string, version: int, channels: list<string>, capabilities: list<string>} */
+    public function supports(ProviderChannel $channel, ProviderAdapterCapability $capability): bool
+    {
+        return in_array($capability, $this->channelCapabilities[$channel->value] ?? [], true);
+    }
+
+    /** @return array{identity: string, version: int, channel_capabilities: array<string,list<string>>} */
     public function snapshot(): array
     {
-        return [
-            'identity' => $this->identity,
-            'version' => $this->version,
-            'channels' => array_map(static fn (ProviderChannel $channel): string => $channel->value, $this->channels),
-            'capabilities' => array_map(static fn (ProviderAdapterCapability $capability): string => $capability->value, $this->capabilities),
-        ];
+        $capabilities = [];
+        foreach ($this->channelCapabilities as $channel => $registered) {
+            $capabilities[$channel] = array_map(static fn (ProviderAdapterCapability $capability): string => $capability->value, $registered);
+        }
+
+        return ['identity' => $this->identity, 'version' => $this->version, 'channel_capabilities' => $capabilities];
     }
 }

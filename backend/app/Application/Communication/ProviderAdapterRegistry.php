@@ -31,6 +31,17 @@ final class ProviderAdapterRegistry
             ?? throw new InvalidArgumentException('Unregistered provider adapter definition.');
     }
 
+    /** Resolve only an explicitly registered channel/capability pair; this does not establish live qualification. */
+    public function requireCapability(string $identity, int $version, ProviderChannel $channel, ProviderAdapterCapability $capability): ProviderAdapterDefinition
+    {
+        $definition = $this->get($identity, $version);
+        if (! $definition->supports($channel, $capability)) {
+            throw new InvalidArgumentException('Unregistered provider adapter capability.');
+        }
+
+        return $definition;
+    }
+
     private function key(string $identity, int $version): string
     {
         return $identity.'@'.$version;

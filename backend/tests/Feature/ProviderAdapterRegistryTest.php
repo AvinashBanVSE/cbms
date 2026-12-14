@@ -17,15 +17,14 @@ final class ProviderAdapterRegistryTest extends TestCase
     {
         $registry = new ProviderAdapterRegistry;
         $definition = new ProviderAdapterDefinition('adapter.fixture', 1,
-            [ProviderChannel::Email], [ProviderAdapterCapability::Dispatch]);
+            ['email' => [ProviderAdapterCapability::Dispatch]]);
         $registry->register($definition);
 
         self::assertSame($definition, $registry->get('adapter.fixture', 1));
         self::assertSame([
             'identity' => 'adapter.fixture',
             'version' => 1,
-            'channels' => ['email'],
-            'capabilities' => ['dispatch'],
+            'channel_capabilities' => ['email' => ['dispatch']],
         ], $definition->snapshot());
 
         $this->expectException(InvalidArgumentException::class);
@@ -36,40 +35,64 @@ final class ProviderAdapterRegistryTest extends TestCase
     {
         $registry = new ProviderAdapterRegistry;
         $registry->register(new ProviderAdapterDefinition('adapter.fixture', 1,
-            [ProviderChannel::Email], [ProviderAdapterCapability::Dispatch]));
+            ['email' => [ProviderAdapterCapability::Dispatch]]));
 
         $this->expectException(InvalidArgumentException::class);
         $registry->register(new ProviderAdapterDefinition('adapter.fixture', 1,
-            [ProviderChannel::Sms], [ProviderAdapterCapability::Dispatch]));
+            ['sms' => [ProviderAdapterCapability::Dispatch]]));
     }
 
-    public function test_adapter_definition_rejects_untyped_or_duplicate_channels(): void
+    public function test_capabilities_cannot_be_inferred_across_channels_or_versions(): void
     {
-        try {
-            new ProviderAdapterDefinition('adapter.fixture', 1, ['email'], [ProviderAdapterCapability::Dispatch]);
-            self::fail('Untyped channel capability was accepted.');
-        } catch (InvalidArgumentException) {
-            self::addToAssertionCount(1);
-        }
-
-        $this->expectException(InvalidArgumentException::class);
-        new ProviderAdapterDefinition('adapter.fixture', 1,
-            [ProviderChannel::Email, ProviderChannel::Email], [ProviderAdapterCapability::Dispatch]);
+        $registry = new ProviderAdapterRegistry;
+        $registry->register(new ProviderAdapterDefinition('adapter.fixture', 1, [
+            'email' => [ProviderAdapterCapability::Dispatch, ProviderAdapterCapability::DeliveryEvidence],
+            'sms' => [ProviderAdapterCapability::Dispatch],
+        ]));
+        $registry->register(new ProviderAdapterDefinition('adapter.fixture', 2, [
+            'sms' => [ProviderAdapterCapability::StatusInquiry],
+        ]));
+        $first = $registry->get('adapter.fixture', 1);
+        self::assertTrue($first->supports(ProviderChannel::Email, ProviderAdapterCapability::DeliveryEvidence));
+        self::assertTrue($first->supports(ProviderChannel::Sms, ProviderAdapterCapability::Dispatch));
+        self::assertFalse($first->supports(ProviderChannel::Sms, ProviderAdapterCapability::DeliveryEvidence));
+        self::assertFalse($first->supports(ProviderChannel::WhatsApp, ProviderAdapterCapability::Dispatch));
+        self::assertFalse($first->supports(ProviderChannel::Sms, ProviderAdapterCapability::StatusInquiry));
+        self::assertTrue($registry->get('adapter.fixture', 2)->supports(ProviderChannel::Sms, ProviderAdapterCapability::StatusInquiry));
+        self::assertFalse($registry->get('adapter.fixture', 2)->supports(ProviderChannel::Sms, ProviderAdapterCapability::Dispatch));
     }
 
-    public function test_adapter_definition_requires_nonempty_unique_typed_capabilities(): void
+    public function test_registry_rejects_unsupported_channel_capability_without_using_another_version(): void
     {
-        try {
-            new ProviderAdapterDefinition('adapter.fixture', 1, [ProviderChannel::Email], []);
-            self::fail('An adapter with no declared capabilities was accepted.');
-        } catch (InvalidArgumentException) {
-            self::addToAssertionCount(1);
-        }
+        $registry = new ProviderAdapterRegistry;
+        $definition = new ProviderAdapterDefinition('adapter.fixture', 1, ['sms' => [ProviderAdapterCapability::Dispatch]]);
+        $registry->register($definition);
+        $registry->register(new ProviderAdapterDefinition('adapter.fixture', 2, ['sms' => [ProviderAdapterCapability::DeliveryEvidence]]));
+        self::assertSame($definition, $registry->requireCapability('adapter.fixture', 1, ProviderChannel::Sms, ProviderAdapterCapability::Dispatch));
 
         $this->expectException(InvalidArgumentException::class);
-        new ProviderAdapterDefinition('adapter.fixture', 1, [ProviderChannel::Email], [
-            ProviderAdapterCapability::Dispatch,
-            ProviderAdapterCapability::Dispatch,
-        ]);
+        $registry->requireCapability('adapter.fixture', 1, ProviderChannel::Sms, ProviderAdapterCapability::DeliveryEvidence);
+    }
+
+    public function test_adapter_definition_rejects_invalid_channel_capability_contracts(): void
+    {
+        foreach ([
+            [],
+            ['unknown' => [ProviderAdapterCapability::Dispatch]],
+            ['in_app' => [ProviderAdapterCapability::Dispatch]],
+            [[ProviderAdapterCapability::Dispatch]],
+            ['email' => []],
+            ['email' => 'dispatch'],
+            ['email' => ['dispatch']],
+            ['email' => ['named' => ProviderAdapterCapability::Dispatch]],
+            ['email' => [ProviderAdapterCapability::Dispatch, ProviderAdapterCapability::Dispatch]],
+        ] as $capabilities) {
+            try {
+                new ProviderAdapterDefinition('adapter.fixture', 1, $capabilities);
+                self::fail('Invalid channel capability registration was accepted.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 }
