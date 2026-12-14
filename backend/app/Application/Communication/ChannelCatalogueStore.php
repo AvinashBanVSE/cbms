@@ -100,8 +100,17 @@ final class ChannelCatalogueStore
             if (! ChannelCatalogueState::from((string) $row->state)->allowsContractVersionChange()) {
                 throw new InvalidArgumentException('Archived channel catalogue cannot receive a contract version.');
             }
-            $version = ((int) DB::table('communication_channel_contract_versions')
-                ->where('catalogue_id', $row->id)->max('version')) + 1;
+            $latestVersion = DB::table('communication_channel_contract_versions')
+                ->where('catalogue_id', $row->id)->max('version');
+            if ($latestVersion === null) {
+                $version = 1;
+            } elseif (is_int($latestVersion)) {
+                $version = $latestVersion + 1;
+            } elseif (is_string($latestVersion) && ctype_digit($latestVersion)) {
+                $version = ((int) $latestVersion) + 1;
+            } else {
+                throw new InvalidArgumentException('Communication contract version sequence is corrupt.');
+            }
             $id = CanonicalIdentifier::generate();
             $after = ['id' => $id->value, 'catalogue_id' => $row->id, 'version' => $version,
                 'revision' => 1, 'state' => ChannelContractVersionState::Draft->value, 'contract' => $contract];
@@ -186,19 +195,30 @@ final class ChannelCatalogueStore
         $this->authority->verify('channel_catalogue.view_history', $actor,
             ['catalogue_id' => $catalogue->value], ['catalogue_id' => $catalogue->value], 'view communication history');
 
-        return [
-            'catalogue' => DB::table('communication_channel_catalogue_history')->where('catalogue_id', $catalogue->value)
-                ->orderBy('version')->get()->map(static fn (object $row): array => (array) $row)->all(),
-            'contracts' => DB::table('communication_channel_contract_history as history')
+        /** @var list<object> $catalogueRows */
+        $catalogueRows = DB::table('communication_channel_catalogue_history')->where('catalogue_id', $catalogue->value)
+            ->orderBy('version')->get()->all();
+        /** @var list<object> $contractRows */
+        $contractRows = DB::table('communication_channel_contract_history as history')
                 ->join('communication_channel_contract_versions as contract', 'contract.id', '=', 'history.contract_version_id')
                 ->where('contract.catalogue_id', $catalogue->value)->orderBy('history.contract_version_id')->orderBy('history.revision')
-                ->get()->map(static fn (object $row): array => (array) $row)->all(),
-        ];
+                ->get()->all();
+        $catalogueHistory = [];
+        foreach ($catalogueRows as $row) {
+            $catalogueHistory[] = get_object_vars($row);
+        }
+        $contractHistory = [];
+        foreach ($contractRows as $row) {
+            $contractHistory[] = get_object_vars($row);
+        }
+
+        return ['catalogue' => $catalogueHistory, 'contracts' => $contractHistory];
     }
 
     /** @return object{id: string, channel: string, state: string, metadata: string, version: int} */
     private function lockCatalogue(CanonicalIdentifier $id): object
     {
+        /** @var object{id: string, channel: string, state: string, metadata: string, version: int}|null $row */
         $row = DB::table('communication_channel_catalogues')->where('id', $id->value)->lockForUpdate()->first();
         if ($row === null) {
             throw new InvalidArgumentException('Communication channel catalogue is unavailable.');
@@ -210,6 +230,7 @@ final class ChannelCatalogueStore
     /** @return object{id: string, catalogue_id: string, version: int, revision: int, state: string, contract: string} */
     private function lockContract(CanonicalIdentifier $id): object
     {
+        /** @var object{id: string, catalogue_id: string, version: int, revision: int, state: string, contract: string}|null $row */
         $row = DB::table('communication_channel_contract_versions')->where('id', $id->value)->lockForUpdate()->first();
         if ($row === null) {
             throw new InvalidArgumentException('Communication contract version is unavailable.');
@@ -219,6 +240,7 @@ final class ChannelCatalogueStore
     }
 
     /** @return array<string, mixed> */
+    /** @param object{id: string, channel: string, state: string, metadata: string, version: int} $row */
     private function catalogueSnapshot(object $row): array
     {
         return ['id' => $row->id, 'channel' => $row->channel, 'state' => $row->state,
@@ -226,6 +248,7 @@ final class ChannelCatalogueStore
     }
 
     /** @return array<string, mixed> */
+    /** @param object{id: string, catalogue_id: string, version: int, revision: int, state: string, contract: string} $row */
     private function contractSnapshot(object $row): array
     {
         return ['id' => $row->id, 'catalogue_id' => $row->catalogue_id, 'version' => (int) $row->version,
