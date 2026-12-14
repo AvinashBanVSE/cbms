@@ -1558,7 +1558,9 @@ final class ApprovalArchitectureTest extends TestCase
         $resultPath = $barrier.'/result-gf04c-'.$name;
         $result = is_file($resultPath) ? trim((string) file_get_contents($resultPath)) : '';
         if (! in_array($result, ['executed', 'withdrawn', 'invalidated', 'expired', 'policy_changed', 'rolled_back', 'approved', 'pending', 'rejected', 'submitted', 'denied'], true)) {
-            throw new RuntimeException('PostgreSQL concurrency worker returned no recognized result for '.$name.': '.$result);
+            $files = array_map(static fn (string $path): string => basename($path), glob($barrier.'/*') ?: []);
+            throw new RuntimeException('PostgreSQL concurrency worker returned no recognized result for '.$name.': '.$result
+                .' (barrier files: '.implode(',', $files).')');
         }
 
         return $result;
