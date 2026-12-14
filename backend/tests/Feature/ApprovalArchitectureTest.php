@@ -492,32 +492,44 @@ final class ApprovalArchitectureTest extends TestCase
         while (DB::transactionLevel() > 0) {
             DB::commit();
         }
-        DB::beginTransaction();
 
-        $firstBarrier = $this->concurrencyBarrier();
-        $first = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $firstBarrier, 'session-first', [
-            'GF04C_OPERATION' => SessionAdministrationOperation::RevokeSelected->value,
-            'GF04C_SESSION_EFFECT' => '1', 'GF04C_SESSION_PAYLOAD' => base64_encode(json_encode($payload, JSON_THROW_ON_ERROR)),
-            'GF04C_SESSION_REQUEST_KEY' => $firstRequestKey, 'GF04C_EXECUTION_MODE' => 'uncertain',
-        ]);
-        self::assertSame('denied', $this->finishConcurrencyWorker($first, $firstBarrier, 'session-first'));
-        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $firstRequestKey)->first();
-        self::assertNotNull($attempt);
-        self::assertSame('uncertain', $attempt->status);
-        self::assertSame([hash('sha256', json_encode(['session-revocation', $account, $session, 1], JSON_THROW_ON_ERROR))],
-            json_decode((string) $attempt->effect_keys, true, 512, JSON_THROW_ON_ERROR));
-        $this->removeConcurrencyBarrier($firstBarrier);
+        $barrier = $this->concurrencyBarrier();
+        try {
+            $first = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $barrier, 'session-first', [
+                'GF04C_OPERATION' => SessionAdministrationOperation::RevokeSelected->value,
+                'GF04C_WORKER_LABEL' => 'session-first', 'GF04C_HOLD_EXECUTION' => '1',
+                'GF04C_SESSION_EFFECT' => '1', 'GF04C_SESSION_PAYLOAD' => base64_encode(json_encode($payload, JSON_THROW_ON_ERROR)),
+                'GF04C_SESSION_REQUEST_KEY' => $firstRequestKey, 'GF04C_EXECUTION_MODE' => 'uncertain',
+            ]);
+            $this->waitForBarrier($barrier, 'mutation-ready');
 
-        $secondBarrier = $this->concurrencyBarrier();
-        $second = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $secondBarrier, 'session-second', [
-            'GF04C_OPERATION' => SessionAdministrationOperation::RevokeSelected->value,
-            'GF04C_SESSION_EFFECT' => '1', 'GF04C_SESSION_PAYLOAD' => base64_encode(json_encode([
-                ...$payload, 'reason' => 'Second process',
-            ], JSON_THROW_ON_ERROR)), 'GF04C_SESSION_REQUEST_KEY' => $secondRequestKey,
-        ]);
-        self::assertSame('denied', $this->finishConcurrencyWorker($second, $secondBarrier, 'session-second'));
-        self::assertSame(0, DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $secondRequestKey)->count());
-        $this->removeConcurrencyBarrier($secondBarrier);
+            $second = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $barrier, 'session-second', [
+                'GF04C_OPERATION' => SessionAdministrationOperation::RevokeSelected->value,
+                'GF04C_WORKER_LABEL' => 'session-second', 'GF04C_SESSION_EFFECT' => '1',
+                'GF04C_SESSION_PAYLOAD' => base64_encode(json_encode([
+                    ...$payload, 'reason' => 'Second process',
+                ], JSON_THROW_ON_ERROR)), 'GF04C_SESSION_REQUEST_KEY' => $secondRequestKey,
+            ]);
+            $this->waitForPostgresLock($barrier, 'session-second');
+            self::assertNotSame(
+                trim((string) file_get_contents($barrier.'/pid-session-first')),
+                trim((string) file_get_contents($barrier.'/pid-session-second')),
+            );
+            file_put_contents($barrier.'/release', 'go', LOCK_EX);
+
+            self::assertSame('denied', $this->finishConcurrencyWorker($first, $barrier, 'session-first'));
+            $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $firstRequestKey)->first();
+            self::assertNotNull($attempt);
+            self::assertSame('uncertain', $attempt->status);
+            self::assertSame([hash('sha256', json_encode(['session-revocation', $account, $session, 1], JSON_THROW_ON_ERROR))],
+                json_decode((string) $attempt->effect_keys, true, 512, JSON_THROW_ON_ERROR));
+            self::assertSame('denied', $this->finishConcurrencyWorker($second, $barrier, 'session-second'));
+            self::assertSame(0, DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $secondRequestKey)->count());
+        } finally {
+            if (is_dir($barrier)) {
+                $this->removeConcurrencyBarrier($barrier);
+            }
+        }
     }
 
     public function test_session_direct_idempotency_keeps_reason_and_actor_separate_from_effect_identity(): void

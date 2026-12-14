@@ -43,7 +43,8 @@ if (! in_array($action, ['direct', 'execute', 'withdraw', 'invalidate', 'expire'
 DB::statement("SET lock_timeout TO '10s'");
 DB::statement("SET statement_timeout TO '30s'");
 DB::select('SELECT set_config(?, ?, false)', ['application_name', $appName]);
-file_put_contents($barrier.'/pid-'.$action, (string) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, LOCK_EX);
+$workerLabel = getenv('GF04C_WORKER_LABEL') ?: $action;
+file_put_contents($barrier.'/pid-'.$workerLabel, (string) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, LOCK_EX);
 
 $signal = static function (string $name) use ($barrier): void {
     file_put_contents($barrier.'/'.$name, 'ready', LOCK_EX);
@@ -202,7 +203,7 @@ if ($sessionEffect) {
 }
 $service = new ApprovalService(new ApprovalPolicyResolver,
     new ExecutionTransaction(new EventRegistry), new AttemptReconciler, $registry);
-file_put_contents($barrier.'/attempting-'.$action, 'ready', LOCK_EX);
+file_put_contents($barrier.'/attempting-'.$workerLabel, 'ready', LOCK_EX);
 try {
     if ($action === 'direct') {
         $payload = is_array($sessionPayload) ? $sessionPayload : ['race' => $appName];
