@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\AccountIdentity;
 
 use App\Application\Authorization\AuthorityChangeGuard;
-use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Execution\TrustedContext;
 use App\Domain\AccountIdentity\AssociationAction;
@@ -60,11 +59,6 @@ final readonly class UnitAssociationLifecycle
                 AssociationAction::Revoke => ['ended_at' => $at],
             };
             $id = $association === null ? CanonicalIdentifier::generate() : CanonicalIdentifier::fromString($association->id);
-            $scopeReviewRequired = false;
-            if (in_array($action, [AssociationAction::Suspend, AssociationAction::Revoke], true)) {
-                $scopes = new AuthorityScope;
-                $scopeReviewRequired = $scopes->assigned($account, $scopes->accountContext($account), $scopes->resolve($unit));
-            }
             if ($association === null) {
                 DB::table('user_business_associations')->insert([
                     'id' => $id->value, 'user_id' => $account->value, 'unit_id' => $unit->value, 'created_at' => $at,
@@ -79,7 +73,7 @@ final readonly class UnitAssociationLifecycle
             DB::table('user_business_association_history')->insert([
                 'association_id' => $id->value, 'version' => $next, 'action' => $action->value,
                 'actor_id' => $actor->account->value, 'actor_context_id' => $actor->context->value,
-                'reason' => $reason, 'recorded_at' => DB::raw('clock_timestamp()'), 'scope_review_required' => $scopeReviewRequired,
+                'reason' => $reason, 'recorded_at' => DB::raw('clock_timestamp()'),
             ]);
 
             return $id;

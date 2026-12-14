@@ -2097,13 +2097,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         DB::table('user_business_association_history')->insert([
             'association_id' => $loss->value, 'version' => 6, 'action' => 'suspend',
             'actor_id' => $root->account->value, 'actor_context_id' => $owner->id->value,
-            'reason' => 'Historical Scope restoration review', 'recorded_at' => DB::raw('clock_timestamp()'), 'scope_review_required' => true,
+            'reason' => 'Historical Scope restoration review', 'recorded_at' => DB::raw('clock_timestamp()'),
         ]);
         DB::table('user_business_associations')->where('id', $loss->value)->update(['suspended_at' => null]);
         DB::table('user_business_association_history')->insert([
             'association_id' => $loss->value, 'version' => 7, 'action' => 'activate',
             'actor_id' => $root->account->value, 'actor_context_id' => $owner->id->value,
-            'reason' => 'Association reactivation', 'recorded_at' => DB::raw('clock_timestamp()'), 'scope_review_required' => false,
+            'reason' => 'Association reactivation', 'recorded_at' => DB::raw('clock_timestamp()'),
         ]);
         $this->deny($project);
         $review($grant);
