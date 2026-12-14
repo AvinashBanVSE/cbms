@@ -99,6 +99,59 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         self::assertSame(0, DB::table('authorization_templates')->count());
     }
 
+    public function test_group_twelve_channel_catalogue_bindings_are_main_only_sensitive_and_not_auto_granted(): void
+    {
+        $registry = new OperationRegistry(new TypedConfiguration);
+        $this->catalogue->synchronizeFoundation($registry);
+        $bindings = [
+            'channel_catalogue.metadata_edit' => 'G12.H002',
+            'channel_contract_versions.create_edit' => 'G12.H003',
+            'channel_contract_versions.validate' => 'G12.H004',
+            'channel_contract_versions.publish' => 'G12.H005',
+            'channel_contract_versions.discard' => 'G12.H006',
+            'channel_contract_versions.select_effective' => 'G12.H007',
+            'channel_catalogue.activate' => 'G12.H008',
+            'channel_catalogue.deactivate' => 'G12.H009',
+            'channel_catalogue.archive' => 'G12.H010',
+            'channel_catalogue.view_history' => 'G12.H011',
+        ];
+        $keys = array_keys($bindings);
+        $permissions = $this->catalogue->permissionIds($keys);
+        self::assertCount(10, $permissions);
+
+        foreach ($bindings as $key => $requirement) {
+            $operation = $registry->get($key, 'main');
+            self::assertSame('Communication', $operation->owner);
+            self::assertSame('Group 12 §16.6 '.$requirement.'; Group 06 §§1–2', $operation->source);
+            self::assertNull($operation->recordFamily);
+            $this->rejected(fn () => $registry->get($key, 'provider'));
+            $this->rejected(fn () => $registry->get($key, 'organization'));
+            $this->rejected(fn () => $registry->get($key, 'unit'));
+
+            $definition = DB::table('authorization_permissions as permission')
+                ->join('authorization_resources as resource', 'resource.id', '=', 'permission.resource_id')
+                ->join('authorization_actions as action', 'action.id', '=', 'permission.action_id')
+                ->join('authorization_categories as category', 'category.id', '=', 'permission.category_id')
+                ->where('permission.operation_key', $key)
+                ->first(['resource.key as resource', 'action.key as action', 'category.code as category', 'permission.applicability']);
+            self::assertNotNull($definition);
+            [$resource, $action] = explode('.', $key, 2);
+            self::assertSame($resource, $definition->resource);
+            self::assertSame($action, $definition->action);
+            self::assertSame('Sensitive', $definition->category);
+            self::assertSame('["main"]', $definition->applicability);
+        }
+
+        self::assertSame(0, DB::table('authorization_direct_grants')->whereIn('permission_id', $permissions)->count());
+        foreach (['provider', 'organization', 'distributor', 'shop'] as $type) {
+            self::assertSame([], array_values(array_intersect($keys, FoundationAuthorization::profile($type)['permissions'])));
+        }
+
+        $this->rejected(fn () => $registry->get('channel_catalogue.register', 'main'));
+        $this->rejected(fn () => $registry->get('channel_dispatch.plan', 'main'));
+        $this->rejected(fn () => $registry->get('channel_callbacks.reconcile', 'main'));
+    }
+
     public function test_four_initial_profiles_use_only_eligible_permissions_and_never_inherit_supreme_authority(): void
     {
         foreach (['provider', 'organization', 'distributor', 'shop'] as $type) {

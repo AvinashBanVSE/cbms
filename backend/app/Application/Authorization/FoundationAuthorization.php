@@ -61,6 +61,21 @@ final class FoundationAuthorization
             'security_history.view_other', 'security_history.export_other'] as $key) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all, 'Group 04 §8.16');
         }
+        foreach ([
+            'channel_catalogue.metadata_edit' => 'G12.H002',
+            'channel_contract_versions.create_edit' => 'G12.H003',
+            'channel_contract_versions.validate' => 'G12.H004',
+            'channel_contract_versions.publish' => 'G12.H005',
+            'channel_contract_versions.discard' => 'G12.H006',
+            'channel_contract_versions.select_effective' => 'G12.H007',
+            'channel_catalogue.activate' => 'G12.H008',
+            'channel_catalogue.deactivate' => 'G12.H009',
+            'channel_catalogue.archive' => 'G12.H010',
+            'channel_catalogue.view_history' => 'G12.H011',
+        ] as $key => $requirement) {
+            $permissions[] = self::permission($operations, $key, 'Sensitive', ['main'],
+                'Group 12 §16.6 '.$requirement.'; Group 06 §§1–2', 'Communication');
+        }
         foreach (['clearances.view', 'clearances.grant', 'clearances.modify', 'clearances.expand', 'clearances.suspend', 'clearances.restore',
             'clearances.revoke', 'clearances.review', 'classifications.view', 'classifications.review'] as $key) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all,
