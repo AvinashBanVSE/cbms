@@ -157,6 +157,7 @@ final class ApprovalService
     public function decide(string $requestId, string $reviewerReference, ApprovalDecision $decision, ApprovalOperationContract $operation, ApprovalResolutionContext $context): ApprovalRequestState
     {
         $this->assertRegisteredSessionOperation($operation);
+
         return DB::transaction(function () use ($requestId, $reviewerReference, $decision, $operation, $context): ApprovalRequestState {
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
@@ -375,6 +376,7 @@ final class ApprovalService
     public function reconcile(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, bool $retryPermitted = false): ExecutionEvidence
     {
         $this->assertRegisteredSessionOperation($operation);
+
         return DB::transaction(function () use ($requestId, $operation, $context, $retryPermitted): ExecutionEvidence {
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
@@ -614,7 +616,7 @@ final class ApprovalService
         }
         if ($registered->version() !== $operation->version()
             || $registered->permissionReference() !== $operation->permissionReference()
-            || $this->operations->conditionParameters($operation->identity()) !== $operation->conditionParameters()) {
+            || $this->operations->conditionParameters($operation->identity()) != $operation->conditionParameters()) {
             throw new ApprovalSecureError;
         }
     }

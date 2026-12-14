@@ -31,6 +31,7 @@ use App\Application\Approval\ExecutionEvidence;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Security\SessionAdministrationOperation;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -435,13 +436,20 @@ final class ApprovalArchitectureTest extends TestCase
         }
 
         $service = $this->service($operation);
-        $operation->conditionParameterDefinitions = \App\Application\Security\SessionAdministrationOperation::RevokeSelected->conditionParameters();
+        $operation->conditionParameterDefinitions = SessionAdministrationOperation::RevokeSelected->conditionParameters();
         try {
             $service->submit($input, $operation, []);
             self::fail('Changed session condition registration was accepted.');
         } catch (ApprovalSecureError) {
             self::assertSame(0, DB::table('approval_requests')->where('operation', $operation->identity())->count());
         }
+
+        $qualified = new ApprovalOperationFake;
+        $qualified->identityValue = 'sessions.revoke_other';
+        $qualified->conditionParameterDefinitions = SessionAdministrationOperation::RevokeSelected->conditionParameters();
+        $qualifiedService = $this->service($qualified);
+        $qualified->conditionParameterDefinitions = SessionAdministrationOperation::RevokeSelected->conditionParameters();
+        self::assertNull($qualifiedService->submit($input, $qualified, [])->requestId);
     }
 
     public function test_unresolved_intent_blocks_execution_of_a_preexisting_equivalent_approved_request(): void
