@@ -23,6 +23,7 @@ use App\Application\Security\PasswordRecoveryBoundary;
 use App\Application\Security\RecoveryChannel;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
+use App\Application\Security\SecurityAccounts;
 use App\Application\Security\SessionBinding;
 use App\Application\Security\SessionBindingProvider;
 use App\Application\Security\SessionLedger;
@@ -45,6 +46,12 @@ final class AuthenticationSecurityTest extends TestCase
     use DatabaseTransactions;
 
     private const PASSWORD = 'Example-Secret-252';
+
+    /** @var list<resource> */
+    private array $securityFenceProcesses = [];
+
+    /** @var list<string> */
+    private array $securityFenceDirectories = [];
 
     private RestrictedProofs $proofs;
 
@@ -90,6 +97,30 @@ final class AuthenticationSecurityTest extends TestCase
                 return ['attempts' => 5, 'windowSeconds' => 60];
             }
         });
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->securityFenceProcesses as $process) {
+            if (is_resource($process)) {
+                proc_terminate($process, 9);
+                proc_close($process);
+            }
+        }
+        foreach ($this->securityFenceDirectories as $directory) {
+            if (is_dir($directory)) {
+                foreach (scandir($directory) ?: [] as $entry) {
+                    if ($entry !== '.' && $entry !== '..') {
+                        unlink($directory.'/'.$entry);
+                    }
+                }
+                rmdir($directory);
+            }
+        }
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+        parent::tearDown();
     }
 
     /** @return array{CanonicalIdentifier, CanonicalIdentifier, string, string, string} */
@@ -437,6 +468,136 @@ final class AuthenticationSecurityTest extends TestCase
         }
         self::assertFalse($this->totp->challenge($account, $wrong));
         $this->assertDatabaseHas('totp_challenge_state', ['user_id' => $account->value, 'failed_attempts' => 1]);
+    }
+
+    public function test_independent_postgresql_processes_share_policy_and_account_lock_order(): void
+    {
+        [$account] = $this->account();
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        DB::beginTransaction();
+
+        foreach ([['account', 'policy'], ['policy', 'account']] as [$first, $second]) {
+            if ($first === 'account') {
+                SecurityAccounts::lockMany($account);
+            } else {
+                SessionSettings::serializePolicy();
+            }
+            $barrier = $this->securityFenceBarrier();
+            $worker = $this->startSecurityFenceWorker($second, $account, $barrier);
+            $this->waitForSecurityFenceLock($barrier);
+            if ($first === 'policy') {
+                self::assertSame($account->value, DB::table('user_masters')->where('id', $account->value)
+                    ->lockForUpdate()->value('id'));
+            }
+            file_put_contents($barrier.'/release', 'go', LOCK_EX);
+            DB::commit();
+            DB::beginTransaction();
+            self::assertSame('completed', $this->finishSecurityFenceWorker($worker, $barrier));
+            self::assertFileExists($barrier.'/acquired');
+            $this->removeSecurityFenceBarrier($barrier);
+        }
+    }
+
+    private function securityFenceBarrier(): string
+    {
+        $path = sys_get_temp_dir().'/cbms-security-fence-'.bin2hex(random_bytes(8));
+        if (! mkdir($path, 0700)) {
+            throw new RuntimeException('Security fence barrier could not be created.');
+        }
+        $this->securityFenceDirectories[] = $path;
+
+        return $path;
+    }
+
+    /** @return array{resource, array{0: resource, 1: resource, 2: resource}} */
+    private function startSecurityFenceWorker(string $action, CanonicalIdentifier $account, string $barrier): array
+    {
+        $config = config('database.connections.pgsql');
+        $environment = array_merge(getenv() ?: [], [
+            'APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_HOST' => (string) $config['host'],
+            'DB_PORT' => (string) $config['port'], 'DB_DATABASE' => (string) $config['database'],
+            'DB_USERNAME' => (string) $config['username'], 'DB_PASSWORD' => (string) $config['password'],
+            'CBMS_TEST_DB_MODE' => 'fixture', 'CBMS_SECURITY_FENCE_ACTION' => $action,
+            'CBMS_SECURITY_FENCE_ACCOUNT' => $account->value, 'CBMS_SECURITY_FENCE_BARRIER' => $barrier,
+        ]);
+        $pipes = [];
+        $process = proc_open([PHP_BINARY, __DIR__.'/../Support/security-fence-concurrency-worker.php'],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 2), $environment);
+        if (! is_resource($process)) {
+            throw new RuntimeException('PostgreSQL security fence worker failed to start.');
+        }
+        $this->securityFenceProcesses[] = $process;
+        fclose($pipes[0]);
+
+        return [$process, $pipes];
+    }
+
+    private function waitForSecurityFenceLock(string $barrier): void
+    {
+        $deadline = microtime(true) + 15;
+        while (! is_file($barrier.'/pid')) {
+            if (microtime(true) >= $deadline) {
+                throw new RuntimeException('PostgreSQL security fence worker did not start.');
+            }
+            usleep(10_000);
+        }
+        $pid = (int) file_get_contents($barrier.'/pid');
+        do {
+            $waiting = DB::selectOne('SELECT EXISTS (SELECT 1 FROM pg_locks WHERE pid = ? AND locktype = ? AND NOT granted) AS waiting', [$pid, 'advisory']);
+            if ($waiting !== null && in_array($waiting->waiting, [true, 't', 1, '1'], true)) {
+                return;
+            }
+            usleep(10_000);
+        } while (microtime(true) < $deadline);
+        throw new RuntimeException('Independent PostgreSQL process did not wait on the shared security fence.');
+    }
+
+    /** @param array{resource, array{0: resource, 1: resource, 2: resource}} $worker */
+    private function finishSecurityFenceWorker(array $worker, string $barrier): string
+    {
+        [$process, $pipes] = $worker;
+        $deadline = microtime(true) + 15;
+        do {
+            $status = proc_get_status($process);
+            if (! $status['running']) {
+                break;
+            }
+            usleep(10_000);
+        } while (microtime(true) < $deadline);
+        if (($status['running'] ?? false) === true) {
+            proc_terminate($process);
+            throw new RuntimeException('PostgreSQL security fence worker did not finish.');
+        }
+        $stdout = stream_get_contents($pipes[1]);
+        $stderr = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+        if (($status['exitcode'] ?? 1) !== 0) {
+            throw new RuntimeException('PostgreSQL security fence worker failed: '.trim((string) $stderr.' '.(string) $stdout));
+        }
+        $result = is_file($barrier.'/result') ? trim((string) file_get_contents($barrier.'/result')) : '';
+        if ($result !== 'completed') {
+            throw new RuntimeException('PostgreSQL security fence worker returned no result.');
+        }
+
+        return $result;
+    }
+
+    private function removeSecurityFenceBarrier(string $directory): void
+    {
+        foreach (scandir($directory) ?: [] as $entry) {
+            if ($entry !== '.' && $entry !== '..') {
+                unlink($directory.'/'.$entry);
+            }
+        }
+        rmdir($directory);
+        $this->securityFenceDirectories = array_values(array_filter(
+            $this->securityFenceDirectories,
+            static fn (string $path): bool => $path !== $directory,
+        ));
     }
 
     public function test_otp_resend_timers_and_wrong_attempts_use_the_same_counters_after_replacement(): void

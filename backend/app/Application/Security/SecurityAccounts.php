@@ -32,6 +32,18 @@ final class SecurityAccounts
         return $user;
     }
 
+    /** Acquire the shared fence before locking multiple account rows in canonical order. */
+    public static function lockMany(CanonicalIdentifier $first, CanonicalIdentifier ...$accounts): void
+    {
+        SecurityChangeFence::acquire();
+        $ids = array_values(array_unique(array_map(
+            static fn (CanonicalIdentifier $account): string => $account->value,
+            [$first, ...$accounts],
+        )));
+        sort($ids, SORT_STRING);
+        DB::table('user_masters')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get(['id']);
+    }
+
     /** @param SecurityAccount $user */
     public static function matchesIdentifier(object $user, string $kind, string $value): bool
     {

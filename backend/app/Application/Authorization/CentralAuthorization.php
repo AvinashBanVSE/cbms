@@ -255,8 +255,7 @@ final class CentralAuthorization
     {
         $this->requireTransaction();
         try {
-            DB::table('user_masters')->whereIn('id', [$candidate->value, $subject->value])
-                ->orderBy('id')->lockForUpdate()->get(['id']);
+            SecurityAccounts::lockMany($candidate, $subject);
             $actor = SecurityAccounts::lock($candidate);
             $working = $this->scopes->accountContext($candidate);
             $target = $this->scopes->accountContext($subject);
@@ -291,8 +290,7 @@ final class CentralAuthorization
         int $expectedVersion,
     ): CanonicalIdentifier {
         $this->requireTransaction();
-        DB::table('user_masters')->whereIn('id', [$actor->account->value, $incumbent->value, $successor->value])
-            ->orderBy('id')->lockForUpdate()->get(['id']);
+        SecurityAccounts::lockMany($actor->account, $incumbent, $successor);
         [$working, $root] = $this->actor($actor, $session, $secret);
         $target = $this->scopes->resolve($business);
         if (! in_array($target->type, ['provider', 'organization'], true) || $incumbent->value === $successor->value
@@ -327,8 +325,7 @@ final class CentralAuthorization
         AssociationAction $action,
     ): void {
         $this->requireTransaction();
-        DB::table('user_masters')->whereIn('id', [$actor->account->value, $account->value])
-            ->orderBy('id')->lockForUpdate()->get(['id']);
+        SecurityAccounts::lockMany($actor->account, $account);
         [$working, $root] = $this->actor($actor, $session, $secret);
         $home = $this->scopes->accountContext($account);
         $target = $this->scopes->resolve($unit);
@@ -503,7 +500,7 @@ final class CentralAuthorization
     ): ?ProtectedRoleIdentity {
         // Lock both ends before resolving current bindings or enumerating affected scope.
         $this->requireTransaction();
-        DB::table('user_masters')->whereIn('id', [$actor->account->value, $account->value])->orderBy('id')->lockForUpdate()->get(['id']);
+        SecurityAccounts::lockMany($actor->account, $account);
         [$working, $root] = $this->actor($actor, $session, $secret);
         $target = $this->scopes->accountContext($account);
         if ($operation === 'accounts.recover') {

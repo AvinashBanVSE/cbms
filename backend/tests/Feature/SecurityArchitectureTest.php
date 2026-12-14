@@ -39,4 +39,12 @@ final class SecurityArchitectureTest extends TestCase
             }
         }
     }
+
+    public function test_central_account_rows_are_locked_only_through_the_fenced_account_boundary(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2).'/app/Application/Authorization/CentralAuthorization.php');
+        self::assertIsString($source);
+        self::assertDoesNotMatchRegularExpression("/DB::table\\('user_masters'\\).*?lockForUpdate\\(/s", $source);
+        self::assertSame(4, substr_count($source, 'SecurityAccounts::lockMany('));
+    }
 }
