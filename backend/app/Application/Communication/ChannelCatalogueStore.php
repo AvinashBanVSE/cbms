@@ -21,6 +21,7 @@ final class ChannelCatalogueStore
     public function __construct(private readonly AuthorityChangeGuard $authority) {}
 
     /** Development registration records an immutable channel identity in Draft. */
+    /** @param array<string,mixed> $metadata */
     public function register(
         ProviderChannel $channel,
         array $metadata,
@@ -51,6 +52,7 @@ final class ChannelCatalogueStore
     }
 
     /** Edit only Draft metadata; this never establishes a serving configuration. */
+    /** @param array<string,mixed> $metadata */
     public function editMetadata(
         CanonicalIdentifier $catalogue,
         int $expectedVersion,
@@ -83,6 +85,7 @@ final class ChannelCatalogueStore
     }
 
     /** Create a provider-neutral Draft contract version under a non-terminal catalogue. */
+    /** @param array<string,mixed> $contract */
     public function createVersion(
         CanonicalIdentifier $catalogue,
         array $contract,
@@ -116,6 +119,7 @@ final class ChannelCatalogueStore
     }
 
     /** Edit only a Draft contract; version identity remains immutable. */
+    /** @param array<string,mixed> $contract */
     public function editVersion(
         CanonicalIdentifier $contractVersion,
         int $expectedRevision,
@@ -192,6 +196,7 @@ final class ChannelCatalogueStore
         ];
     }
 
+    /** @return object{id: string, channel: string, state: string, metadata: string, version: int} */
     private function lockCatalogue(CanonicalIdentifier $id): object
     {
         $row = DB::table('communication_channel_catalogues')->where('id', $id->value)->lockForUpdate()->first();
@@ -202,6 +207,7 @@ final class ChannelCatalogueStore
         return $row;
     }
 
+    /** @return object{id: string, catalogue_id: string, version: int, revision: int, state: string, contract: string} */
     private function lockContract(CanonicalIdentifier $id): object
     {
         $row = DB::table('communication_channel_contract_versions')->where('id', $id->value)->lockForUpdate()->first();
