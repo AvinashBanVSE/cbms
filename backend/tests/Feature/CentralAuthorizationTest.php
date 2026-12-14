@@ -675,6 +675,228 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(['version', 'action', 'effective_at'], array_keys(get_object_vars($history[0])));
     }
 
+    public function test_direct_deny_isolated_to_selected_child_preserves_other_grant_sources(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $organization = $this->business('organization');
+        $shops = [
+            $this->business('shop', $organization),
+            $this->business('shop', $organization),
+            $this->business('shop', $organization),
+        ];
+        [$subject, $session] = $this->account($organization);
+        [$governor] = $this->account($organization);
+        $this->scopeRow($subject, $organization, 'Self');
+        foreach ($shops as $shop) {
+            $this->associate($subject, $shop);
+            $this->scopeRow($subject, $shop, 'Selected');
+        }
+
+        $key = 'accounts.create';
+        $permission = $this->permission($key);
+        $directGrant = $this->grant($subject, $key);
+        $roles = new EntityRoles($this->catalogue, new RoleTemplates($this->catalogue, $this), $this);
+        $role = $roles->create($organization, 'Protected fixture role', '', [$permission->value]);
+        $assignment = $roles->assign($organization, $role, 1, $subject->account);
+        $rules = new AuthorityRestrictions;
+        $deny = $rules->create($this, $governor->account, $subject->account, $organization, $organization, $organization,
+            $permission, 'Selected', [$shops[0]->id], $now, null, 'Exact child Direct Deny', 'protected-baseline-fixture');
+
+        foreach ($shops as $index => $shop) {
+            $check = fn () => $this->evaluator->business($subject, $session, self::SECRET, $key, $shop->id);
+            if ($index === 0) {
+                $this->deny($check);
+            } else {
+                self::assertNull($check(), 'An exact child Direct Deny must not suppress another child.');
+            }
+        }
+
+        $this->assertDatabaseHas('authorization_direct_grants', ['id' => $directGrant, 'account_id' => $subject->account->value]);
+        $this->assertDatabaseHas('authorization_roles', ['id' => $role->value, 'state' => 'Active']);
+        $this->assertDatabaseHas('authorization_role_assignments', ['id' => $assignment->value, 'account_id' => $subject->account->value]);
+        $this->assertDatabaseHas('authorization_restrictions', ['id' => $deny->value, 'state' => 'Active']);
+    }
+
+    public function test_expired_direct_deny_stops_blocking_only_after_its_end_time(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $organization = $this->business('organization');
+        $shop = $this->business('shop', $organization);
+        [$subject, $session] = $this->account($organization);
+        [$governor] = $this->account($organization);
+        $this->scopeRow($subject, $organization, 'Self');
+        $this->associate($subject, $shop);
+        $this->scopeRow($subject, $shop, 'Selected');
+        $this->grant($subject, 'accounts.create');
+        $permission = $this->permission('accounts.create');
+        $restriction = (new AuthorityRestrictions)->create($this, $governor->account, $subject->account,
+            $organization, $organization, $organization, $permission, 'Selected', [$shop->id], $now,
+            $now->addMinute(), 'Temporary target restriction', 'protected-baseline-fixture');
+        $check = fn () => $this->evaluator->business($subject, $session, self::SECRET, 'accounts.create', $shop->id);
+
+        $this->deny($check);
+        $this->travel(1)->minutes();
+        self::assertNull($check());
+        self::assertSame('Active', DB::table('authorization_restrictions')->where('id', $restriction->value)->value('state'));
+    }
+
+    public function test_removed_explicit_scope_blocks_direct_and_role_grants_without_erasing_them(): void
+    {
+        $organization = $this->business('organization');
+        [$subject, $session] = $this->account($organization);
+        $this->scopeRow($subject, $organization, 'Selected');
+        $permission = $this->permission('accounts.create');
+        $directGrant = $this->grant($subject, 'accounts.create');
+        $roles = new EntityRoles($this->catalogue, new RoleTemplates($this->catalogue, $this), $this);
+        $role = $roles->create($organization, 'Scope fixture role', '', [$permission->value]);
+        $assignment = $roles->assign($organization, $role, 1, $subject->account);
+        $check = fn () => $this->evaluator->business($subject, $session, self::SECRET, 'accounts.create', $organization->id);
+        self::assertNull($check());
+
+        DB::table('authorization_scope_mappings')->where('account_id', $subject->account->value)
+            ->where('context_id', $subject->context->value)->where('target_id', $organization->id->value)
+            ->where('selector', 'Selected')->update(['ended_at' => now()]);
+
+        $this->deny($check);
+        $this->assertDatabaseHas('authorization_direct_grants', ['id' => $directGrant]);
+        $this->assertDatabaseHas('authorization_roles', ['id' => $role->value, 'state' => 'Active']);
+        $this->assertDatabaseHas('authorization_role_assignments', ['id' => $assignment->value, 'ended_at' => null]);
+    }
+
+    public function test_issuer_direct_deny_and_its_expiry_are_rechecked_for_delegated_authority(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $organization = $this->business('organization');
+        [$issuer] = $this->account($organization);
+        [$recipient, $session] = $this->account($organization);
+        foreach ([$issuer, $recipient] as $account) {
+            $this->scopeRow($account, $organization, 'Self');
+        }
+        $key = 'accounts.create';
+        $permission = $this->permission($key);
+        $this->grant($issuer, $key);
+        $this->grant($issuer, 'delegations.issue');
+        $this->eligible($permission, 'operational');
+        $delegations = new AuthorityDelegations;
+        $delegation = $delegations->create($this, $issuer->account, $organization, $recipient->account, $organization,
+            $organization, $permission, 'operational', [], $now, $now->addMinutes(5), 'Issuer restriction regression');
+        $check = fn () => $this->evaluator->business($recipient, $session, self::SECRET, $key, $organization->id);
+        self::assertSame($delegation->value, $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $organization->id)?->id);
+
+        $restriction = (new AuthorityRestrictions)->create($this, $recipient->account, $issuer->account, $organization, $organization,
+            $organization, $permission, 'Self', [$organization->id], $now, $now->addMinute(), 'Temporary issuer Direct Deny', 'protected-baseline-fixture');
+        $this->deny($check);
+        self::assertSame('Active', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
+        self::assertDatabaseHas('authorization_restrictions', ['id' => $restriction->value, 'state' => 'Active']);
+
+        $this->travel(1)->minutes();
+        self::assertSame($delegation->value, $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $organization->id)?->id);
+        self::assertSame('Active', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
+    }
+
+    public function test_delegated_authority_revalidates_role_derived_issuer_source(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $organization = $this->business('organization');
+        [$issuer] = $this->account($organization);
+        [$recipient, $session] = $this->account($organization);
+        $this->scopeRow($issuer, $organization, 'Self');
+        $this->scopeRow($recipient, $organization, 'Self');
+
+        $key = 'accounts.create';
+        $permission = $this->permission($key);
+        $this->grant($issuer, $key, 'manage');
+        $this->grant($issuer, 'delegations.issue');
+        $roles = new EntityRoles($this->catalogue, new RoleTemplates($this->catalogue, $this), $this);
+        $role = $roles->create($organization, 'Delegation issuer source', '', [$permission->value]);
+        $assignment = $roles->assign($organization, $role, 1, $issuer->account);
+        $this->eligible($permission, 'operational');
+        $delegations = new AuthorityDelegations;
+        $delegation = $delegations->create($this, $issuer->account, $organization, $recipient->account, $organization,
+            $organization, $permission, 'operational', [], $now, $now->addMinutes(5), 'Role source revalidation');
+        $check = fn () => $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $organization->id);
+        self::assertSame($delegation->value, $check()?->id);
+
+        $roles->revoke($organization, $role, 1, $assignment);
+
+        self::assertNull($check());
+        self::assertSame('Active', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
+        $this->assertDatabaseHas('authorization_role_assignments', ['id' => $assignment->value, 'ended_at' => now()]);
+    }
+
+    public function test_reinstated_issuer_scope_requires_delegation_review_without_revocation(): void
+    {
+        $this->freezeTime();
+        $now = CarbonImmutable::now();
+        $organization = $this->business('organization');
+        [$issuer] = $this->account($organization);
+        [$recipient, $session] = $this->account($organization);
+        $this->scopeRow($issuer, $organization, 'Self');
+        $this->scopeRow($recipient, $organization, 'Self');
+        $key = 'accounts.create';
+        $permission = $this->permission($key);
+        $this->grant($issuer, $key);
+        $this->grant($issuer, $key, 'manage');
+        $this->grant($issuer, 'delegations.issue');
+        $this->eligible($permission, 'operational');
+        $delegations = new AuthorityDelegations;
+        $delegation = $delegations->create($this, $issuer->account, $organization, $recipient->account, $organization,
+            $organization, $permission, 'operational', [], $now, $now->addMinutes(5), 'Issuer scope restoration');
+        $check = fn () => $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $organization->id);
+        self::assertSame($delegation->value, $check()?->id);
+
+        DB::table('authorization_scope_mappings')->where('account_id', $issuer->account->value)
+            ->where('target_id', $organization->id->value)->whereNull('ended_at')->update(['ended_at' => $now->addSecond()]);
+        self::assertNull($check());
+        self::assertSame('Active', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
+
+        $this->scopeRow($issuer, $organization, 'Self');
+        self::assertNull($check(), 'Restoring issuer scope does not silently restore prior delegated authority.');
+        $delegations->change($this, $delegation, 1, 'review', 'Recheck restored issuer scope', $issuer->account);
+        self::assertSame($delegation->value, $check()?->id);
+        self::assertSame('Active', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
+    }
+
+    public function test_suspended_account_direct_grant_remains_stored_but_is_not_effective(): void
+    {
+        $organization = $this->business('organization');
+        [$subject, $session] = $this->account($organization);
+        $this->scopeRow($subject, $organization, 'Self');
+        $grant = $this->grant($subject, 'accounts.create');
+        $check = fn () => $this->evaluator->business($subject, $session, self::SECRET, 'accounts.create', $organization->id);
+        self::assertNull($check());
+
+        $this->accountState($subject, 'Active', 'Suspended', 3);
+
+        $this->deny($check);
+        $this->assertDatabaseHas('authorization_direct_grants', ['id' => $grant, 'account_id' => $subject->account->value]);
+        $this->assertDatabaseHas('user_masters', ['id' => $subject->account->value, 'state' => 'Suspended', 'version' => 3]);
+    }
+
+    public function test_customer_bound_session_cannot_use_a_main_context_grant_on_the_same_account_id(): void
+    {
+        $main = $this->portal();
+        $organization = $this->business('organization');
+        [$customer, $session] = $this->account($organization);
+        $this->scopeRow($customer, $organization, 'Self');
+        $this->grant($customer, 'roles.create');
+        [$permission] = $this->catalogue->permissionIds(['roles.create']);
+        $mainGrant = CanonicalIdentifier::generate()->value;
+        DB::table('authorization_direct_grants')->insert([
+            'id' => $mainGrant, 'account_id' => $customer->account->value, 'context_id' => $main->id->value,
+            'permission_id' => $permission, 'capability' => 'use', 'created_at' => now(),
+        ]);
+        $forgedMain = TrustedContext::fromVerifiedFacts($customer->account, $customer->account, 'main', $main->id, 'operate');
+
+        $this->deny(fn () => $this->evaluator->business($forgedMain, $session, self::SECRET, 'roles.create', $main->id));
+        $this->assertDatabaseHas('authorization_direct_grants', ['id' => $mainGrant, 'account_id' => $customer->account->value]);
+        self::assertNull($this->evaluator->business($customer, $session, self::SECRET, 'roles.create', $organization->id));
+    }
+
     public function test_session_restriction_checks_registered_record_and_never_matches_an_unrelated_session(): void
     {
         $this->freezeTime();
