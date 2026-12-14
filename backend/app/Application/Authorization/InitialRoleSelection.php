@@ -7,6 +7,7 @@ namespace App\Application\Authorization;
 use App\Application\Execution\TrustedContext;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\StructuralRecordValidator;
+use App\Application\Security\SecurityAccounts;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -25,6 +26,7 @@ final class InitialRoleSelection
      */
     public function forCreation(TrustedContext $actor, CreationPlan $plan, CanonicalIdentifier $account, TemplateSelection $template): array
     {
+        SecurityAccounts::lockMany($actor->account, $account);
         $target = $this->records->business($plan->business, $account);
         if ($actor->purpose !== 'provisioning' || $target->kind !== $plan->kind || $target->parent?->value !== $plan->parent?->value
             || $target->state->value !== 'Draft' || $target->version !== 1
@@ -32,7 +34,7 @@ final class InitialRoleSelection
             || ! $this->creatorMatches($actor, $plan)) {
             throw new InvalidArgumentException('Initial Role target or creator context is ineligible.');
         }
-        $accountState = DB::table('user_masters')->where('id', $account->value)->lockForUpdate()->value('state');
+        $accountState = DB::table('user_masters')->where('id', $account->value)->value('state');
         if ($accountState !== ($plan->reuseAccount === null ? 'Pending Verification' : 'Active')) {
             throw new InvalidArgumentException('Initial Role account is ineligible.');
         }
@@ -55,7 +57,7 @@ final class InitialRoleSelection
 
     private function creatorMatches(TrustedContext $actor, CreationPlan $plan): bool
     {
-        if (DB::table('user_masters')->where('id', $actor->account->value)->lockForUpdate()->value('state') !== 'Active') {
+        if (DB::table('user_masters')->where('id', $actor->account->value)->value('state') !== 'Active') {
             return false;
         }
 
