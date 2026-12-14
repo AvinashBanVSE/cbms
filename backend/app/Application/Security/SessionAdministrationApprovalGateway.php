@@ -150,7 +150,7 @@ final readonly class SessionAdministrationApprovalGateway
     {
         /** @var ApprovalSecureError|null $failure */
         $failure = null;
-        $outcome = DB::transaction(function () use ($callback, &$failure): ?string {
+        $outcome = DB::transaction(function () use ($callback, & $failure): ?string {
             SecurityChangeFence::acquire();
             try {
                 $outcome = $callback();
