@@ -1,0 +1,303 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use JsonException;
+
+/**
+ * Provider-neutral catalogue persistence. It records only governed metadata and
+ * contract drafts; publication, effective selection, activation and dispatch
+ * remain separate qualification-gated operations.
+ */
+final class ChannelCatalogueStore
+{
+    public function __construct(private readonly AuthorityChangeGuard $authority) {}
+
+    /** Development registration records an immutable channel identity in Draft. */
+    public function register(
+        ProviderChannel $channel,
+        array $metadata,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($channel, $metadata, $actor, $reason): CanonicalIdentifier {
+            $this->requireReason($reason);
+            $metadataJson = $this->object($metadata, 'Invalid channel catalogue metadata.');
+            SecurityChangeFence::acquire();
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['communication-channel:'.$channel->value]);
+            if (DB::table('communication_channel_catalogues')->where('channel', $channel->value)->exists()) {
+                throw new InvalidArgumentException('Communication channel catalogue already exists.');
+            }
+            $id = CanonicalIdentifier::generate();
+            $after = ['id' => $id->value, 'channel' => $channel->value, 'state' => ChannelCatalogueState::Draft->value,
+                'metadata' => $metadata, 'version' => 1];
+            DB::table('communication_channel_catalogues')->insert([
+                'id' => $id->value, 'channel' => $channel->value, 'state' => ChannelCatalogueState::Draft->value,
+                'metadata' => $metadataJson, 'version' => 1, 'actor_reference' => $actor->value,
+                'reason' => $reason, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->appendCatalogueHistory($id->value, 1, 'registered', null, ChannelCatalogueState::Draft->value,
+                $actor, $reason, $after);
+
+            return $id;
+        }, 3);
+    }
+
+    /** Edit only Draft metadata; this never establishes a serving configuration. */
+    public function editMetadata(
+        CanonicalIdentifier $catalogue,
+        int $expectedVersion,
+        array $metadata,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($catalogue, $expectedVersion, $metadata, $actor, $reason): int {
+            $this->requireReason($reason);
+            $metadataJson = $this->object($metadata, 'Invalid channel catalogue metadata.');
+            SecurityChangeFence::acquire();
+            $row = $this->lockCatalogue($catalogue);
+            $state = ChannelCatalogueState::from((string) $row->state);
+            if ($row->version !== $expectedVersion || ! $state->allowsMetadataEdit()) {
+                throw new InvalidArgumentException('Channel catalogue metadata is unavailable or stale.');
+            }
+            $next = $expectedVersion + 1;
+            $after = ['id' => $row->id, 'channel' => $row->channel, 'state' => $row->state,
+                'metadata' => $metadata, 'version' => $next];
+            $this->authority->verify('channel_catalogue.metadata_edit', $actor, $this->catalogueSnapshot($row), $after, $reason);
+            $this->appendCatalogueHistory($row->id, $next, 'metadata_edit', $row->state, $row->state,
+                $actor, $reason, $after);
+            DB::table('communication_channel_catalogues')->where('id', $row->id)->update([
+                'metadata' => $metadataJson, 'version' => $next, 'actor_reference' => $actor->value,
+                'reason' => $reason, 'updated_at' => now(),
+            ]);
+
+            return $next;
+        }, 3);
+    }
+
+    /** Create a provider-neutral Draft contract version under a non-terminal catalogue. */
+    public function createVersion(
+        CanonicalIdentifier $catalogue,
+        array $contract,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($catalogue, $contract, $actor, $reason): CanonicalIdentifier {
+            $this->requireReason($reason);
+            $contractJson = $this->object($contract, 'Invalid channel contract.');
+            SecurityChangeFence::acquire();
+            $row = $this->lockCatalogue($catalogue);
+            if (! ChannelCatalogueState::from((string) $row->state)->allowsContractVersionChange()) {
+                throw new InvalidArgumentException('Archived channel catalogue cannot receive a contract version.');
+            }
+            $version = ((int) DB::table('communication_channel_contract_versions')
+                ->where('catalogue_id', $row->id)->max('version')) + 1;
+            $id = CanonicalIdentifier::generate();
+            $after = ['id' => $id->value, 'catalogue_id' => $row->id, 'version' => $version,
+                'revision' => 1, 'state' => ChannelContractVersionState::Draft->value, 'contract' => $contract];
+            $this->authority->verify('channel_contract_versions.create_edit', $actor, $this->catalogueSnapshot($row), $after, $reason);
+            DB::table('communication_channel_contract_versions')->insert([
+                'id' => $id->value, 'catalogue_id' => $row->id, 'version' => $version, 'revision' => 1,
+                'state' => ChannelContractVersionState::Draft->value, 'contract' => $contractJson,
+                'actor_reference' => $actor->value, 'reason' => $reason, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->appendContractHistory($id->value, 1, 'created', null, ChannelContractVersionState::Draft->value,
+                $actor, $reason, $after);
+
+            return $id;
+        }, 3);
+    }
+
+    /** Edit only a Draft contract; version identity remains immutable. */
+    public function editVersion(
+        CanonicalIdentifier $contractVersion,
+        int $expectedRevision,
+        array $contract,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($contractVersion, $expectedRevision, $contract, $actor, $reason): int {
+            $this->requireReason($reason);
+            $contractJson = $this->object($contract, 'Invalid channel contract.');
+            SecurityChangeFence::acquire();
+            $row = $this->lockContract($contractVersion);
+            if ($row->revision !== $expectedRevision || ChannelContractVersionState::from((string) $row->state) !== ChannelContractVersionState::Draft) {
+                throw new InvalidArgumentException('Communication contract is unavailable or not editable.');
+            }
+            $next = $expectedRevision + 1;
+            $after = ['id' => $row->id, 'catalogue_id' => $row->catalogue_id, 'version' => (int) $row->version,
+                'revision' => $next, 'state' => $row->state, 'contract' => $contract];
+            $this->authority->verify('channel_contract_versions.create_edit', $actor, $this->contractSnapshot($row), $after, $reason);
+            $this->appendContractHistory($row->id, $next, 'modified', $row->state, $row->state,
+                $actor, $reason, $after);
+            DB::table('communication_channel_contract_versions')->where('id', $row->id)->update([
+                'revision' => $next, 'contract' => $contractJson, 'actor_reference' => $actor->value,
+                'reason' => $reason, 'updated_at' => now(),
+            ]);
+
+            return $next;
+        }, 3);
+    }
+
+    /** Discard only a Draft; discarded contracts cannot be edited or revived. */
+    public function discardVersion(
+        CanonicalIdentifier $contractVersion,
+        int $expectedRevision,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($contractVersion, $expectedRevision, $actor, $reason): int {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $row = $this->lockContract($contractVersion);
+            if ($row->revision !== $expectedRevision || ChannelContractVersionState::from((string) $row->state) !== ChannelContractVersionState::Draft) {
+                throw new InvalidArgumentException('Communication contract is unavailable or not discardable.');
+            }
+            $next = $expectedRevision + 1;
+            $after = ['id' => $row->id, 'catalogue_id' => $row->catalogue_id, 'version' => (int) $row->version,
+                'revision' => $next, 'state' => ChannelContractVersionState::Discarded->value,
+                'contract' => $this->decode((string) $row->contract)];
+            $this->authority->verify('channel_contract_versions.discard', $actor, $this->contractSnapshot($row), $after, $reason);
+            $this->appendContractHistory($row->id, $next, 'discarded', $row->state,
+                ChannelContractVersionState::Discarded->value, $actor, $reason, $after);
+            DB::table('communication_channel_contract_versions')->where('id', $row->id)->update([
+                'revision' => $next, 'state' => ChannelContractVersionState::Discarded->value,
+                'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
+            ]);
+
+            return $next;
+        }, 3);
+    }
+
+    /** @return array{catalogue: list<array<string,mixed>>, contracts: list<array<string,mixed>>} */
+    public function history(CanonicalIdentifier $catalogue, CanonicalIdentifier $actor): array
+    {
+        $this->authority->verify('channel_catalogue.view_history', $actor,
+            ['catalogue_id' => $catalogue->value], ['catalogue_id' => $catalogue->value], 'view communication history');
+
+        return [
+            'catalogue' => DB::table('communication_channel_catalogue_history')->where('catalogue_id', $catalogue->value)
+                ->orderBy('version')->get()->map(static fn (object $row): array => (array) $row)->all(),
+            'contracts' => DB::table('communication_channel_contract_history as history')
+                ->join('communication_channel_contract_versions as contract', 'contract.id', '=', 'history.contract_version_id')
+                ->where('contract.catalogue_id', $catalogue->value)->orderBy('history.contract_version_id')->orderBy('history.revision')
+                ->get()->map(static fn (object $row): array => (array) $row)->all(),
+        ];
+    }
+
+    private function lockCatalogue(CanonicalIdentifier $id): object
+    {
+        $row = DB::table('communication_channel_catalogues')->where('id', $id->value)->lockForUpdate()->first();
+        if ($row === null) {
+            throw new InvalidArgumentException('Communication channel catalogue is unavailable.');
+        }
+
+        return $row;
+    }
+
+    private function lockContract(CanonicalIdentifier $id): object
+    {
+        $row = DB::table('communication_channel_contract_versions')->where('id', $id->value)->lockForUpdate()->first();
+        if ($row === null) {
+            throw new InvalidArgumentException('Communication contract version is unavailable.');
+        }
+
+        return $row;
+    }
+
+    /** @return array<string, mixed> */
+    private function catalogueSnapshot(object $row): array
+    {
+        return ['id' => $row->id, 'channel' => $row->channel, 'state' => $row->state,
+            'metadata' => $this->decode((string) $row->metadata), 'version' => (int) $row->version];
+    }
+
+    /** @return array<string, mixed> */
+    private function contractSnapshot(object $row): array
+    {
+        return ['id' => $row->id, 'catalogue_id' => $row->catalogue_id, 'version' => (int) $row->version,
+            'revision' => (int) $row->revision, 'state' => $row->state, 'contract' => $this->decode((string) $row->contract)];
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function appendCatalogueHistory(
+        string $catalogue,
+        int $version,
+        string $action,
+        ?string $from,
+        string $to,
+        CanonicalIdentifier $actor,
+        string $reason,
+        array $snapshot,
+    ): void {
+        DB::table('communication_channel_catalogue_history')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'catalogue_id' => $catalogue, 'version' => $version,
+            'action' => $action, 'from_state' => $from, 'to_state' => $to, 'actor_reference' => $actor->value,
+            'reason' => $reason, 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'recorded_at' => now(),
+        ]);
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function appendContractHistory(
+        string $contract,
+        int $revision,
+        string $action,
+        ?string $from,
+        string $to,
+        CanonicalIdentifier $actor,
+        string $reason,
+        array $snapshot,
+    ): void {
+        DB::table('communication_channel_contract_history')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'contract_version_id' => $contract, 'revision' => $revision,
+            'action' => $action, 'from_state' => $from, 'to_state' => $to, 'actor_reference' => $actor->value,
+            'reason' => $reason, 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'recorded_at' => now(),
+        ]);
+    }
+
+    /** @param array<array-key,mixed> $value */
+    private function object(array $value, string $message): string
+    {
+        if (array_is_list($value) || array_intersect(
+            ['endpoint', 'secret', 'credential', 'token', 'password', 'webhook'],
+            array_keys($value),
+        ) !== []) {
+            throw new InvalidArgumentException($message);
+        }
+
+        try {
+            return json_encode($value, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException($message, previous: $exception);
+        }
+    }
+
+    /** @return array<string,mixed> */
+    private function decode(string $value): array
+    {
+        try {
+            $decoded = json_decode($value, true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Communication record is corrupt.', previous: $exception);
+        }
+        if (! is_array($decoded) || array_is_list($decoded)) {
+            throw new InvalidArgumentException('Communication record is corrupt.');
+        }
+
+        return $decoded;
+    }
+
+    private function requireReason(string $reason): void
+    {
+        if ($reason === '' || trim($reason) !== $reason || strlen($reason) > 500) {
+            throw new InvalidArgumentException('Communication operation reason is invalid.');
+        }
+    }
+}

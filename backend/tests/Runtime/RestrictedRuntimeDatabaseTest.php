@@ -72,7 +72,9 @@ SQL)->fetch(PDO::FETCH_ASSOC);
         foreach (['business_entities', 'authorization_scope_mappings', 'sensitive_clearance_grants',
             'clearance_management_ceilings', 'clearance_delegation_ceilings', 'clearance_account_restoration_reviews',
             'clearance_ceiling_withdrawals', 'clearance_scope_restoration_reviews', 'clearance_scope_losses',
-            'clearance_association_restoration_reviews'] as $table) {
+            'clearance_association_restoration_reviews', 'communication_channel_catalogues',
+            'communication_channel_catalogue_history', 'communication_channel_contract_versions',
+            'communication_channel_contract_history'] as $table) {
             self::assertFalse($this->database->query(
                 "SELECT has_table_privilege(current_user, '$table', 'SELECT')"
             )->fetchColumn());

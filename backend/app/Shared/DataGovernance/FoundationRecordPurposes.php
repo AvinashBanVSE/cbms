@@ -12,7 +12,7 @@ final class FoundationRecordPurposes
     {
         $registry = new RecordPurposeRegistry;
         foreach ([self::common(), self::security(), self::dataProtection(), self::business(), self::ownership(),
-            self::authorization(), self::approval(), self::providerAndInstallation()] as $family) {
+            self::authorization(), self::approval(), self::communication(), self::providerAndInstallation()] as $family) {
             foreach ($family->all() as $purpose) {
                 $registry->register($purpose);
             }
@@ -220,6 +220,25 @@ final class FoundationRecordPurposes
             $registry->register(new RecordPurpose($code, $category, 'Provider and Security Configuration', 'GF-01B / Group 13 '.$table,
                 $purpose, 'sensitive', $category === 10, $contexts, $anchor, storage: 'PostgreSQL', access: 'exact Provider or security operation',
                 acceptance: 'GF-01B and GF-11B', tables: [$table]));
+        }
+
+        return $registry;
+    }
+
+    /** GF-05A provider-neutral communication catalogue and contract evidence. */
+    public static function communication(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([
+            ['communication.channel_catalogue', 6, 'communication_channel_catalogues', 'current provider-neutral channel identity and metadata', 'effective_end'],
+            ['communication.channel_catalogue_history', 4, 'communication_channel_catalogue_history', 'immutable channel catalogue change provenance', 'created'],
+            ['communication.channel_contract_version', 6, 'communication_channel_contract_versions', 'current provider-neutral channel contract draft', 'effective_end'],
+            ['communication.channel_contract_history', 4, 'communication_channel_contract_history', 'immutable channel contract change provenance', 'created'],
+        ] as [$code, $category, $table, $purpose, $anchor]) {
+            $registry->register(new RecordPurpose($code, $category, 'Communication',
+                'GF-05A '.$table.' / Group 12 §16.6', $purpose, 'sensitive', false, ['main'], $anchor,
+                storage: 'PostgreSQL', access: 'exact governed communication operation',
+                acceptance: 'GF-05A and GF-11B', tables: [$table]));
         }
 
         return $registry;

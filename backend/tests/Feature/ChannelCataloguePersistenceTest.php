@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Communication\ChannelCatalogueStore;
+use App\Application\Communication\ProviderChannel;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class ChannelCataloguePersistenceTest extends TestCase implements AuthorityChangeGuard
+{
+    use DatabaseTransactions;
+
+    /** @var list<string> */
+    private array $operations = [];
+
+    public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+    {
+        if ($operation !== 'channel_catalogue.view_history') {
+            SecurityChangeFence::assertHeld();
+        }
+        self::assertNotNull($actor);
+        self::assertNotSame('', trim($reason));
+        $this->operations[] = $operation;
+    }
+
+    public function test_draft_catalogue_and_contract_history_are_persisted_through_the_common_guarded_writer(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new ChannelCatalogueStore($this);
+        $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Transactional email'], $actor, 'register email catalogue');
+
+        self::assertSame('draft', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
+        self::assertSame(1, DB::table('communication_channel_catalogue_history')->where('catalogue_id', $catalogue->value)->count());
+        self::assertSame(2, $store->editMetadata($catalogue, 1, ['label' => 'Transactional email', 'locale' => 'en'], $actor, 'add email locale'));
+
+        $contract = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['delivery_evidence'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'create email contract');
+        self::assertSame(1, (int) DB::table('communication_channel_contract_versions')->where('id', $contract->value)->value('version'));
+        self::assertSame(2, $store->editVersion($contract, 1, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['delivery_evidence', 'non_delivery_evidence'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template-v2',
+        ], $actor, 'revise email contract'));
+        self::assertSame(3, $store->discardVersion($contract, 2, $actor, 'discard unqualified draft'));
+        self::assertSame('discarded', DB::table('communication_channel_contract_versions')->where('id', $contract->value)->value('state'));
+
+        $history = $store->history($catalogue, $actor);
+        self::assertCount(2, $history['catalogue']);
+        self::assertCount(3, $history['contracts']);
+        self::assertSame([
+            'channel_catalogue.metadata_edit',
+            'channel_contract_versions.create_edit', 'channel_contract_versions.create_edit',
+            'channel_contract_versions.discard', 'channel_catalogue.view_history',
+        ], $this->operations);
+    }
+
+    public function test_invalid_provider_material_and_draft_mutation_without_history_are_rejected(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new ChannelCatalogueStore($this);
+        $catalogue = $store->register(ProviderChannel::Sms, ['label' => 'SMS'], $actor, 'register SMS catalogue');
+
+        try {
+            $store->editMetadata($catalogue, 1, ['endpoint' => 'https://provider.invalid'], $actor, 'attempt endpoint');
+            self::fail('Provider endpoint was accepted into provider-neutral catalogue metadata.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, (int) DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('version'));
+        }
+
+        try {
+            DB::transaction(function () use ($catalogue): void {
+                DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->update([
+                    'metadata' => json_encode(['label' => 'unrecorded edit'], JSON_THROW_ON_ERROR),
+                    'version' => 2, 'actor_reference' => CanonicalIdentifier::generate()->value,
+                    'reason' => 'bypass writer', 'updated_at' => now(),
+                ]);
+            });
+            self::fail('Direct catalogue mutation bypassed the database history guard.');
+        } catch (\Throwable $exception) {
+            self::assertStringContainsString('communication catalogue', strtolower($exception->getMessage()));
+        }
+    }
+}
