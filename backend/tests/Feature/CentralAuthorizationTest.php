@@ -1799,6 +1799,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $creator = TrustedContext::fromVerifiedFacts($actor->account, $actor->account, 'provider', $provider->id, 'provisioning');
         $plan = new CreationPlan($draft->id, BusinessKind::Organization, null, null);
         self::assertNull($this->evaluator->provisioning($creator, $session, self::SECRET, $plan, $new));
+
+        [$governor] = $this->account($provider);
+        (new AuthorityRestrictions)->create($this, $governor->account, $actor->account, $provider, $provider, $provider,
+            $this->permission('organizations.provision'), 'Selected', [$provider->id], CarbonImmutable::now(), null,
+            'Protected baseline applicable provisioning Deny', 'protected-baseline-fixture');
+        $this->deny(fn () => $this->evaluator->provisioning($creator, $session, self::SECRET, $plan, $new));
+
         $this->deny(fn () => $this->evaluator->provisioning($actor, $session, self::SECRET, $plan, $new));
         $this->deny(fn () => $this->evaluator->provisioning($creator, $session, self::SECRET, $plan, $actor->account));
         $this->deny(fn () => $this->evaluator->business($actor, $session, self::SECRET, 'organizations.provision', $provider->id));
