@@ -137,13 +137,14 @@ final class BusinessIdentityFoundationTest extends TestCase
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
         $this->assertSame(0, DB::table('ownership_sets')->count());
         $this->assertSame(1, DB::table('tenant_contexts')->where('organization_id', $organization)->count());
-        $this->assertSame($provider, DB::table('service_provider_relationships')->value('sub_portal_id'));
+        $this->assertSame($provider, DB::table('service_provider_relationships')->where('organization_id', $organization)->value('sub_portal_id'));
         $this->assertNotSame($distributor, $shop);
         $this->assertSame(2, DB::table('business_entities')->where('parent_organization_id', $organization)->count());
     }
 
     public function test_organization_requires_exact_tenant_and_provider_in_same_transaction(): void
     {
+        $existingEntities = DB::table('business_entities')->count();
         try {
             DB::transaction(function (): void {
                 $this->entity('organization');
@@ -151,7 +152,7 @@ final class BusinessIdentityFoundationTest extends TestCase
             });
             $this->fail('Incomplete Organization committed.');
         } catch (QueryException) {
-            $this->assertSame(0, DB::table('business_entities')->count());
+            $this->assertSame($existingEntities, DB::table('business_entities')->count());
         }
         $organization = $this->organization();
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
@@ -160,6 +161,7 @@ final class BusinessIdentityFoundationTest extends TestCase
 
     public function test_units_require_existing_organization_and_cannot_be_reparented(): void
     {
+        $existingEntities = DB::table('business_entities')->count();
         $provider = $this->entity('provider');
         try {
             DB::transaction(function () use ($provider): void {
@@ -168,7 +170,7 @@ final class BusinessIdentityFoundationTest extends TestCase
             });
             $this->fail('Sub-Portal was accepted as Parent.');
         } catch (QueryException) {
-            $this->assertSame(1, DB::table('business_entities')->count());
+            $this->assertSame($existingEntities + 1, DB::table('business_entities')->count());
         }
         $parent = $this->organization();
         $other = $this->organization();
@@ -184,6 +186,7 @@ final class BusinessIdentityFoundationTest extends TestCase
 
     public function test_required_legal_identity_and_explicit_shared_optional_legal_association(): void
     {
+        $existingEntities = DB::table('business_entities')->count();
         try {
             DB::transaction(function (): void {
                 $this->entity('provider', null, false);
@@ -191,7 +194,7 @@ final class BusinessIdentityFoundationTest extends TestCase
             });
             $this->fail('Provider without Legal Identity committed.');
         } catch (QueryException) {
-            $this->assertSame(0, DB::table('business_entities')->count());
+            $this->assertSame($existingEntities, DB::table('business_entities')->count());
         }
         $parent = $this->organization();
         $shared = $this->id();

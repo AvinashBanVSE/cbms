@@ -407,12 +407,17 @@ final class AuthenticationSecurityTest extends TestCase
         $this->totp->enroll($account, $flow['id'], $flow['secret'], $seed, $this->totpCode($seed));
         $wrong = $this->totpCode($seed) === '000000' ? '000001' : '000000';
         $policy = \Mockery::mock(TotpChallengePolicyResolver::class);
-        $policy->shouldReceive('limits')->twice()->andReturnUsing(function (): array {
+        $policy->shouldReceive('limits')->once()->andReturnUsing(function (): array {
             SessionSettings::serializePolicy();
 
             return ['attempts' => 5, 'windowSeconds' => 60];
         });
         app()->instance(TotpChallengePolicyResolver::class, $policy);
+        // Publish the synthetic fixture and release its transaction-scoped locks before contention.
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        DB::beginTransaction();
         config(['database.connections.gf04a_totp_second' => config('database.connections.pgsql')]);
         $second = DB::connection('gf04a_totp_second');
         $second->beginTransaction();
@@ -892,6 +897,11 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied($recover, 'Fixture activation writer unavailable.');
         $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Active']);
         // A separate connection holds the same fence used by an administrative replacement.
+        // Publish the synthetic fixture and release its transaction-scoped locks before contention.
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        DB::beginTransaction();
         config(['database.connections.gf03e_recovery_second' => config('database.connections.pgsql')]);
         $second = DB::connection('gf03e_recovery_second');
         $second->beginTransaction();

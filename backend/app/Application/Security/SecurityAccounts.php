@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Security;
 
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -21,6 +22,7 @@ final class SecurityAccounts
      */
     public static function lock(CanonicalIdentifier $account): object
     {
+        SecurityChangeFence::acquire();
         /** @var SecurityAccount|null $user */
         $user = DB::table('user_masters')->where('id', $account->value)->lockForUpdate()->first();
         if ($user === null) {

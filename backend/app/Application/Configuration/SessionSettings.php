@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Configuration;
 
-use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Security\SessionPolicy;
@@ -12,6 +11,7 @@ use App\Shared\Configuration\EffectiveSetting;
 use App\Shared\Configuration\SettingDefinition;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -45,7 +45,7 @@ final readonly class SessionSettings
     /** The validator must observe the committed predecessor after acquiring the policy fence. */
     public static function serializePolicy(): void
     {
-        AdministrativeLockout::serializeChange();
+        SecurityChangeFence::acquire();
         if (DB::scalar('SHOW transaction_isolation') !== 'read committed') {
             throw new InvalidArgumentException('Configuration requires a current PostgreSQL snapshot.');
         }

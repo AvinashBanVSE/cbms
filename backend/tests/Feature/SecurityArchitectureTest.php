@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use PhpParser\Node;
+use PhpParser\NodeFinder;
+use PhpParser\ParserFactory;
+use PHPUnit\Framework\TestCase;
+
+final class SecurityArchitectureTest extends TestCase
+{
+    public function test_shared_security_fence_and_policy_reader_do_not_depend_on_authority_orchestration(): void
+    {
+        $root = dirname(__DIR__, 2).'/app/';
+        $boundaries = [
+            'Shared/Security/SecurityChangeFence.php' => ['App\\Application\\', 'App\\Domain\\'],
+            'Application/Configuration/SessionSettings.php' => [
+                'App\\Application\\Authorization\\AdministrativeLockout',
+                'App\\Application\\Authorization\\CentralAuthorization',
+                'App\\Application\\Security\\SessionLedger',
+            ],
+        ];
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+
+        foreach ($boundaries as $path => $prohibited) {
+            $source = file_get_contents($root.$path);
+            self::assertIsString($source);
+            $nodes = $parser->parse($source);
+            self::assertIsArray($nodes);
+            $names = $finder->findInstanceOf($nodes, Node\Name::class);
+            foreach ($names as $name) {
+                foreach ($prohibited as $prefix) {
+                    self::assertFalse(str_starts_with($name->toString(), $prefix),
+                        $path.' introduces a prohibited dependency on '.$name->toString());
+                }
+            }
+        }
+    }
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Authorization;
 
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -20,10 +21,7 @@ final readonly class AdministrativeLockout implements AuthorityChangeGuard
     /** Take this before account, business, role or scope locks in every participating writer. */
     public static function serializeChange(): void
     {
-        if (DB::transactionLevel() < 1) {
-            throw new InvalidArgumentException('Administrative path check requires the owning transaction.');
-        }
-        DB::select("SELECT pg_advisory_xact_lock(hashtextextended('cbms-independent-administrative-paths', 0))");
+        SecurityChangeFence::acquire();
     }
 
     public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
