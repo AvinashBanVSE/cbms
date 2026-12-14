@@ -1996,7 +1996,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         $decision = $this->evaluator->businessGrant($operator, $session, self::SECRET, 'accounts.create', $main->id);
 
-        self::assertSame('direct', $decision->source);
+        self::assertSame('independent', $decision->source);
+        self::assertSame($grant, $decision->id);
         self::assertDatabaseHas('authorization_direct_grants', ['id' => $grant, 'account_id' => $operator->account->value]);
         self::assertDatabaseHas('protected_root_identity', ['account_id' => $root->account->value]);
         self::assertDatabaseMissing('protected_root_identity', ['account_id' => $operator->account->value]);
