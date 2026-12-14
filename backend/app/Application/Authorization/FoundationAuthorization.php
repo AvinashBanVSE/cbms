@@ -8,6 +8,7 @@ use App\Application\Configuration\SecurityPolicyOperation;
 use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\RegisteredOperation;
+use App\Application\Security\SessionAdministrationOperation;
 use App\Domain\AccountIdentity\AssociationAction;
 use InvalidArgumentException;
 
@@ -60,6 +61,10 @@ final class FoundationAuthorization
         foreach (['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke',
             'security_history.view_other', 'security_history.export_other'] as $key) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all, 'Group 04 §8.16');
+        }
+        foreach (SessionAdministrationOperation::cases() as $operation) {
+            $permissions[] = self::permission($operations, $operation->reviewPermission(), 'Sensitive', $all,
+                'Master §11.10; Group 09 §3; Group 06 §§1–2', 'Security');
         }
         foreach ([
             'channel_catalogue.metadata_edit' => 'G12.H002',

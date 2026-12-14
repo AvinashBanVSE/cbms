@@ -11,6 +11,7 @@ use App\Application\Execution\TrustedContext;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\StructuralRecordValidator;
 use App\Application\Security\SecurityAccounts;
+use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionLedger;
 use App\Domain\AccountIdentity\AccountState;
 use App\Domain\AccountIdentity\AssociationAction;
@@ -385,7 +386,8 @@ final class CentralAuthorization
         CanonicalIdentifier $account,
         array $selection,
     ): ?ProtectedRoleIdentity {
-        if ($selection === [] || ! in_array($operation, ['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke'], true)
+        if ($selection === [] || (! in_array($operation, ['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke'], true)
+            && SessionAdministrationOperation::fromReviewPermission($operation) === null)
             || $actor->account->value === $account->value) {
             $this->reject();
         }
@@ -407,7 +409,8 @@ final class CentralAuthorization
         [$working] = $this->actor($actor, $session, $secret);
         $permission = $this->permission($operation, $target, $working, $root, 'session');
         foreach ($selection as $record) {
-            $this->assertPositive($actor->account, $working, $target, $permission, $root, record: $record, recordAccount: $account);
+            $this->assertPositive($actor->account, $working, $target, $permission, $root, record: $record, recordAccount: $account,
+                allowDelegation: SessionAdministrationOperation::fromReviewPermission($operation) === null);
         }
 
         return $root;
@@ -523,7 +526,8 @@ final class CentralAuthorization
         ?string $family,
     ): EffectiveGrant {
         $permission = $this->permission($operation, $target, $working, $root, $family);
-        $grant = $this->assertPositive($actor, $working, $target, $permission, $root);
+        $allowDelegation = SessionAdministrationOperation::fromReviewPermission($operation) === null;
+        $grant = $this->assertPositive($actor, $working, $target, $permission, $root, allowDelegation: $allowDelegation);
         if ($root === null && $target->type === 'organization') {
             if ($working->type !== 'main' && $this->scopes->initialOrganizationScope($account, $target)
                 && ! $this->scopes->initialOrganizationScope($actor, $working)) {
@@ -531,7 +535,7 @@ final class CentralAuthorization
             }
             foreach ($this->scopes->affectedUnits($account, $target) as $unit) {
                 $affected = $this->scopes->resolve(CanonicalIdentifier::fromString($unit));
-                $affectedGrant = $this->assertPositive($actor, $working, $affected, $permission, null);
+                $affectedGrant = $this->assertPositive($actor, $working, $affected, $permission, null, allowDelegation: $allowDelegation);
                 if (($grant->source === 'delegated' || $affectedGrant->source === 'delegated') && $grant->id !== $affectedGrant->id) {
                     $this->reject();
                 }
@@ -602,6 +606,7 @@ final class CentralAuthorization
         string $capability = 'use',
         ?CanonicalIdentifier $record = null,
         ?CanonicalIdentifier $recordAccount = null,
+        bool $allowDelegation = true,
     ): EffectiveGrant {
         if ($root !== null) {
             return new EffectiveGrant('protected', $root->assignment->value, $root);
@@ -614,7 +619,7 @@ final class CentralAuthorization
         if ($independent !== null) {
             return new EffectiveGrant('independent', $independent);
         }
-        if ($capability === 'use') {
+        if ($capability === 'use' && $allowDelegation) {
             $delegated = $this->delegations->effective($account, $working, $target, $permission,
                 record: $record, recordAccount: $recordAccount);
             if ($delegated !== []) {

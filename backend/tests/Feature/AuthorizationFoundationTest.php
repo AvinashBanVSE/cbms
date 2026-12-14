@@ -19,6 +19,7 @@ use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\StructuralRecordValidator;
+use App\Application\Security\SessionAdministrationOperation;
 use App\Domain\BusinessIdentity\BusinessKind;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\DataGovernance\ClearanceContext;
@@ -97,6 +98,29 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         $this->rejected(fn () => $this->catalogue->strings('{"key":"value"}'));
         self::assertSame(0, DB::table('authorization_roles')->count());
         self::assertSame(0, DB::table('authorization_templates')->count());
+    }
+
+    public function test_session_review_permissions_are_registered_separately_and_never_auto_granted(): void
+    {
+        $registry = new OperationRegistry(new TypedConfiguration);
+        $this->catalogue->synchronizeFoundation($registry);
+        foreach (SessionAdministrationOperation::cases() as $operation) {
+            $key = $operation->reviewPermission();
+            self::assertSame($operation, SessionAdministrationOperation::fromReviewPermission($key));
+            self::assertNull(SessionAdministrationOperation::fromReviewPermission($operation->value));
+            self::assertNotSame($operation->value, $key);
+            foreach (['main', 'provider', 'organization', 'unit'] as $context) {
+                self::assertSame('session', $registry->get($key, $context)->recordFamily);
+            }
+            [$review] = $this->catalogue->permissionIds([$key]);
+            [$execute] = $this->catalogue->permissionIds([$operation->value]);
+            self::assertNotSame($review, $execute);
+            self::assertSame(0, DB::table('authorization_direct_grants')->where('permission_id', $review)->count());
+            self::assertSame(0, DB::table('authorization_delegation_eligibility')->where('permission_id', $review)->count());
+            foreach (['provider', 'organization', 'distributor', 'shop'] as $entity) {
+                self::assertNotContains($key, FoundationAuthorization::profile($entity)['permissions']);
+            }
+        }
     }
 
     public function test_group_twelve_channel_catalogue_bindings_are_main_only_sensitive_and_not_auto_granted(): void

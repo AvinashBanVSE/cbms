@@ -2540,6 +2540,58 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $writer->history($owner, $grant, $ordinary));
     }
 
+    public function test_session_review_permission_is_independent_of_execution_and_exact_to_target_account(): void
+    {
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $target] = $this->account($owner);
+        [, $foreign] = $this->account($owner);
+        $this->scopeRow($actor, $owner, 'Self');
+        foreach (SessionAdministrationOperation::cases() as $operation) {
+            $review = fn () => $this->evaluator->sessionRecords($actor, $session, self::SECRET,
+                $operation->reviewPermission(), $subject->account, [$target]);
+            $this->deny($review);
+            $this->grant($actor, $operation->value);
+            $this->deny($review);
+            $grant = $this->grant($actor, $operation->reviewPermission());
+            $review();
+            $this->deny(fn () => $this->evaluator->sessionRecords($actor, $session, self::SECRET,
+                $operation->reviewPermission(), $subject->account, [$foreign]));
+            DB::table('authorization_direct_grants')->where('id', $grant)->update(['ended_at' => now()]);
+            $this->deny($review);
+        }
+        self::assertDatabaseHas('normal_sessions', ['id' => $target->value, 'state' => 'Active']);
+    }
+
+    public function test_review_permission_never_confers_execution_and_ordinary_delegation_cannot_confer_review(): void
+    {
+        $owner = $this->business('organization');
+        [$issuer, $issuerSession] = $this->account($owner);
+        [$recipient, $recipientSession] = $this->account($owner);
+        [$subject, $target] = $this->account($owner);
+        $this->scopeRow($issuer, $owner, 'Self');
+        $this->scopeRow($recipient, $owner, 'Self');
+        $operation = SessionAdministrationOperation::RevokeSelected;
+        $key = $operation->reviewPermission();
+        $permission = $this->permission($key);
+        $this->grant($issuer, $key);
+        $this->grant($issuer, $key, 'manage');
+        $this->grant($issuer, 'delegations.issue');
+        $this->evaluator->sessionRecords($issuer, $issuerSession, self::SECRET, $key, $subject->account, [$target]);
+        $this->deny(fn () => $this->evaluator->sessionRecords($issuer, $issuerSession, self::SECRET,
+            $operation->value, $subject->account, [$target]));
+        $this->eligible($permission, 'operational');
+        $engine = new AuthorityDelegations;
+        $now = CarbonImmutable::now();
+        $delegation = $engine->create($this, $issuer->account, $owner, $recipient->account, $owner, $owner,
+            $permission, 'operational', [], $now, $now->addMinutes(5), 'Ordinary delegation is not a Review Capability');
+        self::assertNotEmpty($engine->effective($recipient->account, $owner, $owner, $permission));
+        $this->deny(fn () => $this->evaluator->sessionRecords($recipient, $recipientSession, self::SECRET,
+            $key, $subject->account, [$target]));
+        self::assertDatabaseHas('authorization_delegations', ['id' => $delegation->value, 'state' => 'Active']);
+        self::assertDatabaseHas('normal_sessions', ['id' => $target->value, 'state' => 'Active']);
+    }
+
     public function test_session_write_clearance_is_independent_from_read_and_exact_to_selected_records(): void
     {
         [, $root, $rootSession] = $this->policyRoot();

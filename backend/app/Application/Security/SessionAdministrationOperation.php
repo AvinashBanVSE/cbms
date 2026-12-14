@@ -15,6 +15,23 @@ enum SessionAdministrationOperation: string
     case RevokeSelected = 'sessions.revoke_other';
     case BulkRevoke = 'sessions.bulk_revoke';
 
+    public function reviewPermission(): string
+    {
+        return match ($this) {
+            self::RevokeSelected => 'sessions.review_revoke_other',
+            self::BulkRevoke => 'sessions.review_bulk_revoke',
+        };
+    }
+
+    public static function fromReviewPermission(string $permission): ?self
+    {
+        return match ($permission) {
+            'sessions.review_revoke_other' => self::RevokeSelected,
+            'sessions.review_bulk_revoke' => self::BulkRevoke,
+            default => null,
+        };
+    }
+
     /** @return array<string,ApprovalConditionParameter> Development-owned facts; no caller-defined parameters. */
     public function conditionParameters(): array
     {
