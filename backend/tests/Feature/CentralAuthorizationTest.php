@@ -154,8 +154,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     private bool $currentHost = true;
 
-    private bool $committedBoundaryUsed = false;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -198,23 +196,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
         $this->sessionLedger = new SessionLedger($this->verifier, new TotpAuthenticator($proofs, $this->verifier), $this, new SessionPolicy);
         $this->evaluator = new CentralAuthorization($this->registry, $this->catalogue, $this->scope, $this->sessionLedger);
-    }
-
-    protected function tearDown(): void
-    {
-        if ($this->committedBoundaryUsed) {
-            while (DB::transactionLevel() > 0) {
-                DB::rollBack();
-            }
-
-            $tables = DB::table('pg_catalog.pg_tables')->where('schemaname', 'public')->where('tablename', '!=', 'migrations')
-                ->pluck('tablename')->map(static fn (mixed $table): string => '"public"."'.str_replace('"', '""', (string) $table).'"')->all();
-            if ($tables !== []) {
-                DB::statement('TRUNCATE TABLE '.implode(', ', $tables).' RESTART IDENTITY CASCADE');
-            }
-        }
-
-        parent::tearDown();
     }
 
     public function current(CanonicalIdentifier $account, string $kind, string $business): ?SessionBinding
@@ -553,18 +534,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertFalse(app()->bound(SessionAdministrationSafeguards::class));
     }
 
-    /** Execute a gateway call against committed database state, then restore the test transaction. */
-    private function withoutAmbientTransaction(Closure $callback): mixed
+    /** Ensure gateway tests do not supply a pre-held security fence. */
+    private function withoutPreheldFence(Closure $callback): mixed
     {
-        $this->committedBoundaryUsed = true;
-        while (DB::transactionLevel() > 0) {
-            DB::commit();
-        }
         try {
-            return $callback();
-        } finally {
-            DB::beginTransaction();
+            SecurityChangeFence::assertHeld();
+            self::fail('The gateway test supplied a pre-held security fence.');
+        } catch (InvalidArgumentException) {
+            self::addToAssertionCount(1);
         }
+
+        return $callback();
     }
 
     /** @return array{RoleOwner, TrustedContext, CanonicalIdentifier} */
@@ -3123,7 +3103,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry),
             $this->evaluator, $protection, $this->sessionLedger);
         $directKey = hash('sha256', CanonicalIdentifier::generate()->value);
-        $outcome = $this->withoutAmbientTransaction(fn (): string => $gateway->executeDirect(
+        $outcome = $this->withoutPreheldFence(fn (): string => $gateway->executeDirect(
             $actor, $session, self::SECRET, $bound, $intent, $request, $directKey));
         self::assertSame('Revoked', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
         self::assertDatabaseHas('session_administration_confirmations', [
@@ -3160,7 +3140,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $retryRegistry),
             $this->evaluator, $protection, $this->sessionLedger);
         try {
-            $this->withoutAmbientTransaction(fn (): string => $retry->executeDirect(
+            $this->withoutPreheldFence(fn (): string => $retry->executeDirect(
                 $actor, $session, self::SECRET, $badOperation, $intent, $request, $directKey));
             self::fail('Committed replay returned without fresh factors.');
         } catch (ApprovalSecureError) {
@@ -3234,7 +3214,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $requestKey = hash('sha256', CanonicalIdentifier::generate()->value);
 
         try {
-            $this->withoutAmbientTransaction(fn (): string => $gateway->executeDirect(
+            $this->withoutPreheldFence(fn (): string => $gateway->executeDirect(
                 $actor, $session, self::SECRET, $bound, $intent, $request, $requestKey));
             self::fail('An uncertain Session mutation was reported as committed.');
         } catch (ApprovalSecureError) {
@@ -3415,7 +3395,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         $input = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
             $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
-        $submitted = $this->withoutAmbientTransaction(fn (): ApprovalSubmission => $gateway->submit(
+        $submitted = $this->withoutPreheldFence(fn (): ApprovalSubmission => $gateway->submit(
             $actor, $session, self::SECRET, $bound, $intent, $input, [$policy]));
         self::assertTrue($submitted->requestCreated);
         self::assertNotNull($submitted->requestId);
