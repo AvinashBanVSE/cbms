@@ -27,7 +27,7 @@ final readonly class SessionAdministrationCommand
         public ?CanonicalIdentifier $preview = null,
     ) {
         new SessionAdministrationIntent($operation, $account, $targets, $reason);
-        if (($operation->bulk() && $preview === null) || $requestKey === '') {
+        if ($targets === [] || ($operation->bulk() && $preview === null) || $requestKey === '') {
             throw new InvalidArgumentException('Invalid session administration command.');
         }
         $this->targets = $targets;
