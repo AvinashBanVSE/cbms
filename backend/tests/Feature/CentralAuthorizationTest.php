@@ -3072,6 +3072,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertTrue(CarbonImmutable::parse($confirmation->expires_at)->lessThan(
             CarbonImmutable::parse($confirmation->prepared_at)->addMinutes(5),
         ));
+        self::assertSame($historicalActivity->copy()->addMinutes(30)->format('Y-m-d H:i:s'),
+            CarbonImmutable::parse($confirmation->expires_at)->format('Y-m-d H:i:s'));
         $this->deny(fn () => $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, false));
         $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, true);
 
@@ -3345,9 +3347,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $policy = $policyStore->get($policy->id);
 
         [$cutoffIntent, $cutoffOperation, $cutoffGateway, $cutoffRequest] = $variant('Short approval cutoff');
+        $cutoffDeadline = CarbonImmutable::now()->addSecond();
         $cutoff = $cutoffGateway->submit($actor, $session, self::SECRET, $cutoffOperation, $cutoffIntent,
             new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $cutoffRequest,
-                $cutoffIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addSecond(), $actor->account->value), [$policy]);
+                $cutoffIntent->payload(), CarbonImmutable::now(), $cutoffDeadline, $actor->account->value), [$policy]);
         self::assertNotNull($cutoff->requestId);
         CarbonImmutable::setTestNow(CarbonImmutable::now()->addMinutes(2));
         try {
@@ -3356,11 +3359,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         } finally {
             CarbonImmutable::setTestNow();
         }
+        $cutoffEvent = DB::table('approval_request_terminal_events')->where('request_id', $cutoff->requestId)->first();
+        self::assertNotNull($cutoffEvent);
+        self::assertSame('expired', $cutoffEvent->candidate_state);
+        self::assertSame('expired_at_decision', $cutoffEvent->reason);
+        self::assertSame($cutoffDeadline->format('Y-m-d H:i:s'), CarbonImmutable::parse($cutoffEvent->effective_at)->format('Y-m-d H:i:s'));
 
         [$authorityLossIntent, $authorityLossOperation, $authorityLossGateway, $authorityLossRequest] = $variant('Authenticated expiry after authority loss');
+        $authorityLossDeadline = CarbonImmutable::now()->addSecond();
         $authorityLoss = $authorityLossGateway->submit($actor, $session, self::SECRET, $authorityLossOperation, $authorityLossIntent,
             new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $authorityLossRequest,
-                $authorityLossIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addSecond(), $actor->account->value), [$policy]);
+                $authorityLossIntent->payload(), CarbonImmutable::now(), $authorityLossDeadline, $actor->account->value), [$policy]);
         self::assertNotNull($authorityLoss->requestId);
         [$withdrawalIntent, $withdrawalOperation, $withdrawalGateway, $withdrawalRequest] = $variant('Withdrawal authority boundary');
         $withdrawal = $withdrawalGateway->submit($actor, $session, self::SECRET, $withdrawalOperation, $withdrawalIntent,
@@ -3376,16 +3385,24 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         }
         self::assertSame(ApprovalRequestState::EXPIRED->value,
             DB::table('approval_requests')->where('id', $authorityLoss->requestId)->value('state'));
+        $authorityLossEvent = DB::table('approval_request_terminal_events')->where('request_id', $authorityLoss->requestId)->first();
+        self::assertNotNull($authorityLossEvent);
+        self::assertSame('expired', $authorityLossEvent->candidate_state);
+        self::assertSame('expired', $authorityLossEvent->reason);
+        self::assertSame($authorityLossDeadline->format('Y-m-d H:i:s'),
+            CarbonImmutable::parse($authorityLossEvent->effective_at)->format('Y-m-d H:i:s'));
         try {
             $withdrawalGateway->withdraw($actor, $session, self::SECRET, $withdrawalOperation, $withdrawalRequest, $withdrawal->requestId);
             self::fail('Withdrawal retained ordinary authority after its current grant was revoked.');
         } catch (ApprovalSecureError) {
             self::addToAssertionCount(1);
         }
+        self::assertSame(0, DB::table('approval_request_terminal_events')->where('request_id', $withdrawal->requestId)->count());
         $this->grant($actor, $operation->value);
         $withdrawalGateway->withdraw($actor, $session, self::SECRET, $withdrawalOperation, $withdrawalRequest, $withdrawal->requestId);
         self::assertSame(ApprovalRequestState::WITHDRAWN->value,
             DB::table('approval_requests')->where('id', $withdrawal->requestId)->value('state'));
+        self::assertSame('withdrawn', DB::table('approval_request_terminal_events')->where('request_id', $withdrawal->requestId)->value('candidate_state'));
 
         $input = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
             $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
