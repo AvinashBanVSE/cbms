@@ -143,17 +143,19 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
 
     public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
     {
-        DB::table('approval_request_events')->insert([
-            'id' => CanonicalIdentifier::generate()->value, 'request_id' => $this->requestId,
-            'event' => 'concurrency_effect', 'from_state' => null, 'to_state' => null,
-            'actor_reference' => $context->actorReference, 'facts' => json_encode(['attempt_id' => $attemptId], JSON_THROW_ON_ERROR),
-            'effective_at' => now(),
-        ]);
-        DB::table('business_legal_identities')->insert([
-            'id' => CanonicalIdentifier::generate()->value,
-            'legal_name' => 'GF-04C concurrency '.$this->requestId, 'legal_form' => 'Synthetic test record',
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        if (getenv('GF04C_SESSION_EFFECT') !== '1') {
+            DB::table('approval_request_events')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'request_id' => $this->requestId,
+                'event' => 'concurrency_effect', 'from_state' => null, 'to_state' => null,
+                'actor_reference' => $context->actorReference, 'facts' => json_encode(['attempt_id' => $attemptId], JSON_THROW_ON_ERROR),
+                'effective_at' => now(),
+            ]);
+            DB::table('business_legal_identities')->insert([
+                'id' => CanonicalIdentifier::generate()->value,
+                'legal_name' => 'GF-04C concurrency '.$this->requestId, 'legal_form' => 'Synthetic test record',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
         if (getenv('GF04C_HOLD_EXECUTION') === '1') {
             ($this->signal)('mutation-ready');
             ($this->wait)('release');

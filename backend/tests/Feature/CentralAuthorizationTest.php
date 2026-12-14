@@ -533,6 +533,19 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertFalse(app()->bound(SessionAdministrationSafeguards::class));
     }
 
+    /** Execute a gateway call against committed database state, then restore the test transaction. */
+    private function withoutAmbientTransaction(Closure $callback): mixed
+    {
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        try {
+            return $callback();
+        } finally {
+            DB::beginTransaction();
+        }
+    }
+
     /** @return array{RoleOwner, TrustedContext, CanonicalIdentifier} */
     private function policyRoot(): array
     {
@@ -3072,8 +3085,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $writer = new AdministrativeSessionOperations($this->evaluator, $protection, $safeguards, $this->sessionLedger,
             $execution, $this->registry, new SessionAdministrationHistory,
             new SessionAdministrationEventCapture($execution, $events));
-        SecurityChangeFence::acquire();
-        $request = $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        $request = DB::transaction(function () use ($contexts, $actor, $owner, $operation, $subject, $intent): ApprovalResolutionContext {
+            SecurityChangeFence::acquire();
+
+            return $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        }, 3);
         $reviewers = new SessionAdministrationReviewerBinding(
             new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
             $protection, $this->evaluator, $owner, $request, $operation, $subject->account, $intent->targets);
@@ -3086,7 +3102,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry),
             $this->evaluator, $protection, $this->sessionLedger);
         $directKey = hash('sha256', CanonicalIdentifier::generate()->value);
-        $outcome = $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request, $directKey);
+        $outcome = $this->withoutAmbientTransaction(fn (): string => $gateway->executeDirect(
+            $actor, $session, self::SECRET, $bound, $intent, $request, $directKey));
         self::assertSame('Revoked', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
         self::assertDatabaseHas('session_administration_confirmations', [
             'confirmation_id' => $prepared->confirmation->value, 'consumed_by_attempt' => $outcome,
@@ -3117,7 +3134,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $retryRegistry),
             $this->evaluator, $protection, $this->sessionLedger);
         try {
-            $retry->executeDirect($actor, $session, self::SECRET, $badOperation, $intent, $request, $directKey);
+            $this->withoutAmbientTransaction(fn (): string => $retry->executeDirect(
+                $actor, $session, self::SECRET, $badOperation, $intent, $request, $directKey));
             self::fail('Committed replay returned without fresh factors.');
         } catch (ApprovalSecureError) {
             self::addToAssertionCount(1);
@@ -3170,9 +3188,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $writer = new AdministrativeSessionOperations($this->evaluator, $protection, $safeguards, $this->sessionLedger,
             $execution, $this->registry, new SessionAdministrationHistory,
             new SessionAdministrationEventCapture($execution, $events));
-        SecurityChangeFence::acquire();
         $contexts = new SessionAdministrationApprovalContext($this->evaluator);
-        $request = $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        $request = DB::transaction(function () use ($contexts, $actor, $owner, $operation, $subject, $intent): ApprovalResolutionContext {
+            SecurityChangeFence::acquire();
+
+            return $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        }, 3);
         $reviewers = new SessionAdministrationReviewerBinding(
             new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
             $protection, $this->evaluator, $owner, $request, $operation, $subject->account, $intent->targets);
@@ -3187,7 +3208,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $requestKey = hash('sha256', CanonicalIdentifier::generate()->value);
 
         try {
-            $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request, $requestKey);
+            $this->withoutAmbientTransaction(fn (): string => $gateway->executeDirect(
+                $actor, $session, self::SECRET, $bound, $intent, $request, $requestKey));
             self::fail('An uncertain Session mutation was reported as committed.');
         } catch (ApprovalSecureError) {
             self::addToAssertionCount(1);
@@ -3239,8 +3261,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $writer = new AdministrativeSessionOperations($this->evaluator, $protection, $safeguards, $this->sessionLedger,
             $execution, $this->registry, new SessionAdministrationHistory,
             new SessionAdministrationEventCapture($execution, $events));
-        SecurityChangeFence::acquire();
-        $request = $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        $request = DB::transaction(function () use ($contexts, $actor, $owner, $operation, $subject, $intent): ApprovalResolutionContext {
+            SecurityChangeFence::acquire();
+
+            return $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        }, 3);
         $reviewers = new SessionAdministrationReviewerBinding(
             new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
             $protection, $this->evaluator, $owner, $request, $operation, $subject->account, $intent->targets);
@@ -3364,7 +3389,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         $input = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
             $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
-        $submitted = $gateway->submit($actor, $session, self::SECRET, $bound, $intent, $input, [$policy]);
+        $submitted = $this->withoutAmbientTransaction(fn (): ApprovalSubmission => $gateway->submit(
+            $actor, $session, self::SECRET, $bound, $intent, $input, [$policy]));
         self::assertTrue($submitted->requestCreated);
         self::assertNotNull($submitted->requestId);
         self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession,
