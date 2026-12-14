@@ -1401,6 +1401,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     public function test_session_selection_validates_exact_record_and_complete_affected_scope(): void
     {
+        $initialSessionHistoryCount = DB::table('session_security_history')->count();
+        $initialSessionEventCount = DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count();
         $org = $this->business('organization');
         [$actor, $session] = $this->account($org);
         [$subject, $record] = $this->account($org);
@@ -1441,6 +1443,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 self::SECRET, $operation, $protectedOwner->account, [$protectedSession]));
         }
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $protectedSession->value)->value('state'));
+        self::assertSame($initialSessionHistoryCount, DB::table('session_security_history')->count());
+        self::assertSame($initialSessionEventCount,
+            DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count());
     }
 
     public function test_unit_association_lifecycle_applies_exact_current_scope_without_ending_account_access(): void
