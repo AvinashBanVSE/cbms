@@ -1560,7 +1560,7 @@ final class ApprovalArchitectureTest extends TestCase
         if (! in_array($result, ['executed', 'withdrawn', 'invalidated', 'expired', 'policy_changed', 'rolled_back', 'approved', 'pending', 'rejected', 'submitted', 'denied'], true)) {
             $files = array_map(static fn (string $path): string => basename($path), glob($barrier.'/*') ?: []);
             throw new RuntimeException('PostgreSQL concurrency worker returned no recognized result for '.$name.': '.$result
-                .' (barrier files: '.implode(',', $files).')');
+                .' (barrier files: '.implode(',', $files).'; output: '.trim((string) $stderr.' '.(string) $stdout).')');
         }
 
         return $result;
