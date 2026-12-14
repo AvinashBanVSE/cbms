@@ -55,6 +55,7 @@ use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpAuthenticator;
 use App\Application\Security\TotpChallengePolicyResolver;
 use App\Shared\Configuration\TypedConfiguration;
+use App\Shared\DataGovernance\ClearanceBoundary;
 use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\DataGovernance\SensitiveClearanceGrant;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -146,15 +147,24 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         $operation = SessionAdministrationOperation::RevokeSelected;
         $this->grant($actor, $operation->value);
         $this->scopeRow($actor, $owner, 'Self');
-        $this->grant($governor, 'clearances.grant');
+        $governorSource = $this->grant($governor, 'clearances.grant');
         $this->scopeRow($governor, $owner, 'Self');
         $elements = FoundationDataElements::registry();
+        $boundary = new ClearanceBoundary($owner->id->value, 'normal_sessions', 'Selected',
+            [$elements->get('normal_sessions', 'state')->identity], [$operation->value], [$target->value],
+            new \DateTimeImmutable('-1 minute'), new \DateTimeImmutable('+1 day'));
+        DB::table('clearance_management_ceilings')->insert([
+            'id' => $this->id(), 'account_id' => $governor->account->value, 'context_id' => $owner->id->value,
+            'governing_id' => $owner->id->value, 'operation_key' => 'clearances.grant',
+            'authority_source_id' => $governorSource, 'boundary' => json_encode($boundary->snapshot(), JSON_THROW_ON_ERROR),
+            'actor_id' => $governor->account->value, 'reason' => 'Committed gateway ceiling fixture', 'created_at' => now(),
+        ]);
         $authority = new AuthenticatedDataProtectionChange($this->evaluator,
             new ClearanceManagementCeilings($this->evaluator), $elements, $governor, $governorSession, self::SECRET, $this);
         (new SensitiveClearanceGovernance($elements))->grant($owner,
             new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
                 $owner->id->value, 'normal_sessions', $operation->value, 'state', $target->value,
-                'Active', new \DateTimeImmutable('-1 minute'), null),
+                'Active', $boundary->startsAt, $boundary->endsAt),
             $governor->account, 'Committed gateway clearance', $authority);
         $password = 'committed-gateway-password';
         DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
@@ -302,13 +312,16 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         return [TrustedContext::fromVerifiedFacts($account, $account, $owner->type, $owner->id, 'operate'), $session];
     }
 
-    private function grant(TrustedContext $actor, string $permission): void
+    private function grant(TrustedContext $actor, string $permission): string
     {
         [$permissionId] = $this->catalogue->permissionIds([$permission]);
+        $id = $this->id();
         DB::table('authorization_direct_grants')->insert([
-            'id' => $this->id(), 'account_id' => $actor->account->value, 'context_id' => $actor->context->value,
+            'id' => $id, 'account_id' => $actor->account->value, 'context_id' => $actor->context->value,
             'permission_id' => $permissionId, 'capability' => 'use', 'created_at' => now(),
         ]);
+
+        return $id;
     }
 
     private function scopeRow(TrustedContext $actor, RoleOwner $target, string $selector): void
