@@ -20,6 +20,7 @@ use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Security\SessionAdministrationOperation;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
@@ -34,7 +35,7 @@ $operationIdentity = getenv('GF04C_OPERATION') ?: '';
 $requestId = getenv('GF04C_REQUEST_ID') ?: '';
 $barrier = getenv('GF04C_BARRIER_DIR') ?: '';
 $appName = getenv('GF04C_APP_NAME') ?: '';
-if (! in_array($action, ['execute', 'withdraw', 'invalidate', 'expire', 'policy', 'approve', 'reject', 'submit'], true) || $requestId === '' || $barrier === '' || $appName === '' || $operationIdentity === '') {
+if (! in_array($action, ['direct', 'execute', 'withdraw', 'invalidate', 'expire', 'policy', 'approve', 'reject', 'submit'], true) || $requestId === '' || $barrier === '' || $appName === '' || $operationIdentity === '') {
     fwrite(STDERR, "Invalid worker configuration.\n");
     exit(2);
 }
@@ -98,7 +99,7 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
 
     public function permissionReference(): string
     {
-        return 'orders.change.permission';
+        return SessionAdministrationOperation::tryFrom($this->operationIdentity)?->value ?? 'orders.change.permission';
     }
 
     public function reviewerBinding(): ReviewerAuthorityBinding
@@ -108,7 +109,7 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
 
     public function conditionParameters(): array
     {
-        return [];
+        return SessionAdministrationOperation::tryFrom($this->operationIdentity)?->conditionParameters() ?? [];
     }
 
     public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
@@ -173,14 +174,38 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
     }
 };
 
+$sessionEffect = getenv('GF04C_SESSION_EFFECT') === '1';
+/** @var array<string,mixed>|null $sessionPayload */
+$sessionPayload = null;
+if ($sessionEffect) {
+    $encodedPayload = base64_decode((string) getenv('GF04C_SESSION_PAYLOAD'), true);
+    if ($encodedPayload === false) {
+        throw new RuntimeException('Invalid Session effect payload.');
+    }
+    $decodedPayload = json_decode($encodedPayload, true, 512, JSON_THROW_ON_ERROR);
+    if (! is_array($decodedPayload)) {
+        throw new RuntimeException('Invalid Session effect payload.');
+    }
+    $sessionPayload = $decodedPayload;
+}
+$targetReference = $sessionEffect ? (string) ($sessionPayload['account'] ?? '') : 'target-concurrency';
 $actor = in_array($action, ['approve', 'reject'], true) ? (getenv('GF04C_REVIEWER') ?: 'reviewer-1')
     : ($action !== 'execute' ? 'requester-1' : 'reviewer-1');
-$context = ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-concurrency', 'business-concurrency', $operationIdentity, 'target-concurrency', ['role-a']);
+$context = ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-concurrency', 'business-concurrency', $operationIdentity, $targetReference, ['role-a']);
+$registry = new ApprovalOperationRegistry;
+if ($sessionEffect) {
+    $registry->register($operation);
+}
 $service = new ApprovalService(new ApprovalPolicyResolver,
-    new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
+    new ExecutionTransaction(new EventRegistry), new AttemptReconciler, $registry);
 file_put_contents($barrier.'/attempting-'.$action, 'ready', LOCK_EX);
 try {
-    if ($action === 'submit') {
+    if ($action === 'direct') {
+        $payload = is_array($sessionPayload) ? $sessionPayload : ['race' => $appName];
+        $key = getenv('GF04C_SESSION_REQUEST_KEY') ?: 'direct-'.$appName;
+        $service->executeDirect($context, $key, $payload);
+        file_put_contents($barrier.'/result-'.$appName, 'executed', LOCK_EX);
+    } elseif ($action === 'submit') {
         $policies = (new ApprovalPolicyStore)->all();
         $submission = $service->submit(new ApprovalRequestInput(hash('sha256', random_bytes(16)), $context, ['race' => $appName], CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $actor), $operation, $policies);
         file_put_contents($barrier.'/submission-id', $submission->requestId, LOCK_EX);
