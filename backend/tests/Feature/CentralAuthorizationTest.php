@@ -1907,12 +1907,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $totp = new TotpAuthenticator($proofs, $this->verifier);
         $effects = new class implements ProtectedOwnerRecoveryEffects
         {
+            public int $confirmations = 0;
+
             public int $completed = 0;
 
             public int $restored = 0;
 
             public function confirm(CanonicalIdentifier $target, CanonicalIdentifier $account, string $operation, string $reason): string
             {
+                $this->confirmations++;
+
                 return 'fixture-verified-console';
             }
 
@@ -1931,9 +1935,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $recovery = new ProtectedOwnerRecovery($access, $proofs, $effects);
         $start = fn () => $recovery->begin($account, AdministrativeRecoveryPurpose::Combined, 'Fixture selected recovery');
         $this->deny($start);
+        $wrongTarget = new ProtectedRecoveryAccess($installation, CanonicalIdentifier::generate());
+        $wrongTargetRecovery = new ProtectedOwnerRecovery($wrongTarget, $proofs, $effects);
+        $this->deny(fn () => $wrongTargetRecovery->begin($account, AdministrativeRecoveryPurpose::Combined, 'Wrong target fixture'));
         $console->authorized = true;
         $this->deny(fn () => $recovery->begin(CanonicalIdentifier::generate(), AdministrativeRecoveryPurpose::Combined, 'Foreign fixture'));
+        self::assertSame(0, $effects->confirmations);
         $flow = $start();
+        self::assertSame(1, $effects->confirmations);
         $prove = fn (?ProtectedRecoveryAccess $current) => $proofs->proveAdministrativeRecovery(
             $account, $flow['id'], $flow['secret'], null, null, $totp, $current,
         );
@@ -1970,6 +1979,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Suspended', 'version' => 3]);
 
         self::assertSame(4, $recovery->restore($account, AccountState::Suspended, 3, 'Fixture explicit restoration'));
+        self::assertSame(2, $effects->confirmations);
         self::assertSame(1, $effects->restored);
         $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Active', 'version' => 4]);
         $this->assertDatabaseHas('protected_root_identity', ['account_id' => $account->value, 'role_id' => $role->value]);
