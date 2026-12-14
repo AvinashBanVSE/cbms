@@ -76,17 +76,21 @@ final class ChannelLifecycleContractTest extends TestCase
         self::assertSame(2, array_sum(array_map('count', $matrix)));
     }
 
-    public function test_activation_requires_an_eligible_source_state_qualified_version_and_applicability(): void
+    public function test_activation_requires_an_eligible_source_state_published_qualified_current_version_and_applicability(): void
     {
         foreach (ChannelCatalogueState::cases() as $state) {
-            foreach ([false, true] as $qualified) {
-                foreach ([false, true] as $applicable) {
-                    self::assertSame(
-                        in_array($state, [ChannelCatalogueState::Draft, ChannelCatalogueState::Inactive], true)
-                            && $qualified && $applicable,
-                        $state->satisfiesActivationPredicate($qualified, $applicable),
-                        $state->value.' qualified='.($qualified ? 'yes' : 'no').' applicable='.($applicable ? 'yes' : 'no'),
-                    );
+            foreach (ChannelContractVersionState::cases() as $version) {
+                foreach ([false, true] as $qualified) {
+                    foreach ([false, true] as $applicable) {
+                        self::assertSame(
+                            in_array($state, [ChannelCatalogueState::Draft, ChannelCatalogueState::Inactive], true)
+                                && $version === ChannelContractVersionState::Published
+                                && $qualified && $applicable,
+                            $state->satisfiesActivationPredicate($version, $qualified, $applicable),
+                            $state->value.' version='.$version->value.' qualified='.($qualified ? 'yes' : 'no')
+                                .' applicable='.($applicable ? 'yes' : 'no'),
+                        );
+                    }
                 }
             }
         }
