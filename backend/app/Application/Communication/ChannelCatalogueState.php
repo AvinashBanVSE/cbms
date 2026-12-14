@@ -31,6 +31,13 @@ enum ChannelCatalogueState: string
         return $this !== self::Archived;
     }
 
+    public function satisfiesActivationPredicate(bool $currentVersionQualified, bool $applicabilitySatisfied): bool
+    {
+        return in_array($this, [self::Draft, self::Inactive], true)
+            && $currentVersionQualified
+            && $applicabilitySatisfied;
+    }
+
     public function allowsTransitionTo(self $next): bool
     {
         return in_array($next, match ($this) {
