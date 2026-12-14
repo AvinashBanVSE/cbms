@@ -9,6 +9,7 @@ use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\InstallationInput;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedInstallationBoundary;
@@ -188,6 +189,35 @@ final class ProtectedInstallationFoundationTest extends TestCase
         $this->assertNull(DB::table('deployment_secrets')->where('id', $id)->value('verifier_reference'));
         $this->expectException(QueryException::class);
         DB::table('deployment_secrets')->where('id', $id)->update(['state' => 'issued']);
+    }
+
+    public function test_deployment_secret_verifier_is_keyed_one_way_and_fails_closed(): void
+    {
+        $verifier = new HmacDeploymentSecretVerifier;
+        $secret = random_bytes(32);
+        $protectedKey = random_bytes(32);
+        $stored = $verifier->issueVerifier($secret, $protectedKey);
+
+        $this->assertSame(64, strlen($stored));
+        $this->assertNotSame($secret, $stored);
+        $this->assertTrue($verifier->matches($secret, $protectedKey, $stored));
+        $this->assertFalse($verifier->matches(random_bytes(32), $protectedKey, $stored));
+        $this->assertFalse($verifier->matches($secret, random_bytes(32), $stored));
+        $this->assertFalse($verifier->matches($secret, $protectedKey, str_repeat('0', 64)));
+        $this->assertFalse($verifier->matches($secret, $protectedKey, 'invalid-verifier'));
+
+        try {
+            $verifier->issueVerifier('', $protectedKey);
+            $this->fail('An empty deployment secret was accepted.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+        try {
+            $verifier->issueVerifier($secret, '');
+            $this->fail('An empty protected verifier key was accepted.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
     }
 
     public function test_owner_id_cannot_change_and_link_removal_preserves_independent_history(): void
