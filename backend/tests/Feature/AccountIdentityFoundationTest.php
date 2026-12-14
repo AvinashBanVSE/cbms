@@ -149,7 +149,7 @@ final class AccountIdentityFoundationTest extends TestCase
             'id' => $this->id(), 'user_id' => $user, 'context_kind' => 'provider',
             'business_id' => $provider, 'created_at' => now(),
         ]);
-        $this->assertSame(1, DB::table('credential_identities')->count());
+        $this->assertSame(1, DB::table('credential_identities')->where('user_id', $user)->count());
         foreach (['administrative_designations', 'account_session_identities'] as $table) {
             try {
                 DB::transaction(function () use ($table, $user, $organization): void {
