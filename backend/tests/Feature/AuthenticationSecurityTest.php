@@ -696,6 +696,37 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied(fn () => $ledger->refresh($account, $id, $next), 'Session credential rejected.');
     }
 
+    public function test_password_policy_change_admits_only_a_restricted_password_update_flow(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $policy = new class implements PasswordPolicyResolver
+        {
+            public function passwordPolicy(CanonicalIdentifier $scope, bool $protectedOwner = false): PasswordPolicy
+            {
+                return new PasswordPolicy(minimum: 24, protectedOwner: $protectedOwner);
+            }
+        };
+        app()->instance(PasswordPolicyResolver::class, $policy);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
+
+        $flow = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+
+        self::assertSame('password-change', $flow['purpose']);
+        self::assertTrue($flow['restricted']);
+        $this->assertDatabaseMissing('normal_sessions', ['identity_id' => $identity->value, 'state' => 'Active']);
+        $service = new CredentialService(new class implements BreachChecker
+        {
+            public function isBreached(string $password): bool
+            {
+                return false;
+            }
+        }, $this->proofs, $policy);
+        $service->change($account, CanonicalIdentifier::fromString($flow['id']), $flow['secret'], 'New-Long-Password-251-Extra');
+        $this->assertDatabaseHas('credential_identities', ['user_id' => $account->value, 'generation' => 2]);
+    }
+
     public function test_expiry_is_effective_at_deadline_and_logout_and_account_revocation_are_terminal(): void
     {
         $this->freezeTime();
