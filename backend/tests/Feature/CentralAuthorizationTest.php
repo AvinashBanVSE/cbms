@@ -1430,6 +1430,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->grant($unitActor, 'sessions.revoke_other');
         $this->deny(fn () => $this->evaluator->sessionRecords($unitActor, $session, self::SECRET, 'sessions.revoke_other', $subject->account, [$record]));
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $record->value)->value('state'));
+
+        [$main, $protectedOwner, $protectedSession] = $this->policyRoot();
+        [$mainAdministrator, $mainAdminSession] = $this->account($main);
+        $this->scopeRow($mainAdministrator, $main, 'Self');
+        foreach (['sessions.revoke_other', 'sessions.bulk_revoke'] as $operation) {
+            $this->grant($mainAdministrator, $operation);
+            $this->deny(fn () => $this->evaluator->sessionRecords($mainAdministrator, $mainAdminSession,
+                self::SECRET, $operation, $protectedOwner->account, [$protectedSession]));
+        }
+        self::assertSame('Active', DB::table('normal_sessions')->where('id', $protectedSession->value)->value('state'));
     }
 
     public function test_unit_association_lifecycle_applies_exact_current_scope_without_ending_account_access(): void
