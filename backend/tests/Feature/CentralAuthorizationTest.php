@@ -2307,6 +2307,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         } catch (QueryException) {
             self::addToAssertionCount(1);
         }
+        $wrongReplayProof = new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $subject->account,
+            [new SessionAdministrationTarget($targetSession, $generation)], 'Confirmed administrative revocation',
+            $command->requestKey, $command->confirmation, new SessionAdministrationProof('incorrect-fresh-password', null));
+        try {
+            $service->revoke($actor, $session, self::SECRET, $wrongReplayProof);
+            self::fail('Administrative replay without fresh authentication was accepted.');
+        } catch (InvalidArgumentException) {
+            self::addToAssertionCount(1);
+        }
+        self::assertSame(1, DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->count());
+
+        $replay = $service->revoke($actor, $session, self::SECRET, $command);
+        self::assertSame($result->attempt->value, $replay->attempt->value);
+        self::assertSame(1, DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->count());
         self::assertSame('revoked', $result->outcomes[0]['outcome']);
     }
 
