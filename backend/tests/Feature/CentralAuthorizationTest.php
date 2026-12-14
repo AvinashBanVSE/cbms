@@ -9,9 +9,12 @@ use App\Application\AccountIdentity\AccountStateWriter;
 use App\Application\AccountIdentity\DesignationReplacement;
 use App\Application\AccountIdentity\UnitAssociationLifecycle;
 use App\Application\Approval\ApprovalOperationRegistry;
+use App\Application\Approval\ApprovalPolicyResolver;
+use App\Application\Approval\ApprovalRequestInput;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalReviewerSelectors;
 use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\ApprovalService;
 use App\Application\Approval\ApprovalStage;
 use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AdministrativePathReadiness;
@@ -52,6 +55,7 @@ use App\Application\DataProtection\DataProtectionAccess;
 use App\Application\DataProtection\DataProtectionChange;
 use App\Application\DataProtection\OrganizationClassificationGovernance;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
+use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
@@ -79,6 +83,7 @@ use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionAdministrationApprovalContext;
+use App\Application\Security\SessionAdministrationApprovalGateway;
 use App\Application\Security\SessionAdministrationApprovalOperation;
 use App\Application\Security\SessionAdministrationCommand;
 use App\Application\Security\SessionAdministrationEventCapture;
@@ -2923,9 +2928,24 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $approval->validateRequest($request, $intent->payload());
         $approval->revalidate($request, $intent->payload());
         self::assertSame($request->actorReference, $approval->currentRequesterContext($request, $actor->account->value)?->actorReference);
-        $this->deny(fn () => $approval->validateRequest($request, new SessionAdministrationIntent(
-            $intent->operation, $intent->account, $intent->targets, 'Different reason')->payload()));
-        $this->deny(fn () => $approval->execute($request, $intent->payload(), CanonicalIdentifier::generate()->value));
+        foreach ([
+            fn () => $approval->validateRequest($request, new SessionAdministrationIntent(
+                $intent->operation, $intent->account, $intent->targets, 'Different reason')->payload()),
+            fn () => $approval->execute($request, $intent->payload(), CanonicalIdentifier::generate()->value),
+        ] as $denied) {
+            try {
+                $denied();
+                self::fail('Incomplete Session approval operation was admitted.');
+            } catch (ApprovalSecureError) {
+                self::addToAssertionCount(1);
+            }
+        }
+        $gateway = new SessionAdministrationApprovalGateway(
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry), $this->evaluator, $access);
+        $input = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
+            $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
+        $this->deny(fn () => $gateway->submit($actor, $session, 'wrong-session-secret', $approval, $intent, $input, []));
+        self::assertFalse($gateway->submit($actor, $session, self::SECRET, $approval, $intent, $input, [])->requestCreated);
 
         $result = $service->revoke($actor, $session, self::SECRET, $command);
 
