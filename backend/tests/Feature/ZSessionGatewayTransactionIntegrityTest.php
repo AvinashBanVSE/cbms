@@ -80,6 +80,8 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
 
     private SessionLedger $sessionLedger;
 
+    private ?string $fixtureSchema = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -123,6 +125,19 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         $this->evaluator = new CentralAuthorization($this->registry, $this->catalogue, new AuthorityScope, $this->sessionLedger);
     }
 
+    protected function tearDown(): void
+    {
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+        if ($this->fixtureSchema !== null) {
+            DB::statement('SET search_path TO public');
+            DB::statement('DROP SCHEMA '.$this->identifier($this->fixtureSchema).' CASCADE');
+            $this->fixtureSchema = null;
+        }
+        parent::tearDown();
+    }
+
     public function current(CanonicalIdentifier $account, string $kind, string $business): ?SessionBinding
     {
         return new SessionBinding('web', null, null, CanonicalIngress::fromVerifiedMapping('fixture.example.test', 'fixture.example.test', 'platform', 1));
@@ -139,6 +154,7 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
 
     public function test_authenticated_gateway_owns_transaction_with_committed_fixtures(): void
     {
+        $this->fixtureSchema = $this->createFixtureSchema();
         $main = $this->portal();
         [$root, $rootSession] = $this->account($main, mfa: true);
         $this->installRoot($main, $root);
@@ -229,6 +245,32 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         self::assertNotNull($attempt);
         self::assertSame('uncertain', $attempt->status);
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
+    }
+
+    private function createFixtureSchema(): string
+    {
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+        $schema = 'gateway_fixture_'.bin2hex(random_bytes(8));
+        $this->fixtureSchema = $schema;
+        DB::statement('CREATE SCHEMA '.$this->identifier($schema));
+        /** @var list<object{tablename:string}> $tables */
+        $tables = DB::select("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename");
+        foreach ($tables as $table) {
+            DB::statement('CREATE TABLE '.$this->identifier($schema).'.'.$this->identifier($table->tablename)
+                .' (LIKE public.'.$this->identifier($table->tablename).' INCLUDING DEFAULTS INCLUDING IDENTITY)');
+        }
+        DB::statement('SET search_path TO '.$this->identifier($schema).', public');
+        $this->catalogue->synchronizeFoundation($this->registry);
+        DB::beginTransaction();
+
+        return $schema;
+    }
+
+    private function identifier(string $value): string
+    {
+        return '"'.str_replace('"', '""', $value).'"';
     }
 
     private function id(): string
