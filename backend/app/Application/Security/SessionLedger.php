@@ -596,7 +596,11 @@ final class SessionLedger
             CarbonImmutable::parse($row->last_activity_at)->addMinutes($limits->idleMinutes));
     }
 
-    /** Canonical deadline for a locked administrative target; no alternate expiry may be inferred by callers. */
+    /**
+     * @param object{idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string} $row
+     *
+     * Canonical deadline for a locked administrative target; no alternate expiry may be inferred by callers.
+     */
     public function administrativeEffectiveDeadline(CanonicalIdentifier $account, object $row): CarbonImmutable
     {
         return $this->effectiveDeadline($row, $this->limits($account));

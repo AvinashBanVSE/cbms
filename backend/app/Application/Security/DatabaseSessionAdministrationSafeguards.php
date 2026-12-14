@@ -234,13 +234,14 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
         foreach ($intent->targets as $target) {
             $expected[$target->session->value] = $target->generation;
         }
-        /** @var list<object{id:string,generation:int|string,state:string,idle_deadline:string,absolute_deadline:string,policy_absolute_deadline:?string}> $rows */
+        /** @var list<object{id:string,generation:int|string,state:string,idle_deadline:string,absolute_deadline:string,policy_absolute_deadline:?string,authenticated_at:string,last_activity_at:string}> $rows */
         $rows = DB::table('normal_sessions as session')
             ->join('account_session_identities as identity', 'identity.id', '=', 'session.identity_id')
             ->where('identity.user_id', $intent->account->value)->whereIn('session.id', array_keys($expected))
             ->orderBy('session.id')->sharedLock()->get([
                 'session.id', 'session.generation', 'session.state', 'session.idle_deadline',
-                'session.absolute_deadline', 'session.policy_absolute_deadline',
+                'session.absolute_deadline', 'session.policy_absolute_deadline', 'session.authenticated_at',
+                'session.last_activity_at',
             ])->all();
         if (count($rows) !== count($expected)) {
             throw new InvalidArgumentException('Session administration selection unavailable.');
@@ -253,10 +254,6 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
                 throw new InvalidArgumentException('Session administration selection unavailable.');
             }
             $effectiveExpiry = $effectiveExpiry === null || $deadline->lessThan($effectiveExpiry) ? $deadline : $effectiveExpiry;
-        }
-
-        if ($effectiveExpiry === null) {
-            throw new InvalidArgumentException('Session administration selection unavailable.');
         }
 
         return $effectiveExpiry;
