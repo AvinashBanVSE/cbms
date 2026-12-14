@@ -3431,16 +3431,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $owner = $this->business('organization');
         [$actor, $session] = $this->account($owner);
         [$subject, $first] = $this->account($owner);
-        $second = CanonicalIdentifier::generate();
         $identity = DB::table('normal_sessions')->where('id', $first->value)->value('identity_id');
         $now = now();
-        DB::table('normal_sessions')->insert([
-            'id' => $second->value, 'identity_id' => $identity, 'client' => 'web', 'host_key' => 'fixture.example.test',
-            'host_generation' => 1, 'secret_verifier' => $this->verifier->digest($second->value, self::SECRET),
-            'state' => 'Active', 'mfa_proved' => false, 'credential_generation' => 1,
-            'authenticated_at' => $now, 'last_activity_at' => $now,
-            'idle_deadline' => $now->copy()->addMinutes(30), 'absolute_deadline' => $now->copy()->addHours(12),
-        ]);
+        $targetSessions = [$first];
+        for ($index = 1; $index < 16; $index++) {
+            $target = CanonicalIdentifier::generate();
+            $targetSessions[] = $target;
+            DB::table('normal_sessions')->insert([
+                'id' => $target->value, 'identity_id' => $identity, 'client' => 'web', 'host_key' => 'fixture.example.test',
+                'host_generation' => 1, 'secret_verifier' => $this->verifier->digest($target->value, self::SECRET),
+                'state' => 'Active', 'mfa_proved' => false, 'credential_generation' => 1,
+                'authenticated_at' => $now, 'last_activity_at' => $now,
+                'idle_deadline' => $now->copy()->addMinutes(30), 'absolute_deadline' => $now->copy()->addHours(12),
+            ]);
+        }
         $operation = SessionAdministrationOperation::BulkRevoke;
         $this->grant($actor, $operation->value);
         $this->scopeRow($actor, $owner, 'Self');
@@ -3448,7 +3452,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $authority = new AuthenticatedDataProtectionChange($this->evaluator,
             new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
         $clearance = new SensitiveClearanceGovernance($elements);
-        foreach ([$first, $second] as $target) {
+        foreach ($targetSessions as $target) {
             $clearance->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user',
                 $actor->account->value, $owner->id->value, 'normal_sessions', $operation->value, 'state', $target->value,
                 'Active', new \DateTimeImmutable('-1 minute'), null),
@@ -3461,7 +3465,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'established_at' => now(),
         ]);
         $targets = [];
-        foreach ([$first, $second] as $target) {
+        foreach ($targetSessions as $target) {
             $targets[] = new SessionAdministrationTarget($target,
                 (int) DB::table('normal_sessions')->where('id', $target->value)->value('generation'));
         }
@@ -3495,7 +3499,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $this->evaluator, $protection, $this->sessionLedger);
         $this->deny(fn () => $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request,
             hash('sha256', CanonicalIdentifier::generate()->value)));
-        self::assertSame(0, DB::table('session_security_history')->whereIn('session_id', [$first->value, $second->value])->count());
+        self::assertSame(0, DB::table('session_security_history')->whereIn('session_id', array_map(
+            static fn (CanonicalIdentifier $target): string => $target->value, $targetSessions))->count());
         $bound = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $writer,
             new SessionAdministrationExecutionBinding($actor, $session, self::SECRET,
                 new SessionAdministrationProof($password, null), $prepared->confirmation, $prepared->preview));
@@ -3506,8 +3511,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $this->evaluator, $protection, $this->sessionLedger);
         $result = $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request,
             hash('sha256', CanonicalIdentifier::generate()->value));
-        self::assertSame(2, DB::table('session_security_history')->where('attempt_id', $result)->where('outcome', 'revoked')->count());
-        self::assertSame(2, DB::table('durable_outbox')->where('attempt_id', $result)->where('owner', 'security')->count());
+        self::assertSame(16, DB::table('session_security_history')->where('attempt_id', $result)->where('outcome', 'revoked')->count());
+        self::assertSame(16, DB::table('durable_outbox')->where('attempt_id', $result)->where('owner', 'security')->count());
         self::assertSame($result, DB::table('session_administration_confirmations')
             ->where('confirmation_id', $prepared->confirmation->value)->value('consumed_by_attempt'));
     }
