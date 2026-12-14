@@ -106,6 +106,11 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
         return $this->binding;
     }
 
+    public function conditionParameters(): array
+    {
+        return [];
+    }
+
     public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
     {
         return ApprovalResolutionContext::fromVerifiedFacts($requesterReference, $actorContext->accountContext, $actorContext->businessContext,

@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Application\Approval\ApprovalCondition;
 use App\Application\Approval\ApprovalConditionOperator;
+use App\Application\Approval\ApprovalConditionParameter;
 use App\Application\Approval\ApprovalConditionType;
 use App\Application\Approval\ApprovalDecision;
 use App\Application\Approval\ApprovalOperationContract;
@@ -90,11 +91,12 @@ final class ApprovalArchitectureTest extends TestCase
             $condition = new ApprovalCondition('risk', ApprovalConditionType::INTEGER, $operator,
                 in_array($operator, [ApprovalConditionOperator::IN, ApprovalConditionOperator::NOT_IN], true) ? [10] : 10);
             $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)], conditions: [$condition]);
+            $definition = new ApprovalConditionParameter(ApprovalConditionType::INTEGER, [$operator]);
             foreach (['10', null, true, [], 10.0] as $invalid) {
                 $context = ApprovalResolutionContext::fromVerifiedFacts('user-1', 'account-1', 'business-1',
                     'orders.change', 'target-1', facts: ['risk' => $invalid]);
                 try {
-                    (new ApprovalPolicyResolver)->resolve($context, [$policy]);
+                    (new ApprovalPolicyResolver)->resolve($context, [$policy], ['risk' => $definition]);
                     self::fail('Invalid mandatory facts resolved without rejection.');
                 } catch (InvalidArgumentException $exception) {
                     self::assertSame('Approval condition type mismatch.', $exception->getMessage());
@@ -131,15 +133,30 @@ final class ApprovalArchitectureTest extends TestCase
         $stored = $store->get($policy->id);
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
             'orders.change', 'target-1', facts: ['category' => 'sensitive']);
-        $resolver = new ApprovalPolicyResolver(['orders.change' => ['category' => ['normal', 'sensitive']]]);
-        self::assertTrue($resolver->resolve($context, [$stored])->required);
-        foreach ([
-            new ApprovalPolicyResolver,
-            new ApprovalPolicyResolver(['orders.other' => ['category' => ['normal', 'sensitive']]]),
-            new ApprovalPolicyResolver(['orders.change' => ['category' => ['normal']]]),
-        ] as $invalidResolver) {
+        $definition = new ApprovalConditionParameter(ApprovalConditionType::ENUM,
+            [ApprovalConditionOperator::EQUALS, ApprovalConditionOperator::IN], ['normal', 'sensitive']);
+        $operation = new ApprovalOperationFake;
+        $operation->conditionParameterDefinitions = ['category' => $definition];
+        $registry = new ApprovalOperationRegistry;
+        $registry->register($operation);
+        $operation->conditionParameterDefinitions = [];
+        self::assertSame($definition, $registry->conditionParameters('orders.change')['category']);
+        $resolver = new ApprovalPolicyResolver;
+        self::assertTrue($resolver->resolve($context, [$stored], $registry->conditionParameters('orders.change'))->required);
+
+        $otherOperation = new ApprovalOperationFake;
+        $otherOperation->identityValue = 'orders.other';
+        $otherOperation->conditionParameterDefinitions = ['category' => $definition];
+        $otherRegistry = new ApprovalOperationRegistry;
+        $otherRegistry->register($otherOperation);
+        $narrowOperation = new ApprovalOperationFake;
+        $narrowOperation->conditionParameterDefinitions = ['category' => new ApprovalConditionParameter(
+            ApprovalConditionType::ENUM, [ApprovalConditionOperator::EQUALS], ['normal'])];
+        $narrowRegistry = new ApprovalOperationRegistry;
+        $narrowRegistry->register($narrowOperation);
+        foreach ([$otherRegistry, $narrowRegistry, new ApprovalOperationRegistry] as $invalidRegistry) {
             try {
-                $invalidResolver->resolve($context, [$stored]);
+                $resolver->resolve($context, [$stored], $invalidRegistry->conditionParameters('orders.change'));
                 self::fail('An unavailable or incompatible enum domain was accepted.');
             } catch (InvalidArgumentException) {
                 self::assertSame(1, $store->get($policy->id)->version);
@@ -148,16 +165,16 @@ final class ApprovalArchitectureTest extends TestCase
         $invalid = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
             'orders.change', 'target-1', facts: ['category' => 'unregistered']);
         $this->expectException(InvalidArgumentException::class);
-        $resolver->resolve($invalid, [$stored]);
+        $resolver->resolve($invalid, [$stored], $registry->conditionParameters('orders.change'));
     }
 
     public function test_empty_enum_domains_and_empty_condition_sets_are_rejected(): void
     {
         try {
-            new ApprovalPolicyResolver(['orders.change' => ['category' => []]]);
+            new ApprovalConditionParameter(ApprovalConditionType::ENUM, [ApprovalConditionOperator::EQUALS], []);
             self::fail('Empty enum domain was accepted.');
         } catch (InvalidArgumentException $exception) {
-            self::assertSame('Invalid registered approval enum domain.', $exception->getMessage());
+            self::assertSame('Invalid registered approval condition parameter.', $exception->getMessage());
         }
         $this->expectException(InvalidArgumentException::class);
         new ApprovalCondition('risk', ApprovalConditionType::INTEGER, ApprovalConditionOperator::NOT_IN, []);

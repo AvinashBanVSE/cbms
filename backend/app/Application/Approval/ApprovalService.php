@@ -44,7 +44,8 @@ final class ApprovalService
         /** @var list<ApprovalPolicy> $suppliedPolicies */
         $suppliedPolicies = array_values(is_array($policies) ? $policies : iterator_to_array($policies));
         $operation->validateRequest($input->context, $input->payload);
-        $resolution = $this->policies->resolve($input->context, $suppliedPolicies);
+        $parameters = $this->operations->conditionParameters($operation->identity());
+        $resolution = $this->policies->resolve($input->context, $suppliedPolicies, $parameters);
 
         $binding = $resolution->required && ! $input->context->protectedOwner ? $operation->reviewerBinding() : null;
         /** @var list<ApprovalStage> $stages */
@@ -84,13 +85,13 @@ final class ApprovalService
         $policySignature = $this->policySignature($resolution);
         try {
             /** @var ApprovalSubmission $submission */
-            $submission = DB::transaction(function () use ($input, $operation, $stages, $stageCandidates, $id, $payloadHash, $requestFingerprint, $policySignature): ApprovalSubmission {
+            $submission = DB::transaction(function () use ($input, $operation, $parameters, $stages, $stageCandidates, $id, $payloadHash, $requestFingerprint, $policySignature): ApprovalSubmission {
                 // Every policy writer uses this same applicability fence. This makes the
                 // resolution and the frozen evidence one serializable decision, including a
                 // newly-created higher-precedence policy.
                 ApprovalPolicyStore::lockApplicability($input->context->accountContext, $input->context->businessContext, $input->context->operation);
                 $currentPolicies = (new ApprovalPolicyStore)->currentForContext($input->context);
-                $currentResolution = $this->policies->resolve($input->context, $currentPolicies);
+                $currentResolution = $this->policies->resolve($input->context, $currentPolicies, $parameters);
                 if ($this->policySignature($currentResolution) !== $policySignature) {
                     throw new ApprovalSecureError;
                 }
@@ -478,7 +479,7 @@ final class ApprovalService
                     throw new ApprovalSecureError;
                 }
                 $currentPolicies = (new ApprovalPolicyStore)->currentForContext($current);
-                if ($this->policies->resolve($current, $currentPolicies)->required) {
+                if ($this->policies->resolve($current, $currentPolicies, $this->operations->conditionParameters($operation->identity()))->required) {
                     throw new ApprovalSecureError;
                 }
                 $context = $current;
@@ -667,7 +668,8 @@ final class ApprovalService
             return false;
         }
 
-        return $this->policySignature($this->policies->resolve($policyContext, $current)) === $this->policySignatureFromStoredRequirements($request);
+        return $this->policySignature($this->policies->resolve($policyContext, $current,
+            $this->operations->conditionParameters($operation->identity()))) === $this->policySignatureFromStoredRequirements($request);
     }
 
     /** @param RequestRow $request */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Application\Approval\ApprovalConditionParameter;
 use App\Application\Approval\ApprovalOperationContract;
 use App\Application\Approval\ApprovalRequestState;
 use App\Application\Approval\ApprovalResolutionContext;
@@ -19,6 +20,9 @@ final class ApprovalOperationFake implements ApprovalOperationContract
     public string $mode = 'success';
 
     public string $identityValue = 'orders.change';
+
+    /** @var array<string,ApprovalConditionParameter> */
+    public array $conditionParameterDefinitions = [];
 
     public int $calls = 0;
 
@@ -68,6 +72,11 @@ final class ApprovalOperationFake implements ApprovalOperationContract
     public function reviewerBinding(): ReviewerAuthorityBinding
     {
         return $this->binding;
+    }
+
+    public function conditionParameters(): array
+    {
+        return $this->conditionParameterDefinitions;
     }
 
     public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext

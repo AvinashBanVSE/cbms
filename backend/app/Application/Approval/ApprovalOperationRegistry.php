@@ -12,6 +12,9 @@ final class ApprovalOperationRegistry
     /** @var array<string,ApprovalOperationContract> */
     private array $operations = [];
 
+    /** @var array<string,array<string,ApprovalConditionParameter>> Frozen development registration metadata. */
+    private array $conditionParameters = [];
+
     public function register(ApprovalOperationContract $operation): void
     {
         if (isset($this->operations[$operation->identity()]) || $operation->identity() === '' || $operation->permissionReference() === '') {
@@ -20,7 +23,20 @@ final class ApprovalOperationRegistry
         if ($operation->version() < 1) {
             throw new InvalidArgumentException('Invalid approval operation version.');
         }
+        $parameters = $operation->conditionParameters();
+        foreach ($parameters as $key => $definition) {
+            if ($key === '') {
+                throw new InvalidArgumentException('Invalid registered approval condition parameter.');
+            }
+        }
         $this->operations[$operation->identity()] = $operation;
+        $this->conditionParameters[$operation->identity()] = $parameters;
+    }
+
+    /** @return array<string,ApprovalConditionParameter> */
+    public function conditionParameters(string $identity): array
+    {
+        return $this->conditionParameters[$identity] ?? [];
     }
 
     public function get(string $identity): ApprovalOperationContract

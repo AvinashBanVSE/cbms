@@ -17,6 +17,9 @@ interface ApprovalOperationContract
 
     public function reviewerBinding(): ReviewerAuthorityBinding;
 
+    /** @return array<string,ApprovalConditionParameter> Exact development-registered condition parameters. */
+    public function conditionParameters(): array;
+
     /** Current authoritative requester context, or null when it cannot be resolved. */
     public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext;
 

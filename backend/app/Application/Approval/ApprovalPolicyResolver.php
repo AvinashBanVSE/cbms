@@ -9,35 +9,15 @@ use InvalidArgumentException;
 /** Central source precedence and composition. It accepts only server-resolved condition facts. */
 final class ApprovalPolicyResolver
 {
-    /**
-     * Development-owned enum domains, keyed by exact operation and parameter.
-     *
-     * @param  array<string,array<string,list<string>>>  $enumDomains
+    /** @param iterable<ApprovalPolicy> $policies
+     * @param  array<string,ApprovalConditionParameter>  $parameters
      */
-    public function __construct(private readonly array $enumDomains = [])
-    {
-        foreach ($enumDomains as $operation => $parameters) {
-            foreach ($parameters as $key => $values) {
-                if ($operation === '' || $key === '' || $values === []
-                    || count(array_unique($values)) !== count($values)) {
-                    throw new InvalidArgumentException('Invalid registered approval enum domain.');
-                }
-                foreach ($values as $value) {
-                    if ($value === '') {
-                        throw new InvalidArgumentException('Invalid registered approval enum domain.');
-                    }
-                }
-            }
-        }
-    }
-
-    /** @param iterable<ApprovalPolicy> $policies */
-    public function resolve(ApprovalResolutionContext $context, iterable $policies): ApprovalResolution
+    public function resolve(ApprovalResolutionContext $context, iterable $policies, array $parameters = []): ApprovalResolution
     {
         /** @var list<ApprovalPolicy> $applicable */
         $applicable = [];
         foreach ($policies as $policy) {
-            if ($policy->matches($context) && $this->conditionsMatch($policy, $context->facts)) {
+            if ($policy->matches($context) && $this->conditionsMatch($policy, $context->facts, $parameters)) {
                 $applicable[] = $policy;
             }
         }
@@ -162,8 +142,10 @@ final class ApprovalPolicyResolver
         return true;
     }
 
-    /** @param array<string,mixed> $facts */
-    private function conditionsMatch(ApprovalPolicy $policy, array $facts): bool
+    /** @param array<string,mixed> $facts
+     * @param  array<string,ApprovalConditionParameter>  $parameters
+     */
+    private function conditionsMatch(ApprovalPolicy $policy, array $facts, array $parameters): bool
     {
         if ($policy->conditions === []) {
             return true;
@@ -171,14 +153,16 @@ final class ApprovalPolicyResolver
         /** @var list<bool> $results */
         $results = [];
         foreach ($policy->conditions as $condition) {
+            $definition = $parameters[$condition->key] ?? null;
+            if ($definition === null || $definition->type !== $condition->type
+                || ! in_array($condition->operator, $definition->operators, true)) {
+                throw new InvalidArgumentException('Approval condition does not match its registered parameter.');
+            }
             if (! array_key_exists($condition->key, $facts)) {
                 throw new InvalidArgumentException('Required approval condition is unavailable.');
             }
             if ($condition->type === ApprovalConditionType::ENUM) {
-                $domain = $this->enumDomains[$policy->operation][$condition->key] ?? null;
-                if ($domain === null) {
-                    throw new InvalidArgumentException('Registered approval enum domain is unavailable.');
-                }
+                $domain = $definition->enumValues;
                 $expected = in_array($condition->operator, [ApprovalConditionOperator::IN, ApprovalConditionOperator::NOT_IN], true)
                     ? $condition->expected : [$condition->expected];
                 if (! is_array($expected)) {
