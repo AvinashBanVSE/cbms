@@ -487,6 +487,8 @@ final class ApprovalArchitectureTest extends TestCase
         $account = CanonicalIdentifier::generate()->value;
         $session = CanonicalIdentifier::generate()->value;
         $payload = ['account' => $account, 'targets' => [['session' => $session, 'generation' => 1]], 'reason' => 'First process'];
+        $firstRequestKey = 'session-first-key-'.$account;
+        $secondRequestKey = 'session-second-key-'.$account;
         while (DB::transactionLevel() > 0) {
             DB::commit();
         }
@@ -496,10 +498,10 @@ final class ApprovalArchitectureTest extends TestCase
         $first = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $firstBarrier, 'session-first', [
             'GF04C_OPERATION' => SessionAdministrationOperation::RevokeSelected->value,
             'GF04C_SESSION_EFFECT' => '1', 'GF04C_SESSION_PAYLOAD' => base64_encode(json_encode($payload, JSON_THROW_ON_ERROR)),
-            'GF04C_SESSION_REQUEST_KEY' => 'session-first-key', 'GF04C_EXECUTION_MODE' => 'uncertain',
+            'GF04C_SESSION_REQUEST_KEY' => $firstRequestKey, 'GF04C_EXECUTION_MODE' => 'uncertain',
         ]);
         self::assertSame('denied', $this->finishConcurrencyWorker($first, $firstBarrier, 'session-first'));
-        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', 'session-first-key')->first();
+        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $firstRequestKey)->first();
         self::assertNotNull($attempt);
         self::assertSame('uncertain', $attempt->status);
         self::assertSame([hash('sha256', json_encode(['session-revocation', $account, $session, 1], JSON_THROW_ON_ERROR))],
@@ -511,10 +513,10 @@ final class ApprovalArchitectureTest extends TestCase
             'GF04C_OPERATION' => SessionAdministrationOperation::RevokeSelected->value,
             'GF04C_SESSION_EFFECT' => '1', 'GF04C_SESSION_PAYLOAD' => base64_encode(json_encode([
                 ...$payload, 'reason' => 'Second process',
-            ], JSON_THROW_ON_ERROR)), 'GF04C_SESSION_REQUEST_KEY' => 'session-second-key',
+            ], JSON_THROW_ON_ERROR)), 'GF04C_SESSION_REQUEST_KEY' => $secondRequestKey,
         ]);
         self::assertSame('denied', $this->finishConcurrencyWorker($second, $secondBarrier, 'session-second'));
-        self::assertSame(0, DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', 'session-second-key')->count());
+        self::assertSame(0, DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $secondRequestKey)->count());
         $this->removeConcurrencyBarrier($secondBarrier);
     }
 
