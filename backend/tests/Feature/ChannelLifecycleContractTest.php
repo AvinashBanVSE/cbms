@@ -86,7 +86,7 @@ final class ChannelLifecycleContractTest extends TestCase
                             in_array($state, [ChannelCatalogueState::Draft, ChannelCatalogueState::Inactive], true)
                                 && $version === ChannelContractVersionState::Published
                                 && $qualified && $applicable,
-                            $state->satisfiesActivationPredicate($version, $qualified, $applicable),
+                            $version->satisfiesActivationPredicate($state, $qualified, $applicable),
                             $state->value.' version='.$version->value.' qualified='.($qualified ? 'yes' : 'no')
                                 .' applicable='.($applicable ? 'yes' : 'no'),
                         );
