@@ -241,7 +241,9 @@ final class EngineeringKernelTest extends TestCase
         $this->assertRejected(fn () => $inventory->settings('main', ['security.limit' => new EffectiveSetting('security.limit', 5, 'default', 2, 1)]));
         $events = new EventRegistry;
         $events->register('security.login_attempt', 'Security');
-        $this->assertRejected(fn () => $events->register('security.login_attempt', 'Security'));
+        $events->register('security.login_attempt', 'Security');
+        $this->assertSame('Security', $events->owner('security.login_attempt'));
+        $this->assertRejected(fn () => $events->register('security.login_attempt', 'Other'));
         $this->assertRejected(fn () => $events->register('bad event', 'Security'));
     }
 

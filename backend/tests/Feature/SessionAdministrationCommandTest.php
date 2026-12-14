@@ -50,6 +50,24 @@ final class SessionAdministrationCommandTest extends TestCase
             SessionAdministrationOperation::BulkRevoke,
             $account,
             [$first, $second],
+            'Suspected compromise',
+            'request-a',
+            CanonicalIdentifier::generate(),
+            $preview,
+        ))->fingerprint());
+        self::assertNotSame($forward->fingerprint(), (new SessionAdministrationCommand(
+            SessionAdministrationOperation::BulkRevoke,
+            $account,
+            [$first, $second],
+            'Suspected compromise',
+            'request-a',
+            $confirmation,
+            CanonicalIdentifier::generate(),
+        ))->fingerprint());
+        self::assertNotSame($forward->fingerprint(), (new SessionAdministrationCommand(
+            SessionAdministrationOperation::BulkRevoke,
+            $account,
+            [$first, $second],
             'Different approved reason',
             'request-a',
             $confirmation,
