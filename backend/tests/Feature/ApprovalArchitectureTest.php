@@ -9,6 +9,7 @@ use App\Application\Approval\ApprovalConditionOperator;
 use App\Application\Approval\ApprovalConditionType;
 use App\Application\Approval\ApprovalDecision;
 use App\Application\Approval\ApprovalOperationContract;
+use App\Application\Approval\ApprovalOperationRegistry;
 use App\Application\Approval\ApprovalPolicy;
 use App\Application\Approval\ApprovalPolicyLifecycle;
 use App\Application\Approval\ApprovalPolicyResolver;
@@ -200,35 +201,35 @@ final class ApprovalArchitectureTest extends TestCase
     public function test_no_approval_and_configured_owner_paths_create_no_request_or_vote(): void
     {
         $initialRequestCount = DB::table('approval_requests')->count();
-        $service = $this->service();
         $operation = new ApprovalOperationFake;
+        $service = $this->service($operation);
         $context = ApprovalResolutionContext::fromVerifiedFacts('owner-1', 'account-1', 'business-1', 'orders.change', 'target-1', protectedOwner: true);
         $input = new ApprovalRequestInput(hash('sha256', 'owner'), $context, ['amount' => 1], CarbonImmutable::now(), CarbonImmutable::now()->addMinute(), 'owner-1');
         $submission = $this->submitWithCurrentPolicies($service, $input, $operation, [$this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)])]);
         $this->assertFalse($submission->requestCreated);
         $this->assertTrue($submission->directOwner);
         $this->assertSame($initialRequestCount, DB::table('approval_requests')->count());
-        $this->assertSame('result', $service->executeDirect($operation, $context, 'owner-exec', $input->payload));
+        $this->assertSame('result', $service->executeDirect($context, 'owner-exec', $input->payload));
         $this->assertSame($input->payload, $operation->executedPayload);
-        $this->assertSame('result', $service->executeDirect($operation, $context, 'owner-exec', $input->payload));
+        $this->assertSame('result', $service->executeDirect($context, 'owner-exec', $input->payload));
         $this->assertSame(1, $operation->calls);
         $this->assertSame(1, DB::table('mandatory_audit')->whereJsonContains('facts', ['protected_owner_direct_authority' => true])->count());
     }
 
     public function test_ordinary_direct_execution_observes_current_policy_without_an_approval_floor(): void
     {
-        $service = $this->service();
         $operation = new ApprovalOperationFake;
+        $service = $this->service($operation);
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', governingEntity: 'business-1');
         $payload = ['amount' => 1];
 
-        self::assertSame('result', $service->executeDirect($operation, $context, 'ordinary-direct', $payload));
+        self::assertSame('result', $service->executeDirect($context, 'ordinary-direct', $payload));
 
         $operation->currentRequesterRoles = ['current-role'];
         $policy = $this->policy(ApprovalPolicySource::ROLE, 'current-role', [$this->stage('one', 0, 1)]);
         (new ApprovalPolicyStore)->create($policy, 'manager-1', 'Require human approval');
         try {
-            $service->executeDirect($operation, $context, 'ordinary-after-policy-change', $payload);
+            $service->executeDirect($context, 'ordinary-after-policy-change', $payload);
             self::fail('A currently configured approval requirement was bypassed.');
         } catch (ApprovalSecureError) {
             self::assertSame(1, $operation->calls);
@@ -239,39 +240,39 @@ final class ApprovalArchitectureTest extends TestCase
 
     public function test_direct_execution_validates_current_requester_and_replays_equivalent_commands(): void
     {
-        $service = $this->service();
         $operation = new ApprovalOperationFake;
+        $service = $this->service($operation);
         $operation->currentRequesterRoles = ['current-role'];
         $operation->requiredValidationRoles = ['current-role'];
         $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
             'orders.change', 'target-1', ['stale-role'], governingEntity: 'business-1');
 
-        self::assertSame('result', $service->executeDirect($operation, $context, 'exact-command', [
+        self::assertSame('result', $service->executeDirect($context, 'exact-command', [
             'amount' => 1, 'details' => ['first' => true, 'second' => false],
         ]));
-        self::assertSame('result', $service->executeDirect($operation, $context, 'exact-command', [
+        self::assertSame('result', $service->executeDirect($context, 'exact-command', [
             'details' => ['second' => false, 'first' => true], 'amount' => 1,
         ]));
         self::assertSame(1, $operation->calls);
 
         $operation->currentRequesterRoles = ['revoked-role'];
         $this->expectException(ApprovalSecureError::class);
-        $service->executeDirect($operation, $context, 'exact-command', [
+        $service->executeDirect($context, 'exact-command', [
             'amount' => 1, 'details' => ['first' => true, 'second' => false],
         ]);
     }
 
     public function test_protected_owner_cannot_replay_an_attempt_with_a_different_target_or_payload(): void
     {
-        $service = $this->service();
         $operation = new ApprovalOperationFake;
+        $service = $this->service($operation);
         $context = ApprovalResolutionContext::fromVerifiedFacts('owner-1', 'account-1', 'business-1', 'orders.change', 'target-1', protectedOwner: true);
         $otherTarget = ApprovalResolutionContext::fromVerifiedFacts('owner-1', 'account-1', 'business-1', 'orders.change', 'target-2', protectedOwner: true);
-        $service->executeDirect($operation, $context, 'owner-replay', ['amount' => 1]);
+        $service->executeDirect($context, 'owner-replay', ['amount' => 1]);
 
         foreach ([[$otherTarget, ['amount' => 1]], [$context, ['amount' => 2]]] as [$attemptContext, $payload]) {
             try {
-                $service->executeDirect($operation, $attemptContext, 'owner-replay', $payload);
+                $service->executeDirect($attemptContext, 'owner-replay', $payload);
                 self::fail('A committed attempt was replayed for a different command.');
             } catch (InvalidArgumentException $exception) {
                 self::assertSame('Attempt conflict or uncertain outcome.', $exception->getMessage());
@@ -279,6 +280,15 @@ final class ApprovalArchitectureTest extends TestCase
         }
 
         self::assertSame(1, $operation->calls);
+    }
+
+    public function test_direct_execution_rejects_unregistered_operation_even_for_protected_owner(): void
+    {
+        $context = ApprovalResolutionContext::fromVerifiedFacts('owner-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', protectedOwner: true);
+
+        $this->expectException(ApprovalSecureError::class);
+        $this->service()->executeDirect($context, 'unregistered', []);
     }
 
     public function test_request_freezes_candidates_enforces_quorum_rejection_and_no_self_review(): void
@@ -1584,9 +1594,14 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
-    private function service(): ApprovalService
+    private function service(?ApprovalOperationContract $operation = null): ApprovalService
     {
-        return new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
+        $registry = new ApprovalOperationRegistry;
+        if ($operation !== null) {
+            $registry->register($operation);
+        }
+
+        return new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler, $registry);
     }
 
     /** @param list<ApprovalPolicy> $policies */

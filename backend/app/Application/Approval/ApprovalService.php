@@ -28,6 +28,7 @@ final class ApprovalService
         private readonly ApprovalPolicyResolver $policies,
         private readonly ExecutionTransaction $execution,
         private readonly AttemptReconciler $reconciler,
+        private readonly ApprovalOperationRegistry $operations = new ApprovalOperationRegistry,
     ) {}
 
     /** @param iterable<ApprovalPolicy> $policies */
@@ -449,8 +450,13 @@ final class ApprovalService
      *
      * @param  array<string,mixed>  $payload
      */
-    public function executeDirect(ApprovalOperationContract $operation, ApprovalResolutionContext $context, string $key, array $payload): string
+    public function executeDirect(ApprovalResolutionContext $context, string $key, array $payload): string
     {
+        try {
+            $operation = $this->operations->get($context->operation);
+        } catch (InvalidArgumentException) {
+            throw new ApprovalSecureError;
+        }
         if ($context->operation !== $operation->identity()) {
             throw new ApprovalSecureError;
         }
