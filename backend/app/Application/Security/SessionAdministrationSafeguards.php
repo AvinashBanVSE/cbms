@@ -26,6 +26,7 @@ interface SessionAdministrationSafeguards
      * only; no external I/O. A null approval means a qualified decision found none applicable.
      *
      * @param  non-empty-list<SessionAdministrationTarget>  $targets
+     * @param  array{target_count: int}  $conditionFacts Server-resolved exact locked selection; evaluate only against the operation’s registered parameters.
      * @return array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier, riskConfirmation: ?CanonicalIdentifier}
      */
     public function verifyAndConsume(
@@ -40,6 +41,7 @@ interface SessionAdministrationSafeguards
         string $reason,
         string $fingerprint,
         CanonicalIdentifier $attempt,
+        array $conditionFacts,
     ): array;
 
     /**

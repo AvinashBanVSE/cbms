@@ -39,6 +39,19 @@ final class SessionAdministrationCommandTest extends TestCase
         }
     }
 
+    public function test_invalid_resolved_target_counts_cannot_supply_approval_facts(): void
+    {
+        foreach ([[SessionAdministrationOperation::RevokeSelected, 0], [SessionAdministrationOperation::RevokeSelected, 2],
+            [SessionAdministrationOperation::BulkRevoke, 0], [SessionAdministrationOperation::BulkRevoke, -1]] as [$operation, $count]) {
+            try {
+                $operation->conditionFacts($count);
+                self::fail('Invalid resolved selection count was accepted.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
     public function test_fingerprint_binds_exact_account_operation_generation_and_reason_independent_of_selection_order(): void
     {
         $account = CanonicalIdentifier::generate();
@@ -203,7 +216,7 @@ final class SessionAdministrationCommandTest extends TestCase
         $eventCapture = new SessionAdministrationEventCapture($execution, $events);
         $safeguards = new class implements SessionAdministrationSafeguards
         {
-            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret, SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $targets, CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason, string $fingerprint, CanonicalIdentifier $attempt): array
+            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret, SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $targets, CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason, string $fingerprint, CanonicalIdentifier $attempt, array $conditionFacts): array
             {
                 throw new \LogicException('Safeguards should not be reached by a rejected operation.');
             }

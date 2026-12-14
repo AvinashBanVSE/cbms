@@ -15,6 +15,7 @@ use App\Application\Approval\ApprovalPolicySource;
 use App\Application\Approval\ApprovalPolicyState;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalStage;
+use App\Application\Security\SessionAdministrationOperation;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\ApprovalOperationFake;
@@ -52,6 +53,32 @@ final class ApprovalParameterRegistrationTest extends TestCase
                 self::fail('Unregistered or incompatible condition semantics were accepted.');
             } catch (InvalidArgumentException) {
                 self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_session_revocation_conditions_use_the_registered_exact_selection_count(): void
+    {
+        foreach (SessionAdministrationOperation::cases() as $operation) {
+            $policy = new ApprovalPolicy('session-policy', 'business-1', 'account-1', 'business-1', ApprovalPolicySource::BUSINESS,
+                null, $operation->value, [], [new ApprovalCondition('target_count', ApprovalConditionType::INTEGER,
+                    ApprovalConditionOperator::GREATER_THAN, 1)],
+                [new ApprovalStage('one', 0, 1, [['kind' => 'role', 'reference' => 'reviewer-role']])],
+                1, ApprovalPolicyState::ACTIVE, 'creator-1');
+            $count = $operation->bulk() ? 2 : 1;
+            $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+                $operation->value, 'target-1', facts: $operation->conditionFacts($count));
+            self::assertSame($operation->bulk(), (new ApprovalPolicyResolver)->resolve($context, [$policy],
+                $operation->conditionParameters())->required);
+            foreach ([[], ['target_count' => (string) $count], ['target_count' => null]] as $facts) {
+                try {
+                    (new ApprovalPolicyResolver)->resolve(ApprovalResolutionContext::fromVerifiedFacts(
+                        'requester-1', 'account-1', 'business-1', $operation->value, 'target-1', facts: $facts),
+                        [$policy], $operation->conditionParameters());
+                    self::fail('Invalid required session facts resolved approval.');
+                } catch (InvalidArgumentException) {
+                    self::addToAssertionCount(1);
+                }
             }
         }
     }

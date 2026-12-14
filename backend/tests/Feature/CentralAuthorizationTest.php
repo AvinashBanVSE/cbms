@@ -2608,10 +2608,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
                 SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $targets,
                 CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason,
-                string $fingerprint, CanonicalIdentifier $attempt): array
+                string $fingerprint, CanonicalIdentifier $attempt, array $conditionFacts): array
             {
                 if ($operation !== SessionAdministrationOperation::RevokeSelected || count($targets) !== 1
-                    || $confirmation->value === '' || $reason === '' || $fingerprint === '') {
+                    || $confirmation->value === '' || $reason === '' || $fingerprint === ''
+                    || $conditionFacts !== ['target_count' => 1]) {
                     throw new \LogicException('Invalid exact session safeguards fixture.');
                 }
 
@@ -2789,10 +2790,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
                 SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $targets,
                 CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason,
-                string $fingerprint, CanonicalIdentifier $attempt): array
+                string $fingerprint, CanonicalIdentifier $attempt, array $conditionFacts): array
             {
                 if ($operation !== SessionAdministrationOperation::BulkRevoke || $targets === [] || $preview === null
-                    || $confirmation->value === '' || $fingerprint === '') {
+                    || $confirmation->value === '' || $fingerprint === ''
+                    || $conditionFacts !== ['target_count' => count($targets)]) {
                     throw new \LogicException('Invalid bulk Session safeguards fixture.');
                 }
 

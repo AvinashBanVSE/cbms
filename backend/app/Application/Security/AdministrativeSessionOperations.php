@@ -67,9 +67,21 @@ final readonly class AdministrativeSessionOperations
                     $attempt = CanonicalIdentifier::fromString($attemptId);
                     $this->authorization->sessionRecords($actor, $session, $secret, $command->operation->value, $command->account, $ids);
                     $this->dataProtection->assertSessionWrite($actor, $session, $secret, $command->operation->value, $command->account, $ids);
+                    /** @var Collection<int, object{id: string, generation: int|string, state: string, idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string}> $rows */
+                    $rows = DB::table('normal_sessions as session')
+                        ->join('account_session_identities as identity', 'identity.id', '=', 'session.identity_id')
+                        ->whereIn('session.id', array_map(static fn (CanonicalIdentifier $id): string => $id->value, $ids))
+                        ->where('identity.user_id', $command->account->value)
+                        ->orderBy('session.id')->lockForUpdate()
+                        ->get(['session.id', 'session.generation', 'session.state', 'session.idle_deadline', 'session.absolute_deadline', 'session.policy_absolute_deadline']);
+                    if ($rows->count() !== count($ids)) {
+                        throw new InvalidArgumentException('Session administration unavailable.');
+                    }
+
                     $evidence = $this->safeguards->verifyAndConsume(
                         $actor, $session, $secret, $command->operation, $command->account, $command->targets,
                         $command->confirmation, $command->preview, trim($command->reason), $fingerprint, $attempt,
+                        $command->operation->conditionFacts($rows->count()),
                     );
                     if ($command->operation->bulk() && $evidence['riskConfirmation'] === null) {
                         throw new InvalidArgumentException('Session administration safeguards unavailable.');

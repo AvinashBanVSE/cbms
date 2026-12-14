@@ -4,11 +4,41 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Approval\ApprovalConditionOperator;
+use App\Application\Approval\ApprovalConditionParameter;
+use App\Application\Approval\ApprovalConditionType;
+use InvalidArgumentException;
+
 /** Administrative operations are separate from holder logout and restricted admission flows. */
 enum SessionAdministrationOperation: string
 {
     case RevokeSelected = 'sessions.revoke_other';
     case BulkRevoke = 'sessions.bulk_revoke';
+
+    /** @return array<string,ApprovalConditionParameter> Development-owned facts; no caller-defined parameters. */
+    public function conditionParameters(): array
+    {
+        return ['target_count' => new ApprovalConditionParameter(ApprovalConditionType::INTEGER, [
+            ApprovalConditionOperator::EQUALS, ApprovalConditionOperator::NOT_EQUALS,
+            ApprovalConditionOperator::IN, ApprovalConditionOperator::NOT_IN,
+            ApprovalConditionOperator::GREATER_THAN, ApprovalConditionOperator::GREATER_THAN_OR_EQUAL,
+            ApprovalConditionOperator::LESS_THAN, ApprovalConditionOperator::LESS_THAN_OR_EQUAL,
+        ])];
+    }
+
+    /**
+     * Called by the writer only after exact authorized target records are locked and resolved.
+     *
+     * @return array{target_count: int}
+     */
+    public function conditionFacts(int $verifiedTargetCount): array
+    {
+        if ($verifiedTargetCount < 1 || (! $this->bulk() && $verifiedTargetCount !== 1)) {
+            throw new InvalidArgumentException('Session administration facts unavailable.');
+        }
+
+        return ['target_count' => $verifiedTargetCount];
+    }
 
     public function subscriptionEntitlement(): SessionAdministrationSubscriptionEntitlement
     {
