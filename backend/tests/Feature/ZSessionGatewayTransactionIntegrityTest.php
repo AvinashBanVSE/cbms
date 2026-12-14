@@ -308,8 +308,14 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         $session = CanonicalIdentifier::generate();
         $operation = $this->id();
         $now = now();
+        $kind = $owner->type === 'organization' ? 'customer' : $owner->type;
+        [$table, $column] = match ($kind) {
+            'main' => ['main_account_bindings', 'portal_id'],
+            'provider' => ['provider_account_bindings', 'provider_id'],
+            default => ['customer_account_bindings', 'organization_id'],
+        };
         DB::table('user_masters')->insert(['id' => $account->value, 'email' => $account->value.'@example.test']);
-        DB::table('customer_account_bindings')->insert(['user_id' => $account->value, 'organization_id' => $owner->id->value, 'created_at' => $now]);
+        DB::table($table)->insert(['user_id' => $account->value, $column => $owner->id->value, 'created_at' => $now]);
         DB::table('credential_identities')->insert(['user_id' => $account->value]);
         DB::table('user_account_history')->insert([
             'operation_id' => $operation, 'user_id' => $account->value, 'prior_state' => 'Pending Verification',
@@ -321,7 +327,7 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
             'lifecycle_actor' => 'Fixture', 'lifecycle_reason' => 'Fixture activation', 'lifecycle_at' => $now,
         ]);
         DB::table('account_session_identities')->insert([
-            'id' => $identity, 'user_id' => $account->value, 'context_kind' => 'customer',
+            'id' => $identity, 'user_id' => $account->value, 'context_kind' => $kind,
             'business_id' => $owner->id->value, 'created_at' => $now,
         ]);
         DB::table('normal_sessions')->insert([
