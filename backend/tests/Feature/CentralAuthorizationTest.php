@@ -3307,8 +3307,15 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertNotNull($stalePolicy->requestId);
         $policyStore = new ApprovalPolicyStore;
         $policyStore->transition($policy->id, ApprovalPolicyState::INACTIVE, $root->account->value, 'Stale policy regression');
-        self::assertSame(ApprovalRequestState::INVALIDATED, $stalePolicyGateway->decide($reviewer, $reviewSession, self::SECRET,
-            $stalePolicyOperation, $stalePolicyRequest, $stalePolicy->requestId, ApprovalDecision::APPROVE));
+        self::assertSame(ApprovalRequestState::INVALIDATED->value,
+            DB::table('approval_requests')->where('id', $stalePolicy->requestId)->value('state'));
+        try {
+            $stalePolicyGateway->decide($reviewer, $reviewSession, self::SECRET, $stalePolicyOperation, $stalePolicyRequest,
+                $stalePolicy->requestId, ApprovalDecision::APPROVE);
+            self::fail('A policy-invalidated request was allowed to receive a later decision.');
+        } catch (ApprovalSecureError) {
+            self::addToAssertionCount(1);
+        }
         $policyStore->transition($policy->id, ApprovalPolicyState::ACTIVE, $root->account->value, 'Restore policy regression fixture');
         $policy = $policyStore->get($policy->id);
 
