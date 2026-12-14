@@ -212,6 +212,7 @@ final class BusinessIdentityFoundationTest extends TestCase
 
     public function test_lifecycle_requires_allowed_transition_version_and_append_only_history(): void
     {
+        $existingHistory = DB::table('business_lifecycle_history')->count();
         $provider = $this->entity('provider');
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
         $this->assertTrue(BusinessState::Draft->permits(BusinessState::Active));
@@ -220,7 +221,7 @@ final class BusinessIdentityFoundationTest extends TestCase
             DB::transaction(fn () => $this->transition($provider, 'Suspended', 2));
             $this->fail('Invalid Draft transition passed.');
         } catch (QueryException) {
-            $this->assertSame(0, DB::table('business_lifecycle_history')->count());
+            $this->assertSame($existingHistory, DB::table('business_lifecycle_history')->count());
         }
         $this->transition($provider, 'Active', 2);
         $this->transition($provider, 'Suspended', 3);
