@@ -2308,10 +2308,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $writer = new SensitiveClearanceGovernance($elements);
         $authority = new AuthenticatedDataProtectionChange($this->evaluator,
             new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
-        foreach ([[$activeSession, 'Active'], [$expiredSession, 'Active'], [$terminalSession, 'Revoked'], [$staleSession, 'Active']] as [$record, $state]) {
+        foreach ([$activeSession, $expiredSession, $terminalSession, $staleSession] as $record) {
             $writer->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
                 $owner->id->value, 'normal_sessions', 'sessions.bulk_revoke', 'state', $record->value,
-                $state, new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact bulk Session write Clearance', $authority);
+                'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact bulk Session write Clearance', $authority);
         }
 
         $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
@@ -2369,10 +2369,37 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             static fn (CanonicalIdentifier $id): string => (string) DB::table('normal_sessions')->where('id', $id->value)->value('state'),
             [$activeSession, $expiredSession, $terminalSession, $staleSession],
         ));
-        self::assertSame(['revoked', 'expired', 'already_terminal', 'denied_ineligible'], array_column($recorded, 'outcome'));
-        self::assertSame([1, 1, 1, 2], array_column($recorded, 'expected_generation'));
-        self::assertSame([1, 1, 1, 1], array_column($recorded, 'actual_generation'));
-        self::assertSame(['revoked', 'expired', 'already_terminal', 'denied_ineligible'], array_column($result->outcomes, 'outcome'));
+        $recordedOutcomes = array_column($recorded, 'outcome', 'session');
+        $recordedExpectedGenerations = array_column($recorded, 'expected_generation', 'session');
+        $recordedActualGenerations = array_column($recorded, 'actual_generation', 'session');
+        $resultOutcomes = [];
+        foreach ($result->outcomes as $outcome) {
+            $resultOutcomes[$outcome['session']->value] = $outcome['outcome'];
+        }
+        ksort($recordedOutcomes);
+        ksort($recordedExpectedGenerations);
+        ksort($recordedActualGenerations);
+        ksort($resultOutcomes);
+        $expectedOutcomes = [
+            $activeSession->value => 'revoked',
+            $expiredSession->value => 'expired',
+            $terminalSession->value => 'already_terminal',
+            $staleSession->value => 'denied_ineligible',
+        ];
+        $expectedGenerations = [
+            $activeSession->value => 1,
+            $expiredSession->value => 1,
+            $terminalSession->value => 1,
+            $staleSession->value => 2,
+        ];
+        $actualGenerations = array_fill_keys(array_keys($expectedGenerations), 1);
+        ksort($expectedOutcomes);
+        ksort($expectedGenerations);
+        ksort($actualGenerations);
+        self::assertSame($expectedOutcomes, $recordedOutcomes);
+        self::assertSame($expectedGenerations, $recordedExpectedGenerations);
+        self::assertSame($actualGenerations, $recordedActualGenerations);
+        self::assertSame($expectedOutcomes, $resultOutcomes);
     }
 
     private function pendingAccount(RoleOwner $draft, bool $designate = true): CanonicalIdentifier
