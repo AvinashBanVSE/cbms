@@ -28,6 +28,7 @@ final class ChannelLifecycleContractTest extends TestCase
         )));
         foreach (ChannelCatalogueState::cases() as $state) {
             self::assertSame($state === ChannelCatalogueState::Draft, $state->allowsMetadataEdit());
+            self::assertSame($state !== ChannelCatalogueState::Archived, $state->allowsContractVersionChange());
             $allowed = $matrix[$state->value];
             foreach (ChannelCatalogueState::cases() as $next) {
                 self::assertSame(in_array($next->value, $allowed, true), $state->allowsTransitionTo($next),
@@ -54,6 +55,12 @@ final class ChannelLifecycleContractTest extends TestCase
         )));
         foreach (ChannelContractVersionState::cases() as $state) {
             self::assertSame($state === ChannelContractVersionState::Draft, $state->allowsEdit());
+            self::assertSame($state !== ChannelContractVersionState::Discarded, $state->allowsValidation());
+            foreach (ChannelCatalogueState::cases() as $channel) {
+                self::assertSame($state === ChannelContractVersionState::Draft
+                    && $channel !== ChannelCatalogueState::Archived, $state->allowsPublicationUnder($channel),
+                    $state->value.' publication under '.$channel->value);
+            }
             $allowed = $matrix[$state->value];
             foreach (ChannelContractVersionState::cases() as $next) {
                 self::assertSame(in_array($next->value, $allowed, true), $state->allowsTransitionTo($next),

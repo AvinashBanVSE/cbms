@@ -26,6 +26,11 @@ enum ChannelCatalogueState: string
         return $this === self::Draft;
     }
 
+    public function allowsContractVersionChange(): bool
+    {
+        return $this !== self::Archived;
+    }
+
     public function allowsTransitionTo(self $next): bool
     {
         return in_array($next, match ($this) {

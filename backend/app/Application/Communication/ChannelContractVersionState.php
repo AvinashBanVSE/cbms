@@ -25,6 +25,16 @@ enum ChannelContractVersionState: string
         return $this === self::Draft;
     }
 
+    public function allowsPublicationUnder(ChannelCatalogueState $channel): bool
+    {
+        return $this === self::Draft && $channel !== ChannelCatalogueState::Archived;
+    }
+
+    public function allowsValidation(): bool
+    {
+        return $this === self::Draft || $this === self::Published;
+    }
+
     public function allowsTransitionTo(self $next): bool
     {
         return $this === self::Draft && in_array($next, [self::Published, self::Discarded], true);
