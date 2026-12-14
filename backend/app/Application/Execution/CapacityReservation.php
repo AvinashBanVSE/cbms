@@ -25,7 +25,8 @@ final class CapacityReservation
             if ($record === null) {
                 throw new InvalidArgumentException('Unknown capacity pool.');
             }
-            $existing = DB::table('capacity_allocations')->where('pool_key', $pool)->where('subject_key', $subject)->first();
+            $existing = DB::table('capacity_allocations')->where('pool_key', $pool)->where('subject_key', $subject)
+                ->whereIn('state', ['reserved', 'consumed', 'uncertain'])->first();
             if ($existing !== null) {
                 if ($existing->attempt_id === $attempt && $existing->state === 'reserved' && is_string($existing->id)) {
                     return $existing->id;

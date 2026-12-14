@@ -99,20 +99,94 @@ final class ExecutionIntegrityTest extends TestCase
         $capacity = new CapacityReservation;
         $attempt = '';
         $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'reserve', hash('sha256', 'reserve'), 'actor-1',
-            function (string $id) use ($capacity, &$attempt): string {
+            function (string $id) use ($capacity, $envelope, &$attempt): string {
                 $attempt = $id;
                 $allocation = $capacity->reserve('test-user-pool', 'subject-1', $id, 60);
                 $this->assertSame($allocation, $capacity->reserve('test-user-pool', 'subject-1', $id, 60));
                 $capacity->convert('test-user-pool', $allocation, $id);
                 $capacity->convert('test-user-pool', $allocation, $id);
+                try {
+                    $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'capacity-full', hash('sha256', 'capacity-full'), 'actor-1',
+                        fn (string $pending): string => $capacity->reserve('test-user-pool', 'subject-2', $pending, 60));
+                    $this->fail('Full capacity was allocated to a second subject.');
+                } catch (InvalidArgumentException $error) {
+                    $this->assertSame('Capacity unavailable.', $error->getMessage());
+                }
 
                 return $allocation;
             });
         $this->assertSame('consumed', DB::table('capacity_allocations')->first()->state);
         $this->assertSame(1, DB::table('capacity_allocations')->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
         $this->assertNotSame('', $attempt);
-        $this->expectException(InvalidArgumentException::class);
-        $capacity->reserve('test-user-pool', 'subject-2', $attempt, 60);
+    }
+
+    public function test_released_capacity_history_allows_reallocation_to_a_new_pending_attempt(): void
+    {
+        DB::table('capacity_pools')->insert(['pool_key' => 'reallocation-pool', 'limit_value' => 1, 'version' => 1]);
+        $historicalAttempt = CanonicalIdentifier::generate()->value;
+        DB::table('execution_attempts')->insert([
+            'id' => $historicalAttempt, 'owner' => 'Provisioning', 'operation' => 'provisioning.create',
+            'context_key' => 'tenant-1', 'request_key' => 'released-history', 'fingerprint' => hash('sha256', 'released-history'),
+            'request_binding' => null, 'retry_count' => 0, 'status' => 'aborted', 'outcome_key' => null,
+            'created_at' => now(), 'completed_at' => null,
+        ]);
+        $historicalAllocation = CanonicalIdentifier::generate()->value;
+        DB::table('capacity_allocations')->insert([
+            'id' => $historicalAllocation, 'pool_key' => 'reallocation-pool', 'subject_key' => 'subject-1',
+            'attempt_id' => $historicalAttempt, 'state' => 'released', 'expires_at' => now()->addMinute(), 'created_at' => now(),
+        ]);
+        $capacity = new CapacityReservation;
+        $envelope = $this->envelope();
+        $reallocated = $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'reallocate',
+            hash('sha256', 'reallocate'), 'actor-1', function (string $pending) use ($capacity): string {
+                $allocation = $capacity->reserve('reallocation-pool', 'subject-1', $pending, 60);
+                $capacity->convert('reallocation-pool', $allocation, $pending);
+
+                return $allocation;
+            });
+        $committedAttempt = DB::table('execution_attempts')->where('outcome_key', $reallocated)->first();
+
+        self::assertNotSame($historicalAllocation, $reallocated);
+        self::assertNotNull($committedAttempt);
+        self::assertSame('committed', $committedAttempt->status);
+        $this->assertDatabaseHas('capacity_allocations', [
+            'id' => $historicalAllocation, 'subject_key' => 'subject-1', 'attempt_id' => $historicalAttempt, 'state' => 'released',
+        ]);
+        $this->assertDatabaseHas('capacity_allocations', [
+            'id' => $reallocated, 'subject_key' => 'subject-1', 'attempt_id' => $committedAttempt->id, 'state' => 'consumed',
+        ]);
+        $this->assertSame(2, DB::table('capacity_allocations')->where('pool_key', 'reallocation-pool')->count());
+    }
+
+    public function test_uncertain_capacity_history_blocks_reallocation_for_a_new_pending_attempt(): void
+    {
+        DB::table('capacity_pools')->insert(['pool_key' => 'uncertain-pool', 'limit_value' => 2, 'version' => 1]);
+        $uncertainAttempt = CanonicalIdentifier::generate()->value;
+        DB::table('execution_attempts')->insert([
+            'id' => $uncertainAttempt, 'owner' => 'Provisioning', 'operation' => 'provisioning.create',
+            'context_key' => 'tenant-1', 'request_key' => 'uncertain-history', 'fingerprint' => hash('sha256', 'uncertain-history'),
+            'request_binding' => null, 'retry_count' => 0, 'status' => 'uncertain', 'outcome_key' => null,
+            'created_at' => now(), 'completed_at' => null,
+        ]);
+        DB::table('capacity_allocations')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'pool_key' => 'uncertain-pool', 'subject_key' => 'subject-1',
+            'attempt_id' => $uncertainAttempt, 'state' => 'uncertain', 'expires_at' => now()->addMinute(), 'created_at' => now(),
+        ]);
+        $capacity = new CapacityReservation;
+        $envelope = $this->envelope();
+        $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'uncertain-reallocate',
+            hash('sha256', 'uncertain-reallocate'), 'actor-1', function (string $pending) use ($capacity): string {
+                try {
+                    $capacity->reserve('uncertain-pool', 'subject-1', $pending, 60);
+                    $this->fail('Uncertain allocation was reused.');
+                } catch (InvalidArgumentException $error) {
+                    $this->assertSame('Allocation conflict.', $error->getMessage());
+                }
+
+                return 'uncertain-fence-checked';
+            });
+        $this->assertDatabaseHas('capacity_allocations', ['pool_key' => 'uncertain-pool', 'subject_key' => 'subject-1', 'attempt_id' => $uncertainAttempt, 'state' => 'uncertain']);
+        $this->assertSame(1, DB::table('capacity_allocations')->where('pool_key', 'uncertain-pool')->count());
     }
 
     public function test_unknown_pool_and_unregistered_event_fail_closed(): void
