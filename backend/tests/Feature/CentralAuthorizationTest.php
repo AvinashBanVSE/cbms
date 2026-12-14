@@ -2684,6 +2684,40 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('revoked', $result->outcomes[0]['outcome']);
     }
 
+    public function test_session_revocation_event_and_attempt_roll_back_together(): void
+    {
+        $events = new EventRegistry;
+        $execution = new ExecutionTransaction($events);
+        $capture = new SessionAdministrationEventCapture($execution, $events);
+        $actor = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $session = CanonicalIdentifier::generate();
+        $requestKey = 'rollback-'.CanonicalIdentifier::generate()->value;
+        $outboxCount = DB::table('durable_outbox')->count();
+
+        try {
+            $execution->execute('security', SessionAdministrationOperation::RevokeSelected->value, $account->value,
+                $requestKey, hash('sha256', $requestKey), $actor->value,
+                function (string $attemptId) use ($capture, $account, $session): never {
+                    $capture->record(CanonicalIdentifier::fromString($attemptId), $account,
+                        SessionAdministrationOperation::RevokeSelected, [[
+                            'session' => $session->value,
+                            'outcome' => 'revoked',
+                            'expected_generation' => 1,
+                            'actual_generation' => 1,
+                        ]]);
+
+                    throw new \RuntimeException('Injected post-capture failure.');
+                });
+            self::fail('A failed operation committed its event capture.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('Injected post-capture failure.', $exception->getMessage());
+        }
+
+        self::assertSame($outboxCount, DB::table('durable_outbox')->count());
+        self::assertDatabaseMissing('execution_attempts', ['request_key' => $requestKey]);
+    }
+
     public function test_bulk_session_revoke_reports_expired_terminal_stale_and_revoked_targets_exactly(): void
     {
         [, $root, $rootSession] = $this->policyRoot();
