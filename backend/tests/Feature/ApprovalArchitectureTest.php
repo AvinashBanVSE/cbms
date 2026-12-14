@@ -314,6 +314,55 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame(2, $operation->calls);
     }
 
+    public function test_unresolved_intent_blocks_execution_of_a_preexisting_equivalent_approved_request(): void
+    {
+        $operation = new ApprovalOperationFake;
+        $service = $this->service($operation);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', governingEntity: 'business-1');
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', governingEntity: 'business-1');
+        $secondContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', ['role-b'], governingEntity: 'business-1');
+        $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
+        $payload = ['amount' => 17];
+        $validFrom = CarbonImmutable::now();
+        $validUntil = $validFrom->addHour();
+        $first = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(
+            hash('sha256', 'unresolved-equivalent-first'), $context, $payload, $validFrom, $validUntil, 'requester-1'), $operation, [$policy]);
+        $second = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(
+            hash('sha256', 'unresolved-equivalent-second'), $secondContext, $payload, $validFrom, $validUntil, 'requester-1'), $operation, [$policy]);
+        self::assertTrue($first->requestCreated);
+        self::assertTrue($second->requestCreated);
+        self::assertIsString($first->requestId);
+        self::assertIsString($second->requestId);
+        $firstId = $first->requestId;
+        $secondId = $second->requestId;
+        self::assertNotSame($firstId, $secondId);
+
+        $service->decide($firstId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+        $service->decide($secondId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($firstId, $operation, $reviewer);
+            self::fail('Uncertain equivalent request execution was reported as success.');
+        } catch (ApprovalSecureError) {
+            self::assertSame('uncertain', DB::table('approval_requests')->where('id', $firstId)->value('execution_control'));
+        }
+
+        $operation->mode = 'success';
+        try {
+            $service->execute($secondId, $operation, $reviewer);
+            self::fail('A pre-existing equivalent Approved request bypassed unresolved intent.');
+        } catch (ApprovalSecureError) {
+            self::assertSame('ready', DB::table('approval_requests')->where('id', $secondId)->value('execution_control'));
+        }
+
+        self::assertSame(1, $operation->calls);
+        self::assertSame(0, DB::table('execution_attempts')->where('owner', 'Approval')
+            ->where('request_key', DB::table('approval_requests')->where('id', $secondId)->value('request_key'))->count());
+    }
+
     public function test_policy_and_request_transition_matrices_are_exact(): void
     {
         $this->assertTrue(ApprovalPolicyLifecycle::canTransition(ApprovalPolicyState::ACTIVE, ApprovalPolicyState::INACTIVE));
