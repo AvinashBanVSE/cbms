@@ -31,7 +31,7 @@ final readonly class MainPortalOperationalOverview
                 ->join('installation_controls as control', 'control.target_id', '=', 'portal.target_id')
                 ->where('portal.target_id', $target->value)->where('control.state', 'installed')
                 ->sharedLock()->first(['portal.id', 'control.generation']);
-            if ($portal === null || ! is_string($portal->id) || ! is_numeric($portal->generation)) {
+            if ($portal === null || ! is_numeric($portal->generation)) {
                 throw new InvalidArgumentException('Main Portal overview unavailable.');
             }
 
