@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Security;
+
+use App\Application\Approval\ApprovalConditionParameter;
+use App\Application\Approval\ApprovalOperationContract;
+use App\Application\Approval\ApprovalRequestState;
+use App\Application\Approval\ApprovalResolutionContext;
+use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\ExecutionEvidence;
+use App\Application\Approval\ReviewerAuthorityBinding;
+use App\Application\Authorization\RoleOwner;
+use App\Application\Execution\ExecutionOutcome;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/** One exact Session intent bound to current requester authority and the existing security writer. */
+final readonly class SessionAdministrationApprovalOperation implements ApprovalOperationContract
+{
+    public function __construct(
+        private SessionAdministrationIntent $intent,
+        private CanonicalIdentifier $requester,
+        private RoleOwner $workingContext,
+        private SessionAdministrationApprovalContext $contexts,
+        private SessionAdministrationReviewerBinding $reviewers,
+        private AdministrativeSessionOperations $writer,
+        private ?SessionAdministrationExecutionBinding $execution = null,
+    ) {}
+
+    public function identity(): string
+    {
+        return $this->intent->operation->value;
+    }
+
+    public function version(): int
+    {
+        return 1;
+    }
+
+    public function permissionReference(): string
+    {
+        return $this->identity();
+    }
+
+    public function reviewerBinding(): ReviewerAuthorityBinding
+    {
+        return $this->reviewers;
+    }
+
+    /** @return array<string,ApprovalConditionParameter> */
+    public function conditionParameters(): array
+    {
+        return $this->intent->operation->conditionParameters();
+    }
+
+    public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
+    {
+        SecurityChangeFence::assertHeld();
+        if ($requesterReference !== $this->requester->value || ! $this->matchesBoundary($actorContext)) {
+            return null;
+        }
+        try {
+            return $this->contexts->current($this->requester, $this->workingContext, $this->intent->operation,
+                $this->intent->account, $this->intent->targets);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    public function authorizeLifecycle(string $action, ApprovalResolutionContext $context, ApprovalRequestState $currentState): void
+    {
+        SecurityChangeFence::assertHeld();
+        if (! in_array($action, ['withdrawal', 'expiry', 'invalidation', 'reconciliation'], true)
+            || ! $this->matchesBoundary($context) || $context->actorReference !== $this->requester->value
+            || $currentState->isTerminal()) {
+            throw new ApprovalSecureError;
+        }
+        // Expiry and invalidation must remain possible after authority is lost.
+        if (in_array($action, ['withdrawal', 'reconciliation'], true)
+            && $this->currentRequesterContext($context, $this->requester->value) === null) {
+            throw new ApprovalSecureError;
+        }
+    }
+
+    /** @param array<string,mixed> $payload */
+    public function validateRequest(ApprovalResolutionContext $context, array $payload): void
+    {
+        $this->assertCurrentRequest($context, $payload);
+    }
+
+    /** @param array<string,mixed> $payload */
+    public function revalidate(ApprovalResolutionContext $context, array $payload): void
+    {
+        $this->assertCurrentRequest($context, $payload);
+    }
+
+    /** @param array<string,mixed> $payload */
+    public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
+    {
+        $this->assertCurrentRequest($context, $payload);
+        $binding = $this->execution;
+        if ($binding === null || $binding->actor->account->value !== $this->requester->value) {
+            throw new ApprovalSecureError;
+        }
+        CanonicalIdentifier::fromString($attemptId);
+        $command = new SessionAdministrationCommand($this->intent->operation, $this->intent->account,
+            $this->intent->targets, $this->intent->reason, self::securityRequestKey($attemptId),
+            $binding->confirmation, $binding->freshProof, $binding->preview);
+        $result = $this->writer->revoke($binding->actor, $binding->session, $binding->secret, $command);
+
+        return new ExecutionOutcome($result->attempt->value, [
+            'security_attempt' => $result->attempt->value,
+            'target_count' => count($result->outcomes),
+        ]);
+    }
+
+    /** @param array<string,mixed> $payload */
+    public function authoritativeOutcome(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionEvidence
+    {
+        SecurityChangeFence::assertHeld();
+        $this->assertPayloadAndBoundary($context, $payload);
+        CanonicalIdentifier::fromString($attemptId);
+        /** @var object{status:string,completed_at:?string,outcome_key:?string}|null $outer */
+        $outer = DB::table('execution_attempts')->where('id', $attemptId)->where('owner', 'Approval')
+            ->where('operation', $this->identity())->where('context_key', $context->businessContext)->first(['status', 'completed_at', 'outcome_key']);
+        $now = CarbonImmutable::now();
+        if ($outer === null) {
+            return ExecutionEvidence::uncertain($now, 'approval-attempt-unavailable');
+        }
+        /** @var object{id:string,status:string}|null $inner */
+        $inner = DB::table('execution_attempts')->where('owner', 'security')->where('operation', $this->identity())
+            ->where('context_key', $this->intent->account->value)->where('request_key', self::securityRequestKey($attemptId))->first(['id', 'status']);
+        if ($outer->status === 'committed' && $outer->completed_at !== null && $inner !== null && $inner->status === 'committed'
+            && $outer->outcome_key === $inner->id
+            && DB::table('mandatory_audit')->where('attempt_id', $attemptId)->where('owner', 'Approval')->exists()
+            && DB::table('mandatory_audit')->where('attempt_id', $inner->id)->where('owner', 'security')->exists()
+            && $this->exactHistoryExists($inner->id)) {
+            $committed = CarbonImmutable::parse($outer->completed_at);
+
+            return ExecutionEvidence::success($committed, $committed, $inner->id);
+        }
+        if ($outer->status === 'uncertain' && $inner === null) {
+            return ExecutionEvidence::noSuccess($now, 'atomic-security-attempt-absent');
+        }
+        if ($outer->status === 'committed' || $inner?->status === 'committed') {
+            return ExecutionEvidence::unauthorizedMutation($now, 'session-commit-evidence-mismatch');
+        }
+
+        return ExecutionEvidence::uncertain($now, 'session-effect-unresolved');
+    }
+
+    /** @param array<string,mixed> $payload */
+    private function assertCurrentRequest(ApprovalResolutionContext $context, array $payload): void
+    {
+        SecurityChangeFence::assertHeld();
+        $this->assertPayloadAndBoundary($context, $payload);
+        if ($context->actorReference !== $this->requester->value) {
+            throw new ApprovalSecureError;
+        }
+        $current = $this->currentRequesterContext($context, $context->actorReference);
+        if ($current === null || $current->roleReferences !== $context->roleReferences
+            || $current->facts !== $context->facts || $current->protectedOwner !== $context->protectedOwner) {
+            throw new ApprovalSecureError;
+        }
+    }
+
+    /** @param array<string,mixed> $payload */
+    private function assertPayloadAndBoundary(ApprovalResolutionContext $context, array $payload): void
+    {
+        if (! $this->matchesBoundary($context)) {
+            throw new ApprovalSecureError;
+        }
+        try {
+            $this->intent->assertPayloadMatches($payload);
+        } catch (InvalidArgumentException) {
+            throw new ApprovalSecureError;
+        }
+    }
+
+    private function matchesBoundary(ApprovalResolutionContext $context): bool
+    {
+        return $context->operation === $this->identity() && $context->targetReference === $this->intent->account->value
+            && $context->accountContext === $this->workingContext->type
+            && $context->businessContext === $this->workingContext->id->value
+            && ($context->governingEntity ?: $context->businessContext) === $this->workingContext->id->value
+            && $context->beneficiaryReferences === [$this->intent->account->value]
+            && ($context->facts['target_count'] ?? null) === count($this->intent->targets);
+    }
+
+    private static function securityRequestKey(string $approvalAttempt): string
+    {
+        return 'approval:'.$approvalAttempt;
+    }
+
+    private function exactHistoryExists(string $securityAttempt): bool
+    {
+        /** @var list<object{session_id:string,expected_generation:int|string}> $history */
+        $history = DB::table('session_security_history')->where('attempt_id', $securityAttempt)
+            ->where('account_id', $this->intent->account->value)->where('operation', $this->identity())
+            ->orderBy('session_id')->get(['session_id', 'expected_generation'])->all();
+        if (count($history) !== count($this->intent->targets)) {
+            return false;
+        }
+        foreach ($this->intent->targets as $index => $target) {
+            if ($history[$index]->session_id !== $target->session->value
+                || (int) $history[$index]->expected_generation !== $target->generation) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

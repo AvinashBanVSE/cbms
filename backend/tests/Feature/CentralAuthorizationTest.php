@@ -8,6 +8,7 @@ use App\Application\AccountIdentity\AccountLifecycle;
 use App\Application\AccountIdentity\AccountStateWriter;
 use App\Application\AccountIdentity\DesignationReplacement;
 use App\Application\AccountIdentity\UnitAssociationLifecycle;
+use App\Application\Approval\ApprovalOperationRegistry;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalReviewerSelectors;
 use App\Application\Approval\ApprovalSecureError;
@@ -78,9 +79,11 @@ use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionAdministrationApprovalContext;
+use App\Application\Security\SessionAdministrationApprovalOperation;
 use App\Application\Security\SessionAdministrationCommand;
 use App\Application\Security\SessionAdministrationEventCapture;
 use App\Application\Security\SessionAdministrationHistory;
+use App\Application\Security\SessionAdministrationIntent;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionAdministrationReviewerBinding;
@@ -2904,6 +2907,25 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $command = new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $subject->account,
             [new SessionAdministrationTarget($targetSession, $generation)], 'Confirmed administrative revocation',
             'request-'.CanonicalIdentifier::generate()->value, CanonicalIdentifier::generate(), new SessionAdministrationProof($password, null));
+
+        SecurityChangeFence::acquire();
+        $intent = $command->intent();
+        $contexts = new SessionAdministrationApprovalContext($this->evaluator);
+        $request = $contexts->current($actor->account, $owner, $intent->operation, $intent->account, $intent->targets);
+        $reviewers = new SessionAdministrationReviewerBinding(
+            new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
+            $access, $this->evaluator, $owner, $request, $intent->operation, $intent->account, $intent->targets);
+        $approval = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $service);
+        $registry = new ApprovalOperationRegistry;
+        $registry->register($approval);
+        self::assertSame($intent->operation->value, $approval->identity());
+        self::assertEquals($intent->operation->conditionParameters(), $registry->conditionParameters($approval->identity()));
+        $approval->validateRequest($request, $intent->payload());
+        $approval->revalidate($request, $intent->payload());
+        self::assertSame($request->actorReference, $approval->currentRequesterContext($request, $actor->account->value)?->actorReference);
+        $this->deny(fn () => $approval->validateRequest($request, new SessionAdministrationIntent(
+            $intent->operation, $intent->account, $intent->targets, 'Different reason')->payload()));
+        $this->deny(fn () => $approval->execute($request, $intent->payload(), CanonicalIdentifier::generate()->value));
 
         $result = $service->revoke($actor, $session, self::SECRET, $command);
 
