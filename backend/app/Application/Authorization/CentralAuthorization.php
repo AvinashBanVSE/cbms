@@ -429,6 +429,29 @@ final class CentralAuthorization
         CanonicalIdentifier $account,
         array $selection,
     ): bool {
+        return $this->sessionAdministrationCandidate($candidate, $context, $operation, $account, $selection, true);
+    }
+
+    /**
+     * Current positive execution authority for the original requester of an Approval Request.
+     * This offline check issues no Session, proof, Approval, Clearance or mutation authority.
+     *
+     * @param  list<CanonicalIdentifier>  $selection
+     */
+    public function sessionExecutionCandidate(
+        CanonicalIdentifier $candidate,
+        RoleOwner $context,
+        SessionAdministrationOperation $operation,
+        CanonicalIdentifier $account,
+        array $selection,
+    ): bool {
+        return $this->sessionAdministrationCandidate($candidate, $context, $operation, $account, $selection, false);
+    }
+
+    /** @param list<CanonicalIdentifier> $selection */
+    private function sessionAdministrationCandidate(CanonicalIdentifier $candidate, RoleOwner $context,
+        SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $selection, bool $review): bool
+    {
         $this->requireTransaction();
         SecurityAccounts::lockMany($candidate, $account);
         try {
@@ -448,7 +471,7 @@ final class CentralAuthorization
             if ($root === null && $working->id->value !== $target->id->value) {
                 return false;
             }
-            $key = $operation->reviewPermission();
+            $key = $review ? $operation->reviewPermission() : $operation->value;
             $this->accountGrant($candidate, $working, $target, $root, $key, $account, 'session');
             $ids = array_map(static fn (CanonicalIdentifier $id): string => $id->value, $selection);
             if (count($ids) !== count(array_unique($ids))) {
@@ -466,7 +489,7 @@ final class CentralAuthorization
             $permission = $this->permission($key, $target, $working, $root, 'session');
             foreach ($selection as $record) {
                 $this->assertPositive($candidate, $working, $target, $permission, $root,
-                    record: $record, recordAccount: $account, allowDelegation: false);
+                    record: $record, recordAccount: $account, allowDelegation: ! $review);
             }
 
             return true;

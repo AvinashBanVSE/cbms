@@ -77,6 +77,7 @@ use App\Application\Security\PasswordPolicy;
 use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
+use App\Application\Security\SessionAdministrationApprovalContext;
 use App\Application\Security\SessionAdministrationCommand;
 use App\Application\Security\SessionAdministrationEventCapture;
 use App\Application\Security\SessionAdministrationHistory;
@@ -2636,10 +2637,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [, $foreign] = $this->account($owner);
         $this->scopeRow($actor, $owner, 'Self');
         foreach (SessionAdministrationOperation::cases() as $operation) {
+            $executionCandidate = fn () => $this->evaluator->sessionExecutionCandidate($actor->account, $owner,
+                $operation, $subject->account, [$target]);
             $review = fn () => $this->evaluator->sessionRecords($actor, $session, self::SECRET,
                 $operation->reviewPermission(), $subject->account, [$target]);
             $this->deny($review);
-            $this->grant($actor, $operation->value);
+            self::assertFalse($executionCandidate());
+            $executionGrant = $this->grant($actor, $operation->value);
+            self::assertTrue($executionCandidate());
+            self::assertFalse($this->evaluator->sessionExecutionCandidate($actor->account, $owner,
+                $operation, $subject->account, [$foreign]));
             $this->deny($review);
             $grant = $this->grant($actor, $operation->reviewPermission());
             $review();
@@ -2647,8 +2654,40 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $operation->reviewPermission(), $subject->account, [$foreign]));
             DB::table('authorization_direct_grants')->where('id', $grant)->update(['ended_at' => now()]);
             $this->deny($review);
+            self::assertTrue($executionCandidate());
+            DB::table('authorization_direct_grants')->where('id', $executionGrant)->update(['ended_at' => now()]);
+            self::assertFalse($executionCandidate());
         }
         self::assertDatabaseHas('normal_sessions', ['id' => $target->value, 'state' => 'Active']);
+    }
+
+    public function test_session_approval_context_uses_current_execution_authority_and_exact_generation(): void
+    {
+        $owner = $this->business('organization');
+        [$actor] = $this->account($owner);
+        [$subject, $record] = $this->account($owner);
+        $operation = SessionAdministrationOperation::RevokeSelected;
+        $generation = (int) DB::table('normal_sessions')->where('id', $record->value)->value('generation');
+        $targets = [new SessionAdministrationTarget($record, $generation)];
+        $factory = new SessionAdministrationApprovalContext($this->evaluator);
+        SecurityChangeFence::acquire();
+        $current = fn () => $factory->current($actor->account, $owner, $operation, $subject->account, $targets);
+        $this->deny($current);
+
+        $grant = $this->grant($actor, $operation->value);
+        $this->scopeRow($actor, $owner, 'Self');
+        $context = $current();
+        self::assertSame($actor->account->value, $context->actorReference);
+        self::assertSame($subject->account->value, $context->targetReference);
+        self::assertSame([$subject->account->value], $context->beneficiaryReferences);
+        self::assertSame(['target_count' => 1], $context->facts);
+        self::assertFalse($context->protectedOwner);
+
+        $this->deny(fn () => $factory->current($actor->account, $owner, $operation, $subject->account,
+            [new SessionAdministrationTarget($record, $generation + 1)]));
+        DB::table('authorization_direct_grants')->where('id', $grant)->update(['ended_at' => now()]);
+        $this->deny($current);
+        self::assertDatabaseHas('normal_sessions', ['id' => $record->value, 'state' => 'Active']);
     }
 
     public function test_review_permission_never_confers_execution_and_ordinary_delegation_cannot_confer_review(): void
