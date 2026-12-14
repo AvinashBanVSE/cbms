@@ -8,6 +8,8 @@ use App\Application\AccountIdentity\AccountLifecycle;
 use App\Application\AccountIdentity\AccountStateWriter;
 use App\Application\AccountIdentity\DesignationReplacement;
 use App\Application\AccountIdentity\UnitAssociationLifecycle;
+use App\Application\Approval\ApprovalReviewerSelectors;
+use App\Application\Approval\ApprovalStage;
 use App\Application\Authorization\AdministrativeLockout;
 use App\Application\Authorization\AdministrativePathReadiness;
 use App\Application\Authorization\AuthenticatedAuthorityChange;
@@ -2538,6 +2540,44 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $ordinary = new AuthenticatedDataProtectionChange($this->evaluator,
             new ClearanceManagementCeilings($this->evaluator), $elements, $actor, $session, self::SECRET, $this);
         $this->deny(fn () => $writer->history($owner, $grant, $ordinary));
+    }
+
+    public function test_reviewer_selectors_resolve_current_individuals_without_conferring_review_authority(): void
+    {
+        $owner = $this->business('organization');
+        $other = $this->business('organization');
+        [$first, $session] = $this->account($owner);
+        [$second] = $this->account($owner);
+        [$foreign] = $this->account($other);
+        [$subject, $target] = $this->account($owner);
+        $roles = new EntityRoles($this->catalogue, new RoleTemplates($this->catalogue, $this), $this);
+        $role = $roles->create($owner, 'Review selector', '', []);
+        $otherRole = $roles->create($other, 'Foreign selector', '', []);
+        $assignment = $roles->assign($owner, $role, 1, $first->account);
+        $roles->assign($owner, $role, 1, $second->account);
+        $roles->assign($other, $otherRole, 1, $foreign->account);
+        $stage = new ApprovalStage('review', 0, 1, [
+            ['kind' => 'user', 'reference' => $first->account->value],
+            ['kind' => 'role', 'reference' => $role->value],
+            ['kind' => 'role', 'reference' => $otherRole->value],
+            ['kind' => 'user', 'reference' => $foreign->account->value],
+        ]);
+        $selectors = new ApprovalReviewerSelectors;
+        $expected = [$first->account->value, $second->account->value];
+        sort($expected, SORT_STRING);
+        self::assertSame($expected, array_column($selectors->resolve($stage, $owner), 'reference'));
+        $this->scopeRow($first, $owner, 'Self');
+        $this->deny(fn () => $this->evaluator->sessionRecords($first, $session, self::SECRET,
+            SessionAdministrationOperation::RevokeSelected->reviewPermission(), $subject->account, [$target]));
+        $roleOnly = new ApprovalStage('role-only', 0, 1, [['kind' => 'role', 'reference' => $role->value]]);
+        $this->accountState($second, 'Active', 'Suspended', 2);
+        self::assertSame([$first->account->value], array_column($selectors->resolve($roleOnly, $owner), 'reference'));
+        $this->accountState($second, 'Suspended', 'Active', 3);
+        $roles->revoke($owner, $role, 1, $assignment);
+        self::assertSame([$second->account->value], array_column($selectors->resolve($roleOnly, $owner), 'reference'));
+        $roles->transition($owner, $role, 1, 'Inactive');
+        self::assertSame([], $selectors->resolve($roleOnly, $owner));
+        self::assertDatabaseHas('authorization_role_assignments', ['id' => $assignment->value, 'account_id' => $first->account->value]);
     }
 
     public function test_session_review_permission_is_independent_of_execution_and_exact_to_target_account(): void
