@@ -10,6 +10,21 @@ enum ChannelContractVersionState: string
     case Published = 'published';
     case Discarded = 'discarded';
 
+    public function isInitial(): bool
+    {
+        return $this === self::Draft;
+    }
+
+    public function isTerminal(): bool
+    {
+        return $this !== self::Draft;
+    }
+
+    public function allowsEdit(): bool
+    {
+        return $this === self::Draft;
+    }
+
     public function allowsTransitionTo(self $next): bool
     {
         return $this === self::Draft && in_array($next, [self::Published, self::Discarded], true);

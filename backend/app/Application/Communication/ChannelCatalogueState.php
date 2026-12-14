@@ -11,6 +11,21 @@ enum ChannelCatalogueState: string
     case Inactive = 'inactive';
     case Archived = 'archived';
 
+    public function isInitial(): bool
+    {
+        return $this === self::Draft;
+    }
+
+    public function isTerminal(): bool
+    {
+        return $this === self::Archived;
+    }
+
+    public function allowsMetadataEdit(): bool
+    {
+        return $this === self::Draft;
+    }
+
     public function allowsTransitionTo(self $next): bool
     {
         return in_array($next, match ($this) {

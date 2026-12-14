@@ -20,7 +20,14 @@ final class ChannelLifecycleContractTest extends TestCase
         ];
 
         self::assertCount(4, ChannelCatalogueState::cases());
+        self::assertSame([ChannelCatalogueState::Draft], array_values(array_filter(
+            ChannelCatalogueState::cases(), static fn (ChannelCatalogueState $state): bool => $state->isInitial(),
+        )));
+        self::assertSame([ChannelCatalogueState::Archived], array_values(array_filter(
+            ChannelCatalogueState::cases(), static fn (ChannelCatalogueState $state): bool => $state->isTerminal(),
+        )));
         foreach (ChannelCatalogueState::cases() as $state) {
+            self::assertSame($state === ChannelCatalogueState::Draft, $state->allowsMetadataEdit());
             $allowed = $matrix[$state->value];
             foreach (ChannelCatalogueState::cases() as $next) {
                 self::assertSame(in_array($next->value, $allowed, true), $state->allowsTransitionTo($next),
@@ -39,7 +46,14 @@ final class ChannelLifecycleContractTest extends TestCase
         ];
 
         self::assertCount(3, ChannelContractVersionState::cases());
+        self::assertSame([ChannelContractVersionState::Draft], array_values(array_filter(
+            ChannelContractVersionState::cases(), static fn (ChannelContractVersionState $state): bool => $state->isInitial(),
+        )));
+        self::assertSame([ChannelContractVersionState::Published, ChannelContractVersionState::Discarded], array_values(array_filter(
+            ChannelContractVersionState::cases(), static fn (ChannelContractVersionState $state): bool => $state->isTerminal(),
+        )));
         foreach (ChannelContractVersionState::cases() as $state) {
+            self::assertSame($state === ChannelContractVersionState::Draft, $state->allowsEdit());
             $allowed = $matrix[$state->value];
             foreach (ChannelContractVersionState::cases() as $next) {
                 self::assertSame(in_array($next->value, $allowed, true), $state->allowsTransitionTo($next),
