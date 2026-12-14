@@ -15,6 +15,7 @@ use App\Application\Execution\RegisteredOperation;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\AdministrativeSessionOperations;
 use App\Application\Security\SessionAdministrationCommand;
+use App\Application\Security\SessionAdministrationEventCapture;
 use App\Application\Security\SessionAdministrationHistory;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
@@ -197,7 +198,9 @@ final class SessionAdministrationCommandTest extends TestCase
         $ledger = (new \ReflectionClass(SessionLedger::class))->newInstanceWithoutConstructor();
         $authorization = new CentralAuthorization($registry, new AuthorizationCatalogue, new AuthorityScope, $ledger);
         $protection = (new \ReflectionClass(DataProtectionAccess::class))->newInstanceWithoutConstructor();
-        $execution = new ExecutionTransaction(new EventRegistry);
+        $events = new EventRegistry;
+        $execution = new ExecutionTransaction($events);
+        $eventCapture = new SessionAdministrationEventCapture($execution, $events);
         $safeguards = new class implements SessionAdministrationSafeguards
         {
             public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret, SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $targets, CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason, string $fingerprint, CanonicalIdentifier $attempt): array
@@ -212,6 +215,6 @@ final class SessionAdministrationCommandTest extends TestCase
         };
 
         return new AdministrativeSessionOperations($authorization, $protection, $safeguards, $ledger, $execution, $registry,
-            new SessionAdministrationHistory);
+            new SessionAdministrationHistory, $eventCapture);
     }
 }

@@ -43,8 +43,8 @@ interface SessionAdministrationSafeguards
     ): array;
 
     /**
-     * Persist per-target session history and stage only the registered events justified by actual
-     * committed outcomes in the same transaction. Perform no external I/O.
+     * Persist per-target session history in the same transaction. The owning operation separately
+     * captures registered events from these actual outcomes; no external I/O is permitted.
      *
      * @param  array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier, riskConfirmation: ?CanonicalIdentifier}  $evidence
      * @param  list<array{session: string, outcome: string, expected_generation: int, actual_generation: int}>  $outcomes

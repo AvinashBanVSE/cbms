@@ -74,6 +74,7 @@ use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionAdministrationCommand;
+use App\Application\Security\SessionAdministrationEventCapture;
 use App\Application\Security\SessionAdministrationHistory;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
@@ -2613,8 +2614,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $this->outcomes = $outcomes;
             }
         };
+        $events = new EventRegistry;
+        $execution = new ExecutionTransaction($events);
+        $eventCapture = new SessionAdministrationEventCapture($execution, $events);
         $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards, $this->sessionLedger,
-            new ExecutionTransaction(new EventRegistry), $this->registry, new SessionAdministrationHistory);
+            $execution, $this->registry, new SessionAdministrationHistory, $eventCapture);
         $generation = (int) DB::table('normal_sessions')->where('id', $targetSession->value)->value('generation');
         $command = new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $subject->account,
             [new SessionAdministrationTarget($targetSession, $generation)], 'Confirmed administrative revocation',
@@ -2631,6 +2635,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ]], $outcomes);
         self::assertSame('committed', DB::table('execution_attempts')->where('id', $result->attempt->value)->value('status'));
         self::assertDatabaseHas('mandatory_audit', ['attempt_id' => $result->attempt->value, 'event' => 'sessions.revoke_other']);
+        $outbox = DB::table('durable_outbox')->where('attempt_id', $result->attempt->value)->where('owner', 'security')->first();
+        self::assertNotNull($outbox);
+        self::assertSame(SessionAdministrationEventCapture::EVENT, $outbox->event);
+        self::assertSame([
+            'account' => $subject->account->value,
+            'session' => $targetSession->value,
+            'operation' => 'sessions.revoke_other',
+        ], json_decode($outbox->payload, true, 512, JSON_THROW_ON_ERROR));
         $auditFacts = DB::table('mandatory_audit')->where('attempt_id', $result->attempt->value)->value('facts');
         $auditFacts = is_string($auditFacts) ? json_decode($auditFacts, true, 512, JSON_THROW_ON_ERROR) : null;
         self::assertIsArray($auditFacts);
@@ -2668,6 +2680,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $replay = $service->revoke($actor, $session, self::SECRET, $command);
         self::assertSame($result->attempt->value, $replay->attempt->value);
         self::assertSame(1, DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->count());
+        self::assertSame(1, DB::table('durable_outbox')->where('attempt_id', $result->attempt->value)->count());
         self::assertSame('revoked', $result->outcomes[0]['outcome']);
     }
 
@@ -2748,8 +2761,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $this->recorded = $outcomes;
             }
         };
+        $events = new EventRegistry;
+        $execution = new ExecutionTransaction($events);
+        $eventCapture = new SessionAdministrationEventCapture($execution, $events);
         $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards, $this->sessionLedger,
-            new ExecutionTransaction(new EventRegistry), $this->registry, new SessionAdministrationHistory);
+            $execution, $this->registry, new SessionAdministrationHistory, $eventCapture);
         $targets = [
             new SessionAdministrationTarget($activeSession, 1),
             new SessionAdministrationTarget($expiredSession, 1),
@@ -2794,6 +2810,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ksort($expectedGenerations);
         ksort($actualGenerations);
         self::assertSame($expectedOutcomes, $recordedOutcomes);
+        self::assertSame(1, DB::table('durable_outbox')->where('attempt_id', $result->attempt->value)->count());
+        $outboxPayload = DB::table('durable_outbox')->where('attempt_id', $result->attempt->value)->value('payload');
+        self::assertSame([
+            'account' => $subject->account->value,
+            'session' => $activeSession->value,
+            'operation' => 'sessions.bulk_revoke',
+        ], json_decode((string) $outboxPayload, true, 512, JSON_THROW_ON_ERROR));
         $auditFacts = DB::table('mandatory_audit')->where('attempt_id', $result->attempt->value)->value('facts');
         $auditFacts = is_string($auditFacts) ? json_decode($auditFacts, true, 512, JSON_THROW_ON_ERROR) : null;
         self::assertIsArray($auditFacts);
