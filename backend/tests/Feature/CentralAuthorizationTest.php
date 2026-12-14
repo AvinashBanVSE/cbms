@@ -64,6 +64,7 @@ use App\Application\Provisioning\CreationPlan;
 use App\Application\Security\AdministrativeRecovery;
 use App\Application\Security\AdministrativeRecoveryEffects;
 use App\Application\Security\AdministrativeRecoveryPurpose;
+use App\Application\Security\AdministrativeSessionOperations;
 use App\Application\Security\BreachChecker;
 use App\Application\Security\CredentialService;
 use App\Application\Security\DeliveredOtp;
@@ -72,7 +73,10 @@ use App\Application\Security\PasswordPolicy;
 use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
+use App\Application\Security\SessionAdministrationCommand;
+use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationSafeguards;
+use App\Application\Security\SessionAdministrationTarget;
 use App\Application\Security\SessionBinding;
 use App\Application\Security\SessionBindingProvider;
 use App\Application\Security\SessionLedger;
@@ -2198,6 +2202,80 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $write([$record]);
         $this->deny(fn () => $write([$otherRecord]));
         self::assertDatabaseHas('normal_sessions', ['id' => $record->value, 'state' => 'Active']);
+    }
+
+    public function test_administrative_session_revoke_rechecks_authority_and_clearance_and_records_exact_outcome(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $targetSession] = $this->account($owner);
+        $this->grant($actor, 'sessions.revoke_other');
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $writer = new SensitiveClearanceGovernance($elements);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        $writer->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
+            $owner->id->value, 'normal_sessions', 'sessions.revoke_other', 'state', $targetSession->value,
+            'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact session write Clearance', $authority);
+
+        $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $outcomes = [];
+        $safeguards = new class($outcomes) implements SessionAdministrationSafeguards
+        {
+            public array $outcomes;
+
+            public function __construct(array &$outcomes)
+            {
+                $this->outcomes = &$outcomes;
+            }
+
+            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
+                SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $targets,
+                CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason,
+                string $fingerprint, CanonicalIdentifier $attempt): array
+            {
+                if ($operation !== SessionAdministrationOperation::RevokeSelected || count($targets) !== 1
+                    || $confirmation->value === '' || $reason === '' || $fingerprint === '') {
+                    throw new \LogicException('Invalid exact session safeguards fixture.');
+                }
+
+                return [
+                    'proof' => CanonicalIdentifier::generate(),
+                    'approval' => null,
+                    'entitlementDecision' => CanonicalIdentifier::generate(),
+                    'riskConfirmation' => null,
+                ];
+            }
+
+            public function recordOutcomes(TrustedContext $actor, CanonicalIdentifier $account,
+                SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence,
+                array $outcomes, string $reason): void
+            {
+                $this->outcomes = $outcomes;
+            }
+        };
+        $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards,
+            new ExecutionTransaction(new EventRegistry), $this->registry);
+        $generation = (int) DB::table('normal_sessions')->where('id', $targetSession->value)->value('generation');
+        $command = new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $subject->account,
+            [new SessionAdministrationTarget($targetSession, $generation)], 'Confirmed administrative revocation',
+            'request-'.CanonicalIdentifier::generate()->value, CanonicalIdentifier::generate());
+
+        $result = $service->revoke($actor, $session, self::SECRET, $command);
+
+        self::assertSame('Revoked', DB::table('normal_sessions')->where('id', $targetSession->value)->value('state'));
+        self::assertSame([[
+            'session' => $targetSession->value,
+            'outcome' => 'revoked',
+            'expected_generation' => $generation,
+            'actual_generation' => $generation,
+        ]], $outcomes);
+        self::assertSame('committed', DB::table('execution_attempts')->where('id', $result->attempt->value)->value('status'));
+        self::assertDatabaseHas('mandatory_audit', ['attempt_id' => $result->attempt->value, 'event' => 'sessions.revoke_other']);
+        self::assertSame('revoked', $result->outcomes[0]['outcome']);
     }
 
     private function pendingAccount(RoleOwner $draft, bool $designate = true): CanonicalIdentifier
