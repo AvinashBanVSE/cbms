@@ -138,6 +138,77 @@ final class ApprovalArchitectureTest extends TestCase
         (new ApprovalPolicyResolver)->resolve($context, [$invalid]);
     }
 
+    public function test_equivalent_same_subject_policies_are_rejected_but_independent_roles_compose(): void
+    {
+        $context = ApprovalResolutionContext::fromVerifiedFacts('user-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', ['role-a', 'role-b']);
+        $resolver = new ApprovalPolicyResolver;
+        $first = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
+        $independent = $this->policy(ApprovalPolicySource::ROLE, 'role-b', [$this->stage('one', 0, 1)]);
+        self::assertCount(2, $resolver->resolve($context, [$first, $independent])->policies);
+
+        foreach ([ApprovalPolicySource::ROLE, ApprovalPolicySource::BUSINESS] as $source) {
+            $subject = $source === ApprovalPolicySource::ROLE ? 'role-a' : null;
+            $policies = [
+                $this->policy($source, $subject, [$this->stage('one', 0, 1)]),
+                $this->policy($source, $subject, [$this->stage('one', 0, 1)]),
+            ];
+            try {
+                $resolver->resolve($context, $policies);
+                self::fail('Equivalent duplicate policies were accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Equivalent duplicate approval policy.', $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_policy_creation_rejects_equivalent_duplicates_without_writing_evidence(): void
+    {
+        $store = new ApprovalPolicyStore;
+        $first = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
+        $duplicate = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)]);
+        $independent = $this->policy(ApprovalPolicySource::ROLE, 'role-b', [$this->stage('one', 0, 1)]);
+        $store->create($first, 'manager-1', 'Original');
+        $store->create($independent, 'manager-1', 'Independent role');
+
+        try {
+            $store->create($duplicate, 'manager-1', 'Duplicate');
+            self::fail('Duplicate policy was persisted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Equivalent duplicate approval policy.', $exception->getMessage());
+        }
+        self::assertFalse(DB::table('approval_policies')->where('id', $duplicate->id)->exists());
+        self::assertFalse(DB::table('approval_policy_history')->where('policy_id', $duplicate->id)->exists());
+        self::assertFalse(DB::table('approval_policy_revisions')->where('policy_id', $duplicate->id)->exists());
+        self::assertSame(1, $store->get($first->id)->version);
+        self::assertSame(1, $store->get($independent->id)->version);
+    }
+
+    public function test_duplicate_policy_modification_preserves_original_revision_and_history(): void
+    {
+        $store = new ApprovalPolicyStore;
+        $first = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
+        $second = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('two', 0, 2)]);
+        $store->create($first, 'manager-1', 'First policy');
+        $store->create($second, 'manager-1', 'Different policy');
+        $history = DB::table('approval_policy_history')->where('policy_id', $second->id)->get()->all();
+        $duplicate = new ApprovalPolicy($second->id, $second->governingEntity, $second->accountContext,
+            $second->businessContext, $second->source, $second->subjectReference, $second->operation,
+            $first->targetBoundary, $first->conditions, $first->stages, 2, $second->state, $second->creatorReference);
+
+        try {
+            $store->modify($duplicate, 'manager-1', 'Duplicate existing policy');
+            self::fail('Equivalent modification was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Equivalent duplicate approval policy.', $exception->getMessage());
+        }
+
+        self::assertSame(1, $store->get($second->id)->version);
+        self::assertSame('two', $store->get($second->id)->stages[0]->key);
+        self::assertEquals($history, DB::table('approval_policy_history')->where('policy_id', $second->id)->get()->all());
+        self::assertFalse(DB::table('approval_policy_revisions')->where('policy_id', $second->id)->where('version', 2)->exists());
+    }
+
     public function test_policy_and_request_transition_matrices_are_exact(): void
     {
         $this->assertTrue(ApprovalPolicyLifecycle::canTransition(ApprovalPolicyState::ACTIVE, ApprovalPolicyState::INACTIVE));
@@ -917,8 +988,11 @@ final class ApprovalArchitectureTest extends TestCase
             ApprovalPolicySource::ROLE, 'role-a', 'orders.concurrent', [], [], [$this->stage('one', 0, 1)], 1,
             ApprovalPolicyState::ACTIVE, 'fixture-admin');
         foreach ((new ApprovalPolicyStore)->all() as $existing) {
-            if ($existing->operation === 'orders.concurrent' && $existing->state === ApprovalPolicyState::ACTIVE) {
-                $policy = $existing;
+            if ($existing->operation === 'orders.concurrent' && $existing->state !== ApprovalPolicyState::ARCHIVED) {
+                if ($existing->state === ApprovalPolicyState::INACTIVE) {
+                    (new ApprovalPolicyStore)->transition($existing->id, ApprovalPolicyState::ACTIVE, 'fixture-admin', 'Next independent race scenario');
+                }
+                $policy = (new ApprovalPolicyStore)->get($existing->id);
                 break;
             }
         }

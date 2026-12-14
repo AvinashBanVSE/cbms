@@ -364,3 +364,7 @@ Master §§11.18–11.19 govern the review boundary. `SensitiveClearanceGovernan
 ## Audit A-02 mandatory actual condition types
 
 Master §11.9 and BA.R26 govern `ApprovalCondition::matches`. Non-EXISTS actual facts pass the same scalar type validation as configured scalar values before any PHP comparison or membership operation. `ApprovalArchitectureTest::test_invalid_actual_condition_facts_cannot_resolve_to_no_approval` tests wrong-type mandatory facts through `ApprovalPolicyResolver` and requires an exception for each case. Remaining registered semantic validation and qualification are recorded in the Status Register.
+
+## Audit A-05 equivalent approval policies
+
+Master §11.8 governs `ApprovalPolicyStore::assertDistinct` and `ApprovalPolicyResolver::selectSpecific`. Creation and modification compare exact governing context, source, subject, target and condition/stage configuration while holding the existing applicability lock. Archived policies remain historical evidence. Equivalent same-subject resolution is rejected and independent Role policy composition is preserved. `ApprovalArchitectureTest` binds these controls through `test_equivalent_same_subject_policies_are_rejected_but_independent_roles_compose`, `test_policy_creation_rejects_equivalent_duplicates_without_writing_evidence` and `test_duplicate_policy_modification_preserves_original_revision_and_history`. Qualification status remains in the Status Register.

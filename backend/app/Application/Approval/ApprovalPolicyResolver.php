@@ -94,8 +94,10 @@ final class ApprovalPolicyResolver
     {
         usort($policies, static fn (ApprovalPolicy $left, ApprovalPolicy $right): int => $right->specificity() <=> $left->specificity());
         $top = array_values(array_filter($policies, fn (ApprovalPolicy $policy): bool => $policy->specificity() === $policies[0]->specificity()));
-        if (count($top) > 1 && ! $this->equivalent($top)) {
-            throw new InvalidArgumentException('Ambiguous approval policy.');
+        if (count($top) > 1) {
+            throw new InvalidArgumentException($this->equivalent($top)
+                ? 'Equivalent duplicate approval policy.'
+                : 'Ambiguous approval policy.');
         }
 
         return $top[0];

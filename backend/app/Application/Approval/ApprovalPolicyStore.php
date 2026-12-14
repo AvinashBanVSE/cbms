@@ -50,6 +50,7 @@ final class ApprovalPolicyStore
             if (DB::table('approval_policies')->where('id', $policy->id)->exists()) {
                 throw new InvalidArgumentException('Approval policy already exists.');
             }
+            $this->assertDistinct($policy);
             $this->insert($policy);
             $this->history($policy->id, $policy->version, 'created', null, $policy->state, $actorReference, $reason);
         }, 3);
@@ -100,6 +101,7 @@ final class ApprovalPolicyStore
                 throw new InvalidArgumentException('Approval policy modification is unavailable.');
             }
             $this->requireRevision($row);
+            $this->assertDistinct($policy);
             /** @var array<string,mixed> $columns */
             $columns = $this->columns($policy, $row);
             DB::table('approval_policies')->where('id', $policy->id)->update($columns);
@@ -133,6 +135,27 @@ final class ApprovalPolicyStore
         }
 
         return $policies;
+    }
+
+    /** The caller holds the applicability lock before comparing current policies. */
+    private function assertDistinct(ApprovalPolicy $policy): void
+    {
+        /** @var list<PolicyRow> $rows */
+        $rows = DB::table('approval_policies')->where('account_context', $policy->accountContext)
+            ->where('business_context', $policy->businessContext)->where('operation', $policy->operation)
+            ->where('governing_entity', $policy->governingEntity)->where('source', $policy->source->value)
+            ->where('subject_reference', $policy->subjectReference)->where('id', '<>', $policy->id)
+            ->where('state', '<>', ApprovalPolicyState::ARCHIVED->value)->orderBy('id')->lockForUpdate()->get()->all();
+        foreach ($rows as $row) {
+            $this->requireRevision($row);
+            $existing = $this->hydrate($row);
+            if ($existing->targetBoundary == $policy->targetBoundary
+                && $existing->conditionJoiner === $policy->conditionJoiner
+                && $existing->conditions == $policy->conditions
+                && $existing->stages == $policy->stages) {
+                throw new InvalidArgumentException('Equivalent duplicate approval policy.');
+            }
+        }
     }
 
     private function insert(ApprovalPolicy $policy): void
