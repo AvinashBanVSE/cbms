@@ -35,8 +35,7 @@ enum ChannelCatalogueState: string
         ChannelContractVersionState $currentVersion,
         bool $currentVersionQualified,
         bool $applicabilitySatisfied,
-    ): bool
-    {
+    ): bool {
         return in_array($this, [self::Draft, self::Inactive], true)
             && $currentVersion === ChannelContractVersionState::Published
             && $currentVersionQualified
