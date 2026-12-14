@@ -15,6 +15,7 @@ use App\Application\Execution\RegisteredOperation;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\AdministrativeSessionOperations;
 use App\Application\Security\SessionAdministrationCommand;
+use App\Application\Security\SessionAdministrationHistory;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionAdministrationSafeguards;
@@ -200,6 +201,7 @@ final class SessionAdministrationCommandTest extends TestCase
             }
         };
 
-        return new AdministrativeSessionOperations($authorization, $protection, $safeguards, $ledger, $execution, $registry);
+        return new AdministrativeSessionOperations($authorization, $protection, $safeguards, $ledger, $execution, $registry,
+            new SessionAdministrationHistory);
     }
 }

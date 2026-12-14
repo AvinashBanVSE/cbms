@@ -74,6 +74,7 @@ use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionAdministrationCommand;
+use App\Application\Security\SessionAdministrationHistory;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionAdministrationSafeguards;
@@ -2273,7 +2274,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             }
         };
         $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards, $this->sessionLedger,
-            new ExecutionTransaction(new EventRegistry), $this->registry);
+            new ExecutionTransaction(new EventRegistry), $this->registry, new SessionAdministrationHistory);
         $generation = (int) DB::table('normal_sessions')->where('id', $targetSession->value)->value('generation');
         $command = new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $subject->account,
             [new SessionAdministrationTarget($targetSession, $generation)], 'Confirmed administrative revocation',
@@ -2290,6 +2291,22 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ]], $outcomes);
         self::assertSame('committed', DB::table('execution_attempts')->where('id', $result->attempt->value)->value('status'));
         self::assertDatabaseHas('mandatory_audit', ['attempt_id' => $result->attempt->value, 'event' => 'sessions.revoke_other']);
+        self::assertDatabaseHas('session_security_history', [
+            'attempt_id' => $result->attempt->value,
+            'account_id' => $subject->account->value,
+            'session_id' => $targetSession->value,
+            'outcome' => 'revoked',
+            'expected_generation' => $generation,
+            'actual_generation' => $generation,
+        ]);
+        try {
+            DB::transaction(function () use ($result): void {
+                DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->update(['reason' => 'tampered']);
+            });
+            self::fail('Session security history mutation was accepted.');
+        } catch (QueryException) {
+            self::addToAssertionCount(1);
+        }
         self::assertSame('revoked', $result->outcomes[0]['outcome']);
     }
 
@@ -2372,7 +2389,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             }
         };
         $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards, $this->sessionLedger,
-            new ExecutionTransaction(new EventRegistry), $this->registry);
+            new ExecutionTransaction(new EventRegistry), $this->registry, new SessionAdministrationHistory);
         $targets = [
             new SessionAdministrationTarget($activeSession, 1),
             new SessionAdministrationTarget($expiredSession, 1),
@@ -2417,6 +2434,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ksort($expectedGenerations);
         ksort($actualGenerations);
         self::assertSame($expectedOutcomes, $recordedOutcomes);
+        self::assertSame(4, DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->count());
+        self::assertSame($expectedOutcomes, DB::table('session_security_history')->where('attempt_id', $result->attempt->value)
+            ->pluck('outcome', 'session_id')->all());
         self::assertSame($expectedGenerations, $recordedExpectedGenerations);
         self::assertSame($actualGenerations, $recordedActualGenerations);
         self::assertSame($expectedOutcomes, $resultOutcomes);

@@ -37,6 +37,7 @@ final class FoundationRecordPurposes
             ['security.totp_authenticator', 9, 'totp_authenticators', 'current protected authenticator', 'effective_end', false],
             ['security.totp_challenge', 9, 'totp_challenge_state', 'account-wide attempt evidence', 'effective_end', false],
             ['security.session', 9, 'normal_sessions', 'bounded active and ended Session', 'effective_end', false],
+            ['security.session_history', 4, 'session_security_history', 'immutable per-target administrative session outcomes', 'created', false],
             ['security.retired_verifier', 10, 'retired_session_verifiers', 'protected replay prevention material', 'effective_end', true],
             ['security.session_identity', 8, 'account_session_identities', 'exact Account Context identity', 'business_lifetime', false],
             ['security.authenticator_history', 4, 'authenticator_history', 'immutable authenticator lifecycle', 'created', false],

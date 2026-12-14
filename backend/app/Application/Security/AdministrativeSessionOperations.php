@@ -28,6 +28,7 @@ final readonly class AdministrativeSessionOperations
         private SessionLedger $sessions,
         private ExecutionTransaction $execution,
         private OperationRegistry $operations,
+        private SessionAdministrationHistory $history,
     ) {}
 
     public function revoke(
@@ -125,6 +126,13 @@ final readonly class AdministrativeSessionOperations
                             'actual_generation' => $outcome['actual_generation'],
                         ], $outcomes),
                         trim($command->reason));
+                    $this->history->record($command->account, $command->operation, $attempt,
+                        array_map(static fn (array $outcome): array => [
+                            'session' => $outcome['session']->value,
+                            'outcome' => $outcome['outcome'],
+                            'expected_generation' => $outcome['expected_generation'],
+                            'actual_generation' => $outcome['actual_generation'],
+                        ], $outcomes), trim($command->reason));
 
                     return new ExecutionOutcome($attemptId, [
                         'account' => $command->account->value,
