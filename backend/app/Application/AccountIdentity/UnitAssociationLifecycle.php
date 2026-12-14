@@ -60,10 +60,10 @@ final readonly class UnitAssociationLifecycle
                 AssociationAction::Revoke => ['ended_at' => $at],
             };
             $id = $association === null ? CanonicalIdentifier::generate() : CanonicalIdentifier::fromString($association->id);
-            $scopeLost = false;
+            $scopeReviewRequired = false;
             if (in_array($action, [AssociationAction::Suspend, AssociationAction::Revoke], true)) {
                 $scopes = new AuthorityScope;
-                $scopeLost = $scopes->assigned($account, $scopes->accountContext($account), $scopes->resolve($unit));
+                $scopeReviewRequired = $scopes->assigned($account, $scopes->accountContext($account), $scopes->resolve($unit));
             }
             if ($association === null) {
                 DB::table('user_business_associations')->insert([
@@ -79,7 +79,7 @@ final readonly class UnitAssociationLifecycle
             DB::table('user_business_association_history')->insert([
                 'association_id' => $id->value, 'version' => $next, 'action' => $action->value,
                 'actor_id' => $actor->account->value, 'actor_context_id' => $actor->context->value,
-                'reason' => $reason, 'recorded_at' => DB::raw('clock_timestamp()'), 'scope_lost' => $scopeLost,
+                'reason' => $reason, 'recorded_at' => DB::raw('clock_timestamp()'), 'scope_review_required' => $scopeReviewRequired,
             ]);
 
             return $id;

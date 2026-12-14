@@ -153,11 +153,11 @@ if ($mode === 'populate') {
 } elseif ($mode === 'verify') {
     $rows = DB::table('user_business_association_history')->orderBy('version')->get()->all();
     if (count($rows) !== 2 || $rows[0]->action !== 'establish' || $rows[1]->action !== 'suspend'
-        || $rows[0]->scope_lost !== null || $rows[1]->scope_lost !== null
+        || $rows[0]->scope_review_required !== false || $rows[1]->scope_review_required !== true
         || DB::table('clearance_association_restoration_reviews')->count() !== 0) {
-        throw new RuntimeException('The populated upgrade did not preserve unresolved association evidence.');
+        throw new RuntimeException('The populated upgrade did not preserve the historical association review requirement.');
     }
-    echo "Preserved both pre-upgrade rows with unresolved Scope evidence.\n";
+    echo "Preserved both pre-upgrade rows and conservatively retained the suspend review requirement.\n";
     $request = DB::table('approval_requests')->where('request_key', hash('sha256', 'canonical-approval-request'))->first();
     if ($request === null || $request->state !== 'completed' || ! is_file($preservationFile)
         || file_get_contents($preservationFile) !== $approvalSnapshot()) {

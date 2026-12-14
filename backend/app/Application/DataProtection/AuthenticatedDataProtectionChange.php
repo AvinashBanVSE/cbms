@@ -92,8 +92,8 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
                 if ($end !== null && ! is_string($end)) {
                     throw new InvalidArgumentException('Clearance validity is invalid.');
                 }
-                $kind = $snapshot['selector'] ?? ClearanceSelector::Selected->value;
-                $ids = $snapshot['selector_elements'] ?? [$element->identity];
+                $kind = $snapshot['selector'] ?? null;
+                $ids = $snapshot['selector_elements'] ?? null;
                 if (! is_string($kind) || ClearanceSelector::tryFrom($kind) === null
                     || ! is_array($ids) || ! array_is_list($ids) || array_filter($ids, 'is_string') !== $ids) {
                     throw new InvalidArgumentException('Invalid Clearance selector evidence.');

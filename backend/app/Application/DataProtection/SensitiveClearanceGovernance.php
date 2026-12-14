@@ -163,7 +163,7 @@ final class SensitiveClearanceGovernance
                 throw new InvalidArgumentException('Non-disclosable security material cannot receive Clearance.');
             }
             if (array_intersect(array_keys($changes), ['resource_key', 'operation_key', 'field_key']) !== []) {
-                $selector = ClearanceSelector::from($selection['selector'] ?? ClearanceSelector::Selected->value);
+                $selector = ClearanceSelector::from($selection['selector']);
                 $nextSelection = $this->selection($selector, (string) $after['resource_key'],
                     (string) $after['operation_key'], (string) $after['field_key']);
             }
@@ -263,10 +263,9 @@ final class SensitiveClearanceGovernance
             }
             $element = $this->elements->get($grant->resource_key, $field);
             $selection = $this->selectorSnapshot($revoked, $grant->version);
-            $eligible = match ($selection['selector'] ?? null) {
-                null => $field === $grant->field_key,
+            $eligible = match ($selection['selector']) {
                 ClearanceSelector::ExplicitDynamicEligible->value => in_array($grant->operation_key, $element->clearanceOperations, true),
-                default => in_array($element->identity, $selection['selector_elements'] ?? [], true),
+                default => in_array($element->identity, $selection['selector_elements'], true),
             };
             if (! $eligible || $element->nonDisclosable) {
                 return [];
@@ -384,7 +383,7 @@ final class SensitiveClearanceGovernance
         }, 3);
     }
 
-    /** @return array{selector?: string, selector_elements?: list<string>} */
+    /** @return array{selector: string, selector_elements: list<string>} */
     private function selectorSnapshot(CanonicalIdentifier $grant, int $version): array
     {
         $history = DB::table('sensitive_clearance_history')->where('grant_id', $grant->value)->where('version', $version)
@@ -394,7 +393,7 @@ final class SensitiveClearanceGovernance
         }
         $snapshot = json_decode($history, true, flags: JSON_THROW_ON_ERROR);
         if (! is_array($snapshot) || ! isset($snapshot['selector'])) {
-            return [];
+            throw new InvalidArgumentException('Persisted Clearance selector is unavailable.');
         }
         $kind = $snapshot['selector'];
         $ids = $snapshot['selector_elements'] ?? null;

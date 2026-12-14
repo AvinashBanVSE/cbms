@@ -1734,13 +1734,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $ceilings->assertCovers($manager, $session, self::SECRET, 'clearances.modify', $organization, $boundary));
         $adapter = new AuthenticatedDataProtectionChange($this->evaluator, $ceilings,
             FoundationDataElements::registry(), $manager, $session, self::SECRET, $this);
+        $clearanceElement = FoundationDataElements::registry()->get('normal_sessions', 'state');
         $snapshot = json_encode(['business_id' => $organization->id->value, 'resource_key' => 'normal_sessions',
             'field_key' => 'state', 'operation_key' => 'sessions.view_other', 'target_key' => $record->value,
+            'selector' => ClearanceSelector::Selected->value, 'selector_elements' => [$clearanceElement->identity],
             'starts_at' => $boundary->startsAt->format('Y-m-d\TH:i:s.uP'),
             'ends_at' => $boundary->endsAt?->format('Y-m-d\TH:i:s.uP')], JSON_THROW_ON_ERROR);
         $change = new DataProtectionChange('clearances.grant', $organization,
             CanonicalIdentifier::generate(), [], [$snapshot], []);
         $adapter->authorize($change);
+        $missingSelector = json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR);
+        unset($missingSelector['selector'], $missingSelector['selector_elements']);
+        $missingSelectorChange = new DataProtectionChange('clearances.grant', $organization,
+            CanonicalIdentifier::generate(), [], [json_encode($missingSelector, JSON_THROW_ON_ERROR)], []);
+        $this->deny(fn () => $adapter->authorize($missingSelectorChange));
         $wrongTarget = new DataProtectionChange('clearances.grant', $organization, CanonicalIdentifier::generate(), [],
             [str_replace($record->value, CanonicalIdentifier::generate()->value, $snapshot)], []);
         $this->deny(fn () => $adapter->authorize($wrongTarget));
@@ -2084,19 +2091,19 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny($project);
         $review($grant);
         self::assertSame($record->value, $project()[0]['id']);
-        // A populated upgrade cannot retroactively prove whether a historical
-        // association transition removed Scope. NULL remains review-required.
+        // Historical scope effect is not reconstructed; the strict schema records
+        // the safeguard requirement explicitly.
         DB::table('user_business_associations')->where('id', $loss->value)->update(['suspended_at' => now()]);
         DB::table('user_business_association_history')->insert([
             'association_id' => $loss->value, 'version' => 6, 'action' => 'suspend',
             'actor_id' => $root->account->value, 'actor_context_id' => $owner->id->value,
-            'reason' => 'Legacy unresolved Scope effect', 'recorded_at' => DB::raw('clock_timestamp()'), 'scope_lost' => null,
+            'reason' => 'Historical Scope restoration review', 'recorded_at' => DB::raw('clock_timestamp()'), 'scope_review_required' => true,
         ]);
         DB::table('user_business_associations')->where('id', $loss->value)->update(['suspended_at' => null]);
         DB::table('user_business_association_history')->insert([
             'association_id' => $loss->value, 'version' => 7, 'action' => 'activate',
             'actor_id' => $root->account->value, 'actor_context_id' => $owner->id->value,
-            'reason' => 'Legacy association reactivation', 'recorded_at' => DB::raw('clock_timestamp()'), 'scope_lost' => false,
+            'reason' => 'Association reactivation', 'recorded_at' => DB::raw('clock_timestamp()'), 'scope_review_required' => false,
         ]);
         $this->deny($project);
         $review($grant);

@@ -91,8 +91,7 @@ final class ClearanceScopeRestoration
             ->join('business_entities as unit', 'unit.id', '=', 'association.unit_id')
             ->where('association.user_id', $account)->where('association.unit_id', $target)
             ->where('unit.parent_organization_id', $context)
-            ->whereIn('history.action', ['suspend', 'revoke'])
-            ->where(fn (Builder $query) => $query->where('history.scope_lost', true)->orWhereNull('history.scope_lost'))
+            ->whereIn('history.action', ['suspend', 'revoke'])->where('history.scope_review_required', true)
             ->where('history.recorded_at', '>=', $createdAt)->orderByDesc('history.version')->orderByDesc('history.recorded_at')
             ->sharedLock()->first(['history.association_id', 'history.version', 'history.recorded_at']);
 
