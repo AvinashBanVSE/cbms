@@ -3061,8 +3061,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $gateway = new SessionAdministrationApprovalGateway(
             new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry),
             $this->evaluator, $protection, $this->sessionLedger);
-        $outcome = $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request,
-            hash('sha256', CanonicalIdentifier::generate()->value));
+        $directKey = hash('sha256', CanonicalIdentifier::generate()->value);
+        $outcome = $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request, $directKey);
         self::assertSame('Revoked', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
         self::assertDatabaseHas('session_administration_confirmations', [
             'confirmation_id' => $prepared->confirmation->value, 'consumed_by_attempt' => $outcome,
@@ -3074,6 +3074,118 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $outcome)->where('owner', 'security')->count());
         self::assertSame(1, DB::table('execution_attempts')->where('owner', 'Approval')
             ->where('operation', $operation->value)->where('outcome_key', $outcome)->where('status', 'committed')->count());
+        $outerAttempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $directKey)->value('id');
+        self::assertIsString($outerAttempt);
+        self::assertSame('success', $bound->authoritativeOutcome($request, $intent->payload(), $outerAttempt)->outcome);
+        try {
+            DB::transaction(fn () => DB::table('session_administration_confirmations')
+                ->where('confirmation_id', $prepared->confirmation->value)->update(['payload_hash' => str_repeat('0', 64)]));
+            self::fail('Frozen Session confirmation was mutable.');
+        } catch (QueryException) {
+            self::addToAssertionCount(1);
+        }
+        $badBinding = new SessionAdministrationExecutionBinding($actor, $session, self::SECRET,
+            new SessionAdministrationProof('incorrect-fresh-password', null), $prepared->confirmation, $prepared->preview);
+        $badOperation = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $writer, $badBinding);
+        $retryRegistry = new ApprovalOperationRegistry;
+        $retryRegistry->register($badOperation);
+        $retry = new SessionAdministrationApprovalGateway(
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $retryRegistry),
+            $this->evaluator, $protection, $this->sessionLedger);
+        try {
+            $retry->executeDirect($actor, $session, self::SECRET, $badOperation, $intent, $request, $directKey);
+            self::fail('Committed replay returned without fresh factors.');
+        } catch (ApprovalSecureError) {
+            self::addToAssertionCount(1);
+        }
+        self::assertSame(1, DB::table('session_security_history')->where('attempt_id', $outcome)->count());
+    }
+
+    public function test_production_bulk_session_safeguards_bind_preview_and_exact_targets(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $first] = $this->account($owner);
+        $second = CanonicalIdentifier::generate();
+        $identity = DB::table('normal_sessions')->where('id', $first->value)->value('identity_id');
+        $now = now();
+        DB::table('normal_sessions')->insert([
+            'id' => $second->value, 'identity_id' => $identity, 'client' => 'web', 'host_key' => 'fixture.example.test',
+            'host_generation' => 1, 'secret_verifier' => $this->verifier->digest($second->value, self::SECRET),
+            'state' => 'Active', 'mfa_proved' => false, 'credential_generation' => 1,
+            'authenticated_at' => $now, 'last_activity_at' => $now,
+            'idle_deadline' => $now->copy()->addMinutes(30), 'absolute_deadline' => $now->copy()->addHours(12),
+        ]);
+        $operation = SessionAdministrationOperation::BulkRevoke;
+        $this->grant($actor, $operation->value);
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        $clearance = new SensitiveClearanceGovernance($elements);
+        foreach ([$first, $second] as $target) {
+            $clearance->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user',
+                $actor->account->value, $owner->id->value, 'normal_sessions', $operation->value, 'state', $target->value,
+                'Active', new \DateTimeImmutable('-1 minute'), null),
+                $root->account, 'Exact bulk Session Clearance', $authority);
+        }
+        $protection = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $password = 'fixture-qualified-bulk-password';
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'established_at' => now(),
+        ]);
+        $targets = [];
+        foreach ([$first, $second] as $target) {
+            $targets[] = new SessionAdministrationTarget($target,
+                (int) DB::table('normal_sessions')->where('id', $target->value)->value('generation'));
+        }
+        $intent = new SessionAdministrationIntent($operation, $subject->account, $targets, 'Explicit bulk risk confirmation');
+        $contexts = new SessionAdministrationApprovalContext($this->evaluator);
+        $safeguards = new DatabaseSessionAdministrationSafeguards($this->evaluator, $protection, $contexts, new ApprovalPolicyResolver);
+        $oversized = array_map(static fn (): SessionAdministrationTarget => new SessionAdministrationTarget(
+            CanonicalIdentifier::generate(), 1), range(1, 17));
+        $this->deny(fn () => $safeguards->prepare($actor, $session, self::SECRET,
+            new SessionAdministrationIntent($operation, $subject->account, $oversized, 'Too many selected targets')));
+        $prepared = $safeguards->prepare($actor, $session, self::SECRET, $intent);
+        self::assertNotNull($prepared->preview);
+        $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, true);
+        $events = new EventRegistry;
+        $execution = new ExecutionTransaction($events);
+        $writer = new AdministrativeSessionOperations($this->evaluator, $protection, $safeguards, $this->sessionLedger,
+            $execution, $this->registry, new SessionAdministrationHistory,
+            new SessionAdministrationEventCapture($execution, $events));
+        SecurityChangeFence::acquire();
+        $request = $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        $reviewers = new SessionAdministrationReviewerBinding(
+            new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
+            $protection, $this->evaluator, $owner, $request, $operation, $subject->account, $intent->targets);
+        $binding = new SessionAdministrationExecutionBinding($actor, $session, self::SECRET,
+            new SessionAdministrationProof($password, null), $prepared->confirmation, CanonicalIdentifier::generate());
+        $bound = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $writer, $binding);
+        $registry = new ApprovalOperationRegistry;
+        $registry->register($bound);
+        $gateway = new SessionAdministrationApprovalGateway(
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry),
+            $this->evaluator, $protection, $this->sessionLedger);
+        $this->deny(fn () => $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request,
+            hash('sha256', CanonicalIdentifier::generate()->value)));
+        self::assertSame(0, DB::table('session_security_history')->whereIn('session_id', [$first->value, $second->value])->count());
+        $bound = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $writer,
+            new SessionAdministrationExecutionBinding($actor, $session, self::SECRET,
+                new SessionAdministrationProof($password, null), $prepared->confirmation, $prepared->preview));
+        $registry = new ApprovalOperationRegistry;
+        $registry->register($bound);
+        $gateway = new SessionAdministrationApprovalGateway(
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry),
+            $this->evaluator, $protection, $this->sessionLedger);
+        $result = $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request,
+            hash('sha256', CanonicalIdentifier::generate()->value));
+        self::assertSame(2, DB::table('session_security_history')->where('attempt_id', $result)->where('outcome', 'revoked')->count());
+        self::assertSame(2, DB::table('durable_outbox')->where('attempt_id', $result)->where('owner', 'security')->count());
+        self::assertSame($result, DB::table('session_administration_confirmations')
+            ->where('confirmation_id', $prepared->confirmation->value)->value('consumed_by_attempt'));
     }
 
     public function test_session_revocation_event_and_attempt_roll_back_together(): void

@@ -149,6 +149,8 @@ final class FoundationDataElements
         'session_administration_confirmations.confirmed_at' => 'foundation.session-administration-confirmations.confirmed-at',
         'session_administration_confirmations.consumed_by_attempt' => 'foundation.session-administration-confirmations.consumed-by-attempt',
         'session_administration_confirmations.proof_id' => 'foundation.session-administration-confirmations.proof-id',
+        'session_administration_confirmations.attempt_owner' => 'foundation.session-administration-confirmations.attempt-owner',
+        'session_administration_confirmations.attempt_context' => 'foundation.session-administration-confirmations.attempt-context',
     ];
 
     /** @var array<string, string> Explicit development-controlled baseline for each inventoried field. */
@@ -294,6 +296,8 @@ final class FoundationDataElements
         'session_administration_confirmations.confirmed_at' => 'sensitive',
         'session_administration_confirmations.consumed_by_attempt' => 'sensitive',
         'session_administration_confirmations.proof_id' => 'sensitive',
+        'session_administration_confirmations.attempt_owner' => 'sensitive',
+        'session_administration_confirmations.attempt_context' => 'sensitive',
     ];
 
     public static function registry(): DataElementRegistry
@@ -366,7 +370,8 @@ final class FoundationDataElements
                 'actor_id' => false, 'actor_session_id' => false, 'account_id' => false,
                 'operation' => false, 'frozen_payload' => true, 'payload_hash' => true,
                 'session_binding_hash' => true, 'prepared_at' => false, 'expires_at' => false,
-                'confirmed_at' => false, 'consumed_by_attempt' => false, 'proof_id' => true],
+                'confirmed_at' => false, 'consumed_by_attempt' => false, 'proof_id' => true,
+                'attempt_owner' => false, 'attempt_context' => false],
         ];
 
         foreach ($definitions as $resource => $fields) {

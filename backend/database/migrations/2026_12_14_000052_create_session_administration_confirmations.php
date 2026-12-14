@@ -31,6 +31,8 @@ return new class extends Migration
             $table->foreign('account_id')->references('id')->on('user_masters')->restrictOnDelete();
             $table->foreign('consumed_by_attempt')->references('id')->on('execution_attempts')->restrictOnDelete();
         });
+        DB::statement("ALTER TABLE session_administration_confirmations ADD COLUMN attempt_owner varchar(100) GENERATED ALWAYS AS ('security') STORED, ADD COLUMN attempt_context varchar(100) GENERATED ALWAYS AS (account_id::text) STORED");
+        DB::statement('ALTER TABLE session_administration_confirmations ADD CONSTRAINT session_admin_confirmation_exact_attempt FOREIGN KEY (consumed_by_attempt, attempt_owner, attempt_context) REFERENCES execution_attempts (id, owner, context_key) ON DELETE RESTRICT');
         DB::statement("ALTER TABLE session_administration_confirmations ADD CONSTRAINT session_admin_confirmation_shape CHECK (operation IN ('sessions.revoke_other','sessions.bulk_revoke') AND payload_hash ~ '^[a-f0-9]{64}$' AND session_binding_hash ~ '^[a-f0-9]{64}$' AND expires_at > prepared_at AND expires_at <= prepared_at + interval '5 minutes' AND (confirmed_at IS NULL OR (confirmed_at >= prepared_at AND confirmed_at < expires_at)) AND ((consumed_by_attempt IS NULL AND proof_id IS NULL) OR (consumed_by_attempt IS NOT NULL AND proof_id IS NOT NULL AND confirmed_at IS NOT NULL)))");
         DB::statement('ALTER TABLE session_administration_confirmations ENABLE ROW LEVEL SECURITY');
         DB::unprepared(<<<'SQL'
@@ -58,12 +60,29 @@ CREATE TRIGGER session_administration_confirmation_delete BEFORE DELETE ON sessi
     FOR EACH ROW EXECUTE FUNCTION cbms_session_administration_confirmation_guard();
 CREATE TRIGGER session_administration_confirmation_truncate BEFORE TRUNCATE ON session_administration_confirmations
     FOR EACH STATEMENT EXECUTE FUNCTION cbms_session_administration_confirmation_guard();
+CREATE FUNCTION cbms_session_administration_confirmation_require_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.consumed_by_attempt IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM execution_attempts attempt
+        JOIN mandatory_audit audit ON audit.attempt_id = attempt.id
+        WHERE attempt.id = NEW.consumed_by_attempt AND attempt.owner = 'security'
+          AND attempt.context_key = NEW.account_id::text AND attempt.operation = NEW.operation
+          AND attempt.status = 'committed' AND audit.owner = 'security'
+          AND audit.event = NEW.operation AND audit.facts->>'proof' = NEW.proof_id::text
+    ) THEN
+        RAISE EXCEPTION 'Session administration confirmation requires committed proof and audit';
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER session_administration_confirmation_require_audit
+    AFTER UPDATE ON session_administration_confirmations
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION cbms_session_administration_confirmation_require_audit();
 SQL);
     }
 
     public function down(): void
     {
         Schema::dropIfExists('session_administration_confirmations');
-        DB::statement('DROP FUNCTION IF EXISTS cbms_session_administration_confirmation_guard()');
+        DB::statement('DROP FUNCTION IF EXISTS cbms_session_administration_confirmation_guard(), cbms_session_administration_confirmation_require_audit()');
     }
 };
