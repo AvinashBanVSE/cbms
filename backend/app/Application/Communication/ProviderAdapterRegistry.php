@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use InvalidArgumentException;
+
+/** Development-owned adapter catalogue; registration neither configures nor qualifies a provider. */
+final class ProviderAdapterRegistry
+{
+    /** @var array<string,ProviderAdapterDefinition> */
+    private array $definitions = [];
+
+    public function register(ProviderAdapterDefinition $definition): void
+    {
+        $key = $this->key($definition->identity, $definition->version);
+        if (isset($this->definitions[$key])) {
+            throw new InvalidArgumentException('Duplicate provider adapter definition.');
+        }
+        $this->definitions[$key] = $definition;
+    }
+
+    public function get(string $identity, int $version): ProviderAdapterDefinition
+    {
+        if ($version < 1) {
+            throw new InvalidArgumentException('Unregistered provider adapter definition.');
+        }
+
+        return $this->definitions[$this->key($identity, $version)]
+            ?? throw new InvalidArgumentException('Unregistered provider adapter definition.');
+    }
+
+    private function key(string $identity, int $version): string
+    {
+        return $identity.'@'.$version;
+    }
+}
