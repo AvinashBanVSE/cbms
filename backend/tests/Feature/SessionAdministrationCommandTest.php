@@ -4,9 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Authorization\AuthorityScope;
+use App\Application\Authorization\AuthorizationCatalogue;
+use App\Application\Authorization\CentralAuthorization;
+use App\Application\DataProtection\DataProtectionAccess;
+use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionTransaction;
+use App\Application\Execution\OperationRegistry;
+use App\Application\Execution\RegisteredOperation;
+use App\Application\Execution\TrustedContext;
+use App\Application\Security\AdministrativeSessionOperations;
 use App\Application\Security\SessionAdministrationCommand;
 use App\Application\Security\SessionAdministrationOperation;
+use App\Application\Security\SessionAdministrationSafeguards;
 use App\Application\Security\SessionAdministrationTarget;
+use App\Application\Security\SessionLedger;
+use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
@@ -66,5 +79,88 @@ final class SessionAdministrationCommandTest extends TestCase
                 self::addToAssertionCount(1);
             }
         }
+    }
+
+    public function test_event_registration_is_idempotent_for_the_same_owner_and_rejects_owner_conflicts(): void
+    {
+        $events = new EventRegistry;
+        $events->register('security.login_attempt', 'security');
+        $events->register('security.login_attempt', 'security');
+
+        self::assertSame('security', $events->owner('security.login_attempt'));
+
+        try {
+            $events->register('security.login_attempt', 'other');
+            self::fail('An event ownership conflict was accepted.');
+        } catch (InvalidArgumentException) {
+            self::addToAssertionCount(1);
+        }
+    }
+
+    public function test_administrative_revoke_rejects_the_actor_own_account_before_looking_up_operations(): void
+    {
+        $registry = new OperationRegistry(new TypedConfiguration);
+        $subject = $this->administrativeOperations($registry);
+        $account = CanonicalIdentifier::generate();
+        $actor = TrustedContext::fromVerifiedFacts($account, $account, 'main', CanonicalIdentifier::generate(), 'security');
+        $command = new SessionAdministrationCommand(
+            SessionAdministrationOperation::RevokeSelected,
+            $account,
+            [new SessionAdministrationTarget(CanonicalIdentifier::generate(), 1)],
+            'Owner requested revocation',
+            'request',
+            CanonicalIdentifier::generate(),
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $subject->revoke($actor, CanonicalIdentifier::generate(), 'unobserved-secret', $command);
+    }
+
+    public function test_administrative_revoke_rejects_unregistered_or_non_session_operations(): void
+    {
+        $registry = new OperationRegistry(new TypedConfiguration);
+        $subject = $this->administrativeOperations($registry);
+        $actor = TrustedContext::fromVerifiedFacts(CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'main', CanonicalIdentifier::generate(), 'security');
+        $account = CanonicalIdentifier::generate();
+        $command = new SessionAdministrationCommand(
+            SessionAdministrationOperation::RevokeSelected,
+            $account,
+            [new SessionAdministrationTarget(CanonicalIdentifier::generate(), 1)],
+            'Owner requested revocation',
+            'request',
+            CanonicalIdentifier::generate(),
+        );
+        try {
+            $subject->revoke($actor, CanonicalIdentifier::generate(), 'unobserved-secret', $command);
+            self::fail('An unregistered operation was accepted.');
+        } catch (InvalidArgumentException) {
+            self::addToAssertionCount(1);
+        }
+
+        $registry->register(new RegisteredOperation('sessions.revoke_other', 'security', 'test', ['main'], authoritySource: 'central-evaluator', recordFamily: null));
+        $this->expectException(InvalidArgumentException::class);
+        $subject->revoke($actor, CanonicalIdentifier::generate(), 'unobserved-secret', $command);
+    }
+
+    private function administrativeOperations(OperationRegistry $registry): AdministrativeSessionOperations
+    {
+        $ledger = (new \ReflectionClass(SessionLedger::class))->newInstanceWithoutConstructor();
+        $authorization = new CentralAuthorization($registry, new AuthorizationCatalogue, new AuthorityScope, $ledger);
+        $protection = (new \ReflectionClass(DataProtectionAccess::class))->newInstanceWithoutConstructor();
+        $execution = new ExecutionTransaction(new EventRegistry);
+        $safeguards = new class implements SessionAdministrationSafeguards
+        {
+            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret, SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $targets, CanonicalIdentifier $confirmation, ?CanonicalIdentifier $preview, string $reason, string $fingerprint, CanonicalIdentifier $attempt): array
+            {
+                throw new \LogicException('Safeguards should not be reached by a rejected operation.');
+            }
+
+            public function recordOutcomes(TrustedContext $actor, CanonicalIdentifier $account, SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence, array $outcomes, string $reason): void
+            {
+                throw new \LogicException('Outcome recording should not be reached by a rejected operation.');
+            }
+        };
+
+        return new AdministrativeSessionOperations($authorization, $protection, $safeguards, $execution, $registry);
     }
 }

@@ -153,9 +153,16 @@ final class EngineeringKernelTest extends TestCase
         }
         $events = new EventRegistry;
         $events->register('security.login_attempt', 'Security');
+        $events->register('security.login_attempt', 'Security');
         $this->assertSame('Security', $events->owner('security.login_attempt'));
+        try {
+            $events->owner('security.unknown');
+            $this->fail('An unregistered event was accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue(true);
+        }
         $this->expectException(InvalidArgumentException::class);
-        $events->owner('security.unknown');
+        $events->register('security.login_attempt', 'Other');
     }
 
     public function test_verified_context_carries_independent_account_and_context_ids(): void
