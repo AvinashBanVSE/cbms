@@ -3335,7 +3335,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$authorityLossIntent, $authorityLossOperation, $authorityLossGateway, $authorityLossRequest] = $variant('Authenticated expiry after authority loss');
         $authorityLoss = $authorityLossGateway->submit($actor, $session, self::SECRET, $authorityLossOperation, $authorityLossIntent,
             new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $authorityLossRequest,
-                $authorityLossIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), [$policy]);
+                $authorityLossIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addSecond(), $actor->account->value), [$policy]);
         self::assertNotNull($authorityLoss->requestId);
         [$withdrawalIntent, $withdrawalOperation, $withdrawalGateway, $withdrawalRequest] = $variant('Withdrawal authority boundary');
         $withdrawal = $withdrawalGateway->submit($actor, $session, self::SECRET, $withdrawalOperation, $withdrawalIntent,
@@ -3343,7 +3343,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $withdrawalIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), [$policy]);
         self::assertNotNull($withdrawal->requestId);
         DB::table('authorization_direct_grants')->where('id', $actorGrant)->update(['ended_at' => now()]);
-        $authorityLossGateway->expire($actor, $session, self::SECRET, $authorityLossOperation, $authorityLossRequest, $authorityLoss->requestId);
+        CarbonImmutable::setTestNow(CarbonImmutable::now()->addMinutes(2));
+        try {
+            $authorityLossGateway->expire($actor, $session, self::SECRET, $authorityLossOperation, $authorityLossRequest, $authorityLoss->requestId);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
         self::assertSame(ApprovalRequestState::EXPIRED->value,
             DB::table('approval_requests')->where('id', $authorityLoss->requestId)->value('state'));
         try {
