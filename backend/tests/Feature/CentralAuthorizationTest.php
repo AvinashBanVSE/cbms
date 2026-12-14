@@ -778,6 +778,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $key = 'accounts.create';
         $permission = $this->permission($key);
         $this->grant($issuer, $key);
+        $this->grant($issuer, $key, 'manage');
         $this->grant($issuer, 'delegations.issue');
         $this->eligible($permission, 'operational');
         $delegations = new AuthorityDelegations;
@@ -823,7 +824,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         $roles->revoke($organization, $role, 1, $assignment);
 
-        self::assertNull($check());
+        $this->deny($check);
         self::assertSame('Active', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
         $this->assertDatabaseHas('authorization_role_assignments', ['id' => $assignment->value, 'ended_at' => now()]);
     }
@@ -833,10 +834,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->freezeTime();
         $now = CarbonImmutable::now();
         $organization = $this->business('organization');
+        $shop = $this->business('shop', $organization);
         [$issuer] = $this->account($organization);
         [$recipient, $session] = $this->account($organization);
-        $this->scopeRow($issuer, $organization, 'Self');
-        $this->scopeRow($recipient, $organization, 'Self');
+        foreach ([$issuer, $recipient] as $account) {
+            $this->scopeRow($account, $organization, 'Self');
+            $this->scopeRow($account, $shop, 'Selected');
+            $this->associate($account, $shop);
+        }
         $key = 'accounts.create';
         $permission = $this->permission($key);
         $this->grant($issuer, $key);
@@ -845,20 +850,38 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->eligible($permission, 'operational');
         $delegations = new AuthorityDelegations;
         $delegation = $delegations->create($this, $issuer->account, $organization, $recipient->account, $organization,
-            $organization, $permission, 'operational', [], $now, $now->addMinutes(5), 'Issuer scope restoration');
-        $check = fn () => $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $organization->id);
-        self::assertSame($delegation->value, $check()?->id);
+            $shop, $permission, 'operational', [], $now, $now->addMinutes(5), 'Issuer scope restoration', [$organization->id]);
+        $check = fn (RoleOwner $target) => $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $target->id);
+        self::assertSame($delegation->value, $check($shop)?->id);
+        self::assertSame($delegation->value, $check($organization)?->id);
+        $before = DB::table('authorization_delegations')->where('id', $delegation->value)->first([
+            'issuer_id', 'recipient_id', 'operation_permission_id', 'operation_source_id', 'operation_sources',
+            'delegation_source_id', 'target_id', 'targets',
+        ]);
+        self::assertNotNull($before);
 
         DB::table('authorization_scope_mappings')->where('account_id', $issuer->account->value)
-            ->where('target_id', $organization->id->value)->whereNull('ended_at')->update(['ended_at' => $now->addSecond()]);
-        self::assertNull($check());
+            ->where('target_id', $shop->id->value)->whereNull('ended_at')->update(['ended_at' => $now->addSecond()]);
+        $this->deny(fn () => $check($shop));
+        self::assertSame($delegation->value, $check($organization)?->id, 'Unrelated eligible target authority remains effective.');
         self::assertSame('Active', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
 
-        $this->scopeRow($issuer, $organization, 'Self');
-        self::assertNull($check(), 'Restoring issuer scope does not silently restore prior delegated authority.');
-        $delegations->change($this, $delegation, 1, 'review', 'Recheck restored issuer scope', $issuer->account);
-        self::assertSame($delegation->value, $check()?->id);
+        $this->scopeRow($issuer, $shop, 'Selected');
+        $this->deny(fn () => $check($shop));
+        self::assertSame($delegation->value, $check($organization)?->id);
+        $delegations->change($this, $delegation, 1, 'review', 'Recheck restored issuer Scope', $issuer->account,
+            reviewTarget: $shop->id);
+        self::assertSame($delegation->value, $check($shop)?->id);
+        self::assertSame($delegation->value, $check($organization)?->id);
+        $after = DB::table('authorization_delegations')->where('id', $delegation->value)->first(array_keys(get_object_vars($before)));
+        self::assertNotNull($after);
+        foreach (array_keys(get_object_vars($before)) as $field) {
+            self::assertSame($before->{$field}, $after->{$field}, 'Restoration Review must preserve '.$field.'.');
+        }
         self::assertSame('Active', DB::table('authorization_delegations')->where('id', $delegation->value)->value('state'));
+        $history = $delegations->history($this, $issuer->account, $delegation);
+        self::assertCount(2, $history);
+        self::assertSame('review', $history[1]->action);
     }
 
     public function test_suspended_account_direct_grant_remains_stored_but_is_not_effective(): void
@@ -1033,6 +1056,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $check = fn (RoleOwner $target) => $this->evaluator->businessGrant($recipient, $session, self::SECRET, $key, $target->id);
         self::assertSame($delegation->value, $check($org)->id);
         self::assertSame($delegation->value, $check($unit)->id);
+        $identity = DB::table('authorization_delegations')->where('id', $delegation->value)->first([
+            'issuer_id', 'recipient_id', 'operation_permission_id', 'operation_source_id', 'operation_sources',
+            'delegation_source_id', 'target_id', 'targets',
+        ]);
+        self::assertNotNull($identity);
         DB::table('authorization_scope_mappings')->where('account_id', $recipient->account->value)
             ->where('target_id', $unit->id->value)->update(['ended_at' => $now->addSecond()]);
         $this->scopeRow($recipient, $unit, 'Selected');
@@ -1040,6 +1068,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('delegated', $check($org)->source);
         $engine->change($this, $delegation, 1, 'review', 'Review only restored unit', $issuer->account, reviewTarget: $unit->id);
         self::assertSame($delegation->value, $check($unit)->id);
+        $restoredIdentity = DB::table('authorization_delegations')->where('id', $delegation->value)
+            ->first(array_keys(get_object_vars($identity)));
+        self::assertNotNull($restoredIdentity);
+        foreach (array_keys(get_object_vars($identity)) as $field) {
+            self::assertSame($identity->{$field}, $restoredIdentity->{$field}, 'Recipient restoration must preserve '.$field.'.');
+        }
+        $reviewHistory = $engine->history($this, $issuer->account, $delegation);
+        self::assertSame('review', $reviewHistory[1]->action);
         DB::table('business_entities')->where('id', $unit->id->value)->update([
             'state' => 'Closed', 'version' => 3, 'lifecycle_operation_id' => CanonicalIdentifier::generate()->value,
             'lifecycle_actor' => 'Fixture', 'lifecycle_reason' => 'Independent unit closure', 'lifecycle_effective_at' => $now,
