@@ -10,6 +10,7 @@ use App\Application\Execution\ExecutionTransaction;
 use App\Application\Security\SessionAdministrationIntent;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -92,6 +93,7 @@ final class ApprovalService
                 // Every policy writer uses this same applicability fence. This makes the
                 // resolution and the frozen evidence one serializable decision, including a
                 // newly-created higher-precedence policy.
+                $this->fenceSession($operation);
                 ApprovalPolicyStore::lockApplicability($input->context->accountContext, $input->context->businessContext, $input->context->operation);
                 $currentPolicies = (new ApprovalPolicyStore)->currentForContext($input->context);
                 $currentResolution = $this->policies->resolve($input->context, $currentPolicies, $parameters);
@@ -159,6 +161,7 @@ final class ApprovalService
         $this->assertRegisteredSessionOperation($operation);
 
         return DB::transaction(function () use ($requestId, $reviewerReference, $decision, $operation, $context): ApprovalRequestState {
+            $this->fenceSession($operation);
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
@@ -295,6 +298,7 @@ final class ApprovalService
         try {
             $outcome = DB::transaction(function () use ($requestId, $request, $operation, $context, $binding, $controlledRetry): ?string {
                 // Match policy and lifecycle writers: applicability always precedes request locks.
+                $this->fenceSession($operation);
                 ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
                 $this->assertNoUnresolvedIntent($operation, $context, $this->decodePayload($request->frozen_payload), $request->requester_reference);
                 // Hold the lifecycle row lock outside the execution savepoint. If the
@@ -343,7 +347,7 @@ final class ApprovalService
                         }, $binding, $controlledRetry);
                 } catch (UncertainExecution) {
                     $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $request->business_context,
-                        $request->request_key, $request->payload_hash, $binding);
+                        $request->request_key, $request->payload_hash, $binding, $this->sessionEffectKeys($operation, $this->decodePayload($request->frozen_payload)));
                     DB::table('approval_requests')->where('id', $requestId)->update([
                         'execution_control' => ApprovalExecutionControl::UNCERTAIN->value,
                         'execution_attempt_id' => $attemptId, 'updated_at' => now(),
@@ -378,6 +382,7 @@ final class ApprovalService
         $this->assertRegisteredSessionOperation($operation);
 
         return DB::transaction(function () use ($requestId, $operation, $context, $retryPermitted): ExecutionEvidence {
+            $this->fenceSession($operation);
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
@@ -478,6 +483,7 @@ final class ApprovalService
         $fingerprint = $this->directIntentFingerprint($operation, $context, $payload);
 
         $outcome = DB::transaction(function () use ($operation, $context, $key, $payload, $fingerprint): ?string {
+            $this->fenceSession($operation);
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             $this->assertNoUnresolvedIntent($operation, $context, $payload);
             if (! $context->protectedOwner) {
@@ -511,7 +517,7 @@ final class ApprovalService
                         ]);
                     });
             } catch (UncertainExecution) {
-                $this->reconciler->fence('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint);
+                $this->reconciler->fence('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint, effectKeys: $this->sessionEffectKeys($operation, $payload));
 
                 return null;
             }
@@ -562,29 +568,40 @@ final class ApprovalService
             if ($effect->account->value !== $context->targetReference) {
                 throw new ApprovalSecureError;
             }
-            $unresolvedRequests = DB::table('approval_requests')->where('operation', $context->operation)
-                ->where('account_context', $context->accountContext)->where('business_context', $context->businessContext)
+            $operations = array_map(static fn (SessionAdministrationOperation $value): string => $value->value, SessionAdministrationOperation::cases());
+            $unresolvedRequests = DB::table('approval_requests')->whereIn('operation', $operations)
                 ->where('target_reference', $context->targetReference)
                 ->whereIn('execution_control', [ApprovalExecutionControl::UNCERTAIN->value, ApprovalExecutionControl::INTEGRITY_INCIDENT->value])
-                ->orderBy('id')->lockForUpdate()->get(['frozen_payload']);
+                ->orderBy('id')->lockForUpdate()->get(['operation', 'frozen_payload']);
             foreach ($unresolvedRequests as $request) {
                 try {
-                    if (! is_string($request->frozen_payload)) {
+                    if (! is_string($request->frozen_payload) || ! is_string($request->operation)) {
                         throw new ApprovalSecureError;
                     }
-                    $frozen = SessionAdministrationIntent::fromPayload($sessionOperation, $this->decodePayload($request->frozen_payload));
+                    $frozen = SessionAdministrationIntent::fromPayload(SessionAdministrationOperation::from($request->operation), $this->decodePayload($request->frozen_payload));
                 } catch (Throwable) {
                     throw new ApprovalSecureError;
                 }
-                if ($frozen->effectFingerprint() === $effect->effectFingerprint()) {
+                if ($frozen->overlaps($effect)) {
                     throw new ApprovalSecureError;
                 }
             }
-            $uncertainDirect = DB::table('execution_attempts')->where('owner', 'Approval')
-                ->where('operation', $operation->identity())->where('context_key', $context->businessContext)
-                ->where('fingerprint', $effect->effectFingerprint())->where('status', 'uncertain')->exists();
-            if ($uncertainDirect) {
-                throw new ApprovalSecureError;
+            // Older uncertain attempts have no target evidence. Keep them fenced; never infer disjoint effects.
+            $attempts = DB::table('execution_attempts')->where('owner', 'Approval')->whereIn('operation', $operations)
+                ->where('status', 'uncertain')->orderBy('id')->lockForUpdate()->get(['effect_keys']);
+            foreach ($attempts as $attempt) {
+                $keys = is_string($attempt->effect_keys) ? json_decode($attempt->effect_keys, true, flags: JSON_THROW_ON_ERROR) : null;
+                if (! is_array($keys) || ! array_is_list($keys) || $keys === []) {
+                    throw new ApprovalSecureError;
+                }
+                foreach ($keys as $key) {
+                    if (! is_string($key) || preg_match('/^[a-f0-9]{64}$/D', $key) !== 1) {
+                        throw new ApprovalSecureError;
+                    }
+                    if (in_array($key, $effect->effectKeys(), true)) {
+                        throw new ApprovalSecureError;
+                    }
+                }
             }
 
             return;
@@ -602,6 +619,23 @@ final class ApprovalService
         if ($unresolved !== null || $unresolvedDirectAttempt) {
             throw new ApprovalSecureError;
         }
+    }
+
+    private function fenceSession(ApprovalOperationContract $operation): void
+    {
+        if (SessionAdministrationOperation::tryFrom($operation->identity()) !== null) {
+            SecurityChangeFence::acquire();
+        }
+    }
+
+    /** @param array<string,mixed> $payload
+     * @return list<string>
+     */
+    private function sessionEffectKeys(ApprovalOperationContract $operation, array $payload): array
+    {
+        $session = SessionAdministrationOperation::tryFrom($operation->identity());
+
+        return $session === null ? [] : SessionAdministrationIntent::fromPayload($session, $payload)->effectKeys();
     }
 
     private function assertRegisteredSessionOperation(ApprovalOperationContract $operation): void
@@ -625,16 +659,6 @@ final class ApprovalService
     private function directIntentFingerprint(ApprovalOperationContract $operation, ApprovalResolutionContext $context,
         array $payload, ?string $requester = null): string
     {
-        $sessionOperation = SessionAdministrationOperation::tryFrom($operation->identity());
-        if ($sessionOperation !== null) {
-            $intent = SessionAdministrationIntent::fromPayload($sessionOperation, $payload);
-            if ($intent->account->value !== $context->targetReference) {
-                throw new ApprovalSecureError;
-            }
-
-            return $intent->effectFingerprint();
-        }
-
         return hash('sha256', $this->canonicalJson([
             $operation->identity(), $operation->version(), $operation->permissionReference(),
             $requester ?? $context->actorReference, $context->accountContext, $context->businessContext,
@@ -1162,6 +1186,7 @@ final class ApprovalService
     private function transitionById(string $id, ApprovalOperationContract $operation, ApprovalResolutionContext $context, ApprovalRequestState $to, string $event, ?CarbonImmutable $at = null): void
     {
         DB::transaction(function () use ($id, $operation, $to, $context, $event, $at): void {
+            $this->fenceSession($operation);
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
             $request = DB::table('approval_requests')->where('id', $id)->lockForUpdate()->first();

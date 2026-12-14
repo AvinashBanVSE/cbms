@@ -10,6 +10,7 @@ use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
 use App\Shared\DataGovernance\DataProtection;
 use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -649,6 +650,36 @@ SET expires_at = created_at + (? * interval '1 minute')
 WHERE purpose = 'session-admission' AND business_id = ? AND ended_at IS NULL
 AND expires_at > created_at + (? * interval '1 minute')
 SQL, [$limits['session.absolute_minutes'], $scope->value, $limits['session.absolute_minutes']]);
+    }
+
+    /** Owning internal mutation only; the administrative coordinator must establish authority, proof and safeguards first.
+     * @return array{session: CanonicalIdentifier, outcome: string, expected_generation: int, actual_generation: int}
+     */
+    public function revokeAdministrativeTarget(CanonicalIdentifier $account, SessionAdministrationTarget $target, string $reason): array
+    {
+        SecurityChangeFence::assertHeld();
+        $this->lockAccount($account);
+        /** @var object{generation:int|string,state:string,idle_deadline:string,absolute_deadline:string,policy_absolute_deadline:?string,authenticated_at:string,last_activity_at:string}|null $row */
+        $row = DB::table('normal_sessions as session')->join('account_session_identities as identity', 'identity.id', '=', 'session.identity_id')
+            ->where('identity.user_id', $account->value)->where('session.id', $target->session->value)
+            ->lockForUpdate()->first(['session.*']);
+        if ($row === null || ! is_numeric($row->generation)) {
+            throw new InvalidArgumentException('Session target unavailable.');
+        }
+        $outcome = 'denied_ineligible';
+        if ((int) $row->generation === $target->generation) {
+            if ($row->state !== 'Active') {
+                $outcome = 'already_terminal';
+            } elseif ($this->expire($target->session, $row, $this->limits($account))) {
+                $outcome = 'expired';
+            } else {
+                $this->end($target->session, 'Revoked', $reason);
+                $outcome = 'revoked';
+            }
+        }
+
+        return ['session' => $target->session, 'outcome' => $outcome,
+            'expected_generation' => $target->generation, 'actual_generation' => (int) $row->generation];
     }
 
     private function end(CanonicalIdentifier $id, string $state, string $reason): void

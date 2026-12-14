@@ -160,7 +160,7 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
             'riskConfirmation' => $operation->bulk() ? $confirmation : null];
     }
 
-    public function recordOutcomes(TrustedContext $actor, CanonicalIdentifier $account,
+    public function validateOutcomes(TrustedContext $actor, CanonicalIdentifier $account,
         SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence,
         array $outcomes, string $reason): void
     {

@@ -11,14 +11,21 @@ use InvalidArgumentException;
 /** Recovery is explicit: a missing response fences the key; only authoritative noncommit frees it. */
 final class AttemptReconciler
 {
-    public function fence(string $owner, string $operation, string $context, string $key, string $fingerprint, ?string $requestBinding = null): string
+    /** @param list<string> $effectKeys Independent exact effects; never substituted for the command fingerprint. */
+    public function fence(string $owner, string $operation, string $context, string $key, string $fingerprint, ?string $requestBinding = null, array $effectKeys = []): string
     {
         if ($owner === '' || $operation === '' || $context === '' || $key === '' || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
             || ($requestBinding !== null && preg_match('/^[a-f0-9]{64}$/D', $requestBinding) !== 1)) {
             throw new InvalidArgumentException('Invalid attempt identity.');
         }
 
-        return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $requestBinding): string {
+        foreach ($effectKeys as $effectKey) {
+            if (preg_match('/^[a-f0-9]{64}$/D', $effectKey) !== 1) {
+                throw new InvalidArgumentException('Invalid effect evidence.');
+            }
+        }
+
+        return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $requestBinding, $effectKeys): string {
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [hash('sha256', json_encode([$owner, $operation, $context, $key], JSON_THROW_ON_ERROR))]);
             $row = DB::table('execution_attempts')->where('owner', $owner)->where('operation', $operation)
                 ->where('context_key', $context)->where('request_key', $key)->lockForUpdate()->first();
@@ -38,6 +45,7 @@ final class AttemptReconciler
                 'id' => $id, 'owner' => $owner, 'operation' => $operation, 'context_key' => $context,
                 'request_key' => $key, 'fingerprint' => $fingerprint, 'request_binding' => $requestBinding,
                 'status' => 'uncertain', 'created_at' => now(),
+                'effect_keys' => $effectKeys === [] ? null : json_encode($effectKeys, JSON_THROW_ON_ERROR),
             ]);
 
             return $id;

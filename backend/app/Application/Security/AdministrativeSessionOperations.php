@@ -12,7 +12,6 @@ use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -99,39 +98,12 @@ final readonly class AdministrativeSessionOperations
                         throw new InvalidArgumentException('Session administration unavailable.');
                     }
 
-                    $expected = [];
-                    foreach ($command->targets as $target) {
-                        $expected[$target->session->value] = $target->generation;
-                    }
-                    /** @var list<array{session: CanonicalIdentifier, outcome: string, expected_generation: int, actual_generation: int}> $outcomes */
                     $outcomes = [];
-                    foreach ($rows as $row) {
-                        $id = CanonicalIdentifier::fromString($row->id);
-                        $outcome = 'denied_ineligible';
-                        if ((int) $row->generation === $expected[$row->id]) {
-                            if ($row->state !== 'Active') {
-                                $outcome = 'already_terminal';
-                            } elseif ($this->expired($row)) {
-                                DB::table('normal_sessions')->where('id', $row->id)->where('state', 'Active')->update([
-                                    'state' => 'Expired', 'end_reason' => 'Effective deadline', 'ended_at' => now(),
-                                ]);
-                                $outcome = 'expired';
-                            } else {
-                                DB::table('normal_sessions')->where('id', $row->id)->where('state', 'Active')->update([
-                                    'state' => 'Revoked', 'end_reason' => trim($command->reason), 'ended_at' => now(),
-                                ]);
-                                $outcome = 'revoked';
-                            }
-                        }
-                        $outcomes[] = [
-                            'session' => $id,
-                            'outcome' => $outcome,
-                            'expected_generation' => $expected[$row->id],
-                            'actual_generation' => (int) $row->generation,
-                        ];
+                    foreach ($command->targets as $target) {
+                        $outcomes[] = $this->sessions->revokeAdministrativeTarget($command->account, $target, trim($command->reason));
                     }
 
-                    $this->safeguards->recordOutcomes($actor, $command->account, $command->operation, $attempt, $evidence,
+                    $this->safeguards->validateOutcomes($actor, $command->account, $command->operation, $attempt, $evidence,
                         array_map(static fn (array $outcome): array => [
                             'session' => $outcome['session']->value,
                             'outcome' => $outcome['outcome'],
@@ -194,15 +166,5 @@ final readonly class AdministrativeSessionOperations
 
             return new SessionAdministrationResult(CanonicalIdentifier::fromString($attempt), $outcomes);
         }, 3);
-    }
-
-    /** @param object{idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string} $row */
-    private function expired(object $row): bool
-    {
-        $now = now();
-
-        return $now->greaterThanOrEqualTo(CarbonImmutable::parse($row->idle_deadline))
-            || $now->greaterThanOrEqualTo(CarbonImmutable::parse($row->absolute_deadline))
-            || ($row->policy_absolute_deadline !== null && $now->greaterThanOrEqualTo(CarbonImmutable::parse($row->policy_absolute_deadline)));
     }
 }

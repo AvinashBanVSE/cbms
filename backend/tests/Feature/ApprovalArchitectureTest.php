@@ -415,6 +415,93 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame(2, $operation->calls);
     }
 
+    public function test_uncertain_session_effects_fence_overlapping_single_and_bulk_selections_across_contexts(): void
+    {
+        $account = CanonicalIdentifier::generate()->value;
+        $first = CanonicalIdentifier::generate()->value;
+        $second = CanonicalIdentifier::generate()->value;
+        $third = CanonicalIdentifier::generate()->value;
+        foreach (['sessions.revoke_other', 'sessions.bulk_revoke'] as $uncertainOperation) {
+            DB::beginTransaction();
+            try {
+                $operation = new ApprovalOperationFake;
+                $operation->identityValue = $uncertainOperation;
+                $service = $this->service($operation);
+                $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+                    $uncertainOperation, $account, governingEntity: 'business-1');
+                $payload = ['account' => $account, 'targets' => [['session' => $first, 'generation' => 1]], 'reason' => 'Initial'];
+                if ($uncertainOperation === 'sessions.bulk_revoke') {
+                    $payload['targets'][] = ['session' => $second, 'generation' => 1];
+                }
+                $operation->mode = 'uncertain';
+                try {
+                    $service->executeDirect($context, 'uncertain-overlap', $payload);
+                    self::fail('Uncertainty was reported as success.');
+                } catch (ApprovalSecureError) {
+                    self::assertSame(1, $operation->calls);
+                }
+                $attempt = DB::table('execution_attempts')->where('request_key', 'uncertain-overlap')->first();
+                self::assertNotNull($attempt);
+                self::assertNotNull($attempt->effect_keys);
+                try {
+                    DB::transaction(fn () => DB::table('execution_attempts')->where('id', $attempt->id)
+                        ->update(['effect_keys' => json_encode([str_repeat('0', 64)], JSON_THROW_ON_ERROR)]));
+                    self::fail('Effect evidence changed.');
+                } catch (QueryException) {
+                    self::addToAssertionCount(1);
+                }
+                foreach (['sessions.revoke_other', 'sessions.bulk_revoke'] as $nextOperation) {
+                    $next = new ApprovalOperationFake;
+                    $next->identityValue = $nextOperation;
+                    $nextService = $this->service($next);
+                    $other = ApprovalResolutionContext::fromVerifiedFacts('requester-2', 'other-account-context', 'other-business',
+                        $nextOperation, $account, governingEntity: 'other-business');
+                    $overlap = ['account' => $account, 'targets' => [['session' => $first, 'generation' => 1]], 'reason' => 'Changed reason'];
+                    if ($nextOperation === 'sessions.bulk_revoke') {
+                        $overlap['targets'][] = ['session' => $third, 'generation' => 1];
+                    }
+                    foreach (['direct', 'submission'] as $path) {
+                        try {
+                            if ($path === 'direct') {
+                                $nextService->executeDirect($other, 'changed-key', $overlap);
+                            } else {
+                                $nextService->submit(new ApprovalRequestInput(hash('sha256', 'overlap'), $other, $overlap,
+                                    CarbonImmutable::now(), CarbonImmutable::now()->addHour(), $other->actorReference), $next, []);
+                            }
+                            self::fail('An overlapping Session effect escaped uncertainty.');
+                        } catch (ApprovalSecureError) {
+                            self::assertSame(0, $next->calls);
+                        }
+                    }
+                    self::assertSame('result', $nextService->executeDirect($other, 'disjoint-key',
+                        [...$overlap, 'targets' => [['session' => $third, 'generation' => 2]]]));
+                }
+            } finally {
+                DB::rollBack();
+            }
+        }
+    }
+
+    public function test_session_direct_idempotency_keeps_reason_and_actor_separate_from_effect_identity(): void
+    {
+        $operation = new ApprovalOperationFake;
+        $operation->identityValue = 'sessions.revoke_other';
+        $service = $this->service($operation);
+        $account = CanonicalIdentifier::generate()->value;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            $operation->identity(), $account, governingEntity: 'business-1');
+        $payload = ['account' => $account, 'targets' => [['session' => CanonicalIdentifier::generate()->value, 'generation' => 1]], 'reason' => 'Exact reason'];
+        self::assertSame('result', $service->executeDirect($context, 'exact-key', $payload));
+        self::assertSame('result', $service->executeDirect($context, 'exact-key', $payload));
+        self::assertSame(1, $operation->calls);
+        try {
+            $service->executeDirect($context, 'exact-key', [...$payload, 'reason' => 'Changed reason']);
+            self::fail('Changed immutable request replayed a prior result.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, $operation->calls);
+        }
+    }
+
     public function test_session_approval_submission_requires_frozen_operation_registration(): void
     {
         $operation = new ApprovalOperationFake;

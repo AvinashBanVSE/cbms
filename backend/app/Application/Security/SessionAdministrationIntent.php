@@ -69,7 +69,23 @@ final readonly class SessionAdministrationIntent
     {
         $payload = $this->payload();
 
-        return hash('sha256', json_encode([$this->operation->value, $payload['account'], $payload['targets']], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode(['session-revocation', $payload['account'], $payload['targets']], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Each exact Session generation is one effect, independent of selection, actor, reason and single/bulk operation.
+     *
+     * @return non-empty-list<string>
+     */
+    public function effectKeys(): array
+    {
+        return array_map(fn (SessionAdministrationTarget $target): string => hash('sha256',
+            json_encode(['session-revocation', $this->account->value, $target->session->value, $target->generation], JSON_THROW_ON_ERROR)), $this->targets);
+    }
+
+    public function overlaps(self $other): bool
+    {
+        return array_intersect($this->effectKeys(), $other->effectKeys()) !== [];
     }
 
     /**

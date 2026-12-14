@@ -281,7 +281,7 @@ final class SessionAdministrationCommandTest extends TestCase
                 throw new \LogicException('Safeguards should not be reached by a rejected operation.');
             }
 
-            public function recordOutcomes(TrustedContext $actor, CanonicalIdentifier $account, SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence, array $outcomes, string $reason): void
+            public function validateOutcomes(TrustedContext $actor, CanonicalIdentifier $account, SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence, array $outcomes, string $reason): void
             {
                 throw new \LogicException('Outcome recording should not be reached by a rejected operation.');
             }

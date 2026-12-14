@@ -45,13 +45,13 @@ interface SessionAdministrationSafeguards
     ): array;
 
     /**
-     * Persist per-target session history in the same transaction. The owning operation separately
-     * captures registered events from these actual outcomes; no external I/O is permitted.
+     * Validate per-target outcomes against consumed safeguards. SessionAdministrationHistory is the sole history writer;
+     * the owning operation captures registered events from these actual outcomes; no external I/O is permitted.
      *
      * @param  array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier, riskConfirmation: ?CanonicalIdentifier}  $evidence
      * @param  list<array{session: string, outcome: string, expected_generation: int, actual_generation: int}>  $outcomes
      */
-    public function recordOutcomes(
+    public function validateOutcomes(
         TrustedContext $actor,
         CanonicalIdentifier $account,
         SessionAdministrationOperation $operation,

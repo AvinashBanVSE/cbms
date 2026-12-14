@@ -8,9 +8,15 @@ use App\Application\AccountIdentity\AccountLifecycle;
 use App\Application\AccountIdentity\AccountStateWriter;
 use App\Application\AccountIdentity\DesignationReplacement;
 use App\Application\AccountIdentity\UnitAssociationLifecycle;
+use App\Application\Approval\ApprovalDecision;
 use App\Application\Approval\ApprovalOperationRegistry;
+use App\Application\Approval\ApprovalPolicy;
 use App\Application\Approval\ApprovalPolicyResolver;
+use App\Application\Approval\ApprovalPolicySource;
+use App\Application\Approval\ApprovalPolicyState;
+use App\Application\Approval\ApprovalPolicyStore;
 use App\Application\Approval\ApprovalRequestInput;
+use App\Application\Approval\ApprovalRequestState;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalReviewerSelectors;
 use App\Application\Approval\ApprovalSecureError;
@@ -2898,7 +2904,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 ];
             }
 
-            public function recordOutcomes(TrustedContext $actor, CanonicalIdentifier $account,
+            public function validateOutcomes(TrustedContext $actor, CanonicalIdentifier $account,
                 SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence,
                 array $outcomes, string $reason): void
             {
@@ -3101,6 +3107,92 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(1, DB::table('session_security_history')->where('attempt_id', $outcome)->count());
     }
 
+    public function test_configured_session_approval_executes_only_after_independent_review_with_database_safeguards(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $target] = $this->account($owner);
+        $operation = SessionAdministrationOperation::RevokeSelected;
+        $this->grant($actor, $operation->value);
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        (new SensitiveClearanceGovernance($elements))->grant($owner,
+            new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
+                $owner->id->value, 'normal_sessions', $operation->value, 'state', $target->value,
+                'Active', new \DateTimeImmutable('-1 minute'), null),
+            $root->account, 'Exact administrative Session Clearance', $authority);
+        $protection = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $password = 'fixture-qualified-session-password';
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'established_at' => now(),
+        ]);
+        $generation = (int) DB::table('normal_sessions')->where('id', $target->value)->value('generation');
+        $intent = new SessionAdministrationIntent($operation, $subject->account,
+            [new SessionAdministrationTarget($target, $generation)], 'Confirmed exact administrative revocation');
+        $contexts = new SessionAdministrationApprovalContext($this->evaluator);
+        $safeguards = new DatabaseSessionAdministrationSafeguards($this->evaluator, $protection, $contexts, new ApprovalPolicyResolver);
+        $prepared = $safeguards->prepare($actor, $session, self::SECRET, $intent);
+        self::assertNull($prepared->preview);
+        $this->deny(fn () => $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, false));
+        $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, true);
+
+        $events = new EventRegistry;
+        $execution = new ExecutionTransaction($events);
+        $writer = new AdministrativeSessionOperations($this->evaluator, $protection, $safeguards, $this->sessionLedger,
+            $execution, $this->registry, new SessionAdministrationHistory,
+            new SessionAdministrationEventCapture($execution, $events));
+        SecurityChangeFence::acquire();
+        $request = $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        $reviewers = new SessionAdministrationReviewerBinding(
+            new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
+            $protection, $this->evaluator, $owner, $request, $operation, $subject->account, $intent->targets);
+        $bound = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $writer,
+            new SessionAdministrationExecutionBinding($actor, $session, self::SECRET,
+                new SessionAdministrationProof($password, null), $prepared->confirmation, $prepared->preview));
+        $registry = new ApprovalOperationRegistry;
+        $registry->register($bound);
+        $gateway = new SessionAdministrationApprovalGateway(
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry),
+            $this->evaluator, $protection, $this->sessionLedger);
+        [$reviewer, $reviewSession] = $this->account($owner);
+        $this->grant($reviewer, $operation->reviewPermission());
+        $this->scopeRow($reviewer, $owner, 'Self');
+        foreach (['id', 'state', 'generation'] as $field) {
+            (new SensitiveClearanceGovernance($elements))->grant($owner,
+                new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $reviewer->account->value,
+                    $owner->id->value, 'normal_sessions', $operation->reviewPermission(), $field, $target->value,
+                    'Active', new \DateTimeImmutable('-1 minute'), null),
+                $root->account, 'Exact configured reviewer Clearance', $authority);
+        }
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value,
+            $owner->type, $owner->id->value, ApprovalPolicySource::BUSINESS, null, $operation->value, [], [],
+            [new ApprovalStage('review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $root->account->value);
+        (new ApprovalPolicyStore)->create($policy, $root->account->value, 'Configured Session review');
+        $input = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
+            $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
+        $submitted = $gateway->submit($actor, $session, self::SECRET, $bound, $intent, $input, [$policy]);
+        self::assertTrue($submitted->requestCreated);
+        self::assertNotNull($submitted->requestId);
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession,
+            self::SECRET, $bound, $request, $submitted->requestId, ApprovalDecision::APPROVE));
+        self::assertSame('Active', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
+        $outcome = $gateway->executeApproved($actor, $session, self::SECRET, $bound, $intent, $request, $submitted->requestId);
+        self::assertDatabaseHas('approval_requests', ['id' => $submitted->requestId, 'state' => 'completed']);
+        self::assertDatabaseHas('normal_sessions', ['id' => $target->value, 'state' => 'Revoked']);
+        self::assertDatabaseHas('session_administration_confirmations', [
+            'confirmation_id' => $prepared->confirmation->value, 'consumed_by_attempt' => $outcome,
+        ]);
+        self::assertSame(1, DB::table('session_security_history')->where('attempt_id', $outcome)->count());
+        self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $outcome)->where('owner', 'security')->count());
+        self::assertSame(1, DB::table('execution_attempts')->where('owner', 'Approval')
+            ->where('outcome_key', $outcome)->where('status', 'committed')->count());
+    }
+
     public function test_production_bulk_session_safeguards_bind_preview_and_exact_targets(): void
     {
         [, $root, $rootSession] = $this->policyRoot();
@@ -3222,7 +3314,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseMissing('execution_attempts', ['request_key' => $requestKey]);
     }
 
-    public function test_bulk_session_revoke_reports_expired_terminal_stale_and_revoked_targets_exactly(): void
+    public function test_administrative_expiry_uses_current_session_policy_even_before_persisted_deadlines(): void
+    {
+        $this->test_bulk_session_revoke_reports_expired_terminal_stale_and_revoked_targets_exactly(true);
+    }
+
+    public function test_bulk_session_revoke_reports_expired_terminal_stale_and_revoked_targets_exactly(bool $policyExpiry = false): void
     {
         [, $root, $rootSession] = $this->policyRoot();
         $owner = $this->business('organization');
@@ -3237,11 +3334,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             DB::table('normal_sessions')->insert([
                 'id' => $id->value, 'identity_id' => $identity, 'client' => 'web', 'host_key' => 'fixture.example.test', 'host_generation' => 1,
                 'secret_verifier' => $this->verifier->digest($id->value, self::SECRET), 'state' => 'Active', 'mfa_proved' => false,
-                'credential_generation' => 1, 'authenticated_at' => $now, 'last_activity_at' => $now,
+                'credential_generation' => 1, 'authenticated_at' => $policyExpiry && $id->value === $expiredSession->value ? $now->copy()->subDay() : $now,
+                'last_activity_at' => $policyExpiry && $id->value === $expiredSession->value ? $now->copy()->subDay() : $now,
                 'idle_deadline' => $now->copy()->addMinutes(30), 'absolute_deadline' => $now->copy()->addHours(12),
             ]);
         }
-        DB::table('normal_sessions')->where('id', $expiredSession->value)->update(['idle_deadline' => $now->copy()->subMinute()]);
+        if (! $policyExpiry) {
+            DB::table('normal_sessions')->where('id', $expiredSession->value)->update(['idle_deadline' => $now->copy()->subMinute()]);
+        }
         DB::table('normal_sessions')->where('id', $terminalSession->value)->update([
             'state' => 'Revoked', 'end_reason' => 'Existing terminal fixture', 'ended_at' => $now,
         ]);
@@ -3293,7 +3393,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 ];
             }
 
-            public function recordOutcomes(TrustedContext $actor, CanonicalIdentifier $account,
+            public function validateOutcomes(TrustedContext $actor, CanonicalIdentifier $account,
                 SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence,
                 array $outcomes, string $reason): void
             {
@@ -3446,7 +3546,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         DB::table('normal_sessions')->insert([
             'id' => $session->value, 'identity_id' => $identity, 'client' => 'web', 'host_key' => 'fixture.example.test', 'host_generation' => 1,
             'secret_verifier' => $this->verifier->digest($session->value, self::SECRET), 'state' => 'Active', 'mfa_proved' => $mfa,
-            'credential_generation' => 1, 'authenticated_at' => $now, 'last_activity_at' => $now,
+            'credential_generation' => 1, 'authenticated_at' => $now,
+            'last_activity_at' => $now,
             'idle_deadline' => $now->copy()->addMinutes(30), 'absolute_deadline' => $now->copy()->addHours(12),
         ]);
 
