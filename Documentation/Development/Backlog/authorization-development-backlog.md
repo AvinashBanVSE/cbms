@@ -268,7 +268,7 @@ The separately reported later `DelegationDenyTest.php` formatting hash is `a16a9
 
 | # | Protected scenario | Current equivalent or disposition |
 |---:|---|---|
-| 1 | Shop A Deny does not suppress direct grants on B/C; discovery agrees | `CentralAuthorizationTest::test_direct_deny_isolated_to_selected_child_preserves_other_grant_sources` tests exact A/B/C authorization with Direct+Role records (A denied, B/C allowed). Legacy `mappingContexts()` discovery is absent. |
+| 1 | Shop A Deny does not suppress direct grants on B/C; discovery agrees | `CentralAuthorizationTest::test_direct_deny_isolated_to_selected_child_preserves_other_grant_sources` tests exact A/B/C authorization with Direct+Role records (A denied, B/C allowed). Current `backend/routes/api.php` exposes `/v1/health` only; no discovery projection or legacy `mappingContexts()` surface exists to disagree with these decisions. This is no claim that a future discovery API is implemented; any authorized future projection must evaluate each exact target through the current resolver. |
 | 2 | Same isolation for Role grants | Same test; exact Role assignment/version remains stored. |
 | 3 | Same isolation with combined grants | Same test with combined sources on every target. |
 | 4 | Expired Deny does not suppress shops | `CentralAuthorizationTest::test_expired_direct_deny_stops_blocking_only_after_its_end_time` exercises current resolution before/after expiry. |
