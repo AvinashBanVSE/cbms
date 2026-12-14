@@ -17,6 +17,7 @@ use App\Application\Security\AdministrativeSessionOperations;
 use App\Application\Security\SessionAdministrationCommand;
 use App\Application\Security\SessionAdministrationEventCapture;
 use App\Application\Security\SessionAdministrationHistory;
+use App\Application\Security\SessionAdministrationIntent;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionAdministrationSafeguards;
@@ -36,6 +37,65 @@ final class SessionAdministrationCommandTest extends TestCase
             // The fixed operation contract takes no subscription state or decision as input.
             self::assertSame(SessionAdministrationSubscriptionEntitlement::NotApplicable,
                 $operation->subscriptionEntitlement());
+        }
+    }
+
+    public function test_business_payload_excludes_fresh_and_mutable_execution_evidence_and_preserves_exact_request(): void
+    {
+        $account = CanonicalIdentifier::generate();
+        $target = new SessionAdministrationTarget(CanonicalIdentifier::generate(), 1);
+        $command = new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $account, [$target],
+            'Suspected compromise', 'request-one', CanonicalIdentifier::generate(), new SessionAdministrationProof('transient-password', '123456'));
+        $replacement = new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $account, [$target],
+            'Another recorded reason', 'request-two', CanonicalIdentifier::generate(), new SessionAdministrationProof('another-password', '654321'));
+        $intent = $command->intent();
+        self::assertSame(['account', 'targets', 'reason'], array_keys($intent->payload()));
+        self::assertSame($intent->payload(), SessionAdministrationIntent::fromPayload($command->operation, $intent->payload())->payload());
+        self::assertSame($intent->effectFingerprint(), $replacement->intent()->effectFingerprint());
+        self::assertNotSame($intent->payload(), $replacement->intent()->payload());
+        self::assertNotSame($command->fingerprint(), $replacement->fingerprint());
+        $changed = new SessionAdministrationIntent($command->operation, $account,
+            [new SessionAdministrationTarget($target->session, 2)], $command->reason);
+        self::assertNotSame($intent->effectFingerprint(), $changed->effectFingerprint());
+        $intent->assertPayloadMatches($intent->payload());
+        $this->expectException(InvalidArgumentException::class);
+        $intent->assertPayloadMatches($replacement->intent()->payload());
+    }
+
+    public function test_command_fingerprint_remains_compatible_with_the_published_execution_contract(): void
+    {
+        $ids = array_map(static fn (string $id): CanonicalIdentifier => CanonicalIdentifier::fromString($id), [
+            '019bd7bd-0000-7000-8000-000000000001', '019bd7bd-0000-7000-8000-000000000002', '019bd7bd-0000-7000-8000-000000000003', '019bd7bd-0000-7000-8000-000000000004', '019bd7bd-0000-7000-8000-000000000005',
+        ]);
+        $command = new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $ids[2], [
+            new SessionAdministrationTarget($ids[1], 4), new SessionAdministrationTarget($ids[0], 2),
+        ], ' Exact reason ', 'fixed-key', $ids[3], new SessionAdministrationProof('transient-password', null), $ids[4]);
+        self::assertSame('dbdd34e3e53f4d468e47efafaaa755fb9677da6651c9dbc6694100cee0393d5b', $command->fingerprint());
+    }
+
+    public function test_payload_parser_rejects_unknown_evidence_fields_and_invalid_exact_targets(): void
+    {
+        $intent = new SessionAdministrationIntent(SessionAdministrationOperation::RevokeSelected, CanonicalIdentifier::generate(),
+            [new SessionAdministrationTarget(CanonicalIdentifier::generate(), 1)], 'Exact security reason');
+        $payload = $intent->payload();
+        foreach ([
+            array_replace($payload, ['password' => 'must-never-freeze']),
+            array_replace($payload, ['approval' => 'untrusted']),
+            array_replace($payload, ['confirmation' => CanonicalIdentifier::generate()->value]),
+            array_replace($payload, ['account' => 'invalid']),
+            array_replace($payload, ['reason' => "\xFF"]),
+            array_replace($payload, ['targets' => []]),
+            array_replace($payload, ['targets' => ['named' => $payload['targets'][0]]]),
+            array_replace($payload, ['targets' => [array_replace($payload['targets'][0], ['generation' => '1'])]]),
+            array_replace($payload, ['targets' => [array_replace($payload['targets'][0], ['generation' => 0])]]),
+            array_replace($payload, ['targets' => [array_replace($payload['targets'][0], ['actor' => 'untrusted'])]]),
+        ] as $invalid) {
+            try {
+                SessionAdministrationIntent::fromPayload($intent->operation, $invalid);
+                self::fail('Invalid or evidence-bearing business payload was accepted.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
         }
     }
 

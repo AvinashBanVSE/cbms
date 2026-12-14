@@ -26,26 +26,27 @@ final readonly class SessionAdministrationCommand
         public SessionAdministrationProof $freshProof,
         public ?CanonicalIdentifier $preview = null,
     ) {
-        $ids = array_map(static fn (SessionAdministrationTarget $target): string => $target->session->value, $targets);
-        if ($targets === [] || count($ids) !== count(array_unique($ids))
-            || ($operation === SessionAdministrationOperation::RevokeSelected && count($targets) !== 1)
-            || ($operation->bulk() && $preview === null)
-            || trim($reason) === '' || strlen($reason) > 150 || $requestKey === '') {
+        new SessionAdministrationIntent($operation, $account, $targets, $reason);
+        if (($operation->bulk() && $preview === null) || $requestKey === '') {
             throw new InvalidArgumentException('Invalid session administration command.');
         }
         $this->targets = $targets;
     }
 
+    public function intent(): SessionAdministrationIntent
+    {
+        return new SessionAdministrationIntent($this->operation, $this->account, $this->targets, $this->reason);
+    }
+
     public function fingerprint(): string
     {
-        $targets = $this->targets;
-        usort($targets, static fn (SessionAdministrationTarget $left, SessionAdministrationTarget $right): int => strcmp($left->session->value, $right->session->value));
+        $intent = $this->intent();
 
         return hash('sha256', json_encode([
             $this->operation->value,
             $this->account->value,
-            array_map(static fn (SessionAdministrationTarget $target): array => [$target->session->value, $target->generation], $targets),
-            trim($this->reason),
+            array_map(static fn (SessionAdministrationTarget $target): array => [$target->session->value, $target->generation], $intent->targets),
+            $intent->reason,
             $this->confirmation->value,
             $this->preview?->value,
         ], JSON_THROW_ON_ERROR));
