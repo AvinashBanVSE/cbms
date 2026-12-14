@@ -122,6 +122,19 @@ final class FoundationDataElements
         'authenticator_history.flow_id' => 'foundation.authenticator-history.flow-id',
         'authenticator_history.event' => 'foundation.authenticator-history.event',
         'authenticator_history.recorded_at' => 'foundation.authenticator-history.recorded-at',
+        'session_security_history.id' => 'foundation.session-security-history.id',
+        'session_security_history.attempt_id' => 'foundation.session-security-history.attempt-id',
+        'session_security_history.attempt_owner' => 'foundation.session-security-history.attempt-owner',
+        'session_security_history.account_id' => 'foundation.session-security-history.account-id',
+        'session_security_history.attempt_context' => 'foundation.session-security-history.attempt-context',
+        'session_security_history.session_id' => 'foundation.session-security-history.session-id',
+        'session_security_history.identity_id' => 'foundation.session-security-history.identity-id',
+        'session_security_history.operation' => 'foundation.session-security-history.operation',
+        'session_security_history.outcome' => 'foundation.session-security-history.outcome',
+        'session_security_history.expected_generation' => 'foundation.session-security-history.expected-generation',
+        'session_security_history.actual_generation' => 'foundation.session-security-history.actual-generation',
+        'session_security_history.reason' => 'foundation.session-security-history.reason',
+        'session_security_history.recorded_at' => 'foundation.session-security-history.recorded-at',
     ];
 
     /** @var array<string, string> Explicit development-controlled baseline for each inventoried field. */
@@ -240,6 +253,19 @@ final class FoundationDataElements
         'authenticator_history.flow_id' => 'sensitive',
         'authenticator_history.event' => 'sensitive',
         'authenticator_history.recorded_at' => 'sensitive',
+        'session_security_history.id' => 'sensitive',
+        'session_security_history.attempt_id' => 'sensitive',
+        'session_security_history.attempt_owner' => 'sensitive',
+        'session_security_history.account_id' => 'sensitive',
+        'session_security_history.attempt_context' => 'sensitive',
+        'session_security_history.session_id' => 'sensitive',
+        'session_security_history.identity_id' => 'sensitive',
+        'session_security_history.operation' => 'sensitive',
+        'session_security_history.outcome' => 'sensitive',
+        'session_security_history.expected_generation' => 'sensitive',
+        'session_security_history.actual_generation' => 'sensitive',
+        'session_security_history.reason' => 'sensitive',
+        'session_security_history.recorded_at' => 'sensitive',
     ];
 
     public static function registry(): DataElementRegistry
@@ -304,6 +330,10 @@ final class FoundationDataElements
             'account_session_identities' => ['id' => false, 'user_id' => false, 'context_kind' => false,
                 'business_id' => false, 'created_at' => false],
             'authenticator_history' => ['flow_id' => false, 'event' => false, 'recorded_at' => false],
+            'session_security_history' => ['id' => false, 'attempt_id' => false, 'attempt_owner' => false,
+                'account_id' => false, 'attempt_context' => false, 'session_id' => false, 'identity_id' => false,
+                'operation' => false, 'outcome' => false, 'expected_generation' => false,
+                'actual_generation' => false, 'reason' => false, 'recorded_at' => false],
         ];
 
         foreach ($definitions as $resource => $fields) {
@@ -319,6 +349,9 @@ final class FoundationDataElements
                     'state' => ['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke'],
                     default => [],
                 };
+                if ($resource === 'session_security_history') {
+                    $operations = ['security_history.view_other'];
+                }
                 // Session client is Normal operational metadata eligible for exact Organization strengthening.
                 $registry->register(new DataElement($resource, $field, $classification, $nonDisclosable, $identity,
                     customerCustomizable: $resource === 'normal_sessions' && $field === 'client',

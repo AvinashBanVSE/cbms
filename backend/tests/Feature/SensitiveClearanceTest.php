@@ -359,6 +359,12 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         self::assertFalse($registry->get('restricted_security_flows', 'temporary_expires_at')->nonDisclosable);
         self::assertSame('sensitive', $registry->get('totp_challenge_state', 'blocked_until')->baseline);
         self::assertSame('sensitive', $registry->get('totp_challenge_state', 'failed_attempts')->baseline);
+        foreach ($registry->all() as $element) {
+            if ($element->resource === 'session_security_history') {
+                self::assertSame('sensitive', $element->baseline);
+                self::assertSame(['security_history.view_other'], $element->clearanceOperations);
+            }
+        }
         self::assertTrue($registry->get('normal_sessions', 'secret_verifier')->nonDisclosable);
         self::assertTrue($registry->get('totp_authenticators', 'encrypted_secret')->nonDisclosable);
         self::assertTrue($registry->get('otp_issues', 'verifier')->nonDisclosable);
