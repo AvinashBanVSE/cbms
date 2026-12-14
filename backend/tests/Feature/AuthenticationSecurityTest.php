@@ -500,6 +500,72 @@ final class AuthenticationSecurityTest extends TestCase
         }
     }
 
+    public function test_independent_processes_admit_and_rotate_the_exact_session_credential(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        DB::beginTransaction();
+
+        $admitted = $this->runSessionLedgerWorker('admit', [
+            'account' => $account->value, 'identity' => $identity->value, 'user_code' => $code,
+            'email' => $email, 'business' => $business, 'password' => self::PASSWORD,
+        ]);
+        $session = CanonicalIdentifier::fromString($admitted['id']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $session->value, 'identity_id' => $identity->value,
+            'state' => 'Active', 'generation' => 1]);
+
+        $rotated = $this->runSessionLedgerWorker('refresh', [
+            'account' => $account->value, 'business' => $business, 'id' => $session->value, 'secret' => $admitted['secret'],
+        ]);
+        self::assertNotSame($admitted['secret'], $rotated['secret']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $session->value, 'state' => 'Active', 'generation' => 2]);
+        $this->assertDatabaseHas('retired_session_verifiers', ['session_id' => $session->value]);
+
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
+        $this->denied(fn () => $ledger->refresh($account, $session, $admitted['secret']), 'Session credential rejected.');
+        $this->assertDatabaseHas('normal_sessions', ['id' => $session->value, 'state' => 'Revoked', 'generation' => 2]);
+    }
+
+    /** @param array<string, string> $input
+     * @return array{id: string, secret: string}
+     */
+    private function runSessionLedgerWorker(string $action, array $input): array
+    {
+        $config = config('database.connections.pgsql');
+        $environment = array_merge(getenv() ?: [], [
+            'APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_HOST' => (string) $config['host'],
+            'DB_PORT' => (string) $config['port'], 'DB_DATABASE' => (string) $config['database'],
+            'DB_USERNAME' => (string) $config['username'], 'DB_PASSWORD' => (string) $config['password'],
+            'CBMS_TEST_DB_MODE' => 'fixture', 'CBMS_SESSION_LEDGER_ACTION' => $action,
+            'CBMS_SESSION_LEDGER_INPUT' => base64_encode(json_encode($input, JSON_THROW_ON_ERROR)),
+        ]);
+        $pipes = [];
+        $process = proc_open([PHP_BINARY, __DIR__.'/../Support/session-ledger-concurrency-worker.php'],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 2), $environment);
+        if (! is_resource($process)) {
+            throw new RuntimeException('Independent session process failed to start.');
+        }
+        fclose($pipes[0]);
+        $output = stream_get_contents($pipes[1]);
+        $error = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $status = proc_close($process);
+        if ($status !== 0) {
+            throw new RuntimeException('Independent session process failed with status '.$status.': '.trim((string) $error));
+        }
+        $result = json_decode((string) $output, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($result) || ! is_string($result['id'] ?? null) || ! is_string($result['secret'] ?? null)) {
+            throw new RuntimeException('Independent session process returned an invalid result.');
+        }
+
+        return ['id' => $result['id'], 'secret' => $result['secret']];
+    }
+
     private function securityFenceBarrier(): string
     {
         $path = sys_get_temp_dir().'/cbms-security-fence-'.bin2hex(random_bytes(8));
