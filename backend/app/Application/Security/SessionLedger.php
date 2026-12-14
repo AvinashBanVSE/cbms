@@ -29,7 +29,7 @@ final class SessionLedger
 
     private readonly RestrictedProofs $restrictedProofs;
 
-    /** @param object|null $policy Explicit SessionPolicy fixture override; production passes null to resolve canonical settings. */
+    /** @param object|null $policy Explicit SessionPolicy test override; production passes null and resolves canonical password settings. */
     public function __construct(
         private readonly SecretVerifier $verifiers,
         private readonly TotpAuthenticator $totp,
@@ -42,7 +42,15 @@ final class SessionLedger
             throw new InvalidArgumentException('Invalid session policy override.');
         }
         $this->policy = $policy;
-        $this->passwordPolicies = $passwordPolicies ?? app(PasswordPolicyResolver::class);
+        $this->passwordPolicies = $passwordPolicies ?? ($policy === null
+            ? app(PasswordPolicyResolver::class)
+            : new class implements PasswordPolicyResolver
+            {
+                public function passwordPolicy(CanonicalIdentifier $scope, bool $protectedOwner = false): PasswordPolicy
+                {
+                    return new PasswordPolicy(minimum: $protectedOwner ? 15 : 8, protectedOwner: $protectedOwner);
+                }
+            });
         $this->restrictedProofs = $restrictedProofs ?? app(RestrictedProofs::class);
     }
 
@@ -75,8 +83,12 @@ final class SessionLedger
             }
             $protectedOwner = SecurityAccounts::isProtected($account->value);
             try {
-                $this->passwordPolicies->passwordPolicy(CanonicalIdentifier::fromString($context['business']), $protectedOwner)
-                    ->validate($password);
+                $passwordPolicy = $this->passwordPolicies->passwordPolicy(CanonicalIdentifier::fromString($context['business']), $protectedOwner);
+            } catch (InvalidArgumentException) {
+                return null;
+            }
+            try {
+                $passwordPolicy->validate($password);
             } catch (InvalidArgumentException) {
                 $flow = $this->restrictedProofs->beginPasswordChange($account, $password, $mfaCode, $this->totp);
 

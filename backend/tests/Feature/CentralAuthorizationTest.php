@@ -296,7 +296,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             new DeliveredOtp($this->verifier)), $this->verifier), $this);
         $admit = function (TrustedContext $subject, bool $restricted) use ($ledger): array {
             $id = $subject->account;
-            $password = 'Synthetic admission fixture';
+            $password = 'Synthetic-admission-fixture-251';
             DB::table('credential_identities')->where('user_id', $id->value)->update(['password_hash' => password_hash($password, PASSWORD_BCRYPT), 'established_at' => now()]);
             $identity = DB::table('account_session_identities')->where('user_id', $id->value)->value('id');
             $code = DB::table('user_masters')->where('id', $id->value)->value('user_code');
