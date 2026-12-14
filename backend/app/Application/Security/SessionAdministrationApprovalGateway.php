@@ -42,6 +42,7 @@ final readonly class SessionAdministrationApprovalGateway
             $this->assertIntentBoundary($actor, $operation, $intent, $input->creatorReference);
             $this->authorizeSelection($actor, $session, $secret, $intent);
             $operation->validateRequest($input->context, $input->payload);
+
             return $this->approvals->submit($input, $operation, $policies);
         }, 3);
     }
@@ -80,6 +81,7 @@ final readonly class SessionAdministrationApprovalGateway
             $this->authorizeSelection($actor, $session, $secret, $intent);
             $operation->assertFreshExecution($actor, $session, $secret, $this->sessions);
             $operation->validateRequest($context, $intent->payload());
+
             return $this->approvals->executeDirect($context, $requestKey, $intent->payload());
         });
     }
@@ -93,6 +95,7 @@ final readonly class SessionAdministrationApprovalGateway
             $this->authorizeSelection($actor, $session, $secret, $intent);
             $operation->assertFreshExecution($actor, $session, $secret, $this->sessions);
             $operation->validateRequest($context, $intent->payload());
+
             return $this->approvals->execute($requestId, $operation, $context);
         });
     }
@@ -150,7 +153,7 @@ final readonly class SessionAdministrationApprovalGateway
     {
         /** @var ApprovalSecureError|null $failure */
         $failure = null;
-        $outcome = DB::transaction(function () use ($callback, & $failure): ?string {
+        $outcome = DB::transaction(function () use ($callback, &$failure): ?string {
             SecurityChangeFence::acquire();
             try {
                 $outcome = $callback();
