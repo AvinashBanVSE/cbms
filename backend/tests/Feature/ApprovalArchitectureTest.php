@@ -493,7 +493,7 @@ final class ApprovalArchitectureTest extends TestCase
         DB::beginTransaction();
 
         $firstBarrier = $this->concurrencyBarrier();
-        $first = $this->startConcurrencyWorker('direct', 'session-direct-first', $firstBarrier, 'session-first', [
+        $first = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $firstBarrier, 'session-first', [
             'GF04C_OPERATION' => SessionAdministrationOperation::RevokeSelected->value,
             'GF04C_SESSION_EFFECT' => '1', 'GF04C_SESSION_PAYLOAD' => base64_encode(json_encode($payload, JSON_THROW_ON_ERROR)),
             'GF04C_SESSION_REQUEST_KEY' => 'session-first-key', 'GF04C_EXECUTION_MODE' => 'uncertain',
@@ -507,7 +507,7 @@ final class ApprovalArchitectureTest extends TestCase
         $this->removeConcurrencyBarrier($firstBarrier);
 
         $secondBarrier = $this->concurrencyBarrier();
-        $second = $this->startConcurrencyWorker('direct', 'session-direct-second', $secondBarrier, 'session-second', [
+        $second = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $secondBarrier, 'session-second', [
             'GF04C_OPERATION' => SessionAdministrationOperation::RevokeSelected->value,
             'GF04C_SESSION_EFFECT' => '1', 'GF04C_SESSION_PAYLOAD' => base64_encode(json_encode([
                 ...$payload, 'reason' => 'Second process',
@@ -1558,9 +1558,7 @@ final class ApprovalArchitectureTest extends TestCase
         $resultPath = $barrier.'/result-gf04c-'.$name;
         $result = is_file($resultPath) ? trim((string) file_get_contents($resultPath)) : '';
         if (! in_array($result, ['executed', 'withdrawn', 'invalidated', 'expired', 'policy_changed', 'rolled_back', 'approved', 'pending', 'rejected', 'submitted', 'denied'], true)) {
-            $files = array_map(static fn (string $path): string => basename($path), glob($barrier.'/*') ?: []);
-            throw new RuntimeException('PostgreSQL concurrency worker returned no recognized result for '.$name.': '.$result
-                .' (barrier files: '.implode(',', $files).'; output: '.trim((string) $stderr.' '.(string) $stdout).')');
+            throw new RuntimeException('PostgreSQL concurrency worker returned no recognized result.');
         }
 
         return $result;
