@@ -19,6 +19,7 @@ use App\Application\Security\SessionAdministrationHistory;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionAdministrationSafeguards;
+use App\Application\Security\SessionAdministrationSubscriptionEntitlement;
 use App\Application\Security\SessionAdministrationTarget;
 use App\Application\Security\SessionLedger;
 use App\Shared\Configuration\TypedConfiguration;
@@ -28,6 +29,15 @@ use PHPUnit\Framework\TestCase;
 
 final class SessionAdministrationCommandTest extends TestCase
 {
+    public function test_missing_or_expired_commercial_subscription_cannot_gate_session_security_operations(): void
+    {
+        foreach (SessionAdministrationOperation::cases() as $operation) {
+            // The fixed operation contract takes no subscription state or decision as input.
+            self::assertSame(SessionAdministrationSubscriptionEntitlement::NotApplicable,
+                $operation->subscriptionEntitlement());
+        }
+    }
+
     public function test_fingerprint_binds_exact_account_operation_generation_and_reason_independent_of_selection_order(): void
     {
         $account = CanonicalIdentifier::generate();

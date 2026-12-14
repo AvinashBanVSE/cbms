@@ -10,6 +10,11 @@ enum SessionAdministrationOperation: string
     case RevokeSelected = 'sessions.revoke_other';
     case BulkRevoke = 'sessions.bulk_revoke';
 
+    public function subscriptionEntitlement(): SessionAdministrationSubscriptionEntitlement
+    {
+        return SessionAdministrationSubscriptionEntitlement::NotApplicable;
+    }
+
     public function bulk(): bool
     {
         return $this === self::BulkRevoke;

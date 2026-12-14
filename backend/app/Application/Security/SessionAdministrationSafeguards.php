@@ -17,13 +17,16 @@ interface SessionAdministrationSafeguards
      * result to this exact actor, session, operation, account, explicit target snapshot, host/client,
      * confirmation, reason, fingerprint and attempt. Bulk preview evidence must bind the exact selected records and generations.
      * Verify exact development operation and reviewer bindings, current operation readiness, the
-     * approved operation-specific batch bound, applicable approval, entitlement and clearance.
+     * approved operation-specific batch bound, applicable approval and clearance. Both registered
+     * administrative Session revocation operations are core security operations; ordinary
+     * subscription entitlement is explicitly not applicable under Master §14.4. Do not resolve,
+     * require, or manufacture a commercial entitlement decision for them.
      * Reject if no current qualified bound exists. Bulk
      * revocation additionally requires qualified explicit risk confirmation. Return references
      * only; no external I/O. A null approval means a qualified decision found none applicable.
      *
      * @param  non-empty-list<SessionAdministrationTarget>  $targets
-     * @return array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier, entitlementDecision: CanonicalIdentifier, riskConfirmation: ?CanonicalIdentifier}
+     * @return array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier, riskConfirmation: ?CanonicalIdentifier}
      */
     public function verifyAndConsume(
         TrustedContext $actor,
@@ -43,7 +46,7 @@ interface SessionAdministrationSafeguards
      * Persist per-target session history and stage only the registered events justified by actual
      * committed outcomes in the same transaction. Perform no external I/O.
      *
-     * @param  array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier, entitlementDecision: CanonicalIdentifier, riskConfirmation: ?CanonicalIdentifier}  $evidence
+     * @param  array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier, riskConfirmation: ?CanonicalIdentifier}  $evidence
      * @param  list<array{session: string, outcome: string, expected_generation: int, actual_generation: int}>  $outcomes
      */
     public function recordOutcomes(

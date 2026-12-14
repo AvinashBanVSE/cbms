@@ -78,6 +78,7 @@ use App\Application\Security\SessionAdministrationHistory;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionAdministrationSafeguards;
+use App\Application\Security\SessionAdministrationSubscriptionEntitlement;
 use App\Application\Security\SessionAdministrationTarget;
 use App\Application\Security\SessionBinding;
 use App\Application\Security\SessionBindingProvider;
@@ -2591,7 +2592,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 return [
                     'proof' => CanonicalIdentifier::generate(),
                     'approval' => null,
-                    'entitlementDecision' => CanonicalIdentifier::generate(),
                     'riskConfirmation' => null,
                 ];
             }
@@ -2621,6 +2621,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ]], $outcomes);
         self::assertSame('committed', DB::table('execution_attempts')->where('id', $result->attempt->value)->value('status'));
         self::assertDatabaseHas('mandatory_audit', ['attempt_id' => $result->attempt->value, 'event' => 'sessions.revoke_other']);
+        $auditFacts = DB::table('mandatory_audit')->where('attempt_id', $result->attempt->value)->value('facts');
+        $auditFacts = is_string($auditFacts) ? json_decode($auditFacts, true, 512, JSON_THROW_ON_ERROR) : null;
+        self::assertIsArray($auditFacts);
+        self::assertSame('not_applicable', $auditFacts['subscription_entitlement_applicability'] ?? null);
+        self::assertArrayNotHasKey('entitlement_decision', $auditFacts);
+        self::assertSame(SessionAdministrationSubscriptionEntitlement::NotApplicable,
+            SessionAdministrationOperation::RevokeSelected->subscriptionEntitlement());
         self::assertDatabaseHas('session_security_history', [
             'attempt_id' => $result->attempt->value,
             'account_id' => $subject->account->value,
@@ -2720,7 +2727,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 return [
                     'proof' => CanonicalIdentifier::generate(),
                     'approval' => null,
-                    'entitlementDecision' => CanonicalIdentifier::generate(),
                     'riskConfirmation' => CanonicalIdentifier::generate(),
                 ];
             }
@@ -2778,6 +2784,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ksort($expectedGenerations);
         ksort($actualGenerations);
         self::assertSame($expectedOutcomes, $recordedOutcomes);
+        $auditFacts = DB::table('mandatory_audit')->where('attempt_id', $result->attempt->value)->value('facts');
+        $auditFacts = is_string($auditFacts) ? json_decode($auditFacts, true, 512, JSON_THROW_ON_ERROR) : null;
+        self::assertIsArray($auditFacts);
+        self::assertSame('not_applicable', $auditFacts['subscription_entitlement_applicability'] ?? null);
+        self::assertArrayNotHasKey('entitlement_decision', $auditFacts);
+        self::assertSame(SessionAdministrationSubscriptionEntitlement::NotApplicable,
+            SessionAdministrationOperation::BulkRevoke->subscriptionEntitlement());
         self::assertSame(4, DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->count());
         self::assertSame($expectedOutcomes, DB::table('session_security_history')->where('attempt_id', $result->attempt->value)
             ->pluck('outcome', 'session_id')->all());

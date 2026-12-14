@@ -139,7 +139,7 @@ final readonly class AdministrativeSessionOperations
                         'reason' => trim($command->reason),
                         'proof' => $evidence['proof']->value,
                         'approval' => $evidence['approval']?->value,
-                        'entitlement_decision' => $evidence['entitlementDecision']->value,
+                        'subscription_entitlement_applicability' => $command->operation->subscriptionEntitlement()->value,
                         'risk_confirmation' => $evidence['riskConfirmation']?->value,
                         'targets' => array_map(static fn (array $outcome): array => [
                             'session' => $outcome['session']->value,
