@@ -10,6 +10,7 @@ use App\Application\Authorization\CentralAuthorization;
 use App\Application\Authorization\ProtectedRoleIdentity;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Execution\TrustedContext;
+use App\Application\Security\SessionAdministrationOperation;
 use App\Shared\DataGovernance\ClearanceContext;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\DataProtection;
@@ -54,7 +55,7 @@ final class DataProtectionAccess
                 }
                 $fields = [];
                 foreach (['id', 'client', 'state'] as $field) {
-                    if ($this->sessionFieldAllowed($actor, $business, $protected, $operation, $record, $field)) {
+                    if ($this->sessionFieldAllowed($actor->account, $actor->context, $business, $protected, $operation, $record, $field)) {
                         $fields[$field] = $row->{$field};
                     }
                 }
@@ -86,20 +87,56 @@ final class DataProtectionAccess
         $business = (new AuthorityScope)->accountContext($account);
         ClearanceTarget::sessionAccount($business, $account->value);
         foreach ($selection as $record) {
-            if (! $this->sessionFieldAllowed($actor, $business, $protected, $operation, $record, 'state')) {
+            if (! $this->sessionFieldAllowed($actor->account, $actor->context, $business, $protected, $operation, $record, 'state')) {
                 throw new InvalidArgumentException('Authorization unavailable.');
             }
         }
     }
 
-    private function sessionFieldAllowed(TrustedContext $actor, RoleOwner $business, ?ProtectedRoleIdentity $protected,
+    /**
+     * Internal candidate review projection. The owning binding separately authenticates actual decisions and
+     * verifies request/stage/segregation. No partial rows, hidden-target counts, credentials or host details are returned.
+     *
+     * @param  list<CanonicalIdentifier>  $selection
+     * @return list<array{id: string, state: string, generation: int}>
+     */
+    public function sessionReviewProjection(CanonicalIdentifier $reviewer, RoleOwner $context,
+        SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $selection): array
+    {
+        AuthorityEvidence::requireTransaction();
+        if (! $this->authorization->sessionReviewerCandidate($reviewer, $context, $operation, $account, $selection)) {
+            throw new InvalidArgumentException('Review projection unavailable.');
+        }
+        $business = (new AuthorityScope)->accountContext($account);
+        ClearanceTarget::sessionAccount($business, $account->value);
+        $protected = $context->type === 'main' ? ProtectedRoleIdentity::current($context->id, $reviewer) : null;
+        $output = [];
+        foreach ($selection as $record) {
+            foreach (['id', 'state', 'generation'] as $field) {
+                if (! $this->sessionFieldAllowed($reviewer, $context->id, $business, $protected,
+                    $operation->reviewPermission(), $record, $field)) {
+                    throw new InvalidArgumentException('Review projection unavailable.');
+                }
+            }
+            /** @var object{id: string, state: string, generation: int|string}|null $row */
+            $row = DB::table('normal_sessions')->where('id', $record->value)->sharedLock()->first(['id', 'state', 'generation']);
+            if ($row === null) {
+                throw new InvalidArgumentException('Review projection unavailable.');
+            }
+            $output[] = ['id' => $row->id, 'state' => $row->state, 'generation' => (int) $row->generation];
+        }
+
+        return $output;
+    }
+
+    private function sessionFieldAllowed(CanonicalIdentifier $account, CanonicalIdentifier $context, RoleOwner $business, ?ProtectedRoleIdentity $protected,
         string $operation, CanonicalIdentifier $record, string $field): bool
     {
         $element = $this->elements->get('normal_sessions', $field);
         $classification = $this->classification->resolve($business->id->value, 'normal_sessions', $field, $record->value);
         $clearance = $protected !== null || $classification === 'normal'
             || $this->clearance->resolve(new ClearanceContext($business->id->value, 'normal_sessions',
-                $operation, $field, $record->value, true, $actor->context->value), $actor->account->value, new DateTimeImmutable)->sensitive;
+                $operation, $field, $record->value, true, $context->value), $account->value, new DateTimeImmutable)->sensitive;
 
         return DataProtection::canDiscloseElement($element, $classification, true, $clearance);
     }

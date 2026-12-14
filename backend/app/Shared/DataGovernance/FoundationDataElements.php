@@ -345,8 +345,11 @@ final class FoundationDataElements
                 $classification = self::required(self::BASELINES, $key, 'Foundation data element has no explicit baseline classification.');
                 $identity = self::required(self::IDENTITIES, $key, 'Foundation data element has no stable semantic identity.');
                 $operations = $resource !== 'normal_sessions' ? [] : match ($field) {
-                    'id', 'client' => ['sessions.view_other'],
-                    'state' => ['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke'],
+                    'id' => ['sessions.view_other', 'sessions.review_revoke_other', 'sessions.review_bulk_revoke'],
+                    'client' => ['sessions.view_other'],
+                    'generation' => ['sessions.review_revoke_other', 'sessions.review_bulk_revoke'],
+                    'state' => ['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke',
+                        'sessions.review_revoke_other', 'sessions.review_bulk_revoke'],
                     default => [],
                 };
                 if ($resource === 'session_security_history') {

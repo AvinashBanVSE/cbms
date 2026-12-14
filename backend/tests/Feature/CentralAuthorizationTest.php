@@ -2666,6 +2666,44 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseHas('normal_sessions', ['id' => $target->value, 'state' => 'Active']);
     }
 
+    public function test_session_review_projection_requires_independent_exact_operation_and_field_clearance(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $record] = $this->account($owner);
+        $operation = SessionAdministrationOperation::RevokeSelected;
+        $reviewGrant = $this->grant($actor, $operation->reviewPermission());
+        $this->grant($actor, SessionAdministrationOperation::BulkRevoke->reviewPermission());
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $project = fn () => $access->sessionReviewProjection($actor->account, $owner, $operation, $subject->account, [$record]);
+        $this->deny($project);
+        $writer = new SensitiveClearanceGovernance($elements);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        foreach (['id', 'state', 'generation'] as $field) {
+            $writer->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
+                $owner->id->value, 'normal_sessions', $operation->reviewPermission(), $field, $record->value,
+                'Active', new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact review projection Clearance', $authority);
+            if ($field !== 'generation') {
+                $this->deny($project);
+            }
+        }
+        $generation = (int) DB::table('normal_sessions')->where('id', $record->value)->value('generation');
+        self::assertSame([['id' => $record->value, 'state' => 'Active', 'generation' => $generation]], $project());
+        $this->deny(fn () => $access->sessionReviewProjection($actor->account, $owner,
+            SessionAdministrationOperation::BulkRevoke, $subject->account, [$record]));
+        $this->grant($actor, $operation->value);
+        $this->deny(fn () => $access->assertSessionWrite($actor, $session, self::SECRET,
+            $operation->value, $subject->account, [$record]));
+        DB::table('authorization_direct_grants')->where('id', $reviewGrant)->update(['ended_at' => now()]);
+        $this->deny($project);
+        self::assertDatabaseHas('normal_sessions', ['id' => $record->value, 'state' => 'Active']);
+    }
+
     public function test_session_write_clearance_is_independent_from_read_and_exact_to_selected_records(): void
     {
         [, $root, $rootSession] = $this->policyRoot();
