@@ -80,8 +80,6 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
 
     private SessionLedger $sessionLedger;
 
-    private ?string $fixtureSchema = null;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -125,19 +123,6 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         $this->evaluator = new CentralAuthorization($this->registry, $this->catalogue, new AuthorityScope, $this->sessionLedger);
     }
 
-    protected function tearDown(): void
-    {
-        while (DB::transactionLevel() > 0) {
-            DB::rollBack();
-        }
-        if ($this->fixtureSchema !== null) {
-            DB::statement('SET search_path TO public');
-            DB::statement('DROP SCHEMA '.$this->identifier($this->fixtureSchema).' CASCADE');
-            $this->fixtureSchema = null;
-        }
-        parent::tearDown();
-    }
-
     public function current(CanonicalIdentifier $account, string $kind, string $business): ?SessionBinding
     {
         return new SessionBinding('web', null, null, CanonicalIngress::fromVerifiedMapping('fixture.example.test', 'fixture.example.test', 'platform', 1));
@@ -154,24 +139,23 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
 
     public function test_authenticated_gateway_owns_transaction_with_committed_fixtures(): void
     {
-        $this->fixtureSchema = $this->createFixtureSchema();
-        $main = $this->portal();
-        [$root, $rootSession] = $this->account($main, mfa: true);
-        $this->installRoot($main, $root);
         $owner = $this->business('organization');
+        [$governor, $governorSession] = $this->account($owner);
         [$actor, $session] = $this->account($owner);
         [$subject, $target] = $this->account($owner);
         $operation = SessionAdministrationOperation::RevokeSelected;
         $this->grant($actor, $operation->value);
         $this->scopeRow($actor, $owner, 'Self');
+        $this->grant($governor, 'clearances.grant');
+        $this->scopeRow($governor, $owner, 'Self');
         $elements = FoundationDataElements::registry();
         $authority = new AuthenticatedDataProtectionChange($this->evaluator,
-            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+            new ClearanceManagementCeilings($this->evaluator), $elements, $governor, $governorSession, self::SECRET, $this);
         (new SensitiveClearanceGovernance($elements))->grant($owner,
             new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
                 $owner->id->value, 'normal_sessions', $operation->value, 'state', $target->value,
                 'Active', new \DateTimeImmutable('-1 minute'), null),
-            $root->account, 'Committed gateway clearance', $authority);
+            $governor->account, 'Committed gateway clearance', $authority);
         $password = 'committed-gateway-password';
         DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
             'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'established_at' => now(),
@@ -208,12 +192,13 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
                 SessionAdministrationOperation $operation, CanonicalIdentifier $attempt, array $evidence,
                 array $outcomes, string $reason): void {}
         };
-        $execution = new ExecutionTransaction(new EventRegistry);
+        $eventRegistry = new EventRegistry;
+        $execution = new ExecutionTransaction($eventRegistry);
         $protection = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
             new DatabaseEffectiveClassificationResolver($elements), $elements);
         $writer = new AdministrativeSessionOperations($this->evaluator, $protection, $safeguards, $this->sessionLedger,
             $execution, $this->registry, new SessionAdministrationHistory,
-            new SessionAdministrationEventCapture($execution, new EventRegistry));
+            new SessionAdministrationEventCapture($execution, $eventRegistry));
         $contexts = new SessionAdministrationApprovalContext($this->evaluator);
         $reviewers = new SessionAdministrationReviewerBinding(
             new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
@@ -247,75 +232,9 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
     }
 
-    private function createFixtureSchema(): string
-    {
-        while (DB::transactionLevel() > 0) {
-            DB::rollBack();
-        }
-        $schema = 'gateway_fixture_'.bin2hex(random_bytes(8));
-        $this->fixtureSchema = $schema;
-        DB::statement('CREATE SCHEMA '.$this->identifier($schema));
-        /** @var list<object{tablename:string}> $tables */
-        $tables = DB::select("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename");
-        foreach ($tables as $table) {
-            DB::statement('CREATE TABLE '.$this->identifier($schema).'.'.$this->identifier($table->tablename)
-                .' (LIKE public.'.$this->identifier($table->tablename).' INCLUDING DEFAULTS INCLUDING IDENTITY)');
-        }
-        DB::statement('SET search_path TO '.$this->identifier($schema).', public');
-        $this->catalogue->synchronizeFoundation($this->registry);
-        DB::beginTransaction();
-
-        return $schema;
-    }
-
-    private function identifier(string $value): string
-    {
-        return '"'.str_replace('"', '""', $value).'"';
-    }
-
     private function id(): string
     {
         return CanonicalIdentifier::generate()->value;
-    }
-
-    private function portal(): RoleOwner
-    {
-        $portal = new RoleOwner('main', CanonicalIdentifier::generate());
-        $target = $this->id();
-        $owner = $this->id();
-        $set = $this->id();
-        DB::table('installation_controls')->insert(['target_id' => $target, 'state' => 'uninitialized', 'generation' => 1]);
-        DB::table('owner_masters')->insert(['id' => $owner, 'owner_type' => 'individual', 'official_name' => 'Fixture', 'version' => 1]);
-        DB::table('ownership_sets')->insert(['id' => $set, 'business_type' => 'main', 'business_id' => $portal->id->value, 'version' => 1]);
-        DB::table('ownership_links')->insert(['id' => $this->id(), 'set_id' => $set, 'owner_id' => $owner, 'created_at' => now()]);
-        DB::table('main_portal_identity')->insert([
-            'slot' => 1, 'id' => $portal->id->value, 'target_id' => $target, 'ownership_set_id' => $set,
-            'legal_name' => 'Fixture', 'legal_form' => 'Company', 'created_at' => now(),
-        ]);
-        DB::table('main_portal_professional_identity')->insert([
-            'id' => $this->id(), 'portal_id' => $portal->id->value, 'trading_name' => 'Fixture',
-            'association_reference' => 'Fixture', 'created_at' => now(),
-        ]);
-
-        return $portal;
-    }
-
-    private function installRoot(RoleOwner $portal, TrustedContext $root): void
-    {
-        $target = DB::table('main_portal_identity')->where('id', $portal->id->value)->value('target_id');
-        DB::table('protected_root_identity')->insert([
-            'slot' => 1, 'portal_id' => $portal->id->value, 'account_id' => $root->account->value,
-            'role_id' => $this->id(), 'assignment_id' => $this->id(), 'created_at' => now(),
-        ]);
-        DB::table('installation_controls')->where('target_id', $target)->update(['state' => 'preparing', 'generation' => 2]);
-        $now = now();
-        DB::table('deployment_secrets')->insert([
-            'id' => $this->id(), 'target_id' => $target, 'generation' => 2,
-            'operator_reference' => 'Fixture', 'verifier_reference' => 'Fixture', 'state' => 'issued',
-            'issued_at' => $now, 'expires_at' => $now->copy()->addMinutes(15),
-        ]);
-        DB::table('deployment_secrets')->where('target_id', $target)->update(['state' => 'consumed', 'consumed_at' => now()]);
-        DB::table('installation_controls')->where('target_id', $target)->update(['state' => 'installed', 'installed_at' => now()]);
     }
 
     private function business(string $kind): RoleOwner
