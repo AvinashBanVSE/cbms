@@ -360,3 +360,7 @@ Deferred integration follows the existing Roadmap. GF-04C/04D own configured app
 ## Audit A-06 Role Clearance grant review isolation
 
 Master §§11.18–11.19 govern the review boundary. `SensitiveClearanceGovernance::grant` passes only the newly inserted grant at version 1 to `ClearanceRoleReviews::record` for each current assignment. Existing grants and review records are preserved. `AuthorizationFoundationTest::test_role_clearance_requires_expansion_and_fresh_review_after_role_reactivation` adds a second grant to an already assigned Role and verifies original review preservation, new assignment review and existing reactivation behavior. Execution and remaining qualification are recorded in the Status Register.
+
+## Audit A-02 mandatory actual condition types
+
+Master §11.9 and BA.R26 govern `ApprovalCondition::matches`. Non-EXISTS actual facts pass the same scalar type validation as configured scalar values before any PHP comparison or membership operation. `ApprovalArchitectureTest::test_invalid_actual_condition_facts_cannot_resolve_to_no_approval` tests wrong-type mandatory facts through `ApprovalPolicyResolver` and requires an exception for each case. Remaining registered semantic validation and qualification are recorded in the Status Register.

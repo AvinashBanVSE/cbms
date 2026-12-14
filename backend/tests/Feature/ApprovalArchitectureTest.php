@@ -83,6 +83,26 @@ final class ApprovalArchitectureTest extends TestCase
         new ApprovalCondition('risk', ApprovalConditionType::INTEGER, ApprovalConditionOperator::EQUALS, '10');
     }
 
+    public function test_invalid_actual_condition_facts_cannot_resolve_to_no_approval(): void
+    {
+        foreach ([ApprovalConditionOperator::EQUALS, ApprovalConditionOperator::NOT_EQUALS,
+            ApprovalConditionOperator::GREATER_THAN, ApprovalConditionOperator::IN, ApprovalConditionOperator::NOT_IN] as $operator) {
+            $condition = new ApprovalCondition('risk', ApprovalConditionType::INTEGER, $operator,
+                in_array($operator, [ApprovalConditionOperator::IN, ApprovalConditionOperator::NOT_IN], true) ? [10] : 10);
+            $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)], conditions: [$condition]);
+            foreach (['10', null, true, [], 10.0] as $invalid) {
+                $context = ApprovalResolutionContext::fromVerifiedFacts('user-1', 'account-1', 'business-1',
+                    'orders.change', 'target-1', facts: ['risk' => $invalid]);
+                try {
+                    (new ApprovalPolicyResolver)->resolve($context, [$policy]);
+                    self::fail('Invalid mandatory facts resolved without rejection.');
+                } catch (InvalidArgumentException $exception) {
+                    self::assertSame('Approval condition type mismatch.', $exception->getMessage());
+                }
+            }
+        }
+    }
+
     public function test_policy_precedence_and_role_composition_are_deterministic(): void
     {
         $context = ApprovalResolutionContext::fromVerifiedFacts('user-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a', 'role-b'], facts: ['risk' => 12], governingEntity: 'business-1');

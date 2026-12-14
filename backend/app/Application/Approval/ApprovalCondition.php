@@ -27,6 +27,7 @@ final readonly class ApprovalCondition
         if ($this->operator === ApprovalConditionOperator::EXISTS) {
             return $actual !== null;
         }
+        $this->assertType($actual, $this->type, ApprovalConditionOperator::EQUALS);
         $expected = $this->expected;
         if (in_array($this->operator, [ApprovalConditionOperator::IN, ApprovalConditionOperator::NOT_IN], true)) {
             if (! is_array($expected)) {
