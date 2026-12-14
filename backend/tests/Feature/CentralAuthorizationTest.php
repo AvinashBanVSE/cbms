@@ -1942,6 +1942,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $this->evaluator->business($root, $session, self::SECRET, 'future.apply', $org->id));
     }
 
+    public function test_ordinary_main_operator_keeps_explicit_authority_without_protected_root_identity(): void
+    {
+        $main = $this->portal();
+        [$operator, $session] = $this->account($main);
+        $this->scopeRow($operator, $main, 'Self');
+        $grant = $this->grant($operator, 'accounts.create');
+
+        $decision = $this->evaluator->businessGrant($operator, $session, self::SECRET, 'accounts.create', $main->id);
+
+        self::assertSame('direct', $decision->source);
+        self::assertDatabaseHas('authorization_direct_grants', ['id' => $grant, 'account_id' => $operator->account->value]);
+        self::assertDatabaseMissing('protected_root_identity', ['account_id' => $operator->account->value]);
+    }
+
     public function test_authority_reads_are_serialized_against_a_competing_postgresql_writer(): void
     {
         config(['database.connections.gf03c_second' => config('database.connections.pgsql')]);
