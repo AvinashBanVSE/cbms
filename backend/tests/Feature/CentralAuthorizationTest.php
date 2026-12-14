@@ -153,6 +153,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     private bool $currentHost = true;
 
+    private bool $committedBoundaryUsed = false;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -195,6 +197,24 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
         $this->sessionLedger = new SessionLedger($this->verifier, new TotpAuthenticator($proofs, $this->verifier), $this, new SessionPolicy);
         $this->evaluator = new CentralAuthorization($this->registry, $this->catalogue, $this->scope, $this->sessionLedger);
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->committedBoundaryUsed) {
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+
+            $tables = DB::table('pg_catalog.pg_tables')->where('schemaname', 'public')->where('tablename', '!=', 'migrations')
+                ->pluck('tablename')->map(static fn (mixed $table): string => '"public"."'.str_replace('"', '""', (string) $table).'"')->all();
+            if ($tables !== []) {
+                DB::statement('TRUNCATE TABLE '.implode(', ', $tables).' RESTART IDENTITY CASCADE');
+            }
+            DB::beginTransaction();
+        }
+
+        parent::tearDown();
     }
 
     public function current(CanonicalIdentifier $account, string $kind, string $business): ?SessionBinding
@@ -536,6 +556,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     /** Execute a gateway call against committed database state, then restore the test transaction. */
     private function withoutAmbientTransaction(Closure $callback): mixed
     {
+        $this->committedBoundaryUsed = true;
         while (DB::transactionLevel() > 0) {
             DB::commit();
         }
@@ -3117,7 +3138,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             ->where('operation', $operation->value)->where('outcome_key', $outcome)->where('status', 'committed')->count());
         $outerAttempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $directKey)->value('id');
         self::assertIsString($outerAttempt);
-        self::assertSame('success', $bound->authoritativeOutcome($request, $intent->payload(), $outerAttempt)->outcome);
+        $evidence = DB::transaction(function () use ($bound, $request, $intent, $outerAttempt): ExecutionEvidence {
+            SecurityChangeFence::acquire();
+
+            return $bound->authoritativeOutcome($request, $intent->payload(), $outerAttempt);
+        });
+        self::assertSame('success', $evidence->outcome);
         try {
             DB::transaction(fn () => DB::table('session_administration_confirmations')
                 ->where('confirmation_id', $prepared->confirmation->value)->update(['payload_hash' => str_repeat('0', 64)]));
