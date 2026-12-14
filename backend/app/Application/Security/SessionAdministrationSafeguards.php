@@ -12,9 +12,10 @@ use SensitiveParameter;
 interface SessionAdministrationSafeguards
 {
     /**
-     * In the owning transaction, bind and consume fresh proof to this exact actor, session,
-     * operation, account, explicit target snapshot, host/client, confirmation, reason, fingerprint
-     * and attempt. Bulk preview evidence must bind the exact selected records and generations.
+     * The owning operation has already verified the actor's fresh password and applicable MFA
+     * against the current session in this transaction. In the owning transaction, bind the proof
+     * result to this exact actor, session, operation, account, explicit target snapshot, host/client,
+     * confirmation, reason, fingerprint and attempt. Bulk preview evidence must bind the exact selected records and generations.
      * Verify exact development operation and reviewer bindings, current operation readiness, the
      * approved operation-specific batch bound, applicable approval, entitlement and clearance.
      * Reject if no current qualified bound exists. Bulk

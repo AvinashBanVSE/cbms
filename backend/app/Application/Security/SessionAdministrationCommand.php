@@ -23,6 +23,7 @@ final readonly class SessionAdministrationCommand
         public string $reason,
         public string $requestKey,
         public CanonicalIdentifier $confirmation,
+        public SessionAdministrationProof $freshProof,
         public ?CanonicalIdentifier $preview = null,
     ) {
         $ids = array_map(static fn (SessionAdministrationTarget $target): string => $target->session->value, $targets);

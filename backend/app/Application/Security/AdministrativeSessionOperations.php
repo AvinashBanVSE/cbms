@@ -25,6 +25,7 @@ final readonly class AdministrativeSessionOperations
         private CentralAuthorization $authorization,
         private DataProtectionAccess $dataProtection,
         private SessionAdministrationSafeguards $safeguards,
+        private SessionLedger $sessions,
         private ExecutionTransaction $execution,
         private OperationRegistry $operations,
     ) {}
@@ -51,6 +52,11 @@ final readonly class AdministrativeSessionOperations
             SecurityChangeFence::acquire();
             $this->authorization->sessionRecords($actor, $session, $secret, $command->operation->value, $command->account, $ids);
             $this->dataProtection->assertSessionWrite($actor, $session, $secret, $command->operation->value, $command->account, $ids);
+            if (! $this->sessions->verifyCurrentFactors(
+                $actor->account, $session, $secret, $command->freshProof->password, $command->freshProof->mfaCode,
+            )) {
+                throw new InvalidArgumentException('Session administration proof rejected.');
+            }
 
             $attempt = $this->execution->execute(
                 'security', $command->operation->value, $command->account->value, $command->requestKey,

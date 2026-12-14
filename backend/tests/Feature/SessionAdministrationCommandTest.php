@@ -16,6 +16,7 @@ use App\Application\Execution\TrustedContext;
 use App\Application\Security\AdministrativeSessionOperations;
 use App\Application\Security\SessionAdministrationCommand;
 use App\Application\Security\SessionAdministrationOperation;
+use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionAdministrationSafeguards;
 use App\Application\Security\SessionAdministrationTarget;
 use App\Application\Security\SessionLedger;
@@ -33,8 +34,9 @@ final class SessionAdministrationCommandTest extends TestCase
         $second = new SessionAdministrationTarget(CanonicalIdentifier::generate(), 4);
         $confirmation = CanonicalIdentifier::generate();
         $preview = CanonicalIdentifier::generate();
-        $forward = new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [$first, $second], 'Suspected compromise', 'request-a', $confirmation, $preview);
-        $reverse = new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [$second, $first], 'Suspected compromise', 'request-a', $confirmation, $preview);
+        $proof = new SessionAdministrationProof('fresh-password', null);
+        $forward = new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [$first, $second], 'Suspected compromise', 'request-a', $confirmation, $proof, $preview);
+        $reverse = new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [$second, $first], 'Suspected compromise', 'request-a', $confirmation, $proof, $preview);
 
         self::assertSame($forward->fingerprint(), $reverse->fingerprint());
         self::assertNotSame($forward->fingerprint(), (new SessionAdministrationCommand(
@@ -44,6 +46,7 @@ final class SessionAdministrationCommandTest extends TestCase
             'Suspected compromise',
             'request-a',
             $confirmation,
+            $proof,
             $preview,
         ))->fingerprint());
         self::assertNotSame($forward->fingerprint(), (new SessionAdministrationCommand(
@@ -53,6 +56,7 @@ final class SessionAdministrationCommandTest extends TestCase
             'Suspected compromise',
             'request-a',
             CanonicalIdentifier::generate(),
+            $proof,
             $preview,
         ))->fingerprint());
         self::assertNotSame($forward->fingerprint(), (new SessionAdministrationCommand(
@@ -62,6 +66,7 @@ final class SessionAdministrationCommandTest extends TestCase
             'Suspected compromise',
             'request-a',
             $confirmation,
+            $proof,
             CanonicalIdentifier::generate(),
         ))->fingerprint());
         self::assertNotSame($forward->fingerprint(), (new SessionAdministrationCommand(
@@ -71,6 +76,17 @@ final class SessionAdministrationCommandTest extends TestCase
             'Different approved reason',
             'request-a',
             $confirmation,
+            $proof,
+            $preview,
+        ))->fingerprint());
+        self::assertSame($forward->fingerprint(), (new SessionAdministrationCommand(
+            SessionAdministrationOperation::BulkRevoke,
+            $account,
+            [$first, $second],
+            'Suspected compromise',
+            'request-a',
+            $confirmation,
+            new SessionAdministrationProof('another-current-password', '123456'),
             $preview,
         ))->fingerprint());
     }
@@ -81,14 +97,17 @@ final class SessionAdministrationCommandTest extends TestCase
         $target = new SessionAdministrationTarget(CanonicalIdentifier::generate(), 1);
         $confirmation = CanonicalIdentifier::generate();
         $preview = CanonicalIdentifier::generate();
+        $proof = new SessionAdministrationProof('fresh-password', null);
 
         foreach ([
-            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [], 'Reason', 'request', $confirmation, $preview),
-            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [$target, $target], 'Reason', 'request', $confirmation, $preview),
-            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [$target], 'Reason', 'request', $confirmation),
-            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $account, [$target, new SessionAdministrationTarget(CanonicalIdentifier::generate(), 1)], 'Reason', 'request', $confirmation),
-            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $account, [$target], '  ', 'request', $confirmation),
-            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $account, [$target], str_repeat('x', 151), 'request', $confirmation),
+            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [], 'Reason', 'request', $confirmation, $proof, $preview),
+            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [$target, $target], 'Reason', 'request', $confirmation, $proof, $preview),
+            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $account, [$target], 'Reason', 'request', $confirmation, $proof),
+            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $account, [$target, new SessionAdministrationTarget(CanonicalIdentifier::generate(), 1)], 'Reason', 'request', $confirmation, $proof),
+            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $account, [$target], '  ', 'request', $confirmation, $proof),
+            fn () => new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $account, [$target], str_repeat('x', 151), 'request', $confirmation, $proof),
+            fn () => new SessionAdministrationProof('', null),
+            fn () => new SessionAdministrationProof('fresh-password', '12345'),
         ] as $invalid) {
             try {
                 $invalid();
@@ -128,6 +147,7 @@ final class SessionAdministrationCommandTest extends TestCase
             'Owner requested revocation',
             'request',
             CanonicalIdentifier::generate(),
+            new SessionAdministrationProof('fresh-password', null),
         );
 
         $this->expectException(InvalidArgumentException::class);
@@ -147,6 +167,7 @@ final class SessionAdministrationCommandTest extends TestCase
             'Owner requested revocation',
             'request',
             CanonicalIdentifier::generate(),
+            new SessionAdministrationProof('fresh-password', null),
         );
         try {
             $subject->revoke($actor, CanonicalIdentifier::generate(), 'unobserved-secret', $command);
@@ -179,6 +200,6 @@ final class SessionAdministrationCommandTest extends TestCase
             }
         };
 
-        return new AdministrativeSessionOperations($authorization, $protection, $safeguards, $execution, $registry);
+        return new AdministrativeSessionOperations($authorization, $protection, $safeguards, $ledger, $execution, $registry);
     }
 }

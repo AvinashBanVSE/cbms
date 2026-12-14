@@ -75,6 +75,7 @@ use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionAdministrationCommand;
 use App\Application\Security\SessionAdministrationOperation;
+use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionAdministrationSafeguards;
 use App\Application\Security\SessionAdministrationTarget;
 use App\Application\Security\SessionBinding;
@@ -120,6 +121,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     private SecretVerifier $verifier;
 
+    private SessionLedger $sessionLedger;
+
     private bool $currentHost = true;
 
     protected function setUp(): void
@@ -162,8 +165,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             }
         });
         $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
-        $ledger = new SessionLedger($this->verifier, new TotpAuthenticator($proofs, $this->verifier), $this, new SessionPolicy);
-        $this->evaluator = new CentralAuthorization($this->registry, $this->catalogue, $this->scope, $ledger);
+        $this->sessionLedger = new SessionLedger($this->verifier, new TotpAuthenticator($proofs, $this->verifier), $this, new SessionPolicy);
+        $this->evaluator = new CentralAuthorization($this->registry, $this->catalogue, $this->scope, $this->sessionLedger);
     }
 
     public function current(CanonicalIdentifier $account, string $kind, string $business): ?SessionBinding
@@ -2222,6 +2225,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
             new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $password = 'fixture-fresh-administration-password';
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'established_at' => now(),
+        ]);
         $outcomes = [];
         $safeguards = new class($outcomes) implements SessionAdministrationSafeguards
         {
@@ -2257,12 +2265,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $this->outcomes = $outcomes;
             }
         };
-        $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards,
+        $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards, $this->sessionLedger,
             new ExecutionTransaction(new EventRegistry), $this->registry);
         $generation = (int) DB::table('normal_sessions')->where('id', $targetSession->value)->value('generation');
         $command = new SessionAdministrationCommand(SessionAdministrationOperation::RevokeSelected, $subject->account,
             [new SessionAdministrationTarget($targetSession, $generation)], 'Confirmed administrative revocation',
-            'request-'.CanonicalIdentifier::generate()->value, CanonicalIdentifier::generate());
+            'request-'.CanonicalIdentifier::generate()->value, CanonicalIdentifier::generate(), new SessionAdministrationProof($password, null));
 
         $result = $service->revoke($actor, $session, self::SECRET, $command);
 
@@ -2316,6 +2324,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
             new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $password = 'fixture-fresh-bulk-administration-password';
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'established_at' => now(),
+        ]);
         $recorded = [];
         $safeguards = new class($recorded) implements SessionAdministrationSafeguards
         {
@@ -2351,7 +2364,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $this->recorded = $outcomes;
             }
         };
-        $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards,
+        $service = new AdministrativeSessionOperations($this->evaluator, $access, $safeguards, $this->sessionLedger,
             new ExecutionTransaction(new EventRegistry), $this->registry);
         $targets = [
             new SessionAdministrationTarget($activeSession, 1),
@@ -2361,7 +2374,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ];
         $command = new SessionAdministrationCommand(SessionAdministrationOperation::BulkRevoke, $subject->account, $targets,
             'Revoke explicit security selection', 'request-'.CanonicalIdentifier::generate()->value,
-            CanonicalIdentifier::generate(), CanonicalIdentifier::generate());
+            CanonicalIdentifier::generate(), new SessionAdministrationProof($password, null), CanonicalIdentifier::generate());
 
         $result = $service->revoke($actor, $session, self::SECRET, $command);
 
