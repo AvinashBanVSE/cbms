@@ -76,6 +76,7 @@ use App\Application\Security\AdministrativeRecoveryPurpose;
 use App\Application\Security\AdministrativeSessionOperations;
 use App\Application\Security\BreachChecker;
 use App\Application\Security\CredentialService;
+use App\Application\Security\DatabaseSessionAdministrationSafeguards;
 use App\Application\Security\DeliveredOtp;
 use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\PasswordPolicy;
@@ -87,6 +88,7 @@ use App\Application\Security\SessionAdministrationApprovalGateway;
 use App\Application\Security\SessionAdministrationApprovalOperation;
 use App\Application\Security\SessionAdministrationCommand;
 use App\Application\Security\SessionAdministrationEventCapture;
+use App\Application\Security\SessionAdministrationExecutionBinding;
 use App\Application\Security\SessionAdministrationHistory;
 use App\Application\Security\SessionAdministrationIntent;
 use App\Application\Security\SessionAdministrationOperation;
@@ -2941,7 +2943,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             }
         }
         $gateway = new SessionAdministrationApprovalGateway(
-            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry), $this->evaluator, $access);
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry), $this->evaluator, $access,
+            $this->sessionLedger);
         $input = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
             $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
         $this->deny(fn () => $gateway->submit($actor, $session, 'wrong-session-secret', $approval, $intent, $input, []));
@@ -3005,6 +3008,72 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(1, DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->count());
         self::assertSame(1, DB::table('durable_outbox')->where('attempt_id', $result->attempt->value)->count());
         self::assertSame('revoked', $result->outcomes[0]['outcome']);
+    }
+
+    public function test_production_session_safeguards_require_confirmation_and_bind_direct_approval_execution(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $target] = $this->account($owner);
+        $operation = SessionAdministrationOperation::RevokeSelected;
+        $this->grant($actor, $operation->value);
+        $this->scopeRow($actor, $owner, 'Self');
+        $elements = FoundationDataElements::registry();
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        (new SensitiveClearanceGovernance($elements))->grant($owner,
+            new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user', $actor->account->value,
+                $owner->id->value, 'normal_sessions', $operation->value, 'state', $target->value,
+                'Active', new \DateTimeImmutable('-1 minute'), null),
+            $root->account, 'Exact administrative Session Clearance', $authority);
+        $protection = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $password = 'fixture-qualified-session-password';
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'established_at' => now(),
+        ]);
+        $generation = (int) DB::table('normal_sessions')->where('id', $target->value)->value('generation');
+        $intent = new SessionAdministrationIntent($operation, $subject->account,
+            [new SessionAdministrationTarget($target, $generation)], 'Confirmed exact administrative revocation');
+        $contexts = new SessionAdministrationApprovalContext($this->evaluator);
+        $safeguards = new DatabaseSessionAdministrationSafeguards($this->evaluator, $protection, $contexts, new ApprovalPolicyResolver);
+        $prepared = $safeguards->prepare($actor, $session, self::SECRET, $intent);
+        self::assertNull($prepared->preview);
+        $this->deny(fn () => $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, false));
+        $safeguards->confirm($actor, $session, self::SECRET, $prepared->confirmation, true);
+
+        $events = new EventRegistry;
+        $execution = new ExecutionTransaction($events);
+        $writer = new AdministrativeSessionOperations($this->evaluator, $protection, $safeguards, $this->sessionLedger,
+            $execution, $this->registry, new SessionAdministrationHistory,
+            new SessionAdministrationEventCapture($execution, $events));
+        SecurityChangeFence::acquire();
+        $request = $contexts->current($actor->account, $owner, $operation, $subject->account, $intent->targets);
+        $reviewers = new SessionAdministrationReviewerBinding(
+            new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
+            $protection, $this->evaluator, $owner, $request, $operation, $subject->account, $intent->targets);
+        $bound = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $writer,
+            new SessionAdministrationExecutionBinding($actor, $session, self::SECRET,
+                new SessionAdministrationProof($password, null), $prepared->confirmation, $prepared->preview));
+        $registry = new ApprovalOperationRegistry;
+        $registry->register($bound);
+        $gateway = new SessionAdministrationApprovalGateway(
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry),
+            $this->evaluator, $protection, $this->sessionLedger);
+        $outcome = $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request,
+            hash('sha256', CanonicalIdentifier::generate()->value));
+        self::assertSame('Revoked', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
+        self::assertDatabaseHas('session_administration_confirmations', [
+            'confirmation_id' => $prepared->confirmation->value, 'consumed_by_attempt' => $outcome,
+        ]);
+        self::assertDatabaseHas('session_security_history', [
+            'attempt_id' => $outcome, 'session_id' => $target->value, 'account_id' => $subject->account->value,
+            'outcome' => 'revoked',
+        ]);
+        self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $outcome)->where('owner', 'security')->count());
+        self::assertSame(1, DB::table('execution_attempts')->where('owner', 'Approval')
+            ->where('operation', $operation->value)->where('outcome_key', $outcome)->where('status', 'committed')->count());
     }
 
     public function test_session_revocation_event_and_attempt_roll_back_together(): void

@@ -135,6 +135,20 @@ final class FoundationDataElements
         'session_security_history.actual_generation' => 'foundation.session-security-history.actual-generation',
         'session_security_history.reason' => 'foundation.session-security-history.reason',
         'session_security_history.recorded_at' => 'foundation.session-security-history.recorded-at',
+        'session_administration_confirmations.id' => 'foundation.session-administration-confirmations.id',
+        'session_administration_confirmations.confirmation_id' => 'foundation.session-administration-confirmations.confirmation-id',
+        'session_administration_confirmations.actor_id' => 'foundation.session-administration-confirmations.actor-id',
+        'session_administration_confirmations.actor_session_id' => 'foundation.session-administration-confirmations.actor-session-id',
+        'session_administration_confirmations.account_id' => 'foundation.session-administration-confirmations.account-id',
+        'session_administration_confirmations.operation' => 'foundation.session-administration-confirmations.operation',
+        'session_administration_confirmations.frozen_payload' => 'foundation.session-administration-confirmations.frozen-payload',
+        'session_administration_confirmations.payload_hash' => 'foundation.session-administration-confirmations.payload-hash',
+        'session_administration_confirmations.session_binding_hash' => 'foundation.session-administration-confirmations.session-binding-hash',
+        'session_administration_confirmations.prepared_at' => 'foundation.session-administration-confirmations.prepared-at',
+        'session_administration_confirmations.expires_at' => 'foundation.session-administration-confirmations.expires-at',
+        'session_administration_confirmations.confirmed_at' => 'foundation.session-administration-confirmations.confirmed-at',
+        'session_administration_confirmations.consumed_by_attempt' => 'foundation.session-administration-confirmations.consumed-by-attempt',
+        'session_administration_confirmations.proof_id' => 'foundation.session-administration-confirmations.proof-id',
     ];
 
     /** @var array<string, string> Explicit development-controlled baseline for each inventoried field. */
@@ -266,6 +280,20 @@ final class FoundationDataElements
         'session_security_history.actual_generation' => 'sensitive',
         'session_security_history.reason' => 'sensitive',
         'session_security_history.recorded_at' => 'sensitive',
+        'session_administration_confirmations.id' => 'sensitive',
+        'session_administration_confirmations.confirmation_id' => 'sensitive',
+        'session_administration_confirmations.actor_id' => 'sensitive',
+        'session_administration_confirmations.actor_session_id' => 'sensitive',
+        'session_administration_confirmations.account_id' => 'sensitive',
+        'session_administration_confirmations.operation' => 'sensitive',
+        'session_administration_confirmations.frozen_payload' => 'sensitive',
+        'session_administration_confirmations.payload_hash' => 'sensitive',
+        'session_administration_confirmations.session_binding_hash' => 'sensitive',
+        'session_administration_confirmations.prepared_at' => 'sensitive',
+        'session_administration_confirmations.expires_at' => 'sensitive',
+        'session_administration_confirmations.confirmed_at' => 'sensitive',
+        'session_administration_confirmations.consumed_by_attempt' => 'sensitive',
+        'session_administration_confirmations.proof_id' => 'sensitive',
     ];
 
     public static function registry(): DataElementRegistry
@@ -334,6 +362,11 @@ final class FoundationDataElements
                 'account_id' => false, 'attempt_context' => false, 'session_id' => false, 'identity_id' => false,
                 'operation' => false, 'outcome' => false, 'expected_generation' => false,
                 'actual_generation' => false, 'reason' => false, 'recorded_at' => false],
+            'session_administration_confirmations' => ['id' => false, 'confirmation_id' => true,
+                'actor_id' => false, 'actor_session_id' => false, 'account_id' => false,
+                'operation' => false, 'frozen_payload' => true, 'payload_hash' => true,
+                'session_binding_hash' => true, 'prepared_at' => false, 'expires_at' => false,
+                'confirmed_at' => false, 'consumed_by_attempt' => false, 'proof_id' => true],
         ];
 
         foreach ($definitions as $resource => $fields) {

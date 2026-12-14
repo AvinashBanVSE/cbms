@@ -27,6 +27,7 @@ final readonly class SessionAdministrationApprovalGateway
         private ApprovalService $approvals,
         private CentralAuthorization $authorization,
         private DataProtectionAccess $protection,
+        private SessionLedger $sessions,
     ) {}
 
     /** @param iterable<ApprovalPolicy> $policies */
@@ -70,6 +71,44 @@ final readonly class SessionAdministrationApprovalGateway
             $binding->authorizeDecision($reviewer, $session, $secret, $context);
 
             return $this->approvals->decide($requestId, $reviewer->account->value, $decision, $operation, $context);
+        }, 3);
+    }
+
+    public function executeDirect(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        SessionAdministrationApprovalOperation $operation, SessionAdministrationIntent $intent,
+        ApprovalResolutionContext $context, string $requestKey): string
+    {
+        return DB::transaction(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestKey): string {
+            SecurityChangeFence::acquire();
+            if ($actor->account->value !== $context->actorReference || $operation->identity() !== $intent->operation->value) {
+                throw new ApprovalSecureError;
+            }
+            $selection = array_map(static fn (SessionAdministrationTarget $target): CanonicalIdentifier => $target->session, $intent->targets);
+            $this->authorization->sessionRecords($actor, $session, $secret, $intent->operation->value, $intent->account, $selection);
+            $this->protection->assertSessionWrite($actor, $session, $secret, $intent->operation->value, $intent->account, $selection);
+            $operation->assertFreshExecution($actor, $session, $secret, $this->sessions);
+            $operation->validateRequest($context, $intent->payload());
+
+            return $this->approvals->executeDirect($context, $requestKey, $intent->payload());
+        }, 3);
+    }
+
+    public function executeApproved(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        SessionAdministrationApprovalOperation $operation, SessionAdministrationIntent $intent,
+        ApprovalResolutionContext $context, string $requestId): string
+    {
+        return DB::transaction(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestId): string {
+            SecurityChangeFence::acquire();
+            if ($actor->account->value !== $context->actorReference || $operation->identity() !== $intent->operation->value) {
+                throw new ApprovalSecureError;
+            }
+            $selection = array_map(static fn (SessionAdministrationTarget $target): CanonicalIdentifier => $target->session, $intent->targets);
+            $this->authorization->sessionRecords($actor, $session, $secret, $intent->operation->value, $intent->account, $selection);
+            $this->protection->assertSessionWrite($actor, $session, $secret, $intent->operation->value, $intent->account, $selection);
+            $operation->assertFreshExecution($actor, $session, $secret, $this->sessions);
+            $operation->validateRequest($context, $intent->payload());
+
+            return $this->approvals->execute($requestId, $operation, $context);
         }, 3);
     }
 }

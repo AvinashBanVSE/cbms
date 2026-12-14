@@ -13,11 +13,13 @@ use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\ReviewerAuthorityBinding;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Execution\ExecutionOutcome;
+use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use SensitiveParameter;
 
 /** One exact Session intent bound to current requester authority and the existing security writer. */
 final readonly class SessionAdministrationApprovalOperation implements ApprovalOperationContract
@@ -117,6 +119,19 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
             'security_attempt' => $result->attempt->value,
             'target_count' => count($result->outcomes),
         ]);
+    }
+
+    /** Recheck fresh factors before the outer Approval envelope can return a committed replay. */
+    public function assertFreshExecution(TrustedContext $actor, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, SessionLedger $sessions): void
+    {
+        $binding = $this->execution;
+        if ($binding === null || $binding->actor->account->value !== $actor->account->value
+            || $binding->session->value !== $session->value || ! hash_equals($binding->secret, $secret)
+            || ! $sessions->verifyCurrentFactors($actor->account, $session, $secret,
+                $binding->freshProof->password, $binding->freshProof->mfaCode)) {
+            throw new ApprovalSecureError;
+        }
     }
 
     /** @param array<string,mixed> $payload */
