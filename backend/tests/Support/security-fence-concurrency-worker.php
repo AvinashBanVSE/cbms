@@ -24,6 +24,15 @@ DB::statement("SET lock_timeout TO '10s'");
 DB::statement("SET statement_timeout TO '30s'");
 DB::selectOne('SELECT set_config(?, ?, false)', ['application_name', 'cbms-security-fence-'.$action]);
 file_put_contents($barrier.'/pid', (string) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, LOCK_EX);
+file_put_contents($barrier.'/ready', 'ready', LOCK_EX);
+$deadline = microtime(true) + 15;
+while (! is_file($barrier.'/attempt')) {
+    if (microtime(true) >= $deadline) {
+        fwrite(STDERR, "Concurrency test attempt barrier timed out.\n");
+        exit(1);
+    }
+    usleep(10_000);
+}
 DB::beginTransaction();
 try {
     if ($action === 'account') {

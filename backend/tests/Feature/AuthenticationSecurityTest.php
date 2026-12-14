@@ -486,6 +486,8 @@ final class AuthenticationSecurityTest extends TestCase
             }
             $barrier = $this->securityFenceBarrier();
             $worker = $this->startSecurityFenceWorker($second, $account, $barrier);
+            $this->waitForSecurityFenceReady($barrier);
+            file_put_contents($barrier.'/attempt', 'go', LOCK_EX);
             $this->waitForSecurityFenceLock($barrier);
             if ($first === 'policy') {
                 self::assertSame($account->value, DB::table('user_masters')->where('id', $account->value)
@@ -600,15 +602,20 @@ final class AuthenticationSecurityTest extends TestCase
         return [$process, $pipes];
     }
 
-    private function waitForSecurityFenceLock(string $barrier): void
+    private function waitForSecurityFenceReady(string $barrier): void
     {
         $deadline = microtime(true) + 15;
-        while (! is_file($barrier.'/pid')) {
+        while (! is_file($barrier.'/ready')) {
             if (microtime(true) >= $deadline) {
-                throw new RuntimeException('PostgreSQL security fence worker did not start.');
+                throw new RuntimeException('PostgreSQL security fence worker did not become ready.');
             }
             usleep(10_000);
         }
+    }
+
+    private function waitForSecurityFenceLock(string $barrier): void
+    {
+        $deadline = microtime(true) + 15;
         $pid = (int) file_get_contents($barrier.'/pid');
         do {
             $waiting = DB::selectOne('SELECT EXISTS (SELECT 1 FROM pg_locks WHERE pid = ? AND locktype = ? AND NOT granted) AS waiting', [$pid, 'advisory']);
