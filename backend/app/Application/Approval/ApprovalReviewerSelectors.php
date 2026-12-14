@@ -35,6 +35,7 @@ final readonly class ApprovalReviewerSelectors
             $id = CanonicalIdentifier::fromString($selector['reference']);
             if ($selector['kind'] === 'user') {
                 $ids[$id->value] = $id;
+
                 continue;
             }
             /** @var list<string> $members */

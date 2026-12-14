@@ -417,6 +417,65 @@ final class CentralAuthorization
     }
 
     /**
+     * Current candidate authority without manufacturing an authenticated session. This is not a decision or execution grant.
+     * The owning reviewer binding independently checks the request, stage, segregation and sufficient protected projection.
+     *
+     * @param  list<CanonicalIdentifier>  $selection
+     */
+    public function sessionReviewerCandidate(
+        CanonicalIdentifier $candidate,
+        RoleOwner $context,
+        SessionAdministrationOperation $operation,
+        CanonicalIdentifier $account,
+        array $selection,
+    ): bool {
+        $this->requireTransaction();
+        SecurityAccounts::lockMany($candidate, $account);
+        try {
+            $operation->conditionFacts(count($selection));
+            if ($selection === [] || $candidate->value === $account->value
+                || SecurityAccounts::lock($candidate)->state !== 'Active' || SecurityAccounts::isProtected($account->value)) {
+                return false;
+            }
+            $working = $this->scopes->resolve($context->id);
+            $home = $this->scopes->accountContext($candidate);
+            if ($working->type !== $context->type || ($home->id->value !== $working->id->value
+                && (! $this->scopes->isDirectChild($home, $working) || ! $this->scopes->associated($candidate, $working)))) {
+                return false;
+            }
+            $target = $this->scopes->accountContext($account);
+            $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $candidate) : null;
+            if ($root === null && $working->id->value !== $target->id->value) {
+                return false;
+            }
+            $key = $operation->reviewPermission();
+            $this->accountGrant($candidate, $working, $target, $root, $key, $account, 'session');
+            $ids = array_map(static fn (CanonicalIdentifier $id): string => $id->value, $selection);
+            if (count($ids) !== count(array_unique($ids))) {
+                return false;
+            }
+            $records = DB::table('normal_sessions as session')
+                ->join('account_session_identities as identity', 'identity.id', '=', 'session.identity_id')
+                ->whereIn('session.id', $ids)->where('identity.user_id', $account->value)
+                ->where('identity.business_id', $target->id->value)
+                ->where('identity.context_kind', $target->type === 'organization' ? 'customer' : $target->type)
+                ->orderBy('session.id')->sharedLock()->get(['session.id']);
+            if ($records->count() !== count($ids)) {
+                return false;
+            }
+            $permission = $this->permission($key, $target, $working, $root, 'session');
+            foreach ($selection as $record) {
+                $this->assertPositive($candidate, $working, $target, $permission, $root,
+                    record: $record, recordAccount: $account, allowDelegation: false);
+            }
+
+            return true;
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+    }
+
+    /**
      * Match one administrative delegation against the entire management request.
      * Independent operation and management authority can still authorize the ordinary path.
      *

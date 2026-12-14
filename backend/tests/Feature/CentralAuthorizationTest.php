@@ -80,6 +80,7 @@ use App\Application\Security\SessionAdministrationEventCapture;
 use App\Application\Security\SessionAdministrationHistory;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Application\Security\SessionAdministrationProof;
+use App\Application\Security\SessionAdministrationReviewerCandidates;
 use App\Application\Security\SessionAdministrationSafeguards;
 use App\Application\Security\SessionAdministrationSubscriptionEntitlement;
 use App\Application\Security\SessionAdministrationTarget;
@@ -2578,6 +2579,39 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $roles->transition($owner, $role, 1, 'Inactive');
         self::assertSame([], $selectors->resolve($roleOnly, $owner));
         self::assertDatabaseHas('authorization_role_assignments', ['id' => $assignment->value, 'account_id' => $first->account->value]);
+    }
+
+    public function test_selected_reviewer_candidates_require_current_exact_independent_review_authority(): void
+    {
+        $owner = $this->business('organization');
+        $other = $this->business('organization');
+        [$candidate] = $this->account($owner);
+        [$subject, $target] = $this->account($owner);
+        [, $foreign] = $this->account($other);
+        $operation = SessionAdministrationOperation::RevokeSelected;
+        $stage = new ApprovalStage('exact-review', 0, 1, [['kind' => 'user', 'reference' => $candidate->account->value]]);
+        $pool = new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator);
+        $resolve = fn () => $pool->resolve($stage, $owner, $operation, $subject->account, [$target]);
+        self::assertSame([], $resolve());
+        $check = fn () => $this->evaluator->sessionReviewerCandidate($candidate->account, $owner, $operation, $subject->account, [$target]);
+        self::assertFalse($check());
+        $grant = $this->grant($candidate, $operation->reviewPermission());
+        self::assertFalse($check(), 'Review Permission does not provide Scope.');
+        $this->scopeRow($candidate, $owner, 'Self');
+        self::assertTrue($check());
+        self::assertSame([['kind' => 'user', 'reference' => $candidate->account->value]], $resolve());
+        self::assertFalse($this->evaluator->sessionReviewerCandidate($candidate->account, $other, $operation, $subject->account, [$target]));
+        self::assertFalse($this->evaluator->sessionReviewerCandidate($candidate->account, $owner, $operation, $subject->account, [$foreign]));
+        self::assertFalse($this->evaluator->sessionReviewerCandidate($candidate->account, $owner, $operation, $subject->account, [$target, $target]));
+        self::assertFalse($this->evaluator->sessionReviewerCandidate($candidate->account, $owner, $operation, $candidate->account, [$target]));
+        $this->accountState($candidate, 'Active', 'Suspended', 2);
+        self::assertFalse($check());
+        $this->accountState($candidate, 'Suspended', 'Active', 3);
+        self::assertTrue($check());
+        DB::table('authorization_direct_grants')->where('id', $grant)->update(['ended_at' => now()]);
+        self::assertFalse($check());
+        self::assertSame([], $resolve());
+        self::assertDatabaseHas('normal_sessions', ['id' => $target->value, 'state' => 'Active']);
     }
 
     public function test_session_review_permission_is_independent_of_execution_and_exact_to_target_account(): void
