@@ -363,6 +363,55 @@ final class ApprovalArchitectureTest extends TestCase
             ->where('request_key', DB::table('approval_requests')->where('id', $secondId)->value('request_key'))->count());
     }
 
+    public function test_independent_submission_waits_for_intent_fence_then_observes_uncertain_execution(): void
+    {
+        $operationIdentity = 'orders.intent.concurrent.'.str_replace('-', '', CanonicalIdentifier::generate()->value);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-concurrency', 'business-concurrency',
+            $operationIdentity, 'target-concurrency', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-concurrency', 'business-concurrency',
+            $operationIdentity, 'target-concurrency', ['role-a']);
+        $payload = ['race' => 'gf04c-intent-second'];
+        $operation = new ApprovalOperationFake;
+        $operation->identityValue = $operationIdentity;
+        $service = $this->service($operation);
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-concurrency', 'account-concurrency',
+            'business-concurrency', ApprovalPolicySource::BUSINESS, null, $operationIdentity, [], [], [$this->stage('one', 0, 1)],
+            1, ApprovalPolicyState::ACTIVE, 'fixture-admin');
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(
+            hash('sha256', random_bytes(16)), $context, $payload, CarbonImmutable::now()->subMinute(),
+            CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+        self::assertIsString($submission->requestId);
+        $requestId = $submission->requestId;
+        $service->decide($requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($requestId, $operation, $reviewer);
+            self::fail('Uncertain execution was reported as success.');
+        } catch (ApprovalSecureError) {
+            self::assertSame('uncertain', DB::table('approval_requests')->where('id', $requestId)->value('execution_control'));
+        }
+
+        // Publish the unresolved intent, then hold its applicability fence while an
+        // independent process attempts the exact same request context and payload.
+        DB::commit();
+        DB::beginTransaction();
+        ApprovalPolicyStore::lockApplicability('account-concurrency', 'business-concurrency', $operationIdentity);
+        $barrier = $this->concurrencyBarrier();
+        $worker = $this->startConcurrencyWorker('submit', $requestId, $barrier, 'intent-second', [
+            'GF04C_OPERATION' => $operationIdentity,
+        ]);
+        $this->waitForPostgresLock($barrier, 'submit');
+        DB::commit();
+        DB::beginTransaction();
+
+        self::assertSame('denied', $this->finishConcurrencyWorker($worker, $barrier, 'intent-second'));
+        self::assertSame('uncertain', DB::table('approval_requests')->where('id', $requestId)->value('execution_control'));
+        self::assertSame(1, DB::table('approval_requests')->where('operation', $operationIdentity)
+            ->where('requester_reference', 'requester-1')->where('target_reference', 'target-concurrency')->count());
+        self::assertSame(1, $operation->calls);
+        $this->removeConcurrencyBarrier($barrier);
+    }
+
     public function test_policy_and_request_transition_matrices_are_exact(): void
     {
         $this->assertTrue(ApprovalPolicyLifecycle::canTransition(ApprovalPolicyState::ACTIVE, ApprovalPolicyState::INACTIVE));
