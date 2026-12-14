@@ -103,6 +103,66 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
+    public function test_date_uuid_and_operator_condition_validation_rejects_invalid_semantics(): void
+    {
+        $date = new ApprovalCondition('day', ApprovalConditionType::DATE, ApprovalConditionOperator::EQUALS, '2024-02-29');
+        self::assertTrue($date->matches('2024-02-29'));
+        $identifier = CanonicalIdentifier::generate()->value;
+        $uuid = new ApprovalCondition('target', ApprovalConditionType::UUID, ApprovalConditionOperator::EQUALS, $identifier);
+        self::assertTrue($uuid->matches($identifier));
+        foreach ([[$date, '2025-02-29'], [$date, 'not-a-date'], [$uuid, str_repeat('-', 36)]] as [$condition, $actual]) {
+            try {
+                $condition->matches($actual);
+                self::fail('Invalid actual semantic value was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Approval condition type mismatch.', $exception->getMessage());
+            }
+        }
+        $this->expectException(InvalidArgumentException::class);
+        new ApprovalCondition('enabled', ApprovalConditionType::BOOLEAN, ApprovalConditionOperator::GREATER_THAN, false);
+    }
+
+    public function test_persisted_enum_conditions_require_exact_registered_domains(): void
+    {
+        $condition = new ApprovalCondition('category', ApprovalConditionType::ENUM, ApprovalConditionOperator::EQUALS, 'sensitive');
+        $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)], conditions: [$condition]);
+        $store = new ApprovalPolicyStore;
+        $store->create($policy, 'manager-1', 'Registered enum condition');
+        $stored = $store->get($policy->id);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', facts: ['category' => 'sensitive']);
+        $resolver = new ApprovalPolicyResolver(['orders.change' => ['category' => ['normal', 'sensitive']]]);
+        self::assertTrue($resolver->resolve($context, [$stored])->required);
+        foreach ([
+            new ApprovalPolicyResolver,
+            new ApprovalPolicyResolver(['orders.other' => ['category' => ['normal', 'sensitive']]]),
+            new ApprovalPolicyResolver(['orders.change' => ['category' => ['normal']]]),
+        ] as $invalidResolver) {
+            try {
+                $invalidResolver->resolve($context, [$stored]);
+                self::fail('An unavailable or incompatible enum domain was accepted.');
+            } catch (InvalidArgumentException) {
+                self::assertSame(1, $store->get($policy->id)->version);
+            }
+        }
+        $invalid = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', facts: ['category' => 'unregistered']);
+        $this->expectException(InvalidArgumentException::class);
+        $resolver->resolve($invalid, [$stored]);
+    }
+
+    public function test_empty_enum_domains_and_empty_condition_sets_are_rejected(): void
+    {
+        try {
+            new ApprovalPolicyResolver(['orders.change' => ['category' => []]]);
+            self::fail('Empty enum domain was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Invalid registered approval enum domain.', $exception->getMessage());
+        }
+        $this->expectException(InvalidArgumentException::class);
+        new ApprovalCondition('risk', ApprovalConditionType::INTEGER, ApprovalConditionOperator::NOT_IN, []);
+    }
+
     public function test_policy_precedence_and_role_composition_are_deterministic(): void
     {
         $context = ApprovalResolutionContext::fromVerifiedFacts('user-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a', 'role-b'], facts: ['risk' => 12], governingEntity: 'business-1');

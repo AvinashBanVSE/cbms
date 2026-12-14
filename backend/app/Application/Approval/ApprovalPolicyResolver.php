@@ -9,6 +9,28 @@ use InvalidArgumentException;
 /** Central source precedence and composition. It accepts only server-resolved condition facts. */
 final class ApprovalPolicyResolver
 {
+    /**
+     * Development-owned enum domains, keyed by exact operation and parameter.
+     *
+     * @param  array<string,array<string,list<string>>>  $enumDomains
+     */
+    public function __construct(private readonly array $enumDomains = [])
+    {
+        foreach ($enumDomains as $operation => $parameters) {
+            foreach ($parameters as $key => $values) {
+                if ($operation === '' || $key === '' || $values === []
+                    || count(array_unique($values)) !== count($values)) {
+                    throw new InvalidArgumentException('Invalid registered approval enum domain.');
+                }
+                foreach ($values as $value) {
+                    if ($value === '') {
+                        throw new InvalidArgumentException('Invalid registered approval enum domain.');
+                    }
+                }
+            }
+        }
+    }
+
     /** @param iterable<ApprovalPolicy> $policies */
     public function resolve(ApprovalResolutionContext $context, iterable $policies): ApprovalResolution
     {
@@ -151,6 +173,27 @@ final class ApprovalPolicyResolver
         foreach ($policy->conditions as $condition) {
             if (! array_key_exists($condition->key, $facts)) {
                 throw new InvalidArgumentException('Required approval condition is unavailable.');
+            }
+            if ($condition->type === ApprovalConditionType::ENUM) {
+                $domain = $this->enumDomains[$policy->operation][$condition->key] ?? null;
+                if ($domain === null) {
+                    throw new InvalidArgumentException('Registered approval enum domain is unavailable.');
+                }
+                $expected = in_array($condition->operator, [ApprovalConditionOperator::IN, ApprovalConditionOperator::NOT_IN], true)
+                    ? $condition->expected : [$condition->expected];
+                if (! is_array($expected)) {
+                    throw new InvalidArgumentException('Invalid approval enum condition.');
+                }
+                foreach ($expected as $value) {
+                    if ($condition->operator !== ApprovalConditionOperator::EXISTS && ! in_array($value, $domain, true)) {
+                        throw new InvalidArgumentException('Approval enum value is outside its registered domain.');
+                    }
+                }
+                $actual = $facts[$condition->key];
+                if (! ($condition->operator === ApprovalConditionOperator::EXISTS && $actual === null)
+                    && ! in_array($actual, $domain, true)) {
+                    throw new InvalidArgumentException('Approval enum value is outside its registered domain.');
+                }
             }
             $results[] = $condition->matches($facts[$condition->key]);
         }
