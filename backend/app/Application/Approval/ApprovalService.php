@@ -94,6 +94,7 @@ final class ApprovalService
                 if ($this->policySignature($currentResolution) !== $policySignature) {
                     throw new ApprovalSecureError;
                 }
+                $this->assertNoUnresolvedIntent($input->context, $input->payload);
                 $resolution = $currentResolution;
                 if (! $resolution->required || $input->context->protectedOwner) {
                     return ApprovalSubmission::noRequest($resolution, $input->context->protectedOwner);
@@ -285,6 +286,7 @@ final class ApprovalService
             $outcome = DB::transaction(function () use ($requestId, $request, $operation, $context, $binding, $controlledRetry): ?string {
                 // Match policy and lifecycle writers: applicability always precedes request locks.
                 ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
+                $this->assertNoUnresolvedIntent($context, $this->decodePayload($request->frozen_payload), $request->requester_reference);
                 // Hold the lifecycle row lock outside the execution savepoint. If the
                 // mutation response is uncertain, rollback and fencing stay serialized.
                 DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
@@ -476,6 +478,7 @@ final class ApprovalService
 
         return DB::transaction(function () use ($operation, $context, $key, $payload, $fingerprint): string {
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
+            $this->assertNoUnresolvedIntent($context, $payload);
             if (! $context->protectedOwner) {
                 $current = $operation->currentRequesterContext($context, $context->actorReference);
                 if ($current === null || $current->actorReference !== $context->actorReference
@@ -535,6 +538,20 @@ final class ApprovalService
                 'reviewer_selectors' => $stage->reviewerSelectors,
             ], $stages),
         ];
+    }
+
+    /** @param array<string,mixed> $payload */
+    private function assertNoUnresolvedIntent(ApprovalResolutionContext $context, array $payload, ?string $requester = null): void
+    {
+        $unresolved = DB::table('approval_requests')->where('operation', $context->operation)
+            ->where('account_context', $context->accountContext)->where('business_context', $context->businessContext)
+            ->where('requester_reference', $requester ?? $context->actorReference)->where('target_reference', $context->targetReference)
+            ->whereIn('execution_control', [ApprovalExecutionControl::UNCERTAIN->value, ApprovalExecutionControl::INTEGRITY_INCIDENT->value])
+            ->whereRaw('frozen_payload = CAST(? AS jsonb)', [json_encode($payload, JSON_THROW_ON_ERROR)])
+            ->orderBy('id')->lockForUpdate()->first(['id']);
+        if ($unresolved !== null) {
+            throw new ApprovalSecureError;
+        }
     }
 
     private function requestFingerprint(ApprovalRequestInput $input, ApprovalOperationContract $operation, string $payloadHash, ApprovalResolution $resolution): string

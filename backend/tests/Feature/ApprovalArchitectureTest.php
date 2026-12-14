@@ -209,6 +209,51 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertFalse(DB::table('approval_policy_revisions')->where('policy_id', $second->id)->where('version', 2)->exists());
     }
 
+    public function test_unresolved_intent_blocks_new_keys_after_policy_revision_and_direct_execution(): void
+    {
+        $operation = new ApprovalOperationFake;
+        $service = $this->service($operation);
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', governingEntity: 'business-1');
+        $policy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
+        $payload = ['amount' => 10];
+        $input = new ApprovalRequestInput(hash('sha256', 'original-intent'), $context, $payload,
+            CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1');
+        $submission = $this->submitWithCurrentPolicies($service, $input, $operation, [$policy]);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', governingEntity: 'business-1');
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($submission->requestId, $operation, $reviewer);
+            self::fail('Uncertain execution was reported as success.');
+        } catch (ApprovalSecureError) {
+            self::assertSame('uncertain', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
+        }
+        $operation->mode = 'success';
+        $revised = new ApprovalPolicy($policy->id, $policy->governingEntity, $policy->accountContext,
+            $policy->businessContext, $policy->source, null, $policy->operation, [], [], [], 2,
+            ApprovalPolicyState::ACTIVE, $policy->creatorReference);
+        (new ApprovalPolicyStore)->modify($revised, 'manager-1', 'No approval now required');
+
+        foreach (['submit', 'direct'] as $path) {
+            try {
+                if ($path === 'submit') {
+                    $service->submit(new ApprovalRequestInput(hash('sha256', 'new-intent-key'), $context, $payload,
+                        CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$revised]);
+                } else {
+                    $service->executeDirect($context, 'new-direct-key', $payload);
+                }
+                self::fail('Unresolved original execution was bypassed.');
+            } catch (ApprovalSecureError) {
+                self::assertSame(1, $operation->calls);
+            }
+        }
+
+        self::assertSame('result', $service->executeDirect($context, 'distinct-intent', ['amount' => 11]));
+        self::assertSame(2, $operation->calls);
+    }
+
     public function test_policy_and_request_transition_matrices_are_exact(): void
     {
         $this->assertTrue(ApprovalPolicyLifecycle::canTransition(ApprovalPolicyState::ACTIVE, ApprovalPolicyState::INACTIVE));
