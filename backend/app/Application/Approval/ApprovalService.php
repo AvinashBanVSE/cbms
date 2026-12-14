@@ -173,13 +173,16 @@ final class ApprovalService
             $now = CarbonImmutable::now();
             if (! $this->withinValidity($request, $now)) {
                 if ($now->greaterThanOrEqualTo(CarbonImmutable::parse((string) $request->valid_until))) {
-                    $this->transitionRequest($request, ApprovalRequestState::EXPIRED, $context->actorReference, 'expired_at_decision', $now);
+                    $effectiveAt = CarbonImmutable::parse((string) $request->valid_until);
+                    $this->recordTerminalEvidence($request, ApprovalRequestState::EXPIRED, $context->actorReference, 'expired_at_decision', $effectiveAt);
+                    $this->transitionRequest($request, ApprovalRequestState::EXPIRED, $context->actorReference, 'expired_at_decision', $effectiveAt);
 
                     return ApprovalRequestState::EXPIRED;
                 }
                 throw new ApprovalSecureError;
             }
             if (! $this->currentRequirementsMatch($request, $operation, $context)) {
+                $this->recordTerminalEvidence($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'current_requirements_changed', $now);
                 $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'current_requirements_changed', $now);
 
                 return ApprovalRequestState::INVALIDATED;
@@ -219,6 +222,7 @@ final class ApprovalService
             $this->event($requestId, 'decision_recorded', ApprovalRequestState::PENDING, ApprovalRequestState::PENDING,
                 $reviewerReference, $now, ['stage' => $stage->qualified_key, 'decision' => $decision->value]);
             if ($decision === ApprovalDecision::REJECT) {
+                $this->recordTerminalEvidence($request, ApprovalRequestState::REJECTED, $reviewerReference, 'rejected', $now);
                 $this->transitionRequest($request, ApprovalRequestState::REJECTED, $reviewerReference, 'rejected');
 
                 return ApprovalRequestState::REJECTED;
@@ -997,6 +1001,8 @@ final class ApprovalService
                 continue;
             }
             if ($hasVote) {
+                $now = CarbonImmutable::now();
+                $this->recordTerminalEvidence($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'recorded_reviewer_lost_eligibility', $now);
                 $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'recorded_reviewer_lost_eligibility');
 
                 return ApprovalRequestState::INVALIDATED;
@@ -1015,6 +1021,8 @@ final class ApprovalService
             // A frozen candidate who already approved is not an additional future vote.
             // Count only approved votes plus genuinely unvoted, still-frozen candidates.
             if ($approved + $unvoted < $stage->required_count) {
+                $now = CarbonImmutable::now();
+                $this->recordTerminalEvidence($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'quorum_no_longer_feasible', $now);
                 $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'quorum_no_longer_feasible');
 
                 return ApprovalRequestState::INVALIDATED;
@@ -1022,6 +1030,8 @@ final class ApprovalService
         }
 
         if (! $this->requestReviewerConstraintsRemainFeasible($request)) {
+            $now = CarbonImmutable::now();
+            $this->recordTerminalEvidence($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'reviewer_quorum_no_longer_feasible', $now);
             $this->transitionRequest($request, ApprovalRequestState::INVALIDATED, $context->actorReference, 'reviewer_quorum_no_longer_feasible');
 
             return ApprovalRequestState::INVALIDATED;
