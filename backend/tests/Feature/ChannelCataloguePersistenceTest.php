@@ -263,6 +263,52 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         }
     }
 
+    public function test_archived_catalogue_rejects_draft_contract_edit_in_writer_and_database(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = $this->store();
+        $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Email'], $actor, 'register Email');
+        $contract = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['delivery_evidence'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'create draft contract');
+        $store->archive($catalogue, 1, CanonicalIdentifier::generate(), $actor, 'archive Email');
+
+        try {
+            $store->editVersion($contract, 1, [
+                'adapter_identity' => 'development.email',
+                'adapter_version' => 1,
+                'capabilities' => ['delivery_evidence'],
+                'destination' => 'edited-recipient',
+                'content' => 'edited-template',
+            ], $actor, 'attempt archived contract edit');
+            self::fail('The writer edited a Draft contract under an Archived catalogue.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('archived', strtolower($exception->getMessage()));
+        }
+        self::assertSame(1, (int) DB::table('communication_channel_contract_versions')
+            ->where('id', $contract->value)->value('revision'));
+
+        try {
+            DB::transaction(function () use ($contract): void {
+                DB::table('communication_channel_contract_versions')->where('id', $contract->value)->update([
+                    'revision' => 2,
+                    'actor_reference' => CanonicalIdentifier::generate()->value,
+                    'reason' => 'attempt database-level archived edit',
+                    'updated_at' => now(),
+                ]);
+            });
+            self::fail('The database accepted a Draft contract edit under an Archived catalogue.');
+        } catch (\Throwable $exception) {
+            self::assertStringContainsString('archived channel catalogue', strtolower($exception->getMessage()));
+        }
+        self::assertSame(1, (int) DB::table('communication_channel_contract_versions')
+            ->where('id', $contract->value)->value('revision'));
+    }
+
     public function test_nested_provider_secrets_are_rejected_by_the_writer_and_canonical_postgresql_guards(): void
     {
         $actor = CanonicalIdentifier::generate();

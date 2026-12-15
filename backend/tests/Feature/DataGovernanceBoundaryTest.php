@@ -70,6 +70,24 @@ final class DataGovernanceBoundaryTest extends TestCase
         }
     }
 
+    public function test_effective_channel_selection_and_history_have_source_derived_purposes(): void
+    {
+        $registry = FoundationRecordPurposes::communication();
+        $selection = $registry->get('communication.channel_effective_contract', 'main');
+        $history = $registry->get('communication.channel_effective_contract_history', 'main');
+
+        $this->assertSame(6, $selection->category);
+        $this->assertSame(['communication_channel_effective_contracts'], $selection->tables);
+        $this->assertSame(4, $history->category);
+        $this->assertSame(['communication_channel_effective_contract_history'], $history->tables);
+        foreach ([$selection, $history] as $purpose) {
+            $this->assertSame('GF-05A '.$purpose->tables[0].' / Group 12 §§8, 16.7', $purpose->source);
+            $this->assertNull($purpose->policyCode);
+            $this->assertFalse($purpose->disposalEligible);
+            $this->assertFalse(DisposalEligibility::eligible($purpose, $this->completeEvidence()));
+        }
+    }
+
     public function test_security_purposes_distinguish_credential_validity_from_retention(): void
     {
         $registry = FoundationRecordPurposes::security();

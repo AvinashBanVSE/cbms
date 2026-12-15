@@ -460,14 +460,34 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $qualification, $applicability, $impact, $root->account, 'select qualified Main contract'));
         self::assertSame(3, $store->activate($catalogue, 2, $qualification, $applicability,
             $root->account, 'activate qualified Main channel'));
+        $activeDraft = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['delivery_evidence'],
+            'destination' => 'registered-recipient-active',
+            'content' => 'registered-template-active',
+        ], $root->account, 'create draft contract under Active channel');
+        self::assertSame('draft', DB::table('communication_channel_contract_versions')
+            ->where('id', $activeDraft->value)->value('state'));
         self::assertSame(4, $store->deactivate($catalogue, 3, $impact, $cutoff,
             $root->account, 'deactivate Main channel at cutoff'));
+        $inactiveDraft = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['delivery_evidence'],
+            'destination' => 'registered-recipient-inactive',
+            'content' => 'registered-template-inactive',
+        ], $root->account, 'create draft contract under Inactive channel');
+        self::assertSame('draft', DB::table('communication_channel_contract_versions')
+            ->where('id', $inactiveDraft->value)->value('state'));
         self::assertSame(5, $store->archive($catalogue, 4, $impact,
             $root->account, 'archive Main channel after impact review'));
         self::assertSame([
             'channel_contract_versions.select_effective',
             'channel_catalogue.activate',
+            'channel_contract_versions.create_edit',
             'channel_catalogue.deactivate',
+            'channel_contract_versions.create_edit',
             'channel_catalogue.archive',
         ], array_column(array_slice($safeguardCalls, 5), 'operation'));
         self::assertSame('archived', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));

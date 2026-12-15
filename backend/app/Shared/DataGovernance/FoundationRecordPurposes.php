@@ -234,6 +234,8 @@ final class FoundationRecordPurposes
             ['communication.channel_catalogue_history', 4, 'communication_channel_catalogue_history', 'immutable channel catalogue change provenance', 'created'],
             ['communication.channel_contract_version', 6, 'communication_channel_contract_versions', 'current provider-neutral channel contract draft', 'effective_end'],
             ['communication.channel_contract_history', 4, 'communication_channel_contract_history', 'immutable channel contract change provenance', 'created'],
+            ['communication.channel_effective_contract', 6, 'communication_channel_effective_contracts', 'current effective provider-neutral channel contract selection', 'effective_end'],
+            ['communication.channel_effective_contract_history', 4, 'communication_channel_effective_contract_history', 'immutable channel contract selection provenance', 'created'],
             ['communication.provider_configuration', 6, 'communication_provider_configurations', 'current non-serving provider configuration metadata', 'created'],
             ['communication.provider_configuration_history', 4, 'communication_provider_configuration_history', 'immutable provider configuration change provenance', 'created'],
         ] as [$code, $category, $table, $purpose, $anchor]) {

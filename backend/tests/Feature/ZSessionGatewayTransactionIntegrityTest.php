@@ -17,6 +17,7 @@ use App\Application\Authorization\AuthorizationCatalogue;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
+use App\Application\Communication\ChannelDispatchAdmissionFence;
 use App\Application\DataProtection\AuthenticatedDataProtectionChange;
 use App\Application\DataProtection\ClearanceManagementCeilings;
 use App\Application\DataProtection\DatabaseClearanceResolver;
@@ -227,6 +228,24 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
             DB::commit();
         }
         self::assertSame(0, DB::transactionLevel());
+        $channelIdentity = CanonicalIdentifier::generate();
+        try {
+            ChannelDispatchAdmissionFence::acquire($channelIdentity);
+            self::fail('The channel dispatch fence was acquired outside its owning transaction.');
+        } catch (InvalidArgumentException) {
+            self::addToAssertionCount(1);
+        }
+        DB::transaction(function () use ($channelIdentity): void {
+            try {
+                ChannelDispatchAdmissionFence::acquire($channelIdentity);
+                self::fail('The channel dispatch fence was acquired before the security fence.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+            SecurityChangeFence::acquire();
+            ChannelDispatchAdmissionFence::acquire($channelIdentity);
+            self::addToAssertionCount(1);
+        });
         try {
             $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $context, $requestKey);
             self::fail('An uncertain committed-fixture mutation returned as committed.');

@@ -74,7 +74,8 @@ SQL)->fetch(PDO::FETCH_ASSOC);
             'clearance_ceiling_withdrawals', 'clearance_scope_restoration_reviews', 'clearance_scope_losses',
             'clearance_association_restoration_reviews', 'communication_channel_catalogues',
             'communication_channel_catalogue_history', 'communication_channel_contract_versions',
-            'communication_channel_contract_history', 'communication_provider_configurations',
+            'communication_channel_contract_history', 'communication_channel_effective_contracts',
+            'communication_channel_effective_contract_history', 'communication_provider_configurations',
             'communication_provider_configuration_history'] as $table) {
             self::assertFalse($this->database->query(
                 "SELECT has_table_privilege(current_user, '$table', 'SELECT')"

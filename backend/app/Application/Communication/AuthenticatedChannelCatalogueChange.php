@@ -112,12 +112,15 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
                 && ($after['state'] ?? null) === ChannelContractVersionState::Draft->value
                 && (($before['catalogue_id'] ?? null) === null
                     ? (($before['id'] ?? null) === $catalogueId
-                        && ($before['state'] ?? null) === ChannelCatalogueState::Draft->value
+                        && $this->allowsContractMutation($before['state'] ?? null)
                         && ($after['revision'] ?? null) === 1)
                     : (($before['id'] ?? null) === ($after['id'] ?? null)
+                        && ($before['catalogue_id'] ?? null) === $catalogueId
                         && ($before['state'] ?? null) === ChannelContractVersionState::Draft->value
                         && is_int($before['revision'] ?? null)
-                        && ($after['revision'] ?? null) === $before['revision'] + 1)),
+                        && ($after['revision'] ?? null) === $before['revision'] + 1
+                        && $this->allowsContractMutation($before['catalogue_state'] ?? null)
+                        && ($after['catalogue_state'] ?? null) === $before['catalogue_state'])),
             'channel_contract_versions.validate' => ($before['id'] ?? null) === ($after['id'] ?? null)
                 && ($before['catalogue_id'] ?? null) === $catalogueId
                 && ($after['catalogue_id'] ?? null) === $catalogueId
@@ -210,6 +213,12 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         }
 
         return true;
+    }
+
+    private function allowsContractMutation(mixed $catalogueState): bool
+    {
+        return in_array($catalogueState, [ChannelCatalogueState::Draft->value,
+            ChannelCatalogueState::Active->value, ChannelCatalogueState::Inactive->value], true);
     }
 
     private function isSelectedContract(mixed $value): bool
