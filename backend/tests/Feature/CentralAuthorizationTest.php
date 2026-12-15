@@ -93,6 +93,7 @@ use App\Application\DataProtection\OrganizationClassificationGovernance;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\CapacityReservation;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
@@ -109,7 +110,11 @@ use App\Application\Installation\ProtectedOwnerRecoveryEffects;
 use App\Application\Installation\ProtectedOwnerSessionRevocation;
 use App\Application\Installation\ProtectedOwnerSessionRevocationEffects;
 use App\Application\Installation\ProtectedRecoveryAccess;
+use App\Application\Provisioning\AtomicCreationContract;
+use App\Application\Provisioning\AuthenticatedCreation;
 use App\Application\Provisioning\CreationPlan;
+use App\Application\Provisioning\CreationPrerequisites;
+use App\Application\Provisioning\StructuralRecordValidator;
 use App\Application\Security\AdministrativeRecovery;
 use App\Application\Security\AdministrativeRecoveryEffects;
 use App\Application\Security\AdministrativeRecoveryPurpose;
@@ -2692,6 +2697,75 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertNull($recover($central, $centralSession, $subject->account));
     }
 
+    public function test_authenticated_creation_requires_current_registered_authority_and_consumed_capacity_even_on_retry(): void
+    {
+        $provider = $this->business('provider');
+        [$actor, $session] = $this->account($provider);
+        $this->scopeRow($actor, $provider, 'Self');
+        $creator = TrustedContext::fromVerifiedFacts($actor->account, $actor->account, 'provider', $provider->id, 'provisioning');
+        $proof = new SessionAdministrationProof('fixture-provisioning-secret', null);
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+        ]);
+        $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Organization, null, null);
+        DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
+        // Exercise real reservation conversion without claiming a qualified Subscription or Route.
+        $participants = new class implements CreationPrerequisites
+        {
+            public bool $convert = false;
+
+            private string $reservation;
+
+            public function assertCurrentCreator(TrustedContext $actor, CreationPlan $plan): void {}
+
+            public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): void
+            {
+                $this->reservation = (new CapacityReservation)->reserve('fixture-first-account', $business->value, $attempt, 60);
+            }
+
+            public function assertCompleteAuthorityAndCapacity(CreationPlan $plan, CanonicalIdentifier $business, CanonicalIdentifier $account, string $attempt): void
+            {
+                if ($this->convert) {
+                    (new CapacityReservation)->convert('fixture-first-account', $this->reservation, $attempt);
+                }
+            }
+        };
+        $execution = new ExecutionTransaction(new EventRegistry);
+        $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants);
+        $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger, $creation,
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler));
+        $identity = fn (string $attempt) => $this->business('organization', provider: $provider, active: false, id: $plan->business)->id;
+        $account = fn (CanonicalIdentifier $business, string $attempt) => $this->pendingAccount(new RoleOwner('organization', $business));
+        $write = fn (TrustedContext $principal, SessionAdministrationProof $factor) => $gateway->assemble($principal, $session,
+            self::SECRET, $factor, $plan, 'register-organization', hash('sha256', 'fixture-identity'), $identity, $account);
+        $this->deny(fn () => $write($creator, $proof));
+        $source = $this->grant($actor, 'organizations.provision');
+        $this->deny(fn () => $write($actor, $proof));
+        $this->deny(fn () => $write($creator, $this->unusedConfigurationProof()));
+        $this->deny(fn () => $creation->assemble($plan, $creator, 'shops.provision', 'wrong-action',
+            hash('sha256', 'fixture-identity'), $identity, $account));
+        $this->deny(fn () => $write($creator, $proof));
+        self::assertDatabaseMissing('business_entities', ['id' => $plan->business->value]);
+        self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);
+        self::assertDatabaseMissing('execution_attempts', ['request_key' => 'register-organization']);
+        $participants->convert = true;
+        self::assertSame($plan->business->value, $write($creator, $proof)->value);
+        self::assertSame($plan->business->value, $write($creator, $proof)->value);
+        self::assertDatabaseHas('capacity_allocations', ['subject_key' => $plan->business->value, 'state' => 'consumed']);
+        self::assertSame(1, DB::table('mandatory_audit')->where('event', 'organizations.provision')->count());
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $provider->id->value, 'provider',
+            $provider->id->value, ApprovalPolicySource::BUSINESS, null, 'organizations.provision', [],
+            [new ApprovalCondition('reuse_account', ApprovalConditionType::BOOLEAN, ApprovalConditionOperator::EQUALS, false)],
+            [new ApprovalStage('review', 0, 1, [['kind' => 'user', 'reference' => $actor->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        (new ApprovalPolicyStore)->create($policy, $actor->account->value, 'Independent onboarding review required');
+        $this->deny(fn () => $write($creator, $proof));
+        DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
+        $this->deny(fn () => $this->evaluator->creationAuthority($creator, $session, self::SECRET, $plan));
+        self::assertSame(1, DB::table('capacity_allocations')->where('pool_key', 'fixture-first-account')->count());
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
     public function test_provider_relationship_fences_customer_internal_authority(): void
     {
         $provider = $this->business('provider');
@@ -4611,9 +4685,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         return $account;
     }
 
-    private function business(string $kind, ?RoleOwner $parent = null, ?RoleOwner $provider = null, bool $active = true): RoleOwner
+    private function business(string $kind, ?RoleOwner $parent = null, ?RoleOwner $provider = null, bool $active = true, ?CanonicalIdentifier $id = null): RoleOwner
     {
-        $owner = new RoleOwner($kind, CanonicalIdentifier::generate());
+        $owner = new RoleOwner($kind, $id ?? CanonicalIdentifier::generate());
         $professional = CanonicalIdentifier::generate()->value;
         $legal = CanonicalIdentifier::generate()->value;
         DB::table('business_legal_identities')->insert(['id' => $legal, 'legal_name' => 'Fixture', 'legal_form' => 'Company']);

@@ -306,6 +306,10 @@ Master §§11.6–11.15 and Group 09 remain authoritative. The following entries
 
 Concrete writer/reviewer bindings, fresh proof, reauthentication, risk confirmation and serving operation execution remain GF-04D responsibilities. The candidate is developer-verified and not independently accepted; no serving adapter is claimed.
 
+## GF-04D authenticated creation boundary
+
+Under Master §15.4, IAP, MPI.R007, SPI.R015–016, OIP.R002/R014/R019, BUI.R003/R012/R021 and AR-01–04, `CreationPlan` selects the registered operation and creator jurisdiction. `AuthenticatedCreation` checks current Session authority and factors, Approval applicability and unresolved effects. `AtomicCreationContract` rechecks creator authority before replay, rejects outstanding allocations at commit and preserves the exact Draft structure. A qualified commercial selection, initial authority, capacity and protected route still require the owning participants. No public creation or external dispatch is exposed.
+
 ## GF-04D policy writer Approval
 
 Under Master §§10.5–10.8, 11.6–11.15 and Groups 04, 09 and 10, the internal `ConfigurationApprovalGateway` uses the existing coordinator for authenticated submission, decision, requester execution, completed replay and reconciliation. Each mutation has a separate `review_` action in its policy resource. The reviewer needs current independent authority and Clearance on the proposed fields. Neither selection nor a decision grants write access. The operation derives `setting_count` from the exact command and shares each target setting’s effect identity across mutation types. The writer binds approved changes to a pending coordinator attempt and records the request in its security audit. Direct calls still require current policy resolution. No serving route is registered.

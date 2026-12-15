@@ -80,7 +80,9 @@ final class AtomicCreationContractTest extends TestCase
 
     private function actor(): TrustedContext
     {
-        return TrustedContext::fromVerifiedFacts($this->id(), $this->id(), 'main', $this->id(), 'provisioning');
+        $account = $this->id();
+
+        return TrustedContext::fromVerifiedFacts($account, $account, 'main', $this->id(), 'provisioning');
     }
 
     private function prerequisites(bool $failCommercial = false): FixtureCreationPrerequisites
@@ -112,11 +114,20 @@ final class AtomicCreationContractTest extends TestCase
             return $this->account($target, 'provider');
         };
         $contract = $this->contract($gate);
-        $result = $contract->assemble($plan, $actor, 'create-provider', 'request-1', str_repeat('a', 64), $writeIdentity, $writeAccount);
+        $result = $contract->assemble($plan, $actor, 'sub_portals.provision', 'request-1', str_repeat('a', 64), $writeIdentity, $writeAccount);
         $this->assertSame($business->value, $result->value);
         $this->assertSame(['current', 'identity', 'commercial', 'account', 'authority'], $gate->steps);
-        $this->assertSame($business->value, $contract->assemble($plan, $actor, 'create-provider', 'request-1', str_repeat('a', 64),
+        $this->assertSame($business->value, $contract->assemble($plan, $actor, 'sub_portals.provision', 'request-1', str_repeat('a', 64),
             $writeIdentity, $writeAccount)->value);
+        $this->assertSame(['current', 'identity', 'commercial', 'account', 'authority', 'current'], $gate->steps);
+        $gate->authorized = false;
+        try {
+            $contract->assemble($plan, $actor, 'sub_portals.provision', 'request-1', str_repeat('a', 64), $writeIdentity, $writeAccount);
+            $this->fail('A revoked creator received a committed business identity.');
+        } catch (InvalidArgumentException $error) {
+            $this->assertSame('Creator authority revoked.', $error->getMessage());
+        }
+        $this->assertSame(1, DB::table('mandatory_audit')->where('event', 'sub_portals.provision')->count());
         $this->assertSame(1, DB::table('business_entities')->where('id', $business->value)->count());
         $this->assertSame(0, DB::table('ownership_sets')->where('business_id', $business->value)->count());
     }
@@ -127,7 +138,7 @@ final class AtomicCreationContractTest extends TestCase
         $business = $this->id();
         try {
             $this->contract($gate)->assemble(new CreationPlan($business, BusinessKind::Organization, null, null),
-                $this->actor(), 'create-organization', 'request-2', str_repeat('b', 64),
+                $this->actor(), 'organizations.provision', 'request-2', str_repeat('b', 64),
                 function (string $attempt) use ($business): CanonicalIdentifier {
                     $this->entity($business, 'organization');
 
@@ -163,9 +174,9 @@ final class AtomicCreationContractTest extends TestCase
             return $account;
         };
         $fingerprint = str_repeat('d', 64);
-        $this->assertSame($unit->value, $contract->assemble($plan, $actor, 'create-shop', 'exact-replay',
+        $this->assertSame($unit->value, $contract->assemble($plan, $actor, 'shops.provision', 'exact-replay',
             $fingerprint, $identity, $association)->value);
-        $this->assertSame($unit->value, $contract->assemble($plan, $actor, 'create-shop', 'exact-replay',
+        $this->assertSame($unit->value, $contract->assemble($plan, $actor, 'shops.provision', 'exact-replay',
             $fingerprint, $identity, $association)->value);
 
         $different = [
@@ -180,7 +191,7 @@ final class AtomicCreationContractTest extends TestCase
         ];
         foreach ($different as [$replayPlan, $replayActor]) {
             try {
-                $contract->assemble($replayPlan, $replayActor, 'create-shop', 'exact-replay',
+                $contract->assemble($replayPlan, $replayActor, 'shops.provision', 'exact-replay',
                     $fingerprint, $identity, $association);
                 $this->fail('A different committed request replayed.');
             } catch (InvalidArgumentException) {
@@ -188,7 +199,7 @@ final class AtomicCreationContractTest extends TestCase
             }
         }
         $this->assertSame(1, DB::table('execution_attempts')->where('request_key', 'exact-replay')->count());
-        $this->assertSame(1, DB::table('mandatory_audit')->where('event', 'create-shop')->count());
+        $this->assertSame(1, DB::table('mandatory_audit')->where('event', 'shops.provision')->count());
     }
 
     public function test_exact_parent_existing_customer_reuse_and_no_unit_subscription(): void
@@ -199,7 +210,7 @@ final class AtomicCreationContractTest extends TestCase
         $unit = $this->id();
         $gate = $this->prerequisites();
         $plan = new CreationPlan($unit, BusinessKind::Shop, $parent, $account);
-        $result = $this->contract($gate)->assemble($plan, $this->actor(), 'create-shop', 'request-3', str_repeat('c', 64),
+        $result = $this->contract($gate)->assemble($plan, $this->actor(), 'shops.provision', 'request-3', str_repeat('c', 64),
             function (string $attempt) use ($unit, $parent): CanonicalIdentifier {
                 $this->entity($unit, 'shop', $parent);
 
@@ -367,11 +378,16 @@ final class FixtureCreationPrerequisites implements CreationPrerequisites
     /** @var list<string> */
     public array $steps = [];
 
+    public bool $authorized = true;
+
     public function __construct(private readonly bool $failCommercial) {}
 
     public function assertCurrentCreator(TrustedContext $actor, CreationPlan $plan): void
     {
         $this->steps[] = 'current';
+        if (! $this->authorized) {
+            throw new InvalidArgumentException('Creator authority revoked.');
+        }
     }
 
     public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): void

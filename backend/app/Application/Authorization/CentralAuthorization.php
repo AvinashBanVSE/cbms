@@ -26,13 +26,6 @@ use SensitiveParameter;
  */
 final class CentralAuthorization
 {
-    private const PROVISIONING = [
-        'provider' => 'sub_portals.provision',
-        'organization' => 'organizations.provision',
-        'distributor' => 'distributors.provision',
-        'shop' => 'shops.provision',
-    ];
-
     public function __construct(
         private readonly OperationRegistry $operations,
         private readonly AuthorizationCatalogue $catalogue,
@@ -72,7 +65,7 @@ final class CentralAuthorization
             || str_starts_with($operation, 'assignments.review_') || str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
             || SecurityPolicyOperation::tryFrom($operation) !== null
             || str_starts_with($operation, 'security_policy.review_') || str_starts_with($operation, 'session_policy.review_')
-            || in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace'], true)) {
+            || in_array($operation, [...CreationPlan::OPERATIONS, 'accounts.lifecycle', 'accounts.recover', 'designations.replace'], true)) {
             $this->reject();
         }
         $business = $this->scopes->resolve($target);
@@ -362,6 +355,29 @@ final class CentralAuthorization
         $this->assertPositive($actor->account, $working, $target, $permission, $root);
     }
 
+    /** Admission before identity creation and before a committed result may be disclosed. */
+    public function creationAuthority(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        CreationPlan $plan): EffectiveGrant
+    {
+        [$working, $root] = $this->actor($actor, $session, $secret, 'provisioning');
+        $parent = $plan->parent === null ? null : $this->scopes->resolve($plan->parent);
+        if (($parent !== null && $parent->type !== 'organization')
+            || ! $plan->permitsCreator($working->type, $working->id)) {
+            $this->reject();
+        }
+        if ($plan->reuseAccount !== null && (SecurityAccounts::lock($plan->reuseAccount)->state !== 'Active'
+            || $this->scopes->accountContext($plan->reuseAccount)->id->value !== $parent?->id->value)) {
+            $this->reject();
+        }
+        if (DB::table('business_entities')->where('id', $plan->business->value)->exists()
+            && ! $this->scopes->available($working, new RoleOwner($plan->kind->value, $plan->business))) {
+            $this->reject();
+        }
+        $permission = $this->permission($plan->operation(), $working, $working, $root, null);
+
+        return $this->assertPositive($actor->account, $working, $working, $permission, $root);
+    }
+
     /** Validate exact first provisioning inside the creation transaction, before commit. */
     public function provisioning(
         TrustedContext $actor,
@@ -370,7 +386,7 @@ final class CentralAuthorization
         CreationPlan $plan,
         CanonicalIdentifier $account,
     ): ?ProtectedRoleIdentity {
-        [$working, $root] = $this->actor($actor, $session, $secret, 'provisioning');
+        $authority = $this->creationAuthority($actor, $session, $secret, $plan);
         $draft = $this->records->business($plan->business, $account);
         if ($draft->kind !== $plan->kind || $draft->parent?->value !== $plan->parent?->value
             || $draft->version !== 1 || $draft->state->value !== 'Draft'
@@ -379,21 +395,7 @@ final class CentralAuthorization
             $this->reject();
         }
 
-        $parent = $plan->parent === null ? null : $this->scopes->resolve($plan->parent);
-        $eligible = match ($working->type) {
-            'main' => true,
-            'provider' => $plan->kind->value === 'organization'
-                && $this->scopes->available($working, new RoleOwner('organization', $plan->business)),
-            'organization' => $plan->kind->isUnit() && $parent?->id->value === $working->id->value,
-            default => false,
-        };
-        if (! $eligible) {
-            $this->reject();
-        }
-        $permission = $this->permission(self::PROVISIONING[$plan->kind->value], $working, $working, $root, null);
-        $this->assertPositive($actor->account, $working, $working, $permission, $root);
-
-        return $root;
+        return $authority->protected;
     }
 
     /**

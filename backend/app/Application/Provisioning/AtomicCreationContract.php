@@ -35,7 +35,9 @@ final class AtomicCreationContract
         callable $identityWrite,
         callable $accountWrite,
     ): CanonicalIdentifier {
-        if ($operation === '' || $actor->purpose !== 'provisioning') {
+        if ($operation !== $plan->operation() || $actor->purpose !== 'provisioning'
+            || $actor->actor->value !== $actor->account->value
+            || ! $plan->permitsCreator($actor->kind, $actor->context)) {
             throw new InvalidArgumentException('Invalid provisioning context.');
         }
         $binding = hash('sha256', json_encode([$actor->actor->value, $actor->account->value,
@@ -68,9 +70,24 @@ final class AtomicCreationContract
                     throw new InvalidArgumentException('Created structural records do not match the plan.');
                 }
                 $this->prerequisites->assertCompleteAuthorityAndCapacity($plan, $business, $account, $attempt);
+                $this->records->assertCurrent($snapshot);
+                if (DB::table('capacity_allocations')->where('attempt_id', $attempt)->where('state', '<>', 'consumed')->exists()) {
+                    throw new InvalidArgumentException('Creation capacity is not committed.');
+                }
 
                 return $business->value;
-            }, $binding);
+            }, $binding, function () use ($actor, $plan): void {
+                $this->prerequisites->assertCurrentCreator($actor, $plan);
+                $target = DB::table('business_entities')->where('id', $plan->business->value)
+                    ->where('kind', $plan->kind->value)->where('parent_organization_id', $plan->parent?->value)
+                    ->sharedLock()->first(['id']);
+                if ($target === null) {
+                    throw new InvalidArgumentException('Provisioning outcome unavailable.');
+                }
+            });
+        if ($outcome !== $plan->business->value) {
+            throw new InvalidArgumentException('Provisioning outcome mismatch.');
+        }
 
         return CanonicalIdentifier::fromString($outcome);
     }
