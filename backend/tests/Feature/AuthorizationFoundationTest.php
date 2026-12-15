@@ -239,7 +239,7 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         ];
         $permissions = $this->catalogue->permissionIds($keys);
 
-        self::assertSame('Security', $operations->get('sessions.revoke_other', 'main')->owner);
+        self::assertSame('Authorization', $operations->get('sessions.revoke_other', 'main')->owner);
         self::assertSame('session', $operations->get('sessions.revoke_other', 'main')->recordFamily);
         self::assertSame('Security', $operations->get(SessionAdministrationOperation::RevokeSelected->reviewPermission(), 'main')->owner);
         self::assertSame('security', $operations->get('session_policy.configure', 'main')->owner);
