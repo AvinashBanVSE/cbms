@@ -232,7 +232,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     public function test_provider_configuration_writer_rechecks_session_scope_and_common_safeguards(): void
     {
         $main = $this->portal();
-        [$protectedOwner, $protectedSession] = $this->account($main);
+        [$protectedOwner, $protectedSession] = $this->account($main, mfa: true);
         $this->installRoot($main, $protectedOwner);
         $provider = $this->business('provider');
         [$actor, $session] = $this->account($provider);
@@ -325,7 +325,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $safeguards),
             $adapters,
         );
-        $this->deny(fn () => $wrongProofStore->registerDraft(new ProviderConfigurationDraft(
+        $this->deny(fn () => $wrongSecretStore->registerDraft(new ProviderConfigurationDraft(
             ProviderConfigurationKind::ProviderConnection,
             $provider,
             $provider,
