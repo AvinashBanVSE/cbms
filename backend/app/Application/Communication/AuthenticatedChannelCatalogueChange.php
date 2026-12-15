@@ -70,7 +70,10 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         $this->safeguards->verify($operation, $actor, $before, $authorizedAfter, $reason);
     }
 
-    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    /**
+     * @param array<string,mixed> $before
+     * @param array<string,mixed> $after
+     */
     private function catalogueId(string $operation, array $before, array $after): string
     {
         $value = $operation === 'channel_catalogue.view_history'
@@ -88,7 +91,10 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         return $value;
     }
 
-    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    /**
+     * @param array<string,mixed> $before
+     * @param array<string,mixed> $after
+     */
     private function assertOperationSnapshot(string $operation, array $before, array $after, string $catalogueId): void
     {
         $valid = match ($operation) {
