@@ -26,8 +26,9 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
         private AuthorityChangeGuard $safeguards,
     ) {}
 
-    /** @param array<string, mixed> $before
-     * @param array<string, mixed> $after
+    /**
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
      */
     public function verify(
         string $operation,
@@ -80,8 +81,9 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
         }
     }
 
-    /** @param array<string, mixed> $before
-     * @param array<string, mixed> $after
+    /**
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
      */
     private function assertSnapshotBoundary(array $before, array $after): void
     {
