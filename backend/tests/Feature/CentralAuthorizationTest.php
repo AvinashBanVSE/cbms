@@ -42,6 +42,7 @@ use App\Application\Authorization\EffectiveGrant;
 use App\Application\Authorization\EntityRoles;
 use App\Application\Authorization\EvaluatedRoleChangeAuthority;
 use App\Application\Authorization\FoundationAuthorization;
+use App\Application\Authorization\GovernanceGateway;
 use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleCommand;
 use App\Application\Authorization\RoleGovernance;
@@ -90,6 +91,7 @@ use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
 use App\Application\DataProtection\DataProtectionAccess;
 use App\Application\DataProtection\DataProtectionChange;
 use App\Application\DataProtection\OrganizationClassificationGovernance;
+use App\Application\DataProtection\ProtectionCommand;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\CanonicalIngress;
@@ -3038,6 +3040,93 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $tables = ['authorization_scope_mappings', 'authorization_direct_grants'];
         self::assertSame(2, DB::table('pg_class')->whereIn('relname', $tables)->where('relrowsecurity', true)->count());
         self::assertSame(0, DB::table('pg_policies')->whereIn('tablename', $tables)->count());
+    }
+
+    public function test_authenticated_clearance_and_classification_writers_require_current_approval_and_exact_ceilings(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$reviewer, $reviewSession] = $this->account($owner);
+        [$subject, $record] = $this->account($owner);
+        $proof = new SessionAdministrationProof('protection-writer-fixture', null);
+        $reviewProof = new SessionAdministrationProof('protection-reviewer-fixture', null);
+        foreach ([[$actor, $proof], [$reviewer, $reviewProof]] as [$principal, $factor]) {
+            $this->scopeRow($principal, $owner, 'Self');
+            DB::table('credential_identities')->where('user_id', $principal->account->value)->update([
+                'password_hash' => password_hash($factor->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+            ]);
+        }
+        $gateway = new GovernanceGateway($this->evaluator, $this->catalogue, null,
+            $this->sessionLedger, new ExecutionTransaction(new EventRegistry));
+        $boundary = new ClearanceBoundary($owner->id->value, 'normal_sessions', 'Selected',
+            ['foundation.normal-sessions.state'], ['sessions.view_other'], [$record->value],
+            new \DateTimeImmutable('-2 minutes'), new \DateTimeImmutable('+2 days'));
+        $grant = CanonicalIdentifier::generate();
+        $intent = new SensitiveClearanceGrant($grant->value, 'user', $subject->account->value,
+            $owner->id->value, 'normal_sessions', 'sessions.view_other', 'state', $record->value,
+            'Active', new \DateTimeImmutable('-1 minute'), new \DateTimeImmutable('+1 day'));
+        $issue = new ProtectionCommand('clearances.grant', $owner, $grant, 0, 'Inspect state', $intent);
+        $execute = fn (ProtectionCommand $command, string $key, ?string $id = null) => $gateway->execute(
+            $actor, $session, self::SECRET, $proof, $command, hash('sha256', $key), $id);
+        $this->deny(fn () => $execute($issue, 'missing-authority'));
+        $ceilings = new ClearanceManagementCeilings($this->evaluator);
+        foreach (FoundationAuthorization::PROTECTION_OPERATIONS as $operation) {
+            $source = $this->grant($actor, $operation);
+            if ($operation === 'clearances.grant') {
+                $this->deny(fn () => $execute($issue, 'missing-ceiling'));
+                $grantSource = $source;
+            }
+            if (str_starts_with($operation, 'clearances.')) {
+                $ceilings->provision($root, $rootSession, self::SECRET, $owner, CanonicalIdentifier::fromString($source),
+                    $boundary, 'Exact management ceiling', $this);
+            }
+        }
+        $element = FoundationDataElements::registry()->get('normal_sessions', 'client')->identity;
+        $strengthen = new ProtectionCommand('classifications.customize', $owner, $owner->id, 0, 'Protect client', element: $element);
+        foreach (['issue' => $issue, 'strengthen' => $strengthen] as $key => $command) {
+            $rule = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+                $owner->id->value, ApprovalPolicySource::BUSINESS, null, $command->operation, ['target' => $command->target()],
+                [new ApprovalCondition('affected_accounts', ApprovalConditionType::INTEGER, ApprovalConditionOperator::GREATER_THAN, 0)],
+                [new ApprovalStage('protection-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+                1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+            (new ApprovalPolicyStore)->create($rule, $actor->account->value, 'Review protection change');
+            $this->approvalDenied(fn () => $execute($command, 'direct-'.$key));
+            $from = CarbonImmutable::now()->subSecond();
+            $submit = fn () => $gateway->submit($actor, $session, self::SECRET, $proof, $command,
+                hash('sha256', $key), $from, $from->addMinutes(10));
+            $this->deny(fn () => $submit());
+            $this->grant($reviewer, str_replace('.', '.review_', $command->operation));
+            $id = $submit()->requestId;
+            self::assertNotNull($id);
+            $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
+            $this->deny(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
+            self::assertSame(ApprovalRequestState::APPROVED,
+                $gateway->decide($reviewer, $reviewSession, self::SECRET, $reviewProof, $command, $id, ApprovalDecision::APPROVE));
+            $this->approvalDenied(fn () => $execute($command, 'substitute', $id));
+            self::assertSame($command->target(), $execute($command, $key, $id));
+            self::assertSame($command->target(), $execute($command, $key, $id));
+            if ($key === 'issue') {
+                $issueId = $id;
+            }
+        }
+        self::assertSame(1, DB::table('organization_data_classification_history')->where('actor_id', $actor->account->value)->count());
+        $this->approvalDenied(fn () => $execute(new ProtectionCommand('classifications.customize', $owner,
+            $owner->id, 1, 'Remove classification', element: $element, remove: true), 'remove'));
+        $change = new ProtectionCommand('clearances.modify', $owner, $grant, 1, 'Shorten validity',
+            changes: ['ends_at' => new \DateTimeImmutable('+6 hours')]);
+        self::assertSame($grant->value, $execute($change, 'shorten'));
+        self::assertSame($grant->value, $execute($change, 'shorten'));
+        $this->deny(fn () => $execute(new ProtectionCommand('clearances.modify', $owner, $grant, 1, 'Stale',
+            changes: ['ends_at' => new \DateTimeImmutable('+5 hours')]), 'stale'));
+        foreach ([2 => 'suspend', 3 => 'restore', 4 => 'revoke'] as $version => $action) {
+            $command = new ProtectionCommand('clearances.'.$action, $owner, $grant, $version, 'Reviewed '.$action);
+            self::assertSame($grant->value, $execute($command, $action));
+            self::assertSame($grant->value, $execute($command, $action));
+        }
+        self::assertSame(5, DB::table('sensitive_clearance_history')->where('grant_id', $grant->value)->count());
+        DB::table('authorization_direct_grants')->where('id', $grantSource)->update(['ended_at' => now()]);
+        $this->deny(fn () => $execute($issue, 'issue', $issueId));
     }
 
     public function test_persisted_clearance_ceiling_provisioning_and_current_source_revocation(): void

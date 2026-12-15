@@ -40,11 +40,23 @@ final readonly class ClearanceManagementCeilings
         #[SensitiveParameter] string $secret, string $operation, RoleOwner $owner, array $boundaries,
         array $affectedAccounts = []): array
     {
-        $direct = $this->independentCeiling($actor, $session, $secret, $operation, $owner, $boundaries);
+        $this->authorization->assertAuthenticated($actor, $session, $secret);
+
+        return $this->candidate($actor->account, $actor->context, $operation, $owner, $boundaries, $affectedAccounts);
+    }
+
+    /** @param non-empty-list<ClearanceBoundary> $boundaries
+     * @param  list<string>  $affectedAccounts
+     * @return array{type: string, id: string, ceiling_id?: string}
+     */
+    public function candidate(CanonicalIdentifier $account, CanonicalIdentifier $context, string $operation, RoleOwner $owner, array $boundaries,
+        array $affectedAccounts = []): array
+    {
+        $direct = $this->candidateCeiling($account, $context, $operation, $owner, $boundaries);
         if ($direct !== null) {
             return $direct;
         }
-        foreach ($this->authorization->clearanceDelegations($actor, $session, $secret, $operation, $owner) as $id) {
+        foreach ($this->authorization->candidateDelegations($account, $context, $operation, $owner) as $id) {
             /** @var object{boundary: string, ceiling_id: string, source_boundary: string, starts_at: string,
              * ends_at: string, issuer_id: string, recipient_id: string}|null $binding
              */
@@ -117,13 +129,23 @@ final readonly class ClearanceManagementCeilings
     private function independentCeiling(TrustedContext $actor, CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret, string $operation, RoleOwner $owner, array $boundaries): ?array
     {
+        $this->authorization->assertAuthenticated($actor, $session, $secret);
+
+        return $this->candidateCeiling($actor->account, $actor->context, $operation, $owner, $boundaries);
+    }
+
+    /** @param non-empty-list<ClearanceBoundary> $boundaries
+     * @return array{type: string, id: string, ceiling_id?: string}|null
+     */
+    private function candidateCeiling(CanonicalIdentifier $account, CanonicalIdentifier $context, string $operation, RoleOwner $owner, array $boundaries): ?array
+    {
         foreach ($boundaries as $boundary) {
             if ($boundary->business !== $owner->id->value) {
                 throw new InvalidArgumentException('Ceiling governing boundary mismatch.');
             }
         }
         try {
-            $grant = $this->authorization->dataProtectionManagement($actor, $session, $secret, $operation, $owner);
+            $grant = $this->authorization->protectionCandidate($account, $context, $operation, $owner);
         } catch (InvalidArgumentException) {
             return null;
         }

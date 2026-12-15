@@ -172,7 +172,7 @@ final class OrganizationClassificationGovernance
     }
 
     /** @return list<string> */
-    private function affectedAccounts(RoleOwner $organization, CanonicalIdentifier $target): array
+    public function affectedAccounts(RoleOwner $organization, CanonicalIdentifier $target): array
     {
         if ($target->value === $organization->id->value) {
             /** @var list<string> $accounts */

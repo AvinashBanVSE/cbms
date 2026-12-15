@@ -84,11 +84,37 @@ final class CentralAuthorization
         ?string $exactSource = null,
         ?CanonicalIdentifier $classificationTarget = null,
     ): EffectiveGrant {
-        [$working, $root] = $this->actor($actor, $session, $secret);
+        $this->assertAuthenticated($actor, $session, $secret);
+
+        return $this->protectionCandidate($actor->account, $actor->context, $operation, $owner, $exactSource, $classificationTarget);
+    }
+
+    private function protectionContext(CanonicalIdentifier $account, CanonicalIdentifier $context): RoleOwner
+    {
+        $this->requireTransaction();
+        $working = $this->scopes->resolve($context);
+        $home = $this->scopes->accountContext($account);
+        if (SecurityAccounts::lock($account)->state !== 'Active'
+            || ($home->id->value !== $working->id->value
+                && (! $this->scopes->isDirectChild($home, $working) || ! $this->scopes->associated($account, $working)))) {
+            $this->reject();
+        }
+
+        return $working;
+    }
+
+    /** Current authority for an Approval participant. Authentication is separately required at each interactive entry. */
+    public function protectionCandidate(CanonicalIdentifier $account, CanonicalIdentifier $context, string $operation,
+        RoleOwner $owner, ?string $exactSource = null, ?CanonicalIdentifier $classificationTarget = null): EffectiveGrant
+    {
+        $working = $this->protectionContext($account, $context);
+        $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
         $target = $this->scopes->resolve($owner->id);
-        if ($target->type !== $owner->type || ! in_array($operation, ['clearances.grant', 'clearances.modify',
+        $review = in_array($operation, array_map(static fn (string $key): string => str_replace('.', '.review_', $key),
+            FoundationAuthorization::PROTECTION_OPERATIONS), true);
+        if ($target->type !== $owner->type || (! $review && ! in_array($operation, ['clearances.grant', 'clearances.modify',
             'clearances.expand', 'clearances.suspend', 'clearances.restore', 'clearances.revoke',
-            'clearances.review', 'clearances.view', 'classifications.customize', 'classifications.review', 'classifications.view'], true)) {
+            'clearances.review', 'clearances.view', 'classifications.customize', 'classifications.review', 'classifications.view'], true))) {
             $this->reject();
         }
         $permission = $this->permission($operation, $target, $working, $root, null);
@@ -100,19 +126,19 @@ final class CentralAuthorization
             if ($affected->id->value !== $target->id->value && ! $this->scopes->isDirectChild($target, $affected)) {
                 $this->reject();
             }
-            if ($root === null && (! $this->independent->inScope($actor->account, $working, $affected)
-                || $this->restrictions->blocks($actor->account, $working, $affected, $permission))) {
+            if ($root === null && (! $this->independent->inScope($account, $working, $affected)
+                || $this->restrictions->blocks($account, $working, $affected, $permission))) {
                 $this->reject();
             }
         }
         if ($root !== null) {
             return new EffectiveGrant('protected', $root->assignment->value, $root);
         }
-        if (! $this->independent->inScope($actor->account, $working, $target)
-            || $this->restrictions->blocks($actor->account, $working, $target, $permission)) {
+        if (! $this->independent->inScope($account, $working, $target)
+            || $this->restrictions->blocks($account, $working, $target, $permission)) {
             $this->reject();
         }
-        $source = $this->independent->source($actor->account, $working, $permission, exactSource: $exactSource);
+        $source = $this->independent->source($account, $working, $permission, exactSource: $exactSource);
         if ($source === null) {
             $this->reject();
         }
@@ -142,18 +168,27 @@ final class CentralAuthorization
         string $operation,
         RoleOwner $owner,
     ): array {
-        [$working, $root] = $this->actor($actor, $session, $secret);
+        $this->assertAuthenticated($actor, $session, $secret);
+
+        return $this->candidateDelegations($actor->account, $actor->context, $operation, $owner);
+    }
+
+    /** @return list<string> */
+    public function candidateDelegations(CanonicalIdentifier $account, CanonicalIdentifier $context, string $operation, RoleOwner $owner): array
+    {
+        $working = $this->protectionContext($account, $context);
+        $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
         $target = $this->scopes->resolve($owner->id);
         if ($root !== null || $target->type !== $owner->type || ! str_starts_with($operation, 'clearances.')) {
             return [];
         }
         $permission = $this->permission($operation, $target, $working, null, null);
-        if (! $this->independent->inScope($actor->account, $working, $target)
-            || $this->restrictions->blocks($actor->account, $working, $target, $permission)) {
+        if (! $this->independent->inScope($account, $working, $target)
+            || $this->restrictions->blocks($account, $working, $target, $permission)) {
             return [];
         }
 
-        return $this->delegations->effective($actor->account, $working, $target, $permission, [$permission->value]);
+        return $this->delegations->effective($account, $working, $target, $permission, [$permission->value]);
     }
 
     /**

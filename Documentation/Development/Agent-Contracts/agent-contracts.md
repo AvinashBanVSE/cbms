@@ -306,6 +306,10 @@ Master §§11.6–11.15 and Group 09 remain authoritative. The following entries
 
 Concrete writer/reviewer bindings, fresh proof, reauthentication, risk confirmation and serving operation execution remain GF-04D responsibilities. The candidate is developer-verified and not independently accepted; no serving adapter is claimed.
 
+## GF-04D Clearance and classification changes
+
+Under Master §§11.17–11.20 and Groups 09 and 10, `GovernanceGateway` registers a transaction-bound `ProtectionApprovalOperation`. `ProtectionCommand` binds the exact grant or classification, expected version and reason. A preview stops the owning writer at its pre-write authority check. The operation derives impact from those records, checks both Clearance boundaries and any expansion, and requires distinct independent reviewer authority when configured. Replay rechecks current authority and reads versioned history. `RoleGovernance` uses the same gateway and `GovernanceBinding` for its separate Role contract. No serving route is registered.
+
 ## GF-04D authenticated creation boundary
 
 Under Master §15.4, IAP, MPI.R007, SPI.R015–016, OIP.R002/R014/R019, BUI.R003/R012/R021 and AR-01–04, `CreationPlan` selects the registered operation and creator jurisdiction. `AuthenticatedCreation` checks current Session authority and factors, Approval applicability and unresolved effects. `AtomicCreationContract` rechecks creator authority before replay, rejects outstanding allocations at commit and preserves the exact Draft structure. A qualified commercial selection, initial authority, capacity and protected route still require the owning participants. No public creation or external dispatch is exposed.

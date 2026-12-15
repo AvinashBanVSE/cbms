@@ -27,14 +27,31 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
 
     public function authorize(DataProtectionChange $change): void
     {
+        $this->authorization->assertAuthenticated($this->actor, $this->session, $this->secret);
+        if ($change->operation === 'clearances.review' && $change->targetBusiness !== null) {
+            $this->authorization->assertClearanceReviewScope($this->actor, $this->session, $this->secret,
+                $change->owner, $change->targetBusiness);
+        }
+        $authority = self::candidate($this->authorization, $this->ceilings, $this->elements, $this->actor->account,
+            $this->actor->context, $change);
+        $this->safeguards->verify($change->operation, $this->actor->account,
+            ['records' => $change->before], ['records' => $change->after, 'governing_id' => $change->owner->id->value,
+                'record_id' => $change->record->value, 'affected_accounts' => $change->affectedAccounts,
+                'target_business' => $change->targetBusiness?->value, 'authority' => $authority], $change->reason);
+    }
+
+    /** @return array{type:string,id:string,ceiling_id?:string} */
+    public static function candidate(CentralAuthorization $authorization, ClearanceManagementCeilings $ceilings,
+        DataElementRegistry $elements, CanonicalIdentifier $account, CanonicalIdentifier $context, DataProtectionChange $change): array
+    {
         if (in_array($change->operation, ['clearances.grant', 'clearances.modify', 'clearances.expand',
             'clearances.suspend', 'clearances.restore', 'clearances.revoke', 'clearances.review', 'classifications.customize'], true)) {
             SecurityChangeFence::assertHeld();
         }
-        if ($change->actor !== null && $change->actor->value !== $this->actor->account->value) {
+        if ($change->actor !== null && $change->actor->value !== $account->value) {
             throw new InvalidArgumentException('Data protection audit actor does not match the authenticated actor.');
         }
-        if (in_array($this->actor->account->value, $change->affectedAccounts, true)
+        if (in_array($account->value, $change->affectedAccounts, true)
             && str_starts_with($change->operation, 'clearances.')) {
             throw new InvalidArgumentException('Clearance management cannot amplify its actor.');
         }
@@ -51,10 +68,6 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
             }
         }
         if (str_starts_with($change->operation, 'clearances.')) {
-            if ($change->operation === 'clearances.review' && $change->targetBusiness !== null) {
-                $this->authorization->assertClearanceReviewScope($this->actor, $this->session, $this->secret,
-                    $change->owner, $change->targetBusiness);
-            }
             $boundaries = [];
             foreach ([...$change->before, ...$change->after] as $evidence) {
                 if (str_starts_with($evidence, '{')) {
@@ -84,7 +97,7 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
                         throw new InvalidArgumentException('Clearance boundary evidence is incomplete.');
                     }
                 }
-                $element = $this->elements->get($snapshot['resource_key'], $snapshot['field_key']);
+                $element = $elements->get($snapshot['resource_key'], $snapshot['field_key']);
                 if ($element->nonDisclosable) {
                     throw new InvalidArgumentException('Security material is not clearance-disclosable.');
                 }
@@ -114,16 +127,14 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
             if ($boundaries === []) {
                 throw new InvalidArgumentException('Management requires an exact Clearance boundary.');
             }
-            $authority = $this->ceilings->authorize($this->actor, $this->session, $this->secret, $change->operation,
+            $authority = $ceilings->candidate($account, $context, $change->operation,
                 $change->owner, $boundaries, $change->affectedAccounts);
         } else {
-            $grant = $this->authorization->dataProtectionManagement($this->actor, $this->session, $this->secret,
+            $grant = $authorization->protectionCandidate($account, $context,
                 $change->operation, $change->owner, classificationTarget: $change->targetBusiness);
             $authority = ['type' => $grant->source, 'id' => $grant->id];
         }
-        $this->safeguards->verify($change->operation, $this->actor->account,
-            ['records' => $change->before], ['records' => $change->after, 'governing_id' => $change->owner->id->value,
-                'record_id' => $change->record->value, 'affected_accounts' => $change->affectedAccounts,
-                'target_business' => $change->targetBusiness?->value, 'authority' => $authority], $change->reason);
+
+        return $authority;
     }
 }

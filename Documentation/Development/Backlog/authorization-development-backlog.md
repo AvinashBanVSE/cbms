@@ -12,7 +12,9 @@ Policy writer checkpoint `1043da237c5056649c4359a699f413fbf5a47092` passed Backe
 
 Role and Template checkpoint `1dc367eac1e07406e4ecca191dd2f902cd9c116c` passed Backend run `49636955000`, job `152873120283`, both PostgreSQL executions (400 tests, 6,317 assertions each), 9,251/10,197 lines (90.72%) and restricted runtime (2 tests, 60 assertions). It resolves the earlier nullability and dependency-cycle failures. Tests exercised direct and reviewed operations, current grant ceilings, assignment impact, revoked reviewer replay denial, nested rollback and configuration effect-lock contention on a second PostgreSQL connection.
 
-The authenticated creation candidate binds the exact registered operation, current creator and factors, committed replay and capacity conversion checks to the existing atomic contract. CI is pending. Commercial, route, initial authority and readiness participants remain non-serving. Required provisioning review, separate nested approval and unqualified Clearance expansion remain denied. Next qualify this boundary and continue Clearance/classification, recovery, remaining security and A-01/A-02/A-11 obligations.
+Authenticated creation checkpoint `6158989fa8e82c8519cc064c27d9b022a99abe5b` passed Backend run `49638553431`, job `152878811751`, both PostgreSQL executions (401 tests, 6,339 assertions each), 9,305/10,254 lines (90.75%) and restricted runtime (2 tests, 60 assertions). This covers current creator authority, factors, committed replay and capacity conversion in the atomic contract. Commercial, route, initial authority and readiness participants remain non-serving. Required provisioning review and separate nested reviews remain denied.
+
+The Clearance and classification candidate integrates current authority, independent review, affected-account conditions, owning writers and committed replay through the existing coordinator. Qualification is pending. Next verify these paths, then continue recovery, remaining security, common operations and A-01/A-02/A-11. No serving or independent acceptance claim.
 
 ### Historical stop and preservation record (superseded by the GF-04D assignment)
 

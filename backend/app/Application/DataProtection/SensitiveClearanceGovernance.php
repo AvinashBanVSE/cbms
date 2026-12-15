@@ -461,6 +461,17 @@ final class SensitiveClearanceGovernance
         return $accounts;
     }
 
+    /** @return list<string> */
+    public function currentBeneficiaries(RoleOwner $owner, CanonicalIdentifier $grant, CanonicalIdentifier $actor): array
+    {
+        SecurityChangeFence::assertHeld();
+        /** @var object{subject_kind:string,subject_id:string,governing_type:string,governing_id:string}|null $row */
+        $row = DB::table('sensitive_clearance_grants')->where('id', $grant->value)
+            ->where('governing_type', $owner->type)->where('governing_id', $owner->id->value)->lockForUpdate()->first();
+
+        return $this->rowBeneficiaries($row ?? throw new InvalidArgumentException('Missing Clearance.'), $actor);
+    }
+
     /** @param object{subject_kind: string, subject_id: string, governing_type: string, governing_id: string} $grant
      * @return list<string>
      */
