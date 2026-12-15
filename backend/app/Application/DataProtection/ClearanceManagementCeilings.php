@@ -153,8 +153,8 @@ final readonly class ClearanceManagementCeilings
             return ['type' => 'protected', 'id' => $grant->id];
         }
         /** @var list<object{id: string, boundary: string, authority_source_id: string}> $rows */
-        $rows = DB::table('clearance_management_ceilings')->where('account_id', $actor->account->value)
-            ->where('context_id', $actor->context->value)->where('governing_id', $owner->id->value)
+        $rows = DB::table('clearance_management_ceilings')->where('account_id', $account->value)
+            ->where('context_id', $context->value)->where('governing_id', $owner->id->value)
             ->where('operation_key', $operation)
             ->whereNotIn('id', DB::table('clearance_ceiling_withdrawals')->select('ceiling_id'))
             ->orderBy('id')->sharedLock()->get(['id', 'boundary', 'authority_source_id'])->all();
@@ -163,7 +163,7 @@ final readonly class ClearanceManagementCeilings
                 continue;
             }
             try {
-                $this->authorization->dataProtectionManagement($actor, $session, $secret, $operation, $owner, $row->authority_source_id);
+                $this->authorization->protectionCandidate($account, $context, $operation, $owner, $row->authority_source_id);
 
                 return ['type' => 'independent', 'id' => $row->authority_source_id, 'ceiling_id' => $row->id];
             } catch (InvalidArgumentException) {

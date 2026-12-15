@@ -57,10 +57,10 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
         }
         if (in_array($change->operation, ['clearances.grant', 'clearances.modify', 'clearances.expand', 'clearances.restore'], true)) {
             $scopes = new AuthorityScope;
-            foreach ($change->affectedAccounts as $account) {
-                $beneficiary = CanonicalIdentifier::fromString($account);
+            foreach ($change->affectedAccounts as $beneficiaryId) {
+                $beneficiary = CanonicalIdentifier::fromString($beneficiaryId);
                 $home = $scopes->accountContext($beneficiary);
-                if (! DB::table('user_masters')->where('id', $account)->where('state', 'Active')->sharedLock()->exists()
+                if (! DB::table('user_masters')->where('id', $beneficiaryId)->where('state', 'Active')->sharedLock()->exists()
                     || ($home->id->value !== $change->owner->id->value
                         && (! $scopes->isDirectChild($home, $change->owner) || ! $scopes->associated($beneficiary, $change->owner)))) {
                     throw new InvalidArgumentException('Clearance beneficiary is outside the current governing boundary.');

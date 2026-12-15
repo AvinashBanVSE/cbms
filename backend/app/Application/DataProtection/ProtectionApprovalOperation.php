@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
 
-final class ProtectionApprovalOperation implements ApprovalOperationContract, ReviewerAuthorityBinding, DataProtectionChangeAuthority
+final class ProtectionApprovalOperation implements ApprovalOperationContract, DataProtectionChangeAuthority, ReviewerAuthorityBinding
 {
     use GovernanceBinding;
 
