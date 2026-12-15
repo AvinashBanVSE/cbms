@@ -239,6 +239,24 @@ final class FoundationDataElements
         'communication_provider_configuration_history.reason' => 'foundation.communication-provider-configuration-history.reason',
         'communication_provider_configuration_history.snapshot' => 'foundation.communication-provider-configuration-history.snapshot',
         'communication_provider_configuration_history.recorded_at' => 'foundation.communication-provider-configuration-history.recorded-at',
+        'communication_channel_qualification_evidence.id' => 'foundation.communication-channel-qualification-evidence.id',
+        'communication_channel_qualification_evidence.catalogue_id' => 'foundation.communication-channel-qualification-evidence.catalogue-id',
+        'communication_channel_qualification_evidence.contract_version_id' => 'foundation.communication-channel-qualification-evidence.contract-version-id',
+        'communication_channel_qualification_evidence.contract_revision' => 'foundation.communication-channel-qualification-evidence.contract-revision',
+        'communication_channel_qualification_evidence.selection_generation' => 'foundation.communication-channel-qualification-evidence.selection-generation',
+        'communication_channel_qualification_evidence.channel' => 'foundation.communication-channel-qualification-evidence.channel',
+        'communication_channel_qualification_evidence.external_environment' => 'foundation.communication-channel-qualification-evidence.external-environment',
+        'communication_channel_qualification_evidence.adapter_identity' => 'foundation.communication-channel-qualification-evidence.adapter-identity',
+        'communication_channel_qualification_evidence.adapter_version' => 'foundation.communication-channel-qualification-evidence.adapter-version',
+        'communication_channel_qualification_evidence.purpose' => 'foundation.communication-channel-qualification-evidence.purpose',
+        'communication_channel_qualification_evidence.method' => 'foundation.communication-channel-qualification-evidence.method',
+        'communication_channel_qualification_evidence.actual_result' => 'foundation.communication-channel-qualification-evidence.actual-result',
+        'communication_channel_qualification_evidence.checked_at' => 'foundation.communication-channel-qualification-evidence.checked-at',
+        'communication_channel_qualification_evidence.recheck_at' => 'foundation.communication-channel-qualification-evidence.recheck-at',
+        'communication_channel_qualification_evidence.evidence_reference' => 'foundation.communication-channel-qualification-evidence.evidence-reference',
+        'communication_channel_qualification_evidence.actor_reference' => 'foundation.communication-channel-qualification-evidence.actor-reference',
+        'communication_channel_qualification_evidence.reason' => 'foundation.communication-channel-qualification-evidence.reason',
+        'communication_channel_qualification_evidence.recorded_at' => 'foundation.communication-channel-qualification-evidence.recorded-at',
     ];
 
     /** @var array<string, string> Explicit development-controlled baseline for each inventoried field. */
@@ -474,6 +492,24 @@ final class FoundationDataElements
         'communication_provider_configuration_history.reason' => 'sensitive',
         'communication_provider_configuration_history.snapshot' => 'sensitive',
         'communication_provider_configuration_history.recorded_at' => 'sensitive',
+        'communication_channel_qualification_evidence.id' => 'sensitive',
+        'communication_channel_qualification_evidence.catalogue_id' => 'sensitive',
+        'communication_channel_qualification_evidence.contract_version_id' => 'sensitive',
+        'communication_channel_qualification_evidence.contract_revision' => 'sensitive',
+        'communication_channel_qualification_evidence.selection_generation' => 'sensitive',
+        'communication_channel_qualification_evidence.channel' => 'sensitive',
+        'communication_channel_qualification_evidence.external_environment' => 'sensitive',
+        'communication_channel_qualification_evidence.adapter_identity' => 'sensitive',
+        'communication_channel_qualification_evidence.adapter_version' => 'sensitive',
+        'communication_channel_qualification_evidence.purpose' => 'sensitive',
+        'communication_channel_qualification_evidence.method' => 'sensitive',
+        'communication_channel_qualification_evidence.actual_result' => 'sensitive',
+        'communication_channel_qualification_evidence.checked_at' => 'sensitive',
+        'communication_channel_qualification_evidence.recheck_at' => 'sensitive',
+        'communication_channel_qualification_evidence.evidence_reference' => 'sensitive',
+        'communication_channel_qualification_evidence.actor_reference' => 'sensitive',
+        'communication_channel_qualification_evidence.reason' => 'sensitive',
+        'communication_channel_qualification_evidence.recorded_at' => 'sensitive',
     ];
 
     public static function registry(): DataElementRegistry
@@ -577,6 +613,12 @@ final class FoundationDataElements
             'communication_provider_configuration_history' => ['id' => false, 'configuration_id' => false,
                 'version' => false, 'action' => false, 'from_state' => false, 'to_state' => false,
                 'actor_reference' => false, 'reason' => false, 'snapshot' => false, 'recorded_at' => false],
+            'communication_channel_qualification_evidence' => ['id' => false, 'catalogue_id' => false,
+                'contract_version_id' => false, 'contract_revision' => false, 'selection_generation' => false,
+                'channel' => false, 'external_environment' => false, 'adapter_identity' => false,
+                'adapter_version' => false, 'purpose' => false, 'method' => false, 'actual_result' => false,
+                'checked_at' => false, 'recheck_at' => false, 'evidence_reference' => false,
+                'actor_reference' => false, 'reason' => false, 'recorded_at' => false],
         ];
 
         foreach ($definitions as $resource => $fields) {

@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Shared\DataGovernance\CredentialCleanup;
 use App\Shared\DataGovernance\DataProtection;
 use App\Shared\DataGovernance\DisposalEligibility;
+use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\DataGovernance\FoundationRecordPurposes;
 use App\Shared\DataGovernance\RecordPurpose;
 use App\Shared\DataGovernance\RecordPurposeRegistry;
@@ -75,16 +76,37 @@ final class DataGovernanceBoundaryTest extends TestCase
         $registry = FoundationRecordPurposes::communication();
         $selection = $registry->get('communication.channel_effective_contract', 'main');
         $history = $registry->get('communication.channel_effective_contract_history', 'main');
+        $qualification = $registry->get('communication.channel_qualification_evidence', 'main');
 
         $this->assertSame(6, $selection->category);
         $this->assertSame(['communication_channel_effective_contracts'], $selection->tables);
         $this->assertSame(4, $history->category);
         $this->assertSame(['communication_channel_effective_contract_history'], $history->tables);
-        foreach ([$selection, $history] as $purpose) {
-            $this->assertSame('GF-05A '.$purpose->tables[0].' / Group 12 §§8, 16.7', $purpose->source);
+        $this->assertSame(4, $qualification->category);
+        $this->assertSame(['communication_channel_qualification_evidence'], $qualification->tables);
+        foreach ([$selection, $history, $qualification] as $purpose) {
+            $expectedSource = $purpose === $qualification
+                ? 'GF-05A communication_channel_qualification_evidence / Group 12 CPR.R014'
+                : 'GF-05A '.$purpose->tables[0].' / Group 12 §§8, 16.7';
+            $this->assertSame($expectedSource, $purpose->source);
             $this->assertNull($purpose->policyCode);
             $this->assertFalse($purpose->disposalEligible);
             $this->assertFalse(DisposalEligibility::eligible($purpose, $this->completeEvidence()));
+        }
+    }
+
+    public function test_channel_qualification_evidence_fields_have_stable_sensitive_identities(): void
+    {
+        $registry = FoundationDataElements::registry();
+        foreach ([
+            'id', 'catalogue_id', 'contract_version_id', 'contract_revision', 'selection_generation', 'channel',
+            'external_environment', 'adapter_identity', 'adapter_version', 'purpose', 'method', 'actual_result',
+            'checked_at', 'recheck_at', 'evidence_reference', 'actor_reference', 'reason', 'recorded_at',
+        ] as $field) {
+            $element = $registry->get('communication_channel_qualification_evidence', $field);
+            $this->assertSame('sensitive', $element->baseline, $field);
+            $this->assertSame('foundation.communication-channel-qualification-evidence.'.str_replace('_', '-', $field),
+                $element->identity);
         }
     }
 

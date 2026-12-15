@@ -238,9 +238,13 @@ final class FoundationRecordPurposes
             ['communication.channel_effective_contract_history', 4, 'communication_channel_effective_contract_history', 'immutable channel contract selection provenance', 'created'],
             ['communication.provider_configuration', 6, 'communication_provider_configurations', 'current non-serving provider configuration metadata', 'created'],
             ['communication.provider_configuration_history', 4, 'communication_provider_configuration_history', 'immutable provider configuration change provenance', 'created'],
+            ['communication.channel_qualification_evidence', 4, 'communication_channel_qualification_evidence', 'independent version and generation bound provider qualification evidence', 'created'],
         ] as [$code, $category, $table, $purpose, $anchor]) {
+            $source = $code === 'communication.channel_qualification_evidence'
+                ? 'GF-05A '.$table.' / Group 12 CPR.R014'
+                : 'GF-05A '.$table.' / Group 12 §§8, 16.7';
             $registry->register(new RecordPurpose($code, $category, 'Communication',
-                'GF-05A '.$table.' / Group 12 §§8, 16.7', $purpose, 'sensitive', false, ['main'], $anchor,
+                $source, $purpose, 'sensitive', false, ['main'], $anchor,
                 storage: 'PostgreSQL', access: 'exact governed communication operation',
                 acceptance: 'GF-05A and GF-11B', tables: [$table]));
         }

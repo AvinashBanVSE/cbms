@@ -76,7 +76,7 @@ SQL)->fetch(PDO::FETCH_ASSOC);
             'communication_channel_catalogue_history', 'communication_channel_contract_versions',
             'communication_channel_contract_history', 'communication_channel_effective_contracts',
             'communication_channel_effective_contract_history', 'communication_provider_configurations',
-            'communication_provider_configuration_history'] as $table) {
+            'communication_provider_configuration_history', 'communication_channel_qualification_evidence'] as $table) {
             self::assertFalse($this->database->query(
                 "SELECT has_table_privilege(current_user, '$table', 'SELECT')"
             )->fetchColumn());

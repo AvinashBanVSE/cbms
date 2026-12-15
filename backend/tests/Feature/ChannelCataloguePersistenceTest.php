@@ -111,7 +111,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         ], $this->operations);
     }
 
-    public function test_effective_selection_and_catalogue_lifecycle_preserve_exact_history_and_terminal_references(): void
+    public function test_structural_effective_selection_and_catalogue_lifecycle_preserve_history_and_terminal_references(): void
     {
         $actor = CanonicalIdentifier::generate();
         $qualification = CanonicalIdentifier::generate();
@@ -130,8 +130,9 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         $store->validateVersion($contract, $actor, 'validate registered contract capability');
         self::assertSame(2, $store->publishVersion($contract, 1, $actor, 'publish immutable contract'));
 
+        // This store uses the test-only AuthorityChangeGuard. These synthetic references qualify storage behavior only.
         self::assertSame(1, $store->selectEffectiveVersion($catalogue, 1, 0, $contract, 2,
-            $qualification, $applicability, $impact, $actor, 'select qualified email contract'));
+            $qualification, $applicability, $impact, $actor, 'select structural email contract'));
         $selection = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogue->value)->first();
         self::assertNotNull($selection);
         self::assertSame($contract->value, $selection->contract_version_id);
@@ -155,12 +156,12 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
                 ->where('catalogue_id', $catalogue->value)->value('generation'));
         }
 
-        self::assertSame(2, $store->activate($catalogue, 1, $qualification, $applicability, $actor, 'activate qualified channel'));
+        self::assertSame(2, $store->activate($catalogue, 1, $qualification, $applicability, $actor, 'activate structural test channel'));
         self::assertSame('active', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
-        self::assertSame(3, $store->deactivate($catalogue, 2, $impact, $cutoff, $actor, 'deactivate channel at cutoff'));
+        self::assertSame(3, $store->deactivate($catalogue, 2, $impact, $cutoff, $actor, 'deactivate structural test channel'));
         self::assertSame('inactive', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
-        self::assertSame(4, $store->activate($catalogue, 3, $qualification, $applicability, $actor, 'reactivate qualified channel'));
-        self::assertSame(5, $store->archive($catalogue, 4, $impact, $actor, 'archive after impact review'));
+        self::assertSame(4, $store->activate($catalogue, 3, $qualification, $applicability, $actor, 'reactivate structural test channel'));
+        self::assertSame(5, $store->archive($catalogue, 4, $impact, $actor, 'archive structural test channel'));
         self::assertSame('archived', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
         self::assertSame($contract->value, DB::table('communication_channel_effective_contracts')
             ->where('catalogue_id', $catalogue->value)->value('contract_version_id'));

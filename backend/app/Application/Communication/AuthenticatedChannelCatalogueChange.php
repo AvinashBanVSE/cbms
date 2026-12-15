@@ -188,6 +188,43 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         if (! $valid) {
             throw new InvalidArgumentException('Channel catalogue operation snapshot is unavailable.');
         }
+
+        if ($operation === 'channel_contract_versions.select_effective') {
+            $this->requireQualification($after, $catalogueId, $after['contract_version_id'] ?? null,
+                $after['contract_revision'] ?? null, $after['generation'] ?? null);
+        } elseif ($operation === 'channel_catalogue.activate') {
+            $selected = $after['selected_contract'] ?? null;
+            if (! is_array($selected)) {
+                throw new InvalidArgumentException('Channel activation qualification is unavailable.');
+            }
+            $this->requireQualification($after, $catalogueId, $selected['contract_version_id'] ?? null,
+                $selected['contract_revision'] ?? null, $selected['generation'] ?? null);
+        }
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function requireQualification(
+        array $snapshot,
+        string $catalogueId,
+        mixed $contractVersion,
+        mixed $contractRevision,
+        mixed $generation,
+    ): void {
+        $reference = $snapshot['qualification_reference'] ?? null;
+        $channelValue = DB::table('communication_channel_catalogues')->where('id', $catalogueId)->value('channel');
+        if (! is_string($reference) || ! is_string($contractVersion) || ! is_int($contractRevision)
+            || ! is_int($generation) || ! is_string($channelValue)) {
+            throw new InvalidArgumentException('Current communication qualification evidence is unavailable.');
+        }
+        try {
+            $channel = ProviderChannel::from($channelValue);
+            (new ChannelQualificationEvidenceResolver)->requireCurrent(
+                CanonicalIdentifier::fromString($reference), CanonicalIdentifier::fromString($catalogueId),
+                CanonicalIdentifier::fromString($contractVersion), $contractRevision, $generation, $channel,
+            );
+        } catch (InvalidArgumentException $exception) {
+            throw new InvalidArgumentException('Current communication qualification evidence is unavailable.', previous: $exception);
+        }
     }
 
     /**
