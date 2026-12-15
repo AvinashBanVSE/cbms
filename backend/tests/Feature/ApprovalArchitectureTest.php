@@ -736,6 +736,34 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertNull($qualifiedService->submit($input, $qualified, [])->requestId);
     }
 
+    public function test_common_approval_submission_requires_frozen_registration_for_every_operation(): void
+    {
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1');
+        $input = new ApprovalRequestInput(hash('sha256', 'registered-common-operation'), $context, [],
+            CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1');
+
+        try {
+            $this->unregisteredService()->submit($input, $operation, []);
+            self::fail('An unregistered non-Session operation was accepted.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(0, DB::table('approval_requests')->where('operation', 'orders.change')->count());
+        }
+
+        $service = $this->service($operation);
+        $operation->conditionParameterDefinitions = [
+            'risk' => new ApprovalConditionParameter(ApprovalConditionType::INTEGER,
+                [ApprovalConditionOperator::EQUALS]),
+        ];
+        try {
+            $service->submit($input, $operation, []);
+            self::fail('A runtime operation changed its frozen registered parameters.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(0, DB::table('approval_requests')->where('operation', 'orders.change')->count());
+        }
+    }
+
     public function test_unresolved_intent_blocks_execution_of_a_preexisting_equivalent_approved_request(): void
     {
         $operation = new ApprovalOperationFake;
@@ -1004,7 +1032,7 @@ final class ApprovalArchitectureTest extends TestCase
             'orders.change', 'target-1', protectedOwner: true);
 
         $this->expectException(ApprovalSecureError::class);
-        $this->service()->executeDirect($context, 'unregistered', []);
+        $this->unregisteredService()->executeDirect($context, 'unregistered', []);
     }
 
     public function test_request_freezes_candidates_enforces_quorum_rejection_and_no_self_review(): void
@@ -1342,11 +1370,11 @@ final class ApprovalArchitectureTest extends TestCase
 
     public function test_execution_fence_serializes_against_a_second_postgresql_connection(): void
     {
-        $service = $this->service();
         $operation = new ApprovalOperationFake;
         $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.fence', 'target-1', ['role-a']);
         $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.fence', 'target-1', ['role-a']);
         $operation->identityValue = 'orders.fence';
+        $service = $this->service($operation);
         $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-1', 'account-1', 'business-1',
             ApprovalPolicySource::ROLE, 'role-a', 'orders.fence', [], [], [$this->stage('one', 0, 1)], 1,
             ApprovalPolicyState::ACTIVE, 'fixture-admin');
@@ -1458,13 +1486,13 @@ final class ApprovalArchitectureTest extends TestCase
                 $operation = new ApprovalOperationFake;
                 $operation->identityValue = 'orders.concurrent';
                 try {
-                    $this->service()->execute($request, $operation, $reviewer);
+                    $this->service($operation)->execute($request, $operation, $reviewer);
                     self::fail('Uncertain mutation was retried.');
                 } catch (ApprovalSecureError) {
                     self::assertSame(0, $operation->calls);
                 }
                 $operation->evidence = ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'independent-rollback-proof');
-                $this->service()->reconcile($request, $operation, $reviewer);
+                $this->service($operation)->reconcile($request, $operation, $reviewer);
                 self::assertSame('withdrawn', DB::table('approval_requests')->where('id', $request)->value('state'));
                 DB::commit();
                 DB::beginTransaction();
@@ -1490,8 +1518,8 @@ final class ApprovalArchitectureTest extends TestCase
             $policy ??= new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-concurrency', 'account-concurrency', 'business-concurrency',
                 ApprovalPolicySource::ROLE, 'role-a', 'orders.review.concurrent', [], [], [$this->stage('two', 0, 2)], 1,
                 ApprovalPolicyState::ACTIVE, 'fixture-admin');
-            $submission = $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', random_bytes(16)), $context, ['nonce' => bin2hex(random_bytes(8))], CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
-            $this->service()->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+            $submission = $this->submitWithCurrentPolicies($this->service($operation), new ApprovalRequestInput(hash('sha256', random_bytes(16)), $context, ['nonce' => bin2hex(random_bytes(8))], CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
+            $this->service($operation)->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
             DB::commit();
             DB::beginTransaction();
             $barrier = $this->concurrencyBarrier();
@@ -1621,11 +1649,11 @@ final class ApprovalArchitectureTest extends TestCase
                 break;
             }
         }
-        $submission = $this->submitWithCurrentPolicies($this->service(), new ApprovalRequestInput(hash('sha256', $key.bin2hex(random_bytes(8))), $requestContext, ['scenario' => $key, 'nonce' => bin2hex(random_bytes(8))],
+        $submission = $this->submitWithCurrentPolicies($this->service($operation), new ApprovalRequestInput(hash('sha256', $key.bin2hex(random_bytes(8))), $requestContext, ['scenario' => $key, 'nonce' => bin2hex(random_bytes(8))],
             CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'),
             $operation, [$policy]);
         if ($approve) {
-            $this->service()->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+            $this->service($operation)->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
         }
 
         return $submission->requestId;
@@ -2354,11 +2382,15 @@ final class ApprovalArchitectureTest extends TestCase
     private function service(?ApprovalOperationContract $operation = null): ApprovalService
     {
         $registry = new ApprovalOperationRegistry;
-        if ($operation !== null) {
-            $registry->register($operation);
-        }
+        $registry->register($operation ?? new ApprovalOperationFake);
 
         return new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler, $registry);
+    }
+
+    private function unregisteredService(): ApprovalService
+    {
+        return new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry),
+            new AttemptReconciler, new ApprovalOperationRegistry);
     }
 
     /** @param list<ApprovalPolicy> $policies */

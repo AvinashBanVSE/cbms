@@ -43,4 +43,16 @@ final class ApprovalOperationRegistry
     {
         return $this->operations[$identity] ?? throw new InvalidArgumentException('Unregistered approval operation.');
     }
+
+    /** Require the supplied runtime binding to match the development-registered contract. */
+    public function assertRegistered(ApprovalOperationContract $operation): void
+    {
+        $registered = $this->get($operation->identity());
+        if ($registered::class !== $operation::class
+            || $registered->version() !== $operation->version()
+            || $registered->permissionReference() !== $operation->permissionReference()
+            || $this->conditionParameters($operation->identity()) != $operation->conditionParameters()) {
+            throw new InvalidArgumentException('Approval operation registration is unavailable.');
+        }
+    }
 }
