@@ -631,9 +631,9 @@ final class ApprovalArchitectureTest extends TestCase
 
     public function test_independent_processes_fence_cross_operation_uncertainty_by_effect_key(): void
     {
-        $effectKey = hash('sha256', 'shared-role-configuration-effect');
         $firstRequestKey = 'generic-first-key-'.bin2hex(random_bytes(8));
         $secondRequestKey = 'generic-second-key-'.bin2hex(random_bytes(8));
+        $effectKey = hash('sha256', 'shared-role-configuration-effect:'.$firstRequestKey);
         while (DB::transactionLevel() > 0) {
             DB::commit();
         }
