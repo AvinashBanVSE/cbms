@@ -18,23 +18,93 @@ use App\Application\Execution\TrustedContext;
 use App\Application\Security\SessionAdministrationProof;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
 
 /** Current-factor and field-Clearance binding; approved writes require the coordinator’s live outer attempt. */
-final readonly class DatabaseConfigurationSafeguards implements SecurityPolicySafeguards, SessionPolicySafeguards
+final class DatabaseConfigurationSafeguards implements SecurityPolicySafeguards, SessionPolicySafeguards
 {
+    private ?CanonicalIdentifier $verifiedProof = null;
+
+    private ?TrustedContext $verifiedActor = null;
+
+    private ?CanonicalIdentifier $verifiedSession = null;
+
+    private ?SessionAdministrationProof $verifiedFactors = null;
+
+    private ?string $verifiedSecret = null;
+
+    private ?string $verifiedCommand = null;
+
+    private ?CarbonImmutable $verifiedAt = null;
+
+    private ?int $verifiedTransaction = null;
+
+    private bool $consumed = false;
+
+    private function __clone() {}
+
     public function __construct(
-        private DatabaseConfigurationFreshProof $freshProof,
-        private DataProtectionAccess $protection,
-        private ApprovalPolicyResolver $approvals,
+        private readonly DatabaseConfigurationFreshProof $freshProof,
+        private readonly DataProtectionAccess $protection,
+        private readonly ApprovalPolicyResolver $approvals,
     ) {}
+
+    /** One exact same-transaction writer consumes this private factor binding; no authority is issued. */
+    public function authenticate(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] SessionAdministrationProof $proof, ConfigurationCommand $command): ?self
+    {
+        SecurityChangeFence::assertHeld();
+        if ($this->verifiedTransaction !== null) {
+            throw new InvalidArgumentException('Configuration proof binding is already issued.');
+        }
+        $reference = $this->freshProof->attempt($actor, $session, $secret, $proof);
+        if ($reference === null) {
+            return null;
+        }
+        $bound = clone $this;
+        $bound->verifiedProof = $reference;
+        $bound->verifiedActor = $actor;
+        $bound->verifiedSession = $session;
+        $bound->verifiedFactors = $proof;
+        $bound->verifiedSecret = hash('sha256', $secret);
+        $bound->verifiedCommand = $command->fingerprint;
+        $bound->verifiedAt = CarbonImmutable::now();
+        $bound->verifiedTransaction = $this->transactionId();
+
+        return $bound;
+    }
+
+    private function transactionId(): int
+    {
+        SecurityChangeFence::assertHeld();
+        $id = DB::scalar('SELECT txid_current()');
+
+        return is_numeric($id) ? (int) $id : throw new InvalidArgumentException('Configuration transaction unavailable.');
+    }
+
+    private function consume(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] SessionAdministrationProof $proof, ?ConfigurationCommand $command = null): CanonicalIdentifier
+    {
+        if ($this->consumed || $this->verifiedProof === null || $this->verifiedActor != $actor || $this->verifiedSession != $session
+            || $this->verifiedFactors !== $proof || $this->verifiedSecret === null
+            || ! hash_equals($this->verifiedSecret, hash('sha256', $secret))
+            || ($command !== null && $this->verifiedCommand !== $command->fingerprint)
+            || $this->verifiedTransaction !== $this->transactionId() || $this->verifiedAt === null
+            || now()->lt($this->verifiedAt) || now()->gt($this->verifiedAt->addMinutes(5))) {
+            throw new InvalidArgumentException('Configuration proof binding unavailable.');
+        }
+        $this->consumed = true;
+
+        return $this->verifiedProof;
+    }
 
     public function assertFreshProof(TrustedContext $actor, CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret, #[SensitiveParameter] SessionAdministrationProof $freshProof): void
     {
-        $this->freshProof->verify($actor, $session, $secret, $freshProof);
+        $this->consume($actor, $session, $secret, $freshProof);
     }
 
     public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session,
@@ -65,7 +135,7 @@ final readonly class DatabaseConfigurationSafeguards implements SecurityPolicySa
                 ->where('status', 'pending')->exists()) {
             throw new InvalidArgumentException('Configuration execution attempt is unavailable.');
         }
-        $proof = $this->freshProof->verify($actor, $session, $secret, $freshProof);
+        $proof = $this->consume($actor, $session, $secret, $freshProof, $command);
         $required = $this->requiresApproval($actor, $session, $secret, $command, $grant);
         $key = DB::table('execution_attempts')->where('id', $attempt->value)->value('request_key');
         $approval = null;

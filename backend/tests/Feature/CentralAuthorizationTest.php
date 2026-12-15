@@ -999,8 +999,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 SessionPolicyOperation::Configure->value, $field, $owner->id->value, 'Active',
                 new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact configuration field Clearance', $authority);
         }
-        $attempt = $writer->execute($actor, $session, self::SECRET, $owner, $change,
-            'configuration-clearance-required', $proof);
+        $issue = $writer->issuer($actor, $session, self::SECRET, $owner, $change, $proof);
+        self::assertNotNull($issue);
+        $attempt = $issue('configuration-clearance-required');
+        $this->deny(fn () => $issue('reused-configuration-binding'));
         self::assertSame(2, (int) DB::table('session_setting_revisions')->where('scope_id', $owner->id->value)
             ->where('setting_key', 'session.web_limit')->orderByDesc('revision')->value('revision'));
         self::assertSame($auditCount + 1, DB::table('mandatory_audit')->where('owner', 'security')->count());
@@ -1136,6 +1138,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->approvalDenied(fn () => $gateway->submit($actor, $session, self::SECRET, $proof,
             new ConfigurationCommand($owner, new SessionPolicyChange(SessionPolicyOperation::Configure,
                 ['session.web_limit' => 4], ['session.web_limit' => 3])), hash('sha256', 'overlap'), $from, $until));
+        $expired = $writer->issuer($actor, $session, self::SECRET, $owner,
+            new SessionPolicyChange(SessionPolicyOperation::Configure, ['session.web_limit' => 4], ['session.web_limit' => 3]), $proof);
+        self::assertNotNull($expired);
+        $this->travel(6)->minutes();
+        try {
+            $expired('expired-configuration-binding');
+            self::fail('Expired configuration factors were accepted.');
+        } catch (InvalidArgumentException $error) {
+            self::assertSame('Configuration proof binding unavailable.', $error->getMessage());
+        }
+        self::assertSame(3, DB::table('session_setting_revisions')->where('scope_id', $owner->id->value)->count());
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
     }
 

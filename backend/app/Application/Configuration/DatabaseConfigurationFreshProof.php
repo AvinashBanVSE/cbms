@@ -23,9 +23,17 @@ final readonly class DatabaseConfigurationFreshProof
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] SessionAdministrationProof $proof,
     ): CanonicalIdentifier {
+        return $this->attempt($actor, $session, $secret, $proof)
+            ?? throw new InvalidArgumentException('Configuration proof unavailable.');
+    }
+
+    /** A failed challenge must return through the owning transaction before it is denied. */
+    public function attempt(TrustedContext $actor, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, #[SensitiveParameter] SessionAdministrationProof $proof): ?CanonicalIdentifier
+    {
         SecurityChangeFence::assertHeld();
         if (! $this->sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
-            throw new InvalidArgumentException('Configuration proof unavailable.');
+            return null;
         }
 
         return CanonicalIdentifier::generate();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Approval\ApprovalDecision;
 use App\Application\Approval\ApprovalOperationRegistry;
 use App\Application\Approval\ApprovalPolicyResolver;
 use App\Application\Approval\ApprovalResolutionContext;
@@ -22,6 +23,18 @@ use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleCommand;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Communication\ChannelDispatchAdmissionFence;
+use App\Application\Configuration\ConfigurationApprovalGateway;
+use App\Application\Configuration\ConfigurationCommand;
+use App\Application\Configuration\DatabaseConfigurationFreshProof;
+use App\Application\Configuration\DatabaseConfigurationSafeguards;
+use App\Application\Configuration\SecurityPolicyChange;
+use App\Application\Configuration\SecurityPolicyOperation;
+use App\Application\Configuration\SecurityPolicyWriter;
+use App\Application\Configuration\SecuritySettings;
+use App\Application\Configuration\SessionPolicyChange;
+use App\Application\Configuration\SessionPolicyOperation;
+use App\Application\Configuration\SessionPolicyWriter;
+use App\Application\Configuration\SessionSettings;
 use App\Application\DataProtection\AuthenticatedDataProtectionChange;
 use App\Application\DataProtection\ClearanceManagementCeilings;
 use App\Application\DataProtection\DatabaseClearanceResolver;
@@ -33,6 +46,7 @@ use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Execution\InitializationSynchronization;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\AdministrativeSessionOperations;
@@ -276,6 +290,8 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         $this->scopeRow($actor, $owner, 'Self');
         $this->grant($actor, 'roles.create');
         $this->grant($actor, 'classifications.customize');
+        $this->grant($actor, SessionPolicyOperation::Configure->value);
+        $this->grant($actor, SecurityPolicyOperation::Configure->value);
         $password = 'committed-governance-factor-fixture';
         DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
             'password_hash' => password_hash($password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
@@ -348,6 +364,57 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
                 self::assertSame(5, $observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('failed_attempts'));
                 self::assertNotNull($observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('blocked_until'));
             }
+            $this->travel(61)->seconds();
+            DB::table('totp_authenticators')->where('user_id', $actor->account->value)
+                ->update(['last_step' => intdiv(now()->getTimestamp(), 30) + 1]);
+            $elements = FoundationDataElements::registry();
+            $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+                new DatabaseEffectiveClassificationResolver($elements), $elements);
+            $factors = new DatabaseConfigurationFreshProof($this->sessionLedger);
+            $guards = new DatabaseConfigurationSafeguards($factors, $access, new ApprovalPolicyResolver);
+            $lockout = new AdministrativeLockout($this->evaluator, $readiness, $this);
+            $execution = new ExecutionTransaction(new EventRegistry);
+            $sessionWriter = new SessionPolicyWriter(app(SessionSettings::class), $this->evaluator,
+                $execution, new InitializationSynchronization, $guards, $lockout);
+            $securityWriter = new SecurityPolicyWriter(app(SecuritySettings::class), $this->evaluator,
+                $execution, new InitializationSynchronization, $guards, $lockout);
+            $configuration = new ConfigurationApprovalGateway($this->evaluator, $access, $factors,
+                $sessionWriter, $securityWriter, $execution);
+            $sessionChange = new SessionPolicyChange(SessionPolicyOperation::Configure,
+                ['session.web_limit' => 2], ['session.web_limit' => 0]);
+            $securityChange = new SecurityPolicyChange(SecurityPolicyOperation::Configure,
+                ['password.minimum' => 10], ['password.minimum' => 0]);
+            $sessionCommand = new ConfigurationCommand($owner, $sessionChange);
+            $securityCommand = new ConfigurationCommand($owner, $securityChange);
+            $from = CarbonImmutable::now()->subSecond();
+            $configurationAttempts = [
+                fn () => $sessionWriter->execute($actor, $session, self::SECRET, $owner, $sessionChange, 'denied-session-factors', $proof),
+                fn () => $securityWriter->execute($actor, $session, self::SECRET, $owner, $securityChange, 'denied-security-factors', $proof),
+                fn () => $configuration->submit($actor, $session, self::SECRET, $proof, $sessionCommand,
+                    hash('sha256', 'denied-session-approval'), $from, $from->addMinutes(10)),
+                fn () => $configuration->submit($actor, $session, self::SECRET, $proof, $securityCommand,
+                    hash('sha256', 'denied-security-approval'), $from, $from->addMinutes(10)),
+                fn () => $configuration->decide($actor, $session, self::SECRET, $proof, $sessionCommand,
+                    CanonicalIdentifier::generate()->value, ApprovalDecision::APPROVE),
+            ];
+            foreach ($configurationAttempts as $index => $attempt) {
+                try {
+                    $attempt();
+                    self::fail('Invalid Configuration MFA was accepted.');
+                } catch (InvalidArgumentException) {
+                    self::assertSame(0, DB::transactionLevel());
+                    self::assertSame($index + 1, $observer->table('totp_challenge_state')
+                        ->where('user_id', $actor->account->value)->value('failed_attempts'));
+                }
+            }
+            try {
+                $configuration->reconcile($actor, $session, self::SECRET, $proof, $sessionCommand, CanonicalIdentifier::generate()->value);
+                self::fail('Exhausted Configuration MFA was accepted.');
+            } catch (InvalidArgumentException) {
+                self::assertSame(5, $observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('failed_attempts'));
+            }
+            self::assertSame(0, $observer->table('session_setting_revisions')->where('scope_id', $owner->id->value)->count());
+            self::assertSame(0, $observer->table('security_setting_revisions')->where('scope_id', $owner->id->value)->count());
             self::assertSame(0, $observer->table('authorization_roles')->where('owner_id', $owner->id->value)->count());
             self::assertSame(0, $observer->table('organization_data_classifications')->where('organization_id', $owner->id->value)->count());
             self::assertSame(0, $observer->table('mandatory_audit')->where('actor_key', $actor->account->value)->count());

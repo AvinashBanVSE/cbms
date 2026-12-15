@@ -13,9 +13,11 @@ use App\Application\Execution\InitializationSynchronization;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\SessionAdministrationProof;
 use App\Shared\Identity\CanonicalIdentifier;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
+use Throwable;
 
 /** Internal owning transaction for exact non-session security-policy governance. */
 final readonly class SecurityPolicyWriter
@@ -29,7 +31,7 @@ final readonly class SecurityPolicyWriter
         private AdministrativeLockout $lockout,
     ) {}
 
-    /** A replay returns a committed result only after current authority and fresh proof checks. */
+    /** A failed challenge is committed before denial; domain failures roll back their own savepoint. */
     public function execute(
         TrustedContext $actor,
         CanonicalIdentifier $session,
@@ -39,7 +41,66 @@ final readonly class SecurityPolicyWriter
         string $requestKey,
         #[SensitiveParameter] SessionAdministrationProof $freshProof,
     ): string {
-        return DB::transaction(function () use ($actor, $session, $secret, $target, $change, $requestKey, $freshProof): string {
+        $failure = null;
+        $result = DB::transaction(function () use ($actor, $session, $secret, $target, $change, $requestKey, $freshProof, &$failure): ?string {
+            $failure = null;
+            SessionSettings::serializePolicy();
+            $write = $this->issuer($actor, $session, $secret, $target, $change, $freshProof);
+            if ($write === null) {
+                return null;
+            }
+            try {
+                return $write($requestKey);
+            } catch (Throwable $error) {
+                $failure = $error;
+
+                return null;
+            }
+        }, 3);
+        if ($failure !== null) {
+            throw $failure;
+        }
+
+        return $result ?? throw new InvalidArgumentException('Configuration proof unavailable.');
+    }
+
+    /** @return (Closure(string):string)|null One exact, one-use writer in this authenticated transaction. */
+    public function issuer(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        RoleOwner $target, SecurityPolicyChange $change, #[SensitiveParameter] SessionAdministrationProof $freshProof): ?Closure
+    {
+        SessionSettings::serializePolicy();
+        $this->authorization->securityPolicy($actor, $session, $secret, $change->operation, $target);
+        $safeguards = $this->safeguards;
+        if ($safeguards instanceof DatabaseConfigurationSafeguards) {
+            $safeguards = $safeguards->authenticate($actor, $session, $secret, $freshProof, new ConfigurationCommand($target, $change));
+            if ($safeguards === null) {
+                return null;
+            }
+        }
+        $transaction = DB::scalar('SELECT txid_current()');
+        $used = false;
+
+        return function (string $key) use ($actor, $session, $secret, $target, $change, $freshProof, $safeguards, $transaction, &$used): string {
+            if ($used || ! is_numeric($transaction) || $transaction !== DB::scalar('SELECT txid_current()')) {
+                throw new InvalidArgumentException('Configuration writer binding unavailable.');
+            }
+            $used = true;
+
+            return $this->write($actor, $session, $secret, $target, $change, $key, $freshProof, $safeguards);
+        };
+    }
+
+    private function write(
+        TrustedContext $actor,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        RoleOwner $target,
+        SecurityPolicyChange $change,
+        string $requestKey,
+        #[SensitiveParameter] SessionAdministrationProof $freshProof,
+        SecurityPolicySafeguards $safeguards,
+    ): string {
+        return DB::transaction(function () use ($actor, $session, $secret, $target, $change, $requestKey, $freshProof, $safeguards): string {
             SessionSettings::serializePolicy();
             ['permission' => $permission, 'grant' => $grant] = $this->authorization->securityPolicy(
                 $actor, $session, $secret, $change->operation, $target,
@@ -49,9 +110,9 @@ final readonly class SecurityPolicyWriter
 
             return $this->execution->execute('security', $change->operation->value, $target->id->value, $requestKey,
                 $fingerprint, $actor->account->value,
-                function (string $id) use ($actor, $session, $secret, $target, $change, $fingerprint, $grant, $permission, $freshProof): ExecutionOutcome {
+                function (string $id) use ($actor, $session, $secret, $target, $change, $fingerprint, $grant, $permission, $freshProof, $safeguards): ExecutionOutcome {
                     $attempt = CanonicalIdentifier::fromString($id);
-                    ['proof' => $proof, 'approval' => $approval] = $this->safeguards->verifyAndConsume(
+                    ['proof' => $proof, 'approval' => $approval] = $safeguards->verifyAndConsume(
                         $actor, $session, $secret, $change, $freshProof, $target, $fingerprint, $grant, $attempt,
                     );
                     if (DB::table('mandatory_audit')->where('owner', 'security')->where('facts->configuration_proof', $proof->value)->exists()) {
@@ -73,10 +134,10 @@ final readonly class SecurityPolicyWriter
                         'configuration_approval' => $approval?->value,
                         'setting_revisions' => $revisions,
                     ]);
-                }, $binding, onCommittedReplay: function () use ($actor, $session, $secret, $freshProof, $target, $change, $grant, $requestKey): void {
-                    $this->safeguards->assertFreshProof($actor, $session, $secret, $freshProof);
-                    if ($this->safeguards instanceof DatabaseConfigurationSafeguards) {
-                        $this->safeguards->assertReplay($actor, $session, $secret, new ConfigurationCommand($target, $change), $grant, $requestKey);
+                }, $binding, onCommittedReplay: function () use ($actor, $session, $secret, $freshProof, $target, $change, $grant, $requestKey, $safeguards): void {
+                    $safeguards->assertFreshProof($actor, $session, $secret, $freshProof);
+                    if ($safeguards instanceof DatabaseConfigurationSafeguards) {
+                        $safeguards->assertReplay($actor, $session, $secret, new ConfigurationCommand($target, $change), $grant, $requestKey);
                     }
                 });
         }, 3);

@@ -23,7 +23,9 @@ use App\Application\Security\SessionAdministrationProof;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use SensitiveParameter;
+use Throwable;
 
 /** Internal entry only. Each invocation owns the security fence and an isolated operation registry. */
 final readonly class ConfigurationApprovalGateway
@@ -41,10 +43,12 @@ final readonly class ConfigurationApprovalGateway
         #[SensitiveParameter] SessionAdministrationProof $proof, ConfigurationCommand $command,
         string $key, CarbonImmutable $from, CarbonImmutable $until): ApprovalSubmission
     {
-        return DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $key, $from, $until): ApprovalSubmission {
+        $result = DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $key, $from, $until): ?ApprovalSubmission {
             SessionSettings::serializePolicy();
             $this->authorization->assertAuthenticated($actor, $session, $secret);
-            $this->proofs->verify($actor, $session, $secret, $proof);
+            if ($this->proofs->attempt($actor, $session, $secret, $proof) === null) {
+                return null;
+            }
             $operation = new ConfigurationApprovalOperation($this->authorization, $this->protection, $command, $actor->account, $actor->context, null);
             $context = $operation->context($actor->account, false);
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
@@ -52,16 +56,20 @@ final readonly class ConfigurationApprovalGateway
             return $this->coordinator($operation)->submit(new ApprovalRequestInput($key, $context, $command->payload(),
                 $from, $until, $actor->account->value), $operation, (new ApprovalPolicyStore)->currentForContext($context));
         }, 3);
+
+        return $result ?? throw new InvalidArgumentException('Configuration proof unavailable.');
     }
 
     public function decide(TrustedContext $reviewer, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         #[SensitiveParameter] SessionAdministrationProof $proof, ConfigurationCommand $command,
         string $id, ApprovalDecision $decision): ApprovalRequestState
     {
-        return DB::transaction(function () use ($reviewer, $session, $secret, $proof, $command, $id, $decision): ApprovalRequestState {
+        $result = DB::transaction(function () use ($reviewer, $session, $secret, $proof, $command, $id, $decision): ?ApprovalRequestState {
             SessionSettings::serializePolicy();
             $this->authorization->assertAuthenticated($reviewer, $session, $secret);
-            $this->proofs->verify($reviewer, $session, $secret, $proof);
+            if ($this->proofs->attempt($reviewer, $session, $secret, $proof) === null) {
+                return null;
+            }
             $requester = $this->requester($reviewer, $command, $id);
             $operation = new ConfigurationApprovalOperation($this->authorization, $this->protection, $command, $requester, $reviewer->context, $id);
             $context = $operation->context($reviewer->account, true);
@@ -69,41 +77,57 @@ final readonly class ConfigurationApprovalGateway
 
             return $this->coordinator($operation)->decide($id, $reviewer->account->value, $decision, $operation, $context);
         }, 3);
+
+        return $result ?? throw new InvalidArgumentException('Configuration proof unavailable.');
     }
 
     /** A secure denial after a coordinator transition must commit its uncertainty or invalidation evidence. */
     public function execute(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         #[SensitiveParameter] SessionAdministrationProof $proof, ConfigurationCommand $command, string $id, bool $controlledRetry = false): string
     {
-        $result = DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $id, $controlledRetry): ?string {
+        $failure = null;
+        $proofRejected = false;
+        $result = DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $id, $controlledRetry, &$failure, &$proofRejected): ?string {
+            $failure = null;
+            $proofRejected = false;
             SessionSettings::serializePolicy();
             $this->authorization->assertAuthenticated($actor, $session, $secret);
             if ($this->requester($actor, $command, $id)->value !== $actor->account->value) {
                 throw new ApprovalSecureError;
             }
-            $write = function (string $key) use ($actor, $session, $secret, $proof, $command): string {
-                $change = $command->change;
+            $change = $command->change;
+            $write = $change instanceof SessionPolicyChange
+                ? $this->sessions->issuer($actor, $session, $secret, $command->target, $change, $proof)
+                : $this->security->issuer($actor, $session, $secret, $command->target, $change, $proof);
+            if ($write === null) {
+                $proofRejected = true;
 
-                return $change instanceof SessionPolicyChange
-                    ? $this->sessions->execute($actor, $session, $secret, $command->target, $change, $key, $proof)
-                    : $this->security->execute($actor, $session, $secret, $command->target, $change, $key, $proof);
-            };
-            $operation = new ConfigurationApprovalOperation($this->authorization, $this->protection, $command,
-                $actor->account, $actor->context, $id, $write);
-            $context = $operation->context($actor->account, false);
-            $service = $this->coordinator($operation);
-            if (DB::table('approval_requests')->where('id', $id)->value('state') === ApprovalRequestState::COMPLETED->value) {
-                $this->proofs->verify($actor, $session, $secret, $proof);
-
-                return $service->replayCompleted($id, $operation, $context);
+                return null;
             }
             try {
-                // Only the owning writer consumes the current MFA challenge during mutation.
+                $operation = new ConfigurationApprovalOperation($this->authorization, $this->protection, $command,
+                    $actor->account, $actor->context, $id, $write);
+                $context = $operation->context($actor->account, false);
+                $service = $this->coordinator($operation);
+                if (DB::table('approval_requests')->where('id', $id)->value('state') === ApprovalRequestState::COMPLETED->value) {
+                    return $service->replayCompleted($id, $operation, $context);
+                }
+
                 return $service->execute($id, $operation, $context, $controlledRetry);
             } catch (ApprovalSecureError) {
                 return null;
+            } catch (Throwable $error) {
+                $failure = $error;
+
+                return null;
             }
         }, 3);
+        if ($failure !== null) {
+            throw $failure;
+        }
+        if ($proofRejected) {
+            throw new InvalidArgumentException('Configuration proof unavailable.');
+        }
 
         return $result ?? throw new ApprovalSecureError;
     }
@@ -111,15 +135,19 @@ final readonly class ConfigurationApprovalGateway
     public function reconcile(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         #[SensitiveParameter] SessionAdministrationProof $proof, ConfigurationCommand $command, string $id, bool $retryPermitted = false): ExecutionEvidence
     {
-        return DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $id, $retryPermitted): ExecutionEvidence {
+        $result = DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $id, $retryPermitted): ?ExecutionEvidence {
             SessionSettings::serializePolicy();
             $this->authorization->assertAuthenticated($actor, $session, $secret);
-            $this->proofs->verify($actor, $session, $secret, $proof);
+            if ($this->proofs->attempt($actor, $session, $secret, $proof) === null) {
+                return null;
+            }
             $requester = $this->requester($actor, $command, $id);
             $operation = new ConfigurationApprovalOperation($this->authorization, $this->protection, $command, $requester, $actor->context, $id);
 
             return $this->coordinator($operation)->reconcile($id, $operation, $operation->context($actor->account, false), $retryPermitted);
         }, 3);
+
+        return $result ?? throw new InvalidArgumentException('Configuration proof unavailable.');
     }
 
     private function requester(TrustedContext $actor, ConfigurationCommand $command, string $id): CanonicalIdentifier
