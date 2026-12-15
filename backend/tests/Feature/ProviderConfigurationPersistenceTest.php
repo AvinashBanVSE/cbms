@@ -13,6 +13,7 @@ use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderConfigurationDraft;
 use App\Application\Communication\ProviderConfigurationKind;
+use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
@@ -32,7 +33,11 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
     public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
     {
         SecurityChangeFence::assertHeld();
-        self::assertContains($operation, ['configuration.update', 'channel_contract_versions.create_edit']);
+        self::assertContains($operation, [
+            'provider_configuration.configure_draft', 'provider_configuration.activate',
+            'provider_configuration.deactivate', 'provider_configuration.archive',
+            'channel_contract_versions.create_edit',
+        ]);
         self::assertNotNull($actor);
         self::assertNotSame('', trim($reason));
         $this->operations[] = $operation;
@@ -73,7 +78,9 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
             ['external_account_reference' => 'account-two'], $actor, 'replace semantic connection identity'));
         $this->expectInvalid(fn () => $store->editDraft($route, 1, ['priority' => 3], $actor, 'stale route revision'));
         self::assertSame(7, count($this->operations));
-        self::assertEqualsCanonicalizing(['configuration.update', 'channel_contract_versions.create_edit'], array_values(array_unique($this->operations)));
+        self::assertEqualsCanonicalizing([
+            'provider_configuration.configure_draft', 'channel_contract_versions.create_edit',
+        ], array_values(array_unique($this->operations)));
 
         $channelContracts = new ChannelCatalogueStore($this, $adapters);
         $channelContracts->editVersion($contract['id'], 1, [
@@ -141,6 +148,8 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
 
         $this->expectQueryFailure(fn () => DB::table('communication_provider_configurations')
             ->where('id', $definition->value)->update(['version' => 2, 'reason' => 'bypass writer']));
+        $this->expectQueryFailure(fn () => DB::table('communication_provider_configurations')
+            ->where('id', $definition->value)->update(['state' => 'archived', 'version' => 2]));
         $this->expectQueryFailure(fn () => DB::table('communication_provider_configuration_history')
             ->where('configuration_id', $definition->value)->update(['reason' => 'rewrite history']));
         $this->expectQueryFailure(fn () => DB::table('communication_provider_configuration_history')
@@ -151,6 +160,77 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         });
         self::assertSame(1, DB::table('communication_provider_configurations')->count());
         self::assertSame(1, DB::table('communication_provider_configuration_history')->count());
+    }
+
+    public function test_each_independent_provider_configuration_type_can_reach_its_own_terminal_state(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $adapters = $this->adapters();
+        $store = new ProviderConfigurationStore($this, $adapters);
+        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register code-owned adapter');
+        $connection = $store->registerDraft($this->connection($owner, $definition), $actor, 'register scoped connection');
+        $sender = $store->registerDraft($this->sender($owner, $connection), $actor, 'register scoped sender');
+        $registration = $store->registerDraft($this->registration($owner, $connection, $sender), $actor,
+            'register external registration');
+        $contract = $this->channelContract($adapters, $actor);
+        $route = $store->registerDraft($this->route($owner, $connection, $sender, $registration, $contract), $actor,
+            'register provider route');
+
+        foreach ([$definition, $connection, $sender, $registration, $route] as $configuration) {
+            self::assertSame(2, $store->transition($configuration, 1, ProviderConfigurationState::Archived, $actor,
+                'archive exact configuration'));
+        }
+
+        self::assertSame(5, DB::table('communication_provider_configurations')->where('state', 'archived')->count());
+        self::assertSame(5, DB::table('communication_provider_configuration_history')->where('action', 'archived')->count());
+        self::assertCount(11, $this->operations);
+        self::assertSame(1, (int) DB::table('communication_channel_catalogues')->where('state', 'draft')->count());
+    }
+
+    public function test_provider_configuration_lifecycle_persists_exact_transitions_and_terminal_history(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $store = $this->store();
+        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register code-owned adapter');
+        $connection = $store->registerDraft($this->connection($owner, $definition), $actor, 'register scoped connection');
+
+        self::assertSame(2, $store->transition($definition, 1, ProviderConfigurationState::Active, $actor,
+            'activate registered adapter definition'));
+        self::assertSame(2, $store->transition($connection, 1, ProviderConfigurationState::Active, $actor,
+            'activate configuration fixture'));
+        self::assertSame(3, $store->transition($connection, 2, ProviderConfigurationState::Inactive, $actor,
+            'deactivate configuration fixture'));
+        self::assertSame(4, $store->transition($connection, 3, ProviderConfigurationState::Active, $actor,
+            'reactivate configuration fixture'));
+        self::assertSame(5, $store->transition($connection, 4, ProviderConfigurationState::Archived, $actor,
+            'archive configuration fixture'));
+        self::assertSame('active', DB::table('communication_provider_configurations')
+            ->where('id', $definition->value)->value('state'));
+        self::assertSame(3, $store->transition($definition, 2, ProviderConfigurationState::Inactive, $actor,
+            'deactivate provider definition'));
+        self::assertSame(4, $store->transition($definition, 3, ProviderConfigurationState::Archived, $actor,
+            'archive provider definition'));
+
+        $history = DB::table('communication_provider_configuration_history')->where('configuration_id', $connection->value)
+            ->orderBy('version')->get(['version', 'action', 'from_state', 'to_state']);
+        self::assertSame([
+            ['version' => 1, 'action' => 'registered', 'from_state' => null, 'to_state' => 'draft'],
+            ['version' => 2, 'action' => 'activated', 'from_state' => 'draft', 'to_state' => 'active'],
+            ['version' => 3, 'action' => 'deactivated', 'from_state' => 'active', 'to_state' => 'inactive'],
+            ['version' => 4, 'action' => 'activated', 'from_state' => 'inactive', 'to_state' => 'active'],
+            ['version' => 5, 'action' => 'archived', 'from_state' => 'active', 'to_state' => 'archived'],
+        ], $history->map(fn (object $row): array => [
+            'version' => (int) $row->version,
+            'action' => $row->action,
+            'from_state' => $row->from_state,
+            'to_state' => $row->to_state,
+        ])->all());
+        $this->expectInvalid(fn () => $store->transition($connection, 5, ProviderConfigurationState::Active, $actor,
+            'attempt terminal reactivation'));
+        self::assertSame('archived', DB::table('communication_provider_configurations')->where('id', $connection->value)->value('state'));
+        self::assertSame(9, count($this->operations));
     }
 
     private function store(): ProviderConfigurationStore

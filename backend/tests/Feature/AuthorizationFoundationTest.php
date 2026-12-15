@@ -176,6 +176,43 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         $this->rejected(fn () => $registry->get('channel_callbacks.reconcile', 'main'));
     }
 
+    public function test_provider_configuration_lifecycle_operations_are_registered_without_default_grants(): void
+    {
+        $registry = new OperationRegistry(new TypedConfiguration);
+        $this->catalogue->synchronizeFoundation($registry);
+        $keys = [
+            'provider_configuration.configure_draft',
+            'provider_configuration.activate',
+            'provider_configuration.deactivate',
+            'provider_configuration.archive',
+        ];
+        $permissions = $this->catalogue->permissionIds($keys);
+        self::assertCount(count($keys), $permissions);
+
+        foreach ($keys as $key) {
+            $operation = $registry->get($key, 'main');
+            self::assertSame('Communication', $operation->owner);
+            self::assertSame('Group 12 §8.2 CPR.R002,R008–R012; Group 06 §§1–2', $operation->source);
+            self::assertNull($operation->recordFamily);
+            foreach (['provider', 'organization', 'distributor', 'shop'] as $context) {
+                self::assertSame('Communication', $registry->get($key, $context)->owner);
+            }
+
+            $definition = DB::table('authorization_permissions as permission')
+                ->join('authorization_categories as category', 'category.id', '=', 'permission.category_id')
+                ->where('permission.operation_key', $key)
+                ->first(['category.code as category', 'permission.applicability']);
+            self::assertNotNull($definition);
+            self::assertSame('Sensitive', $definition->category);
+            self::assertSame('["main","provider","organization","distributor","shop"]', $definition->applicability);
+        }
+
+        self::assertSame(0, DB::table('authorization_direct_grants')->whereIn('permission_id', $permissions)->count());
+        foreach (['provider', 'organization', 'distributor', 'shop'] as $context) {
+            self::assertSame([], array_values(array_intersect($keys, FoundationAuthorization::profile($context)['permissions'])));
+        }
+    }
+
     public function test_four_initial_profiles_use_only_eligible_permissions_and_never_inherit_supreme_authority(): void
     {
         foreach (['provider', 'organization', 'distributor', 'shop'] as $type) {

@@ -13,9 +13,8 @@ use InvalidArgumentException;
 use JsonException;
 
 /**
- * Persists independent provider configuration Drafts through the existing
- * guarded configuration writer. Qualification, activation, secret handling
- * and dispatch remain separate and unavailable here.
+ * Persists independent provider configuration records through the existing
+ * guarded configuration writer. State changes never qualify external use.
  */
 final class ProviderConfigurationStore
 {
@@ -51,8 +50,9 @@ final class ProviderConfigurationStore
 
             $id = CanonicalIdentifier::generate();
             $after = $this->snapshot($id->value, $draft, 1, ProviderConfigurationState::Draft->value, $details);
-            $this->authority->verify('configuration.update', $actor, [], $after, $reason);
-            $this->appendHistory($id->value, 1, 'registered', null, $actor, $reason, $after);
+            $this->authority->verify('provider_configuration.configure_draft', $actor, [], $after, $reason);
+            $this->appendHistory($id->value, 1, 'registered', null, ProviderConfigurationState::Draft->value,
+                $actor, $reason, $after);
             DB::table('communication_provider_configurations')->insert([
                 'id' => $id->value,
                 'configuration_type' => $draft->kind->value,
@@ -108,12 +108,71 @@ final class ProviderConfigurationStore
             $next = $expectedVersion + 1;
             $after = $this->rowSnapshot($row, $next, $details);
             $before = $this->rowSnapshot($row, $row->version, $this->decodeObject($row->details));
-            $this->authority->verify('configuration.update', $actor, $before, $after, $reason);
+            $this->authority->verify('provider_configuration.configure_draft', $actor, $before, $after, $reason);
             $this->appendHistory($row->id, $next, 'draft_edited', ProviderConfigurationState::Draft->value,
-                $actor, $reason, $after);
+                ProviderConfigurationState::Draft->value, $actor, $reason, $after);
             DB::table('communication_provider_configurations')->where('id', $row->id)->update([
                 'version' => $next,
                 'details' => $this->object($details),
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'updated_at' => now(),
+            ]);
+
+            return $next;
+        }, 3);
+    }
+
+    /** Apply one CPR.R008 state transition without changing its independent identity or configuration. */
+    public function transition(
+        CanonicalIdentifier $configuration,
+        int $expectedVersion,
+        ProviderConfigurationState $destination,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($configuration, $expectedVersion, $destination, $actor, $reason): int {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+
+            /** @var object{id:string,configuration_type:string,connection_id:?string,sender_identity_id:?string,external_registration_id:?string,channel_contract_version_id:?string}|null $observed */
+            $observed = DB::table('communication_provider_configurations')->where('id', $configuration->value)->first([
+                'id', 'configuration_type', 'connection_id', 'sender_identity_id', 'external_registration_id',
+                'channel_contract_version_id',
+            ]);
+            if ($observed === null) {
+                throw new InvalidArgumentException('Provider configuration is unavailable.');
+            }
+            $this->acquireAffectedChannelFences($observed);
+
+            /** @var object{id:string,configuration_type:string,owner_kind:string,owner_id:string,context_kind:string,context_id:string,semantic_key:string,channel:?string,purpose:?string,provider_definition_id:?string,connection_id:?string,sender_identity_id:?string,external_registration_id:?string,channel_contract_version_id:?string,channel_contract_revision:int|string|null,state:string,version:int|string,details:mixed} $row */
+            $row = DB::table('communication_provider_configurations')->where('id', $configuration->value)->lockForUpdate()->first()
+                ?? throw new InvalidArgumentException('Provider configuration is unavailable.');
+            $current = ProviderConfigurationState::tryFrom($row->state);
+            if ((int) $row->version !== $expectedVersion || $current === null || ! $current->allowsTransitionTo($destination)) {
+                throw new InvalidArgumentException('Provider configuration is unavailable, stale, or not eligible for this transition.');
+            }
+
+            [$operation, $action] = match ([$current, $destination]) {
+                [ProviderConfigurationState::Draft, ProviderConfigurationState::Active],
+                [ProviderConfigurationState::Inactive, ProviderConfigurationState::Active] => ['provider_configuration.activate', 'activated'],
+                [ProviderConfigurationState::Active, ProviderConfigurationState::Inactive] => ['provider_configuration.deactivate', 'deactivated'],
+                [ProviderConfigurationState::Draft, ProviderConfigurationState::Archived],
+                [ProviderConfigurationState::Active, ProviderConfigurationState::Archived],
+                [ProviderConfigurationState::Inactive, ProviderConfigurationState::Archived] => ['provider_configuration.archive', 'archived'],
+                default => throw new InvalidArgumentException('Provider configuration transition is unavailable.'),
+            };
+
+            $details = $this->decodeObject($row->details);
+            $before = $this->rowSnapshot($row, (int) $row->version, $details);
+            $next = $expectedVersion + 1;
+            $after = [...$before, 'state' => $destination->value, 'version' => $next];
+            $this->authority->verify($operation, $actor, $before, $after, $reason);
+            $this->appendHistory($row->id, $next, $action, $current->value, $destination->value,
+                $actor, $reason, $after);
+            DB::table('communication_provider_configurations')->where('id', $row->id)->update([
+                'state' => $destination->value,
+                'version' => $next,
                 'actor_reference' => $actor->value,
                 'reason' => $reason,
                 'updated_at' => now(),
@@ -365,6 +424,7 @@ final class ProviderConfigurationStore
         int $version,
         string $action,
         ?string $fromState,
+        string $toState,
         CanonicalIdentifier $actor,
         string $reason,
         array $snapshot,
@@ -375,12 +435,50 @@ final class ProviderConfigurationStore
             'version' => $version,
             'action' => $action,
             'from_state' => $fromState,
-            'to_state' => ProviderConfigurationState::Draft->value,
+            'to_state' => $toState,
             'actor_reference' => $actor->value,
             'reason' => $reason,
             'snapshot' => $this->object($snapshot),
             'recorded_at' => now(),
         ]);
+    }
+
+    /**
+     * Acquire every affected channel admission fence before locking a provider configuration row.
+     *
+     * @param  object{
+     *     id:string,
+     *     configuration_type:string,
+     *     connection_id:?string,
+     *     sender_identity_id:?string,
+     *     external_registration_id:?string,
+     *     channel_contract_version_id:?string
+     * }  $configuration
+     */
+    private function acquireAffectedChannelFences(object $configuration): void
+    {
+        $type = ProviderConfigurationKind::tryFrom((string) $configuration->configuration_type)
+            ?? throw new InvalidArgumentException('Provider configuration is unavailable.');
+        $routes = DB::table('communication_provider_configurations as route')
+            ->join('communication_channel_contract_versions as contract',
+                'contract.id', '=', 'route.channel_contract_version_id')
+            ->where('route.configuration_type', ProviderConfigurationKind::Route->value);
+
+        match ($type) {
+            ProviderConfigurationKind::ProviderDefinition => $routes
+                ->join('communication_provider_configurations as connection', 'connection.id', '=', 'route.connection_id')
+                ->where('connection.provider_definition_id', $configuration->id),
+            ProviderConfigurationKind::ProviderConnection => $routes->where('route.connection_id', $configuration->id),
+            ProviderConfigurationKind::SenderIdentity => $routes->where('route.sender_identity_id', $configuration->id),
+            ProviderConfigurationKind::ExternalRegistration => $routes->where('route.external_registration_id', $configuration->id),
+            ProviderConfigurationKind::Route => $routes->where('route.id', $configuration->id),
+        };
+
+        /** @var list<string> $catalogues */
+        $catalogues = $routes->distinct()->orderBy('contract.catalogue_id')->pluck('contract.catalogue_id')->all();
+        foreach ($catalogues as $catalogue) {
+            ChannelDispatchAdmissionFence::acquire(CanonicalIdentifier::fromString($catalogue));
+        }
     }
 
     /** @param array<string,mixed> $value */

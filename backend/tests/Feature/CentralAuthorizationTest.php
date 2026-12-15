@@ -55,6 +55,7 @@ use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderConfigurationDraft;
 use App\Application\Communication\ProviderConfigurationKind;
+use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Configuration\SecurityPolicyChange;
@@ -240,9 +241,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $main = $this->portal();
         [$protectedOwner, $protectedSession] = $this->account($main, mfa: true);
         $this->installRoot($main, $protectedOwner);
+        $this->grant($protectedOwner, 'provider_configuration.configure_draft');
+        $this->grant($protectedOwner, 'provider_configuration.activate');
         $provider = $this->business('provider');
         [$actor, $session] = $this->account($provider);
-        $this->grant($actor, 'configuration.update');
+        $this->grant($actor, 'provider_configuration.configure_draft');
+        $this->grant($actor, 'provider_configuration.activate');
         $this->scopeRow($actor, $provider, 'Self');
 
         $adapters = new ProviderAdapterRegistry;
@@ -265,7 +269,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             {
                 SecurityChangeFence::assertHeld();
                 $authority = $after['authority'] ?? null;
-                if ($operation !== 'configuration.update' || $actor === null || $reason === ''
+                if (! in_array($operation, [
+                    'provider_configuration.configure_draft', 'provider_configuration.activate',
+                    'provider_configuration.deactivate', 'provider_configuration.archive',
+                ], true) || $actor === null || $reason === ''
                     || ! is_array($authority) || ! is_string($authority['source'] ?? null)
                     || ! is_string($authority['reference'] ?? null)) {
                     throw new InvalidArgumentException('Incomplete authenticated operation safeguards.');
@@ -296,6 +303,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             null,
             ['adapter_identity' => 'development.email', 'adapter_version' => 1],
         ), $protectedOwner->account, 'register code-owned adapter');
+        self::assertSame(2, $mainStore->transition($definition, 1, ProviderConfigurationState::Active,
+            $protectedOwner->account, 'activate code-owned adapter'));
 
         $providerStore = new ProviderConfigurationStore(
             new AuthenticatedProviderConfigurationChange($this->evaluator, $actor, $session, self::SECRET, $safeguards),
@@ -314,17 +323,26 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             null,
             ['external_account_reference' => 'provider-account'],
         ), $actor->account, 'register scoped connection');
+        self::assertSame(2, $providerStore->transition($connection, 1,
+            ProviderConfigurationState::Active, $actor->account,
+            'activate scoped configuration'));
 
         self::assertSame(ProviderConfigurationKind::ProviderDefinition->value,
             DB::table('communication_provider_configurations')->where('id', $definition->value)->value('configuration_type'));
         self::assertSame(ProviderConfigurationKind::ProviderConnection->value,
             DB::table('communication_provider_configurations')->where('id', $connection->value)->value('configuration_type'));
-        self::assertCount(2, $safeguardCalls);
+        self::assertCount(4, $safeguardCalls);
         self::assertSame($protectedOwner->account->value, $safeguardCalls[0]['actor']);
         self::assertSame('protected', $safeguardCalls[0]['authority']);
-        self::assertSame($actor->account->value, $safeguardCalls[1]['actor']);
-        self::assertSame($provider->id->value, $safeguardCalls[1]['context']);
-        self::assertSame('independent', $safeguardCalls[1]['authority']);
+        self::assertSame('provider_configuration.activate', $safeguardCalls[1]['operation']);
+        self::assertSame($protectedOwner->account->value, $safeguardCalls[1]['actor']);
+        self::assertSame('protected', $safeguardCalls[1]['authority']);
+        self::assertSame($actor->account->value, $safeguardCalls[2]['actor']);
+        self::assertSame($provider->id->value, $safeguardCalls[2]['context']);
+        self::assertSame('independent', $safeguardCalls[2]['authority']);
+        self::assertSame('provider_configuration.activate', $safeguardCalls[3]['operation']);
+        self::assertSame($actor->account->value, $safeguardCalls[3]['actor']);
+        self::assertSame('independent', $safeguardCalls[3]['authority']);
 
         $wrongSecretStore = new ProviderConfigurationStore(
             new AuthenticatedProviderConfigurationChange($this->evaluator, $actor, $session, 'incorrect-session-secret',
@@ -345,11 +363,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             ['external_account_reference' => 'provider-account-wrong-session-secret'],
         ), $actor->account, 'invalid session secret'));
         self::assertSame(2, DB::table('communication_provider_configurations')->count());
-        self::assertCount(2, $safeguardCalls);
+        self::assertCount(4, $safeguardCalls);
 
         [$unprivileged, $unprivilegedSession] = $this->account($provider);
         $foreignProvider = $this->business('provider');
-        $this->grant($unprivileged, 'configuration.update');
+        $this->grant($unprivileged, 'provider_configuration.configure_draft');
         $this->scopeRow($unprivileged, $foreignProvider, 'Selected');
         $deniedStore = new ProviderConfigurationStore(
             new AuthenticatedProviderConfigurationChange($this->evaluator, $unprivileged, $unprivilegedSession,
@@ -370,7 +388,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             ['external_account_reference' => 'provider-account-foreign-scope'],
         ), $unprivileged->account, 'configuration outside current scope'));
         self::assertSame(2, DB::table('communication_provider_configurations')->count());
-        self::assertCount(2, $safeguardCalls);
+        self::assertCount(4, $safeguardCalls);
     }
 
     public function test_channel_catalogue_writer_rechecks_main_session_and_fences_history_access(): void

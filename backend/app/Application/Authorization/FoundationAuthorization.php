@@ -81,6 +81,15 @@ final class FoundationAuthorization
             $permissions[] = self::permission($operations, $key, 'Sensitive', ['main'],
                 'Group 12 §16.6 '.$requirement.'; Group 06 §§1–2', 'Communication');
         }
+        foreach ([
+            'provider_configuration.configure_draft',
+            'provider_configuration.activate',
+            'provider_configuration.deactivate',
+            'provider_configuration.archive',
+        ] as $key) {
+            $permissions[] = self::permission($operations, $key, 'Sensitive', $all,
+                'Group 12 §8.2 CPR.R002,R008–R012; Group 06 §§1–2', 'Communication');
+        }
         foreach (['clearances.view', 'clearances.grant', 'clearances.modify', 'clearances.expand', 'clearances.suspend', 'clearances.restore',
             'clearances.revoke', 'clearances.review', 'classifications.view', 'classifications.review'] as $key) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all,

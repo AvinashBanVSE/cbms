@@ -18,6 +18,14 @@ use SensitiveParameter;
 /** Current authenticated authority plus the owning operation's independent safeguards. */
 final readonly class AuthenticatedProviderConfigurationChange implements AuthorityChangeGuard
 {
+    /** @var list<string> */
+    private const OPERATIONS = [
+        'provider_configuration.configure_draft',
+        'provider_configuration.activate',
+        'provider_configuration.deactivate',
+        'provider_configuration.archive',
+    ];
+
     public function __construct(
         private CentralAuthorization $authorization,
         private TrustedContext $actor,
@@ -38,13 +46,13 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
         string $reason,
     ): void {
         SecurityChangeFence::assertHeld();
-        if ($operation !== 'configuration.update' || $actor?->value !== $this->actor->account->value
+        if (! in_array($operation, self::OPERATIONS, true) || $actor?->value !== $this->actor->account->value
             || trim($reason) === '' || $reason !== trim($reason) || $after === []) {
             throw new InvalidArgumentException('Provider configuration operation is unavailable.');
         }
 
         $target = $this->target($after);
-        $this->assertSnapshotBoundary($before, $after);
+        $this->assertSnapshotBoundary($operation, $before, $after);
         $grant = $this->authorization->businessGrant(
             $this->actor,
             $this->session,
@@ -85,13 +93,26 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
      * @param  array<string, mixed>  $before
      * @param  array<string, mixed>  $after
      */
-    private function assertSnapshotBoundary(array $before, array $after): void
+    private function assertSnapshotBoundary(string $operation, array $before, array $after): void
     {
         $id = $after['id'] ?? null;
         $version = $after['version'] ?? null;
         $state = $after['state'] ?? null;
-        if (! is_string($id) || ! is_int($version) || $version < 1
-            || $state !== ProviderConfigurationState::Draft->value) {
+        $beforeState = $before['state'] ?? null;
+        $validState = match ($operation) {
+            'provider_configuration.configure_draft' => $state === ProviderConfigurationState::Draft->value
+                && ($before === [] || $beforeState === ProviderConfigurationState::Draft->value),
+            'provider_configuration.activate' => $state === ProviderConfigurationState::Active->value
+                && in_array($beforeState, [ProviderConfigurationState::Draft->value,
+                    ProviderConfigurationState::Inactive->value], true),
+            'provider_configuration.deactivate' => $state === ProviderConfigurationState::Inactive->value
+                && $beforeState === ProviderConfigurationState::Active->value,
+            'provider_configuration.archive' => $state === ProviderConfigurationState::Archived->value
+                && in_array($beforeState, [ProviderConfigurationState::Draft->value,
+                    ProviderConfigurationState::Active->value, ProviderConfigurationState::Inactive->value], true),
+            default => false,
+        };
+        if (! is_string($id) || ! is_int($version) || $version < 1 || ! $validState) {
             throw new InvalidArgumentException('Provider configuration operation is unavailable.');
         }
         try {
@@ -101,7 +122,8 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
         }
 
         if ($before === []) {
-            if ($version !== 1 || DB::table('communication_provider_configurations')->where('id', $id)->exists()) {
+            if ($operation !== 'provider_configuration.configure_draft' || $version !== 1
+                || DB::table('communication_provider_configurations')->where('id', $id)->exists()) {
                 throw new InvalidArgumentException('Provider configuration operation is unavailable.');
             }
 
@@ -112,7 +134,7 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
         $beforeVersion = $before['version'] ?? null;
         $beforeState = $before['state'] ?? null;
         if (! is_string($beforeId) || $beforeId !== $id || ! is_int($beforeVersion)
-            || $version !== $beforeVersion + 1 || $beforeState !== ProviderConfigurationState::Draft->value) {
+            || $version !== $beforeVersion + 1 || ! is_string($beforeState)) {
             throw new InvalidArgumentException('Provider configuration operation is unavailable.');
         }
 
