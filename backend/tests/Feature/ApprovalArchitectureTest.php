@@ -539,7 +539,9 @@ final class ApprovalArchitectureTest extends TestCase
         $frozen = DB::table('approval_requests')->where('id', $submission->requestId)->value('frozen_contract');
         self::assertIsString($frozen);
         $contract = json_decode($frozen, true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame($operation->effectKeys($context, $payload), $contract['effect_keys']);
+        $canonicalPayload = $payload;
+        ksort($canonicalPayload);
+        self::assertSame($operation->effectKeys($context, $canonicalPayload), $contract['effect_keys']);
 
         try {
             DB::transaction(fn () => DB::table('approval_requests')->where('id', $submission->requestId)->update([
