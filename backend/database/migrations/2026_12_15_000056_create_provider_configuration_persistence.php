@@ -37,13 +37,16 @@ return new class extends Migration
             $table->unique([
                 'configuration_type', 'owner_kind', 'owner_id', 'context_kind', 'context_id', 'semantic_key',
             ], 'communication_provider_config_identity');
+            $table->foreign(['channel_contract_version_id', 'channel_contract_revision'], 'communication_provider_contract_revision_fk')
+                ->references(['contract_version_id', 'revision'])->on('communication_channel_contract_history')->restrictOnDelete();
+            $table->index(['context_kind', 'context_id', 'configuration_type', 'state'], 'communication_provider_context_state');
+        });
+
+        Schema::table('communication_provider_configurations', function (Blueprint $table): void {
             $table->foreign('provider_definition_id')->references('id')->on('communication_provider_configurations')->restrictOnDelete();
             $table->foreign('connection_id')->references('id')->on('communication_provider_configurations')->restrictOnDelete();
             $table->foreign('sender_identity_id')->references('id')->on('communication_provider_configurations')->restrictOnDelete();
             $table->foreign('external_registration_id')->references('id')->on('communication_provider_configurations')->restrictOnDelete();
-            $table->foreign(['channel_contract_version_id', 'channel_contract_revision'], 'communication_provider_contract_revision_fk')
-                ->references(['contract_version_id', 'revision'])->on('communication_channel_contract_history')->restrictOnDelete();
-            $table->index(['context_kind', 'context_id', 'configuration_type', 'state'], 'communication_provider_context_state');
         });
 
         Schema::create('communication_provider_configuration_history', function (Blueprint $table): void {
