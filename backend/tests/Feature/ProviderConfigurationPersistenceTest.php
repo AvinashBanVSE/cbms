@@ -8,6 +8,8 @@ use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Communication\ChannelCatalogueStore;
 use App\Application\Communication\ChannelQualificationObservation;
+use App\Application\Communication\ChannelQualificationProbe;
+use App\Application\Communication\ChannelQualificationRequest;
 use App\Application\Communication\ChannelQualificationResult;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
@@ -41,7 +43,9 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         self::assertContains($operation, [
             'provider_configuration.configure_draft', 'provider_configuration.activate',
             'provider_configuration.qualify', 'provider_configuration.deactivate', 'provider_configuration.archive',
-            'channel_contract_versions.create_edit',
+            'channel_contract_versions.create_edit', 'channel_contract_versions.validate',
+            'channel_contract_versions.publish', 'channel_contract_versions.select_effective',
+            'channel_catalogue.activate',
         ]);
         self::assertNotNull($actor);
         self::assertNotSame('', trim($reason));
@@ -286,6 +290,118 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         self::assertSame(0, DB::table('communication_provider_configuration_qualification_evidence')->count());
     }
 
+    public function test_provider_route_activation_uses_the_exact_effective_channel_qualification_binding(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $adapters = $this->adapters($this->configurationProbe(), $this->channelProbe());
+        $providers = new ProviderConfigurationStore($this, $adapters);
+        $definition = $providers->registerDraft($this->providerDefinition($owner), $actor, 'register route adapter');
+        $connection = $providers->registerDraft($this->connection($owner, $definition), $actor, 'register route connection');
+        $this->assertCurrentTransition($providers, $definition, $actor, null, 'activate route adapter');
+        $connectionEvidence = $providers->qualify($connection, 1, ProviderChannel::Email, 'provider_sandbox',
+            'credential-proof', $actor, 'qualify route connection');
+        $this->assertCurrentTransition($providers, $connection, $actor, $connectionEvidence, 'activate route connection');
+        $sender = $providers->registerDraft($this->sender($owner, $connection), $actor, 'register route sender');
+        $senderEvidence = $providers->qualify($sender, 1, ProviderChannel::Email, 'provider_sandbox',
+            'credential-proof', $actor, 'qualify route sender');
+        $this->assertCurrentTransition($providers, $sender, $actor, $senderEvidence, 'activate route sender');
+        $registration = $providers->registerDraft($this->registration($owner, $connection, $sender), $actor,
+            'register route external registration');
+        $registrationEvidence = $providers->qualify($registration, 1, ProviderChannel::Email, 'provider_sandbox',
+            'credential-proof', $actor, 'qualify route registration');
+        $this->assertCurrentTransition($providers, $registration, $actor, $registrationEvidence,
+            'activate route registration');
+
+        $channels = new ChannelCatalogueStore($this, $adapters);
+        $catalogue = $channels->register(ProviderChannel::Email, ['label' => 'Route qualification fixture'], $actor,
+            'register route channel');
+        $contract = $channels->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['dispatch'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'create route channel contract');
+        $channels->validateVersion($contract, $actor, 'validate route channel contract');
+        self::assertSame(2, $channels->publishVersion($contract, 1, $actor, 'publish route channel contract'));
+        $channelEvidence = $channels->qualifyVersion($catalogue, 1, $contract, 2, 0, 'channel_sandbox',
+            'credential-proof', $actor, 'qualify route channel contract');
+        $channels->selectEffectiveVersion($catalogue, 1, 0, $contract, 2, $channelEvidence,
+            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'channel_sandbox',
+            'credential-proof', $actor, 'select route channel contract');
+        $channels->activate($catalogue, 1, $channelEvidence, CanonicalIdentifier::generate(),
+            'channel_sandbox', 'credential-proof', $actor, 'activate qualified route channel');
+
+        $channelContract = ['id' => $contract, 'revision' => 2];
+        $route = $providers->registerDraft($this->route($owner, $connection, $sender, $registration, $channelContract),
+            $actor, 'register qualified route');
+        $routeEvidence = $providers->qualify($route, 1, ProviderChannel::Email, 'provider_sandbox',
+            'credential-proof', $actor, 'qualify route for mismatched channel environment');
+        $this->expectInvalid(fn () => $providers->transition($route, 1, ProviderConfigurationState::Active, $actor,
+            'reject mismatched channel qualification environment', $routeEvidence));
+        self::assertSame('draft', DB::table('communication_provider_configurations')->where('id', $route->value)->value('state'));
+        $routeRow = DB::table('communication_provider_configurations')->where('id', $route->value)->first();
+        self::assertNotNull($routeRow);
+        $routeSnapshot = [
+            'id' => $routeRow->id,
+            'configuration_type' => $routeRow->configuration_type,
+            'owner_kind' => $routeRow->owner_kind,
+            'owner_id' => $routeRow->owner_id,
+            'context_kind' => $routeRow->context_kind,
+            'context_id' => $routeRow->context_id,
+            'semantic_key' => $routeRow->semantic_key,
+            'channel' => $routeRow->channel,
+            'purpose' => $routeRow->purpose,
+            'provider_definition_id' => $routeRow->provider_definition_id,
+            'connection_id' => $routeRow->connection_id,
+            'sender_identity_id' => $routeRow->sender_identity_id,
+            'external_registration_id' => $routeRow->external_registration_id,
+            'channel_contract_version_id' => $routeRow->channel_contract_version_id,
+            'channel_contract_revision' => (int) $routeRow->channel_contract_revision,
+            'state' => 'active',
+            'version' => 2,
+            'details' => json_decode((string) $routeRow->details, true, flags: JSON_THROW_ON_ERROR),
+        ];
+        try {
+            DB::transaction(function () use ($route, $actor, $routeSnapshot): void {
+                DB::table('communication_provider_configuration_history')->insert([
+                    'id' => CanonicalIdentifier::generate()->value,
+                    'configuration_id' => $route->value,
+                    'version' => 2,
+                    'action' => 'activated',
+                    'from_state' => 'draft',
+                    'to_state' => 'active',
+                    'actor_reference' => $actor->value,
+                    'reason' => 'attempt database bypass with mismatched channel qualification',
+                    'snapshot' => json_encode($routeSnapshot, JSON_THROW_ON_ERROR),
+                    'recorded_at' => now(),
+                ]);
+                DB::table('communication_provider_configurations')->where('id', $route->value)->update([
+                    'state' => 'active',
+                    'version' => 2,
+                    'actor_reference' => $actor->value,
+                    'reason' => 'attempt database bypass with mismatched channel qualification',
+                    'updated_at' => now(),
+                ]);
+            });
+            self::fail('PostgreSQL accepted Route activation with a different channel qualification environment.');
+        } catch (QueryException $exception) {
+            self::assertStringContainsString('selected current channel qualification', strtolower($exception->getMessage()));
+            self::assertSame('draft', DB::table('communication_provider_configurations')->where('id', $route->value)->value('state'));
+            self::assertSame(1, DB::table('communication_provider_configuration_history')->where('configuration_id', $route->value)->count());
+        }
+
+        $routeEvidence = $providers->qualify($route, 1, ProviderChannel::Email, 'channel_sandbox',
+            'credential-proof', $actor, 'qualify route in selected channel environment');
+        self::assertSame(2, $providers->transition($route, 1, ProviderConfigurationState::Active, $actor,
+            'activate route with exact selected channel qualification', $routeEvidence));
+        self::assertSame('active', DB::table('communication_provider_configurations')->where('id', $route->value)->value('state'));
+        self::assertSame($channelEvidence->value, DB::table('communication_channel_effective_contracts')
+            ->where('catalogue_id', DB::table('communication_channel_contract_versions')->where('id', $contract->value)->value('catalogue_id'))
+            ->value('qualification_evidence_id'));
+    }
+
     public function test_external_registration_activation_waits_for_its_bound_sender(): void
     {
         $owner = $this->mainOwner();
@@ -325,12 +441,15 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         return new ProviderConfigurationStore($this, $this->adapters());
     }
 
-    private function adapters(?ProviderConfigurationQualificationProbe $configurationProbe = null): ProviderAdapterRegistry
+    private function adapters(
+        ?ProviderConfigurationQualificationProbe $configurationProbe = null,
+        ?ChannelQualificationProbe $channelProbe = null,
+    ): ProviderAdapterRegistry
     {
         $adapters = new ProviderAdapterRegistry;
         $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
             ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch, ProviderAdapterCapability::DeliveryEvidence],
-        ], configurationQualificationProbe: $configurationProbe));
+        ], qualificationProbe: $channelProbe, configurationQualificationProbe: $configurationProbe));
 
         return $adapters;
     }
@@ -339,15 +458,44 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
     {
         return new class implements ProviderConfigurationQualificationProbe
         {
+            private int $inspectionCount = 0;
+
             public function inspect(ProviderConfigurationQualificationRequest $request): ChannelQualificationObservation
             {
-                $checkedAt = CarbonImmutable::now()->subSecond();
+                $checkedAt = CarbonImmutable::now()->subMinutes(5)->addSeconds(++$this->inspectionCount);
 
                 return new ChannelQualificationObservation(
                     'provider_scope_fixture', ChannelQualificationResult::Qualified,
                     $checkedAt, $checkedAt->addHour(), 'provider-qualification:fixture', 'provider-rights:fixture');
             }
         };
+    }
+
+    private function channelProbe(): ChannelQualificationProbe
+    {
+        return new class implements ChannelQualificationProbe
+        {
+            private int $inspectionCount = 0;
+
+            public function inspect(ChannelQualificationRequest $request): ChannelQualificationObservation
+            {
+                $checkedAt = CarbonImmutable::now()->subMinutes(5)->addSeconds(++$this->inspectionCount);
+
+                return new ChannelQualificationObservation('read_only_channel_fixture', ChannelQualificationResult::Qualified,
+                    $checkedAt, $checkedAt->addHour(), 'fixture:route-channel:'.$request->selectionGeneration);
+            }
+        };
+    }
+
+    private function assertCurrentTransition(
+        ProviderConfigurationStore $store,
+        CanonicalIdentifier $configuration,
+        CanonicalIdentifier $actor,
+        ?CanonicalIdentifier $qualification,
+        string $reason,
+    ): void {
+        self::assertSame(2, $store->transition($configuration, 1, ProviderConfigurationState::Active,
+            $actor, $reason, $qualification));
     }
 
     /** @return array{id:CanonicalIdentifier,revision:int} */

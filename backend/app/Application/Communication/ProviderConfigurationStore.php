@@ -346,7 +346,7 @@ final class ProviderConfigurationStore
             /** @var object{catalogue_id:string,revision:int|string,state:string}|null $contract */
             $contract = DB::table('communication_channel_contract_versions')->where('id', $row->channel_contract_version_id)
                 ->sharedLock()->first(['catalogue_id', 'revision', 'state']);
-            /** @var object{catalogue_id:string,contract_version_id:string,contract_revision:int|string,generation:int|string}|null $selection */
+            /** @var object{catalogue_id:string,contract_version_id:string,contract_revision:int|string,generation:int|string,qualification_evidence_id:?string,qualification_environment:?string,qualification_purpose:?string}|null $selection */
             $selection = $contract === null ? null : DB::table('communication_channel_effective_contracts')
                 ->where('catalogue_id', $contract->catalogue_id)->sharedLock()->first();
             $catalogueActive = $contract !== null && DB::table('communication_channel_catalogues')->where('id', $contract->catalogue_id)
@@ -387,26 +387,20 @@ final class ProviderConfigurationStore
         /** @var object{channel:string,state:string}|null $catalogue */
         $catalogue = DB::table('communication_channel_catalogues')->where('id', $contract->catalogue_id)
             ->sharedLock()->first(['channel', 'state']);
-        /** @var object{contract_version_id:string,contract_revision:int|string,generation:int|string}|null $selection */
+        /** @var object{contract_version_id:string,contract_revision:int|string,generation:int|string,qualification_evidence_id:?string,qualification_environment:?string,qualification_purpose:?string}|null $selection */
         $selection = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $contract->catalogue_id)
             ->sharedLock()->first();
         if ($catalogue === null || $catalogue->channel !== $channel->value
             || $catalogue->state !== ChannelCatalogueState::Active->value || $selection === null
             || $selection->contract_version_id !== $contract->id
-            || (int) $selection->contract_revision !== (int) $contract->revision) {
+            || (int) $selection->contract_revision !== (int) $contract->revision
+            || ! is_string($selection->qualification_evidence_id)
+            || $selection->qualification_environment !== $externalEnvironment
+            || $selection->qualification_purpose !== $purpose) {
             throw new InvalidArgumentException('Provider Route channel selection is not current and Active.');
         }
-        /** @var string|null $evidence */
-        $evidence = DB::table('communication_channel_qualification_evidence')
-            ->where('catalogue_id', $contract->catalogue_id)->where('contract_version_id', $contract->id)
-            ->where('contract_revision', $contract->revision)->where('selection_generation', $selection->generation)
-            ->where('channel', $channel->value)->where('external_environment', $externalEnvironment)
-            ->where('purpose', $purpose)->orderByDesc('checked_at')->orderByDesc('id')->value('id');
-        if (! is_string($evidence)) {
-            throw new InvalidArgumentException('Provider Route channel qualification evidence is unavailable.');
-        }
         (new ChannelQualificationEvidenceResolver($this->adapters))->requireCurrent(
-            CanonicalIdentifier::fromString($evidence), CanonicalIdentifier::fromString($contract->catalogue_id),
+            CanonicalIdentifier::fromString($selection->qualification_evidence_id), CanonicalIdentifier::fromString($contract->catalogue_id),
             CanonicalIdentifier::fromString($contract->id), (int) $contract->revision, (int) $selection->generation,
             $channel, $externalEnvironment, $purpose,
         );

@@ -127,11 +127,20 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
     public function test_structural_effective_selection_and_catalogue_lifecycle_preserve_history_and_terminal_references(): void
     {
         $actor = CanonicalIdentifier::generate();
-        $qualification = CanonicalIdentifier::generate();
+        $probe = new class implements ChannelQualificationProbe
+        {
+            public function inspect(ChannelQualificationRequest $request): ChannelQualificationObservation
+            {
+                $checkedAt = CarbonImmutable::now()->subMinutes(5);
+
+                return new ChannelQualificationObservation('read_only_test_probe', ChannelQualificationResult::Qualified,
+                    $checkedAt, $checkedAt->addHour(), 'fixture:effective-selection:'.$request->selectionGeneration);
+            }
+        };
+        $store = $this->store($probe);
         $applicability = CanonicalIdentifier::generate();
         $impact = CanonicalIdentifier::generate();
         $cutoff = CanonicalIdentifier::generate();
-        $store = $this->store();
         $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Protected Email'], $actor, 'register email');
         $contract = $store->createVersion($catalogue, [
             'adapter_identity' => 'development.email',
@@ -142,8 +151,10 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         ], $actor, 'create protected email contract');
         $store->validateVersion($contract, $actor, 'validate registered contract capability');
         self::assertSame(2, $store->publishVersion($contract, 1, $actor, 'publish immutable contract'));
+        $qualification = $store->qualifyVersion($catalogue, 1, $contract, 2, 0, 'test', 'structural_test',
+            $actor, 'record synthetic test-only qualification observation');
 
-        // This store uses the test-only AuthorityChangeGuard. These synthetic references qualify storage behavior only.
+        // The adapter and authority guard are test doubles; this fixture proves storage binding only, not provider qualification.
         self::assertSame(1, $store->selectEffectiveVersion($catalogue, 1, 0, $contract, 2,
             $qualification, $applicability, $impact, 'test', 'structural_test', $actor, 'select structural email contract'));
         $selection = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogue->value)->first();
@@ -151,6 +162,66 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         self::assertSame($contract->value, $selection->contract_version_id);
         self::assertSame(2, (int) $selection->contract_revision);
         self::assertSame(1, (int) $selection->generation);
+        self::assertSame($qualification->value, $selection->qualification_evidence_id);
+        self::assertSame('test', $selection->qualification_environment);
+        self::assertSame('structural_test', $selection->qualification_purpose);
+        $selectionHistory = DB::table('communication_channel_effective_contract_history')
+            ->where('catalogue_id', $catalogue->value)->where('generation', 1)->first();
+        self::assertNotNull($selectionHistory);
+        self::assertSame($qualification->value, $selectionHistory->qualification_evidence_id);
+        self::assertSame($qualification->value, json_decode($selectionHistory->snapshot, true, flags: JSON_THROW_ON_ERROR)['qualification_reference']);
+
+        try {
+            DB::transaction(function () use ($catalogue): void {
+                DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogue->value)->update([
+                    'qualification_evidence_id' => CanonicalIdentifier::generate()->value,
+                    'generation' => 2,
+                    'actor_reference' => CanonicalIdentifier::generate()->value,
+                    'reason' => 'attempt unqualified direct selection',
+                    'updated_at' => now(),
+                ]);
+            });
+            self::fail('PostgreSQL accepted a direct effective selection without matching qualification history.');
+        } catch (\Throwable $exception) {
+            self::assertStringContainsString('effective communication contract selection', strtolower($exception->getMessage()));
+            self::assertSame(1, (int) DB::table('communication_channel_effective_contracts')
+                ->where('catalogue_id', $catalogue->value)->value('generation'));
+        }
+
+        try {
+            DB::transaction(function () use ($catalogue, $contract, $actor): void {
+                $fakeEvidence = CanonicalIdentifier::generate()->value;
+                $generation = 2;
+                DB::table('communication_channel_effective_contract_history')->insert([
+                    'id' => CanonicalIdentifier::generate()->value,
+                    'catalogue_id' => $catalogue->value,
+                    'generation' => $generation,
+                    'action' => 'selected',
+                    'contract_version_id' => $contract->value,
+                    'contract_revision' => 2,
+                    'qualification_evidence_id' => $fakeEvidence,
+                    'qualification_environment' => 'test',
+                    'qualification_purpose' => 'structural_test',
+                    'actor_reference' => $actor->value,
+                    'reason' => 'attempt unqualified selection history',
+                    'snapshot' => json_encode([
+                        'catalogue_id' => $catalogue->value,
+                        'contract_version_id' => $contract->value,
+                        'contract_revision' => 2,
+                        'generation' => $generation,
+                        'qualification_reference' => $fakeEvidence,
+                        'qualification_environment' => 'test',
+                        'qualification_purpose' => 'structural_test',
+                    ], JSON_THROW_ON_ERROR),
+                    'recorded_at' => now(),
+                ]);
+            });
+            self::fail('PostgreSQL accepted effective history with fabricated qualification evidence.');
+        } catch (\Throwable $exception) {
+            self::assertStringContainsString('exact current qualification evidence', strtolower($exception->getMessage()));
+            self::assertSame(1, (int) DB::table('communication_channel_effective_contract_history')
+                ->where('catalogue_id', $catalogue->value)->count());
+        }
 
         try {
             $store->selectEffectiveVersion($catalogue, 1, 0, $contract, 2,
@@ -184,11 +255,12 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         $history = $store->history($catalogue, $actor);
         self::assertSame(['registered', 'activated', 'deactivated', 'activated', 'archived'], array_column($history['catalogue'], 'action'));
         self::assertCount(1, $history['effective_contracts']);
-        self::assertSame('channel_contract_versions.select_effective', $this->operations[3]);
-        self::assertSame('channel_catalogue.activate', $this->operations[4]);
-        self::assertSame('channel_catalogue.deactivate', $this->operations[5]);
-        self::assertSame('channel_catalogue.activate', $this->operations[6]);
-        self::assertSame('channel_catalogue.archive', $this->operations[7]);
+        self::assertSame('channel_contract_versions.validate', $this->operations[3]);
+        self::assertSame('channel_contract_versions.select_effective', $this->operations[4]);
+        self::assertSame('channel_catalogue.activate', $this->operations[5]);
+        self::assertSame('channel_catalogue.deactivate', $this->operations[6]);
+        self::assertSame('channel_catalogue.activate', $this->operations[7]);
+        self::assertSame('channel_catalogue.archive', $this->operations[8]);
 
         $foreignCatalogue = $store->register(ProviderChannel::Sms, ['label' => 'SMS'], $actor, 'register separate SMS channel');
         try {
@@ -365,6 +437,18 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
             self::fail('Evidence for a different purpose was accepted.');
         } catch (InvalidArgumentException) {
             self::assertSame(4, DB::table('communication_channel_qualification_evidence')->count());
+        }
+
+        $this->denyQualification = false;
+        $probe->result = ChannelQualificationResult::NotQualified;
+        $store->qualifyVersion($catalogue, 1, $contract, 2, 0, 'test_sandbox', 'protected_session',
+            $actor, 'record newer negative observation for structural currentness regression');
+        try {
+            $resolver->requireCurrent($evidence, $catalogue, $contract, 2, 1, ProviderChannel::Email,
+                'test_sandbox', 'protected_session');
+            self::fail('An older qualified observation remained current after a newer negative result.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(5, DB::table('communication_channel_qualification_evidence')->count());
         }
     }
 

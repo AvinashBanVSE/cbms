@@ -260,7 +260,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         {
             public function inspect(ProviderConfigurationQualificationRequest $request): ChannelQualificationObservation
             {
-                $checkedAt = CarbonImmutable::now()->subSecond();
+                $checkedAt = CarbonImmutable::now()->subMinutes(5);
 
                 return new ChannelQualificationObservation('provider_scope_fixture', ChannelQualificationResult::Qualified,
                     $checkedAt, $checkedAt->addHour(), 'provider-qualification:fixture', 'provider-rights:fixture');
@@ -505,7 +505,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($root->account->value, $safeguardCalls[0]['actor']);
 
         // This fixture verifies authenticated operation ordering only; its observation is not provider qualification evidence.
-        $store->qualifyVersion($catalogue, 2, $contract, 2, 0, 'test_sandbox', 'protected_session',
+        $qualificationEvidence = $store->qualifyVersion($catalogue, 2, $contract, 2, 0, 'test_sandbox', 'protected_session',
             $root->account, 'record authenticated synthetic observation');
         self::assertTrue($probe->authorizedBeforeProbe);
         self::assertSame(1, $probe->calls);
@@ -546,6 +546,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertCount(6, $safeguardCalls);
         self::assertSame(0, DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogue->value)->count());
         self::assertSame('draft', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
+
+        $this->grant($root, 'channel_contract_versions.select_effective');
+        $this->grant($root, 'channel_catalogue.activate');
+        $store->selectEffectiveVersion($catalogue, 2, 0, $contract, 2, $qualificationEvidence,
+            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'test_sandbox', 'protected_session',
+            $root->account, 'select exact authenticated qualified channel contract');
+        self::assertSame(3, $store->activate($catalogue, 2, $qualificationEvidence, CanonicalIdentifier::generate(),
+            'test_sandbox', 'protected_session', $root->account, 'activate exact authenticated qualified channel'));
+        self::assertSame('active', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
+        self::assertSame(['channel_contract_versions.select_effective', 'channel_catalogue.activate'],
+            array_column(array_slice($safeguardCalls, 6), 'operation'));
     }
 
     public function test_session_policy_requires_exact_jurisdiction_scope_and_current_permission(): void

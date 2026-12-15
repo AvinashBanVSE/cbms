@@ -74,6 +74,7 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
             $operation,
             CanonicalIdentifier::fromString($mainId),
         );
+        $this->requireOperationQualification($operation, $after, $catalogueId);
         $authorizedAfter = [...$after, 'authority' => ['source' => $grant->source, 'reference' => $grant->id]];
         $this->safeguards->verify($operation, $actor, $before, $authorizedAfter, $reason);
     }
@@ -195,7 +196,11 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         if (! $valid) {
             throw new InvalidArgumentException('Channel catalogue operation snapshot is unavailable.');
         }
+    }
 
+    /** @param array<string,mixed> $after */
+    private function requireOperationQualification(string $operation, array $after, string $catalogueId): void
+    {
         if ($operation === 'channel_contract_versions.select_effective') {
             $this->requireQualification($after, $catalogueId, $after['contract_version_id'] ?? null,
                 $after['contract_revision'] ?? null, $after['generation'] ?? null,
@@ -316,10 +321,15 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
     private function isSelectedContract(mixed $value): bool
     {
         return is_array($value)
-            && array_keys($value) === ['contract_version_id', 'contract_revision', 'generation']
+            && array_keys($value) === ['contract_version_id', 'contract_revision', 'generation',
+                'qualification_reference', 'qualification_environment', 'qualification_purpose']
             && $this->isCanonicalReference($value['contract_version_id'] ?? null)
             && is_int($value['contract_revision'] ?? null)
-            && is_int($value['generation'] ?? null);
+            && is_int($value['generation'] ?? null)
+            && $this->isCanonicalReference($value['qualification_reference'] ?? null)
+            && is_string($value['qualification_environment'] ?? null)
+            && is_string($value['qualification_purpose'] ?? null)
+            && $this->hasQualificationContext($value);
     }
 
     /** @param array<string,mixed> $before */
@@ -330,12 +340,22 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         }
         if ($before['generation'] === 0) {
             return ($before['contract_version_id'] ?? null) === null
-                && ($before['contract_revision'] ?? null) === null;
+                && ($before['contract_revision'] ?? null) === null
+                && ($before['qualification_reference'] ?? null) === null
+                && ($before['qualification_environment'] ?? null) === null
+                && ($before['qualification_purpose'] ?? null) === null;
         }
+
+        $hasBoundQualification = $this->isCanonicalReference($before['qualification_reference'] ?? null)
+            && $this->hasQualificationContext($before);
+        $isLegacyUnbound = ($before['qualification_reference'] ?? null) === null
+            && ($before['qualification_environment'] ?? null) === null
+            && ($before['qualification_purpose'] ?? null) === null;
 
         return $before['generation'] > 0
             && $this->isCanonicalReference($before['contract_version_id'] ?? null)
-            && is_int($before['contract_revision'] ?? null);
+            && is_int($before['contract_revision'] ?? null)
+            && ($hasBoundQualification || $isLegacyUnbound);
     }
 
     /**

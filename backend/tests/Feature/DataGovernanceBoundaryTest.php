@@ -129,6 +129,26 @@ final class DataGovernanceBoundaryTest extends TestCase
         }
     }
 
+    public function test_effective_channel_qualification_bindings_have_stable_sensitive_identities(): void
+    {
+        $registry = FoundationDataElements::registry();
+        foreach ([
+            'communication_channel_effective_contracts' => [
+                'qualification_evidence_id', 'qualification_environment', 'qualification_purpose',
+            ],
+            'communication_channel_effective_contract_history' => [
+                'qualification_evidence_id', 'qualification_environment', 'qualification_purpose',
+            ],
+        ] as $table => $fields) {
+            foreach ($fields as $field) {
+                $element = $registry->get($table, $field);
+                $this->assertSame('sensitive', $element->baseline, $table.'.'.$field);
+                $this->assertSame('foundation.'.str_replace('_', '-', $table).'.'.str_replace('_', '-', $field),
+                    $element->identity);
+            }
+        }
+    }
+
     public function test_security_purposes_distinguish_credential_validity_from_retention(): void
     {
         $registry = FoundationRecordPurposes::security();

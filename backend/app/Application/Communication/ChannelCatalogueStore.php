@@ -420,7 +420,7 @@ final class ChannelCatalogueStore
             $contract = $this->decode((string) $contractRow->contract);
             ChannelContractDefinition::fromArray(ProviderChannel::from((string) $catalogueRow->channel), $contract, $this->adapters);
 
-            /** @var object{catalogue_id:string,contract_version_id:string,contract_revision:int,generation:int}|null $current */
+            /** @var object{catalogue_id:string,contract_version_id:string,contract_revision:int|string,generation:int|string,qualification_evidence_id:?string,qualification_environment:?string,qualification_purpose:?string}|null $current */
             $current = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogue->value)
                 ->lockForUpdate()->first();
             $currentGeneration = $current === null ? 0 : (int) $current->generation;
@@ -435,6 +435,9 @@ final class ChannelCatalogueStore
                 'generation' => $currentGeneration,
                 'contract_version_id' => $current?->contract_version_id,
                 'contract_revision' => $current === null ? null : (int) $current->contract_revision,
+                'qualification_reference' => $current?->qualification_evidence_id,
+                'qualification_environment' => $current?->qualification_environment,
+                'qualification_purpose' => $current?->qualification_purpose,
             ];
             $after = [
                 'catalogue_id' => $catalogueRow->id,
@@ -457,6 +460,9 @@ final class ChannelCatalogueStore
                 'contract_version_id' => $contractRow->id,
                 'contract_revision' => (int) $contractRow->revision,
                 'generation' => $generation,
+                'qualification_reference' => $qualification->value,
+                'qualification_environment' => $qualificationEnvironment,
+                'qualification_purpose' => $qualificationPurpose,
             ];
             DB::table('communication_channel_effective_contract_history')->insert([
                 'id' => CanonicalIdentifier::generate()->value,
@@ -465,6 +471,9 @@ final class ChannelCatalogueStore
                 'action' => 'selected',
                 'contract_version_id' => $contractRow->id,
                 'contract_revision' => $contractRow->revision,
+                'qualification_evidence_id' => $qualification->value,
+                'qualification_environment' => $qualificationEnvironment,
+                'qualification_purpose' => $qualificationPurpose,
                 'actor_reference' => $actor->value,
                 'reason' => $reason,
                 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
@@ -474,6 +483,9 @@ final class ChannelCatalogueStore
                 'contract_version_id' => $contractRow->id,
                 'contract_revision' => $contractRow->revision,
                 'generation' => $generation,
+                'qualification_evidence_id' => $qualification->value,
+                'qualification_environment' => $qualificationEnvironment,
+                'qualification_purpose' => $qualificationPurpose,
                 'actor_reference' => $actor->value,
                 'reason' => $reason,
                 'updated_at' => now(),
@@ -556,7 +568,7 @@ final class ChannelCatalogueStore
             }
             $activationEvidence = [];
             if ($destination === ChannelCatalogueState::Active) {
-                /** @var object{contract_version_id:string,contract_revision:int,generation:int}|null $selection */
+                /** @var object{contract_version_id:string,contract_revision:int|string,generation:int|string,qualification_evidence_id:?string,qualification_environment:?string,qualification_purpose:?string}|null $selection */
                 $selection = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $row->id)
                     ->lockForUpdate()->first();
                 if ($selection === null) {
@@ -570,10 +582,23 @@ final class ChannelCatalogueStore
                     || ChannelContractVersionState::from((string) $contract->state) !== ChannelContractVersionState::Published) {
                     throw new InvalidArgumentException('Channel activation requires a current Published contract.');
                 }
+                if (! is_string($selection->qualification_evidence_id)
+                    || ! is_string($selection->qualification_environment)
+                    || ! is_string($selection->qualification_purpose)) {
+                    throw new InvalidArgumentException('Channel activation requires current qualified selection evidence.');
+                }
+                if ($evidence['qualification_reference'] !== $selection->qualification_evidence_id
+                    || $evidence['qualification_environment'] !== $selection->qualification_environment
+                    || $evidence['qualification_purpose'] !== $selection->qualification_purpose) {
+                    throw new InvalidArgumentException('Channel activation qualification evidence does not match the current selection.');
+                }
                 $activationEvidence = ['selected_contract' => [
                     'contract_version_id' => $selection->contract_version_id,
                     'contract_revision' => (int) $selection->contract_revision,
                     'generation' => (int) $selection->generation,
+                    'qualification_reference' => $selection->qualification_evidence_id,
+                    'qualification_environment' => $selection->qualification_environment,
+                    'qualification_purpose' => $selection->qualification_purpose,
                 ]];
             }
 
