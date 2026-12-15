@@ -115,7 +115,7 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
                         && $this->allowsContractMutation($before['state'] ?? null)
                         && ($after['revision'] ?? null) === 1)
                     : (($before['id'] ?? null) === ($after['id'] ?? null)
-                        && ($before['catalogue_id'] ?? null) === $catalogueId
+                        && $before['catalogue_id'] === $catalogueId
                         && ($before['state'] ?? null) === ChannelContractVersionState::Draft->value
                         && is_int($before['revision'] ?? null)
                         && ($after['revision'] ?? null) === $before['revision'] + 1
