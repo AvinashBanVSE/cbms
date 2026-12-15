@@ -104,9 +104,9 @@ use App\Application\Security\AdministrativeRecovery;
 use App\Application\Security\AdministrativeRecoveryEffects;
 use App\Application\Security\AdministrativeRecoveryPurpose;
 use App\Application\Security\AdministrativeSessionOperations;
+use App\Application\Security\DatabaseSessionAdministrationSafeguards;
 use App\Application\Security\BreachChecker;
 use App\Application\Security\CredentialService;
-use App\Application\Security\DatabaseSessionAdministrationSafeguards;
 use App\Application\Security\DeliveredOtp;
 use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\PasswordPolicy;
@@ -897,7 +897,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(2, app(SessionSettings::class)->readPolicy($main->id)[$web]);
         self::assertSame(2, DB::table('mandatory_audit')->where('owner', 'security')->count());
         self::assertFalse(app()->bound(SessionPolicySafeguards::class));
-        self::assertFalse(app()->bound(SessionAdministrationSafeguards::class));
+        self::assertInstanceOf(DatabaseSessionAdministrationSafeguards::class, app(SessionAdministrationSafeguards::class));
     }
 
     /** Invoke the gateway while preserving the existing fixture transaction. */

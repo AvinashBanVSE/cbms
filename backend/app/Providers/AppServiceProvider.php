@@ -12,10 +12,12 @@ use App\Application\Installation\DeploymentSecretVerifier;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Security\CredentialSetupDefinitions;
 use App\Application\Security\CredentialSetupPolicyResolver;
+use App\Application\Security\DatabaseSessionAdministrationSafeguards;
 use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\NonSessionSecurityDefinitions;
 use App\Application\Security\PasswordPolicyResolver;
 use App\Application\Security\SessionAdministrationEventCapture;
+use App\Application\Security\SessionAdministrationSafeguards;
 use App\Application\Security\SessionSettingDefinitions;
 use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpChallengePolicyResolver;
@@ -50,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SetupSessionValidityResolver::class, SecuritySettings::class);
         $this->app->bind(TotpChallengePolicyResolver::class, SecuritySettings::class);
         $this->app->bind(CredentialSetupPolicyResolver::class, ConfigurationInitialization::class);
+        $this->app->bind(SessionAdministrationSafeguards::class, DatabaseSessionAdministrationSafeguards::class);
         $this->app->bind(DeploymentSecretVerifier::class, HmacDeploymentSecretVerifier::class);
     }
 
