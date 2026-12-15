@@ -39,7 +39,7 @@ interface ApprovalOperationContract
      * Return the deterministic, complete set of identities for every independently overlapping effect.
      * The set excludes actors, request keys, and non-effect command fields.
      *
-     * @param array<string,mixed> $payload
+     * @param  array<string,mixed>  $payload
      * @return non-empty-list<string> SHA-256 effect digests
      */
     public function effectKeys(ApprovalResolutionContext $context, array $payload): array;

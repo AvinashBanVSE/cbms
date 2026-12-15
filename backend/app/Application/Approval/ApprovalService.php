@@ -569,7 +569,7 @@ final class ApprovalService
     }
 
     /** @param array<string,mixed> $payload
-     * @param non-empty-list<string> $effectKeys
+     * @param  non-empty-list<string>  $effectKeys
      */
     private function assertNoUnresolvedIntent(ApprovalOperationContract $operation, ApprovalResolutionContext $context,
         array $payload, ?string $requester, array $effectKeys): void
