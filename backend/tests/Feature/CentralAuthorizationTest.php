@@ -957,17 +957,25 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     /** Test doubles exercise the owning transaction boundary without providing live proof or approval. */
     private function policyWriter(?CanonicalIdentifier $proof = null, bool $console = true, bool $qualified = true): SessionPolicyWriter
     {
-        $safeguards = new class($proof, $qualified) implements SessionPolicySafeguards
+        $safeguards = new class($proof, $qualified, self::SECRET) implements SessionPolicySafeguards
         {
-            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified) {}
+            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified, private string $expectedSecret) {}
 
             public function assertFreshProof(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
-                SessionAdministrationProof $freshProof): void {}
+                SessionAdministrationProof $freshProof): void
+            {
+                if (! hash_equals($this->expectedSecret, $secret)) {
+                    throw new InvalidArgumentException('Fixture session binding unavailable.');
+                }
+            }
 
-            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, SessionPolicyOperation $operation,
-                SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
+            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
+                SessionPolicyOperation $operation, SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
                 CanonicalIdentifier $attempt): array
             {
+                if (! hash_equals($this->expectedSecret, $secret)) {
+                    throw new InvalidArgumentException('Fixture session binding unavailable.');
+                }
                 if (! $this->qualified) {
                     throw new InvalidArgumentException('Fixture safeguard unavailable.');
                 }
@@ -1003,17 +1011,25 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     private function securityWriter(?CanonicalIdentifier $proof = null, bool $console = true, bool $qualified = true): SecurityPolicyWriter
     {
-        $safeguards = new class($proof, $qualified) implements SecurityPolicySafeguards
+        $safeguards = new class($proof, $qualified, self::SECRET) implements SecurityPolicySafeguards
         {
-            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified) {}
+            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified, private string $expectedSecret) {}
 
             public function assertFreshProof(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
-                SessionAdministrationProof $freshProof): void {}
+                SessionAdministrationProof $freshProof): void
+            {
+                if (! hash_equals($this->expectedSecret, $secret)) {
+                    throw new InvalidArgumentException('Fixture session binding unavailable.');
+                }
+            }
 
-            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, SecurityPolicyOperation $operation,
-                SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
+            public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
+                SecurityPolicyOperation $operation, SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
                 CanonicalIdentifier $attempt): array
             {
+                if (! hash_equals($this->expectedSecret, $secret)) {
+                    throw new InvalidArgumentException('Fixture session binding unavailable.');
+                }
                 if (! $this->qualified) {
                     throw new InvalidArgumentException('Fixture safeguard unavailable.');
                 }

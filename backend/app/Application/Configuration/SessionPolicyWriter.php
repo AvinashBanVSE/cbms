@@ -48,10 +48,10 @@ final readonly class SessionPolicyWriter
             $binding = hash('sha256', json_encode([$actor->account->value, $actor->context->value, $session->value], JSON_THROW_ON_ERROR));
 
             return $this->execution->execute('security', $change->operation->value, $target->id->value, $requestKey, $fingerprint, $actor->account->value,
-                function (string $id) use ($actor, $session, $target, $change, $fingerprint, $permission, $grant, $freshProof): ExecutionOutcome {
+                function (string $id) use ($actor, $session, $secret, $target, $change, $fingerprint, $permission, $grant, $freshProof): ExecutionOutcome {
                     $attempt = CanonicalIdentifier::fromString($id);
                     ['proof' => $proof, 'approval' => $approval] = $this->safeguards->verifyAndConsume(
-                        $actor, $session, $change->operation, $freshProof, $target, $fingerprint, $grant, $attempt,
+                        $actor, $session, $secret, $change->operation, $freshProof, $target, $fingerprint, $grant, $attempt,
                     );
                     if (DB::table('mandatory_audit')->where('owner', 'security')->where('facts->configuration_proof', $proof->value)->exists()) {
                         throw new InvalidArgumentException('Session policy proof has already been used.');

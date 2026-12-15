@@ -31,6 +31,7 @@ interface SessionPolicySafeguards
     public function verifyAndConsume(
         TrustedContext $actor,
         CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
         SessionPolicyOperation $operation,
         #[SensitiveParameter] SessionAdministrationProof $freshProof,
         RoleOwner $target,

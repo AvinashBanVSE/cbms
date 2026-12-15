@@ -49,10 +49,10 @@ final readonly class SecurityPolicyWriter
 
             return $this->execution->execute('security', $change->operation->value, $target->id->value, $requestKey,
                 $fingerprint, $actor->account->value,
-                function (string $id) use ($actor, $session, $target, $change, $fingerprint, $grant, $permission, $freshProof): ExecutionOutcome {
+                function (string $id) use ($actor, $session, $secret, $target, $change, $fingerprint, $grant, $permission, $freshProof): ExecutionOutcome {
                     $attempt = CanonicalIdentifier::fromString($id);
                     ['proof' => $proof, 'approval' => $approval] = $this->safeguards->verifyAndConsume(
-                        $actor, $session, $change->operation, $freshProof, $target, $fingerprint, $grant, $attempt,
+                        $actor, $session, $secret, $change->operation, $freshProof, $target, $fingerprint, $grant, $attempt,
                     );
                     if (DB::table('mandatory_audit')->where('owner', 'security')->where('facts->configuration_proof', $proof->value)->exists()) {
                         throw new InvalidArgumentException('Security policy proof has already been used.');
