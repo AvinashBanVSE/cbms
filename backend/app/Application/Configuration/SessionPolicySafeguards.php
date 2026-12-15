@@ -7,11 +7,17 @@ namespace App\Application\Configuration;
 use App\Application\Authorization\EffectiveGrant;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Execution\TrustedContext;
+use App\Application\Security\SessionAdministrationProof;
 use App\Shared\Identity\CanonicalIdentifier;
+use SensitiveParameter;
 
 /** Qualified GF-04B–D integration. The application provides no default implementation. */
 interface SessionPolicySafeguards
 {
+    /** Require fresh current factors before a committed idempotent replay can return its prior outcome. */
+    public function assertFreshProof(TrustedContext $actor, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, #[SensitiveParameter] SessionAdministrationProof $freshProof): void;
+
     /**
      * In the owning transaction, require applicable clearance and current operation readiness.
      * Validate and consume fresh password and applicable MFA proof (within five minutes),
@@ -26,6 +32,7 @@ interface SessionPolicySafeguards
         TrustedContext $actor,
         CanonicalIdentifier $session,
         SessionPolicyOperation $operation,
+        #[SensitiveParameter] SessionAdministrationProof $freshProof,
         RoleOwner $target,
         string $fingerprint,
         EffectiveGrant $grant,

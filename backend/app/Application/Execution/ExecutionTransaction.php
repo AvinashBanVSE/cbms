@@ -18,8 +18,10 @@ final class ExecutionTransaction
      * A retry returns only the committed outcome; an uncertain attempt requires reconciliation.
      *
      * @param  callable(string): (string|ExecutionOutcome)  $work
+     * @param  null|callable(): void  $onCommittedReplay
      */
-    public function execute(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor, callable $work, ?string $requestBinding = null, bool $controlledRetry = false): string
+    public function execute(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor,
+        callable $work, ?string $requestBinding = null, bool $controlledRetry = false, ?callable $onCommittedReplay = null): string
     {
         if ($owner === '' || $operation === '' || $context === '' || $key === '' || $actor === ''
             || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
@@ -27,7 +29,8 @@ final class ExecutionTransaction
             throw new InvalidArgumentException('Invalid operation envelope.');
         }
 
-        return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $actor, $work, $requestBinding, $controlledRetry): string {
+        return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $actor, $work, $requestBinding,
+            $controlledRetry, $onCommittedReplay): string {
             $identity = hash('sha256', json_encode([$owner, $operation, $context, $key], JSON_THROW_ON_ERROR));
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$identity]);
             /** @var object{id:string, fingerprint:string, request_binding:?string, status:string, outcome_key:?string, retry_count:int}|null $attempt */
@@ -48,6 +51,9 @@ final class ExecutionTransaction
                     ! DB::table('mandatory_audit')->where('attempt_id', $attempt->id)->where('actor_key', $actor)
                         ->where('context_key', $context)->exists()) {
                     throw new InvalidArgumentException('Attempt conflict or uncertain outcome.');
+                }
+                if ($onCommittedReplay !== null) {
+                    $onCommittedReplay();
                 }
 
                 return $attempt->outcome_key;

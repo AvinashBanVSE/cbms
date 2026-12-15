@@ -584,8 +584,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$main, $root, $session] = $this->policyRoot();
         $provider = $this->business('provider');
         $writer = $this->policyWriter();
-        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
-        $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
+        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize', $this->unusedConfigurationProof());
+        $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security', $this->unusedConfigurationProof());
         self::assertSame(['mode' => 'otp', 'temporary_password_channel' => null, 'otp_channel' => 'email'],
             app(ConfigurationInitialization::class)->resolveOrdinarySetup($provider->id));
         $this->writeSessionPolicy($writer, $root, $session, $provider, SessionPolicyOperation::SetOverrideEligibility,
@@ -614,8 +614,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     {
         [$main, $root, $session] = $this->policyRoot();
         $writer = $this->policyWriter();
-        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'overview-session');
-        $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'overview-security');
+        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'overview-session', $this->unusedConfigurationProof());
+        $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'overview-security', $this->unusedConfigurationProof());
         $target = DB::table('main_portal_identity')->where('id', $main->id->value)->value('target_id');
         self::assertIsString($target);
 
@@ -654,8 +654,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             new DeliveredOtp($this->verifier)), $this->verifier), $this);
         $this->deny(fn () => $ledger->assertCurrent($root->account, $session, self::SECRET));
         $writer = $this->policyWriter();
-        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
-        $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
+        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize', $this->unusedConfigurationProof());
+        $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security', $this->unusedConfigurationProof());
         $idle = 'session.idle_minutes';
         $absolute = 'session.absolute_minutes';
         $token = 'session.access_token_minutes';
@@ -681,8 +681,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->scopeRow($actor, $provider, 'Self');
         $this->grant($actor, 'session_policy.configure');
         $writer = $this->policyWriter();
-        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
-        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize', $this->unusedConfigurationProof());
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security', $this->unusedConfigurationProof());
         $key = 'session.web_limit';
         $this->writeSessionPolicy($writer, $root, $rootSession, $provider, SessionPolicyOperation::SetOverrideEligibility, [$key => true], [$key => 0]);
         $this->writeSessionPolicy($writer, $actor, $oldId, $provider, SessionPolicyOperation::Configure, [$key => 1], [$key => 1]);
@@ -715,14 +715,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $writer = $this->policyWriter();
         $change = $this->initialSessionPolicy();
         $request = CanonicalIdentifier::generate()->value;
-        $result = $writer->execute($actor, $session, self::SECRET, $main, $change, $request);
-        self::assertSame($result, $writer->execute($actor, $session, self::SECRET, $main, $change, $request));
+        $result = $writer->execute($actor, $session, self::SECRET, $main, $change, $request, $this->unusedConfigurationProof());
+        self::assertSame($result, $writer->execute($actor, $session, self::SECRET, $main, $change, $request, $this->unusedConfigurationProof()));
 
         $this->writeSessionPolicy($writer, $actor, $session, $main, SessionPolicyOperation::Configure,
             ['session.absolute_minutes' => 60], ['session.absolute_minutes' => 1]);
         $this->writeSessionPolicy($writer, $actor, $session, $main, SessionPolicyOperation::SetLockedMaximum,
             ['session.absolute_minutes' => 60], ['session.absolute_minutes' => 2]);
-        $writer->execute($actor, $session, self::SECRET, $main, $change, CanonicalIdentifier::generate()->value);
+        $writer->execute($actor, $session, self::SECRET, $main, $change, CanonicalIdentifier::generate()->value, $this->unusedConfigurationProof());
         self::assertSame(60, app(SessionSettings::class)->readPolicy($main->id)['session.absolute_minutes']);
         self::assertSame(9, DB::table('session_setting_revisions')->count());
 
@@ -748,7 +748,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->scopeRow($unitActor, $unit, 'Self');
         $this->grant($unitActor, 'session_policy.configure');
         $writer = $this->policyWriter();
-        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize', $this->unusedConfigurationProof());
         $idle = 'session.idle_minutes';
         $absolute = 'session.absolute_minutes';
         $this->deny(fn () => $this->writeSessionPolicy($writer, $actor, $session, $org, SessionPolicyOperation::Configure, [$idle => 10], [$idle => 0]));
@@ -769,16 +769,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(10, app(SessionSettings::class)->readPolicy($unit->id)[$idle]);
 
         $commit = new SessionPolicyChange(SessionPolicyOperation::Configure, [$idle => 11], [$idle => 2]);
-        $writer->execute($actor, $session, self::SECRET, $org, $commit, 'revoked-actor-retry');
+        $writer->execute($actor, $session, self::SECRET, $org, $commit, 'revoked-actor-retry', $this->unusedConfigurationProof());
         DB::table('authorization_direct_grants')->where('id', $configure)->update(['ended_at' => now()]);
-        $this->deny(fn () => $writer->execute($actor, $session, self::SECRET, $org, $commit, 'revoked-actor-retry'));
+        $this->deny(fn () => $writer->execute($actor, $session, self::SECRET, $org, $commit, 'revoked-actor-retry', $this->unusedConfigurationProof()));
     }
 
     public function test_non_session_security_writer_authorizes_exact_scope_and_rejects_replay_and_stale_changes(): void
     {
         [$main, $root, $rootSession] = $this->policyRoot();
         $writer = $this->securityWriter();
-        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security', $this->unusedConfigurationProof());
         $settings = app(SecuritySettings::class);
         self::assertSame(8, $settings->passwordPolicy($main->id)->minimum);
         self::assertSame(15, $settings->passwordPolicy($main->id, protectedOwner: true)->minimum);
@@ -790,49 +790,49 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $change = new SecurityPolicyChange(SecurityPolicyOperation::Configure, [$minimum => 12], [$minimum => 1]);
         $proof = CanonicalIdentifier::generate();
         $qualified = $this->securityWriter($proof);
-        $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-change');
+        $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-change', $this->unusedConfigurationProof());
         self::assertSame(12, app(SecuritySettings::class)->readPolicy($main->id)[$minimum]);
         self::assertSame(12, $settings->passwordPolicy($main->id)->minimum);
 
         $validity = new SecurityPolicyChange(SecurityPolicyOperation::Configure,
             ['credential.setup_session_minutes' => 10, 'credential.temporary_password_minutes' => 5],
             ['credential.setup_session_minutes' => 1, 'credential.temporary_password_minutes' => 1]);
-        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $validity, 'security-validity-change');
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $validity, 'security-validity-change', $this->unusedConfigurationProof());
         self::assertSame(10, $settings->minutes($main->id));
         self::assertSame(5, $settings->temporaryPasswordMinutes($main->id));
 
         $rate = new SecurityPolicyChange(SecurityPolicyOperation::Configure,
             ['mfa.challenge_attempts' => 3, 'mfa.challenge_window_seconds' => 300],
             ['mfa.challenge_attempts' => 1, 'mfa.challenge_window_seconds' => 1]);
-        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $rate, 'security-totp-governance-change');
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $rate, 'security-totp-governance-change', $this->unusedConfigurationProof());
         self::assertSame(['attempts' => 3, 'windowSeconds' => 300], $settings->limits($main->id));
 
         $provider = $this->business('provider');
         $eligibility = new SecurityPolicyChange(SecurityPolicyOperation::SetOverrideEligibility,
             ['credential.setup_session_minutes' => true], ['credential.setup_session_minutes' => 0]);
-        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $provider, $eligibility, 'security-validity-eligibility');
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $provider, $eligibility, 'security-validity-eligibility', $this->unusedConfigurationProof());
         [$providerActor, $providerSession] = $this->account($provider);
         $this->scopeRow($providerActor, $provider, 'Self');
         $this->grant($providerActor, SecurityPolicyOperation::Configure->value);
         $override = new SecurityPolicyChange(SecurityPolicyOperation::Configure,
             ['credential.setup_session_minutes' => 5], ['credential.setup_session_minutes' => 1]);
-        $this->securityWriter()->execute($providerActor, $providerSession, self::SECRET, $provider, $override, 'security-validity-override');
+        $this->securityWriter()->execute($providerActor, $providerSession, self::SECRET, $provider, $override, 'security-validity-override', $this->unusedConfigurationProof());
         self::assertSame(5, $settings->minutes($provider->id));
         $this->deny(fn () => $this->securityWriter()->execute($providerActor, $providerSession, self::SECRET, $provider,
             new SecurityPolicyChange(SecurityPolicyOperation::Configure,
-                ['credential.setup_session_minutes' => 16], ['credential.setup_session_minutes' => 2]), 'security-validity-out-of-range'));
+                ['credential.setup_session_minutes' => 16], ['credential.setup_session_minutes' => 2]), 'security-validity-out-of-range', $this->unusedConfigurationProof()));
         $revokeEligibility = new SecurityPolicyChange(SecurityPolicyOperation::SetOverrideEligibility,
             ['credential.setup_session_minutes' => false], ['credential.setup_session_minutes' => 2]);
-        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $provider, $revokeEligibility, 'security-validity-revoke-eligibility');
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $provider, $revokeEligibility, 'security-validity-revoke-eligibility', $this->unusedConfigurationProof());
         self::assertSame(10, $settings->minutes($provider->id));
         self::assertSame(5, json_decode($settings->current('credential.setup_session_minutes', $this->scope->resolve($provider->id))->local_value, true));
         $this->deny(fn () => $this->securityWriter()->execute($providerActor, $providerSession, self::SECRET, $provider,
             new SecurityPolicyChange(SecurityPolicyOperation::Configure,
-                ['mfa.challenge_attempts' => 3], ['mfa.challenge_attempts' => 0]), 'security-totp-subordinate-override'));
+                ['mfa.challenge_attempts' => 3], ['mfa.challenge_attempts' => 0]), 'security-totp-subordinate-override', $this->unusedConfigurationProof()));
 
-        $this->deny(fn () => $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-replay'));
+        $this->deny(fn () => $qualified->execute($root, $rootSession, self::SECRET, $main, $change, 'security-replay', $this->unusedConfigurationProof()));
         $this->deny(fn () => $writer->execute($root, $rootSession, self::SECRET, $main,
-            new SecurityPolicyChange(SecurityPolicyOperation::Configure, [$minimum => 13], [$minimum => 1]), 'security-stale'));
+            new SecurityPolicyChange(SecurityPolicyOperation::Configure, [$minimum => 13], [$minimum => 1]), 'security-stale', $this->unusedConfigurationProof()));
         self::assertSame(2, DB::table('security_setting_revisions')->where('setting_key', $minimum)->count());
     }
 
@@ -840,14 +840,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     {
         [$main, $root, $rootSession] = $this->policyRoot();
         $writer = $this->securityWriter();
-        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security', $this->unusedConfigurationProof());
 
         $this->deny(fn () => $writer->execute($root, $rootSession, self::SECRET, $main,
             new SecurityPolicyChange(SecurityPolicyOperation::Configure, [
                 'password.minimum' => 7, 'login.email_enabled' => false,
                 'login.mobile_enabled' => false, 'login.username_enabled' => false,
             ], ['password.minimum' => 1, 'login.email_enabled' => 1, 'login.mobile_enabled' => 1, 'login.username_enabled' => 1]),
-            'security-incompatible'));
+            'security-incompatible', $this->unusedConfigurationProof()));
         self::assertSame(1, DB::table('security_setting_revisions')->where('setting_key', 'password.minimum')->count());
         self::assertSame(1, DB::table('security_setting_revisions')->where('setting_key', 'login.email_enabled')->count());
         self::assertSame(8, app(SecuritySettings::class)->readPolicy($main->id)['password.minimum']);
@@ -864,7 +864,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->grant($actor, 'session_policy.configure');
         $this->grant($actor, 'session_policy.remove_override');
         $writer = $this->policyWriter();
-        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $writer->execute($root, $rootSession, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize', $this->unusedConfigurationProof());
         $web = 'session.web_limit';
         $this->writeSessionPolicy($writer, $root, $rootSession, $provider, SessionPolicyOperation::SetOverrideEligibility, [$web => true], [$web => 0]);
         $this->deny(fn () => $this->writeSessionPolicy($writer, $actor, $session, $provider, SessionPolicyOperation::Configure, [$web => 4], [$web => 1]));
@@ -886,7 +886,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     {
         [$main, $root, $session] = $this->policyRoot();
         $writer = $this->policyWriter();
-        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
+        $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize', $this->unusedConfigurationProof());
         $web = 'session.web_limit';
         $proof = CanonicalIdentifier::generate();
         $writes = $this->policyWriter($proof);
@@ -946,7 +946,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         SessionPolicyOperation $operation, array $values, array $revisions): string
     {
         return $writer->execute($actor, $session, self::SECRET, $target, new SessionPolicyChange($operation, $values, $revisions),
-            CanonicalIdentifier::generate()->value);
+            CanonicalIdentifier::generate()->value, $this->unusedConfigurationProof());
+    }
+
+    private function unusedConfigurationProof(): SessionAdministrationProof
+    {
+        return new SessionAdministrationProof('unused-test-password', null);
     }
 
     /** Test doubles exercise the owning transaction boundary without providing live proof or approval. */
@@ -956,8 +961,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         {
             public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified) {}
 
+            public function assertFreshProof(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
+                SessionAdministrationProof $freshProof): void {}
+
             public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, SessionPolicyOperation $operation,
-                RoleOwner $target, string $fingerprint, EffectiveGrant $grant, CanonicalIdentifier $attempt): array
+                SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
+                CanonicalIdentifier $attempt): array
             {
                 if (! $this->qualified) {
                     throw new InvalidArgumentException('Fixture safeguard unavailable.');
@@ -998,8 +1007,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         {
             public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified) {}
 
+            public function assertFreshProof(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
+                SessionAdministrationProof $freshProof): void {}
+
             public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, SecurityPolicyOperation $operation,
-                RoleOwner $target, string $fingerprint, EffectiveGrant $grant, CanonicalIdentifier $attempt): array
+                SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
+                CanonicalIdentifier $attempt): array
             {
                 if (! $this->qualified) {
                     throw new InvalidArgumentException('Fixture safeguard unavailable.');

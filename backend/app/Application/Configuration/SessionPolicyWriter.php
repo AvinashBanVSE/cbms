@@ -11,6 +11,7 @@ use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
 use App\Application\Execution\InitializationSynchronization;
 use App\Application\Execution\TrustedContext;
+use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionLedger;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ final readonly class SessionPolicyWriter
         private AdministrativeLockout $lockout,
     ) {}
 
-    /** A retry can reconcile a committed result only under current authority. */
+    /** A replay returns a committed result only after current authority and fresh proof checks. */
     public function execute(
         TrustedContext $actor,
         CanonicalIdentifier $session,
@@ -37,8 +38,9 @@ final readonly class SessionPolicyWriter
         RoleOwner $target,
         SessionPolicyChange $change,
         string $requestKey,
+        #[SensitiveParameter] SessionAdministrationProof $freshProof,
     ): string {
-        return DB::transaction(function () use ($actor, $session, $secret, $target, $change, $requestKey): string {
+        return DB::transaction(function () use ($actor, $session, $secret, $target, $change, $requestKey, $freshProof): string {
             // Take the common fence before authority, execution, setting or administrative-path rows.
             SessionSettings::serializePolicy();
             ['permission' => $permission, 'grant' => $grant] = $this->authorization->sessionPolicy($actor, $session, $secret, $change->operation, $target);
@@ -46,10 +48,10 @@ final readonly class SessionPolicyWriter
             $binding = hash('sha256', json_encode([$actor->account->value, $actor->context->value, $session->value], JSON_THROW_ON_ERROR));
 
             return $this->execution->execute('security', $change->operation->value, $target->id->value, $requestKey, $fingerprint, $actor->account->value,
-                function (string $id) use ($actor, $session, $target, $change, $fingerprint, $permission, $grant): ExecutionOutcome {
+                function (string $id) use ($actor, $session, $target, $change, $fingerprint, $permission, $grant, $freshProof): ExecutionOutcome {
                     $attempt = CanonicalIdentifier::fromString($id);
                     ['proof' => $proof, 'approval' => $approval] = $this->safeguards->verifyAndConsume(
-                        $actor, $session, $change->operation, $target, $fingerprint, $grant, $attempt,
+                        $actor, $session, $change->operation, $freshProof, $target, $fingerprint, $grant, $attempt,
                     );
                     if (DB::table('mandatory_audit')->where('owner', 'security')->where('facts->configuration_proof', $proof->value)->exists()) {
                         throw new InvalidArgumentException('Session policy proof has already been used.');
@@ -70,7 +72,7 @@ final readonly class SessionPolicyWriter
                         'configuration_approval' => $approval?->value,
                         'setting_revisions' => $revisions,
                     ]);
-                }, $binding);
+                }, $binding, onCommittedReplay: fn () => $this->safeguards->assertFreshProof($actor, $session, $secret, $freshProof));
         }, 3);
     }
 

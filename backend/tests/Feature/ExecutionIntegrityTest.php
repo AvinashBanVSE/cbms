@@ -65,10 +65,27 @@ final class ExecutionIntegrityTest extends TestCase
         };
         $args = ['Provisioning', 'provisioning.create', 'tenant-1', 'request-1', hash('sha256', 'same input'), 'actor-1'];
         $this->assertSame('entity-1', $envelope->execute(...[...$args, $work]));
-        $this->assertSame('entity-1', $envelope->execute(...[...$args, $work]));
+        $replayChecks = 0;
+        $this->assertSame('entity-1', $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'request-1',
+            hash('sha256', 'same input'), 'actor-1', $work, onCommittedReplay: function () use (&$replayChecks): void {
+                self::assertGreaterThan(0, DB::transactionLevel());
+                $replayChecks++;
+            }));
         $this->assertSame(1, $calls);
+        $this->assertSame(1, $replayChecks);
         $this->assertSame($this->initialCounts['mandatory_audit'] + 1, DB::table('mandatory_audit')->count());
         $this->assertSame($this->initialCounts['durable_outbox'] + 1, DB::table('durable_outbox')->count());
+
+        try {
+            $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'request-1', hash('sha256', 'same input'), 'actor-1',
+                $work, onCommittedReplay: static function (): void {
+                    throw new InvalidArgumentException('Fresh replay proof rejected.');
+                });
+            self::fail('Committed replay bypassed its fresh proof check.');
+        } catch (InvalidArgumentException $error) {
+            self::assertSame('Fresh replay proof rejected.', $error->getMessage());
+        }
+        self::assertSame($this->initialCounts['mandatory_audit'] + 1, DB::table('mandatory_audit')->count());
 
         try {
             DB::transaction(fn () => DB::table('mandatory_audit')->update(['event' => 'tampered']));
