@@ -225,7 +225,7 @@ final class FoundationRecordPurposes
         return $registry;
     }
 
-    /** GF-05A provider-neutral communication catalogue and contract evidence. */
+    /** GF-05A provider-neutral communication catalogue, contracts and configuration metadata. */
     public static function communication(): RecordPurposeRegistry
     {
         $registry = new RecordPurposeRegistry;
@@ -234,9 +234,11 @@ final class FoundationRecordPurposes
             ['communication.channel_catalogue_history', 4, 'communication_channel_catalogue_history', 'immutable channel catalogue change provenance', 'created'],
             ['communication.channel_contract_version', 6, 'communication_channel_contract_versions', 'current provider-neutral channel contract draft', 'effective_end'],
             ['communication.channel_contract_history', 4, 'communication_channel_contract_history', 'immutable channel contract change provenance', 'created'],
+            ['communication.provider_configuration', 6, 'communication_provider_configurations', 'current non-serving provider configuration metadata', 'created'],
+            ['communication.provider_configuration_history', 4, 'communication_provider_configuration_history', 'immutable provider configuration change provenance', 'created'],
         ] as [$code, $category, $table, $purpose, $anchor]) {
             $registry->register(new RecordPurpose($code, $category, 'Communication',
-                'GF-05A '.$table.' / Group 12 §16.6', $purpose, 'sensitive', false, ['main'], $anchor,
+                'GF-05A '.$table.' / Group 12 §§8, 16.7', $purpose, 'sensitive', false, ['main'], $anchor,
                 storage: 'PostgreSQL', access: 'exact governed communication operation',
                 acceptance: 'GF-05A and GF-11B', tables: [$table]));
         }

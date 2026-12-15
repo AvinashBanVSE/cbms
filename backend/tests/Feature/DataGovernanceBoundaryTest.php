@@ -52,6 +52,24 @@ final class DataGovernanceBoundaryTest extends TestCase
         $this->assertSame(17, $registry->get('data_protection.clearance.association_review', 'organization')->category);
     }
 
+    public function test_provider_configuration_records_are_inventoried_without_invented_disposal_policy(): void
+    {
+        $registry = FoundationRecordPurposes::communication();
+        $configuration = $registry->get('communication.provider_configuration', 'main');
+        $history = $registry->get('communication.provider_configuration_history', 'main');
+
+        $this->assertSame(6, $configuration->category);
+        $this->assertSame(['communication_provider_configurations'], $configuration->tables);
+        $this->assertSame(4, $history->category);
+        $this->assertSame(['communication_provider_configuration_history'], $history->tables);
+        foreach ([$configuration, $history] as $purpose) {
+            $this->assertSame('GF-05A '.$purpose->tables[0].' / Group 12 §§8, 16.7', $purpose->source);
+            $this->assertNull($purpose->policyCode);
+            $this->assertFalse($purpose->disposalEligible);
+            $this->assertFalse(DisposalEligibility::eligible($purpose, $this->completeEvidence()));
+        }
+    }
+
     public function test_security_purposes_distinguish_credential_validity_from_retention(): void
     {
         $registry = FoundationRecordPurposes::security();

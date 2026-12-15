@@ -7,6 +7,7 @@ namespace App\Application\Communication;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use JsonException;
@@ -223,12 +224,12 @@ final class ProviderConfigurationStore
         /** @var object{version_state:string,current_revision:int|string,contract_snapshot:string,catalogue_state:string,channel:string}|null $row */
         $row = DB::table('communication_channel_contract_versions as versions')
             ->join('communication_channel_catalogues as catalogues', 'catalogues.id', '=', 'versions.catalogue_id')
-            ->join('communication_channel_contract_history as history', function ($join) use ($channelContractRevision): void {
+            ->join('communication_channel_contract_history as history', function (JoinClause $join) use ($channelContractRevision): void {
                 $join->on('history.contract_version_id', '=', 'versions.id')
                     ->where('history.revision', '=', $channelContractRevision);
             })
             ->where('versions.id', $channelContractVersion->value)
-            ->lockForShare()
+            ->sharedLock()
             ->first([
                 'versions.state as version_state', 'versions.revision as current_revision',
                 'history.snapshot as contract_snapshot', 'catalogues.state as catalogue_state',
@@ -284,7 +285,10 @@ final class ProviderConfigurationStore
         ProviderConfigurationDraft::validateSafeDetails($details);
     }
 
-    /** @return array<string,mixed> */
+    /**
+     * @param array<string,mixed> $details
+     * @return array<string,mixed>
+     */
     private function snapshot(string $id, ProviderConfigurationDraft $draft, int $version, string $state, array $details): array
     {
         return [
@@ -309,7 +313,25 @@ final class ProviderConfigurationStore
         ];
     }
 
-    /** @param object $row
+    /**
+     * @param object{
+     *     id:string,
+     *     configuration_type:string,
+     *     owner_kind:string,
+     *     owner_id:string,
+     *     context_kind:string,
+     *     context_id:string,
+     *     semantic_key:string,
+     *     channel:?string,
+     *     purpose:?string,
+     *     provider_definition_id:?string,
+     *     connection_id:?string,
+     *     sender_identity_id:?string,
+     *     external_registration_id:?string,
+     *     channel_contract_version_id:?string,
+     *     channel_contract_revision:int|string|null,
+     *     state:string
+     * } $row
      * @param array<string,mixed> $details
      * @return array<string,mixed>
      */
@@ -374,16 +396,25 @@ final class ProviderConfigurationStore
     /** @return array<string,mixed> */
     private function decodeObject(mixed $value): array
     {
+        if (! is_string($value)) {
+            throw new InvalidArgumentException('Provider configuration record is corrupt.');
+        }
         try {
-            $decoded = json_decode((string) $value, true, 512, JSON_THROW_ON_ERROR);
+            $object = json_decode($value, false, 512, JSON_THROW_ON_ERROR);
+            $decoded = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
             throw new InvalidArgumentException('Provider configuration record is corrupt.', previous: $exception);
         }
-        if (! is_array($decoded) || array_is_list($decoded)) {
+        if (! is_object($object) || ! is_array($decoded)) {
             throw new InvalidArgumentException('Provider configuration record is corrupt.');
         }
 
-        return $decoded;
+        $result = [];
+        foreach ($decoded as $key => $entry) {
+            $result[(string) $key] = $entry;
+        }
+
+        return $result;
     }
 
     private function requireReason(string $reason): void
