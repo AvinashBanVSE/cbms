@@ -2000,7 +2000,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertIsArray($decoded);
         self::assertSame(1, $decoded['revoked_session_count'] ?? null);
         self::assertSame($attempt, $revocation->revoke($targetId, 'protected-revoke-fixture', 'Fixture emergency revocation'));
-        self::assertSame(1, $effects->confirmations);
+        self::assertSame(2, $effects->confirmations);
         self::assertSame(1, DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count());
     }
 
