@@ -16,7 +16,9 @@ Authenticated creation checkpoint `6158989fa8e82c8519cc064c27d9b022a99abe5b` pas
 
 Clearance and classification checkpoint `dc1103c8e63dfa72b629396103605748032e2d3f` passed Backend run `49641576376`, job `152889626916`, both PostgreSQL executions (402 tests, 6,392 assertions each), 9,464/10,432 lines (90.72%) and restricted runtime (2 tests, 60 assertions). This resolves the earlier requester/beneficiary and ceiling lookup defects. Coverage includes independent grant and classification review, current ceilings, direct validity and state transitions, and replay denial after source loss.
 
-Session submission and decision now require current factors and submission reads applicable policies from storage. Execution shares one transaction-bound MFA challenge with the writer and checks committed evidence on replay. Qualification is pending. Next verify these changes, then continue recovery, security and common operation bindings and A-01/A-02/A-11. The available remote heads contain the verified original DelegationDenyTest reference, with no later matching file identified. No serving or independent acceptance claim.
+Session checkpoint `cf54d3e413f3d0c79254ebe9700fc7a873b167ba` passed Backend run `49643576475`, job `152896771986`, both PostgreSQL executions (402 tests, 6,399 assertions each), 9,505/10,476 lines (90.73%) and restricted runtime (2 tests, 60 assertions). This covers stored Approval applicability, fresh submission and decision factors, a single TOTP consumption through the writer, failed reuse accounting and approved replay.
+
+The Administrative Recovery candidate binds exact jurisdiction, purpose, account version, credential generation, independent review, lockout checks, one-time handover and secret-free transactional events. Qualification is pending. Next verify recovery, then continue production composition, security and common operation bindings and A-01/A-02/A-11. The available remote heads contain the verified original DelegationDenyTest reference, with no later matching file identified. No serving or independent acceptance claim.
 
 ### Historical stop and preservation record (superseded by the GF-04D assignment)
 

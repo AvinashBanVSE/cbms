@@ -65,7 +65,7 @@ final class CentralAuthorization
             || str_starts_with($operation, 'assignments.review_') || str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
             || SecurityPolicyOperation::tryFrom($operation) !== null
             || str_starts_with($operation, 'security_policy.review_') || str_starts_with($operation, 'session_policy.review_')
-            || in_array($operation, [...CreationPlan::OPERATIONS, 'accounts.lifecycle', 'accounts.recover', 'designations.replace'], true)) {
+            || in_array($operation, [...CreationPlan::OPERATIONS, 'accounts.lifecycle', 'accounts.recover', 'accounts.review_recovery', 'designations.replace'], true)) {
             $this->reject();
         }
         $business = $this->scopes->resolve($target);
@@ -89,7 +89,7 @@ final class CentralAuthorization
         return $this->protectionCandidate($actor->account, $actor->context, $operation, $owner, $exactSource, $classificationTarget);
     }
 
-    private function protectionContext(CanonicalIdentifier $account, CanonicalIdentifier $context): RoleOwner
+    private function participantContext(CanonicalIdentifier $account, CanonicalIdentifier $context): RoleOwner
     {
         $this->requireTransaction();
         $working = $this->scopes->resolve($context);
@@ -107,7 +107,7 @@ final class CentralAuthorization
     public function protectionCandidate(CanonicalIdentifier $account, CanonicalIdentifier $context, string $operation,
         RoleOwner $owner, ?string $exactSource = null, ?CanonicalIdentifier $classificationTarget = null): EffectiveGrant
     {
-        $working = $this->protectionContext($account, $context);
+        $working = $this->participantContext($account, $context);
         $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
         $target = $this->scopes->resolve($owner->id);
         $review = in_array($operation, array_map(static fn (string $key): string => str_replace('.', '.review_', $key),
@@ -176,7 +176,7 @@ final class CentralAuthorization
     /** @return list<string> */
     public function candidateDelegations(CanonicalIdentifier $account, CanonicalIdentifier $context, string $operation, RoleOwner $owner): array
     {
-        $working = $this->protectionContext($account, $context);
+        $working = $this->participantContext($account, $context);
         $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
         $target = $this->scopes->resolve($owner->id);
         if ($root !== null || $target->type !== $owner->type || ! str_starts_with($operation, 'clearances.')) {
@@ -301,6 +301,19 @@ final class CentralAuthorization
         CanonicalIdentifier $account,
     ): ?ProtectedRoleIdentity {
         return $this->accountAuthority($actor, $session, $secret, 'accounts.recover', $account, null);
+    }
+
+    /** Resolve an Approval participant against the same jurisdiction, target and affected units as the writer. */
+    public function recoveryCandidate(CanonicalIdentifier $account, CanonicalIdentifier $context,
+        CanonicalIdentifier $subject, bool $review): EffectiveGrant
+    {
+        $working = $this->participantContext($account, $context);
+        $target = $this->scopes->accountContext($subject);
+        $this->assertRecoveryJurisdiction($account, $working, $target, $subject);
+        $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
+
+        return $this->accountGrant($account, $working, $target, $root,
+            $review ? 'accounts.review_recovery' : 'accounts.recover', $subject, null);
     }
 
     /** Potential recovery path for lockout analysis. This entry never authenticates or authorizes a write. */
@@ -715,7 +728,7 @@ final class CentralAuthorization
         ?string $family,
     ): EffectiveGrant {
         $permission = $this->permission($operation, $target, $working, $root, $family);
-        $allowDelegation = SessionAdministrationOperation::fromReviewPermission($operation) === null;
+        $allowDelegation = $operation !== 'accounts.review_recovery' && SessionAdministrationOperation::fromReviewPermission($operation) === null;
         $grant = $this->assertPositive($actor, $working, $target, $permission, $root, allowDelegation: $allowDelegation);
         if ($root === null && $target->type === 'organization') {
             if ($working->type !== 'main' && $this->scopes->initialOrganizationScope($account, $target)

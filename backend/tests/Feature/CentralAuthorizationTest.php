@@ -128,6 +128,9 @@ use App\Application\Security\DeliveredOtp;
 use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\PasswordPolicy;
 use App\Application\Security\PasswordPolicyResolver;
+use App\Application\Security\RecoveryCommand;
+use App\Application\Security\RecoveryEvents;
+use App\Application\Security\RecoveryGateway;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionAdministrationApprovalContext;
@@ -2649,6 +2652,125 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertIsString($restricted);
         self::assertNotSame($handover['temporary'], $restricted);
         $this->deny(fn () => $proofs->proveAdministrativeRecovery($target, $handover['id'], $handover['temporary'], null, null, $totp));
+    }
+
+    public function test_recovery_gateway_binds_generation_review_lockout_one_time_handover_and_completion(): void
+    {
+        $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$reviewer, $reviewSession] = $this->account($owner);
+        [$subject, $oldSession] = $this->account($owner);
+        $target = $subject->account;
+        $proof = new SessionAdministrationProof('recovery-operator-fixture', null);
+        $reviewProof = new SessionAdministrationProof('recovery-review-fixture', null);
+        foreach ([[$actor, $proof], [$reviewer, $reviewProof], [$subject, new SessionAdministrationProof('target-password', null)]] as [$user, $factor]) {
+            $this->scopeRow($user, $owner, 'Self');
+            DB::table('credential_identities')->where('user_id', $user->account->value)->update([
+                'password_hash' => password_hash($factor->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+            ]);
+        }
+        $this->accountState($subject, 'Active', 'Suspended', 3);
+        $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
+        $registry = new EventRegistry;
+        $events = new RecoveryEvents($registry);
+        $readiness = new class implements AdministrativePathReadiness
+        {
+            public bool $available = false;
+
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return true;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return false;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return $this->available;
+            }
+        };
+        $guard = new AdministrativeLockout($this->evaluator, $readiness, $this);
+        $gateway = new RecoveryGateway($this->evaluator, $proofs, $guard, $events, $this->sessionLedger, new ExecutionTransaction($registry));
+        $command = new RecoveryCommand($target, $owner, 3, 1, AdministrativeRecoveryPurpose::Password, 'Recover exact account');
+        $key = hash('sha256', 'approved-recovery');
+        $execute = fn (?string $id = null) => $gateway->execute($actor, $session, self::SECRET, $proof, $command, $key, $id);
+        $this->deny(fn () => $execute());
+        $this->grant($actor, 'accounts.recover');
+        $this->deny(fn () => $execute());
+        self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 1]);
+        self::assertDatabaseMissing('restricted_security_flows', ['user_id' => $target->value]);
+        $readiness->available = true;
+        $this->approvalDenied(fn () => $gateway->execute($actor, $session, self::SECRET, $reviewProof, $command, $key));
+        $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $proof,
+            new RecoveryCommand($actor->account, $owner, 2, 1, AdministrativeRecoveryPurpose::Password, 'Self'), $key));
+        $rule = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'accounts.recover', ['target' => $target->value],
+            [new ApprovalCondition('recovery_purpose', ApprovalConditionType::ENUM, ApprovalConditionOperator::EQUALS,
+                AdministrativeRecoveryPurpose::Password->value)],
+            [new ApprovalStage('recovery-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        (new ApprovalPolicyStore)->create($rule, $actor->account->value, 'Independent recovery review');
+        $this->approvalDenied(fn () => $execute());
+        $from = CarbonImmutable::now()->subSecond();
+        $submit = fn () => $gateway->submit($actor, $session, self::SECRET, $proof, $command, $key, $from, $from->addMinutes(10));
+        $this->deny(fn () => $submit());
+        $reviewSource = $this->grant($reviewer, 'accounts.review_recovery');
+        $id = $submit()->requestId;
+        self::assertNotNull($id);
+        $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
+        $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $reviewProof,
+            new RecoveryCommand($target, $owner, 3, 1, AdministrativeRecoveryPurpose::Combined, 'Substitute'), $id, ApprovalDecision::APPROVE));
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $reviewProof, $command, $id, ApprovalDecision::APPROVE));
+        $this->approvalDenied(fn () => $gateway->execute($reviewer, $reviewSession, self::SECRET, $reviewProof, $command, $key, $id));
+        $handover = $execute($id);
+        $flow = $handover['id'];
+        self::assertIsString($handover['temporary']);
+        self::assertEquals(['id' => $flow, 'temporary' => null], $execute($id));
+        self::assertDatabaseHas('normal_sessions', ['id' => $oldSession->value, 'state' => 'Revoked']);
+        self::assertDatabaseHas('user_masters', ['id' => $target->value, 'state' => 'Suspended', 'version' => 3]);
+        self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'password_hash' => null, 'generation' => 2]);
+        self::assertSame(1, DB::table('durable_outbox')->where('event', 'security.recovery_initiated')
+            ->where('payload->flow', $flow->value)->count());
+        foreach (['durable_outbox' => 'payload', 'mandatory_audit' => 'facts', 'approval_requests' => 'frozen_payload'] as $table => $column) {
+            self::assertStringNotContainsString($handover['temporary'], DB::table($table)->pluck($column)->implode(''));
+        }
+        DB::table('authorization_direct_grants')->where('id', $reviewSource)->update(['ended_at' => now()]);
+        $this->approvalDenied(fn () => $execute($id));
+        $totp = new TotpAuthenticator($proofs, $this->verifier);
+        $restricted = $proofs->proveAdministrativeRecovery($target, $flow, $handover['temporary'], null, null, $totp);
+        self::assertIsString($restricted);
+        $this->deny(fn () => $proofs->proveAdministrativeRecovery($target, $flow, $handover['temporary'], null, null, $totp));
+        $service = new CredentialService(new class implements BreachChecker
+        {
+            public function isBreached(string $password): bool
+            {
+                return false;
+            }
+        }, $proofs, new class implements PasswordPolicyResolver
+        {
+            public function passwordPolicy(CanonicalIdentifier $scope, bool $protectedOwner = false): PasswordPolicy
+            {
+                return new PasswordPolicy(minimum: 8, protectedOwner: $protectedOwner);
+            }
+        });
+        $service->recoverAdministrativePassword($target, $flow, $restricted, 'Replaced-credential-439', $events);
+        self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 3]);
+        self::assertSame(1, DB::table('durable_outbox')->where('event', 'security.recovery_completed')->where('payload->flow', $flow->value)->count());
+        $this->deny(fn () => $execute($id));
+
+        [$ordinary] = $this->account($owner);
+        $direct = new RecoveryCommand($ordinary->account, $owner, 2, 1, AdministrativeRecoveryPurpose::Password, 'New target');
+        $directKey = hash('sha256', 'direct-recovery');
+        $start = fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $direct, $directKey);
+        $first = $start();
+        self::assertIsString($first['temporary']);
+        self::assertEquals(['id' => $first['id'], 'temporary' => null], $start());
+        $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $direct, hash('sha256', 'stale-recovery')));
     }
 
     public function test_recovery_requires_exact_jurisdiction_and_complete_scope(): void

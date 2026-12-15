@@ -306,6 +306,10 @@ Master §§11.6–11.15 and Group 09 remain authoritative. The following entries
 
 Concrete writer/reviewer bindings, fresh proof, reauthentication, risk confirmation and serving operation execution remain GF-04D responsibilities. The candidate is developer-verified and not independently accepted; no serving adapter is claimed.
 
+## GF-04D Administrative Recovery
+
+Under Master §§15.9, 15.12.5–6 and Groups 05, 09 and 12, `RecoveryGateway` binds `accounts.recover` to the current authenticated requester, target context and restricted writer. The independent `accounts.review_recovery` Permission uses the same jurisdiction and affected units. The Approval condition `recovery_purpose` is restricted to the three existing modes. `AdministrativeRecovery` supplies a transaction-bound single-use issuer. `RecoveryEvents` captures secret-free initiation and completion intents with mandatory audit. Replay never returns another temporary credential. The business retains real-person verification. Protected Owner console recovery and actual delivery remain separate.
+
 ## GF-04D Clearance and classification changes
 
 Under Master §§11.17–11.20 and Groups 09 and 10, `GovernanceGateway` registers a transaction-bound `ProtectionApprovalOperation`. `ProtectionCommand` binds the exact grant or classification, expected version and reason. A preview stops the owning writer at its pre-write authority check. The operation derives impact from those records, checks both Clearance boundaries and any expansion, and requires distinct independent reviewer authority when configured. Replay rechecks current authority and reads versioned history. `RoleGovernance` uses the same gateway and `GovernanceBinding` for its separate Role contract. No serving route is registered.

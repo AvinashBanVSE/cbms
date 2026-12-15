@@ -70,6 +70,7 @@ final class FoundationAuthorization
                 ['main', 'organization', 'distributor', 'shop'], 'Master §15.3; Group 03 account binding operation acceptance');
         }
         $permissions[] = self::permission($operations, 'designations.replace', 'Sensitive', ['main', 'provider', 'organization'], 'Master §§15.12.1–15.12.2; Group 05 §2');
+        $permissions[] = self::permission($operations, 'accounts.review_recovery', 'Sensitive', ['main', 'provider', 'organization'], 'Master §15.12.5; Group 09 §2');
         $permissions[] = self::permission($operations, 'accounts.recover', 'Sensitive', ['main', 'provider', 'organization'], 'Master §15.12.5; Group 05 §3');
         $permissions[] = self::permission($operations, 'unit_identity.view', 'Normal', ['distributor', 'shop'], 'Master §§15.13,15.17');
         foreach (['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke',
