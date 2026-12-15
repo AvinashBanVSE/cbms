@@ -648,15 +648,14 @@ final class ApprovalArchitectureTest extends TestCase
                 'GF04C_OPERATION' => 'configuration.change', 'GF04C_WORKER_LABEL' => 'generic-first',
                 'GF04C_EFFECT_KEY' => $effectKey, 'GF04C_HOLD_EXECUTION' => '1', 'GF04C_EXECUTION_MODE' => 'uncertain',
                 'GF04C_SESSION_REQUEST_KEY' => $firstRequestKey, 'GF04C_ACCOUNT_CONTEXT' => $accountContext,
-                'GF04C_BUSINESS_CONTEXT' => $businessContext, 'GF04C_APP_NAME' => 'gf04c-generic-first-'.$contextSuffix,
+                'GF04C_BUSINESS_CONTEXT' => $businessContext,
             ]);
-            $this->waitForWorkerBarrier($first, $barrier, 'generic-first', 'gf04c-generic-first-'.$contextSuffix, 'mutation-ready');
+            $this->waitForWorkerBarrier($first, $barrier, 'generic-first', 'gf04c-generic-first', 'mutation-ready');
 
             $second = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $barrier, 'generic-second', [
                 'GF04C_OPERATION' => 'roles.revise', 'GF04C_WORKER_LABEL' => 'generic-second',
                 'GF04C_EFFECT_KEY' => $effectKey, 'GF04C_SESSION_REQUEST_KEY' => $secondRequestKey,
                 'GF04C_ACCOUNT_CONTEXT' => $accountContext, 'GF04C_BUSINESS_CONTEXT' => $businessContext,
-                'GF04C_APP_NAME' => 'gf04c-generic-second-'.$contextSuffix,
             ]);
             $this->waitForPostgresLock($barrier, 'generic-second');
             self::assertNotSame(
