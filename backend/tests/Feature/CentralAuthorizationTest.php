@@ -45,6 +45,10 @@ use App\Application\Authorization\RoleTemplates;
 use App\Application\Communication\AuthenticatedChannelCatalogueChange;
 use App\Application\Communication\AuthenticatedProviderConfigurationChange;
 use App\Application\Communication\ChannelCatalogueStore;
+use App\Application\Communication\ChannelQualificationObservation;
+use App\Application\Communication\ChannelQualificationProbe;
+use App\Application\Communication\ChannelQualificationRequest;
+use App\Application\Communication\ChannelQualificationResult;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
@@ -375,6 +379,34 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$root, $session] = $this->account($main, mfa: true);
         $this->installRoot($main, $root);
         $safeguardCalls = [];
+        $probe = new class($safeguardCalls) implements ChannelQualificationProbe
+        {
+            /** @var list<array{operation:string,actor:string,source:string,reference:string}> */
+            private array $safeguardCalls;
+
+            public bool $authorizedBeforeProbe = false;
+
+            public int $calls = 0;
+
+            /** @param list<array{operation:string,actor:string,source:string,reference:string}> $safeguardCalls */
+            public function __construct(array &$safeguardCalls)
+            {
+                $this->safeguardCalls =& $safeguardCalls;
+            }
+
+            public function inspect(ChannelQualificationRequest $request): ChannelQualificationObservation
+            {
+                $last = $this->safeguardCalls === []
+                    ? null
+                    : $this->safeguardCalls[array_key_last($this->safeguardCalls)]['operation'];
+                $this->authorizedBeforeProbe = $last === 'channel_contract_versions.validate';
+                $this->calls++;
+                $checkedAt = CarbonImmutable::now()->subSecond();
+
+                return new ChannelQualificationObservation('read_only_fixture', ChannelQualificationResult::Qualified,
+                    $checkedAt, $checkedAt->addDay(), 'fixture:main-channel:'.$this->calls);
+            }
+        };
         $safeguards = new class($safeguardCalls) implements AuthorityChangeGuard
         {
             /** @var list<array{operation:string,actor:string,source:string,reference:string}> */
@@ -405,10 +437,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         };
         $adapters = new ProviderAdapterRegistry;
         $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
-            ProviderChannel::Email->value => [ProviderAdapterCapability::DeliveryEvidence],
-        ]));
+            ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch, ProviderAdapterCapability::DeliveryEvidence],
+        ], $probe));
         $store = new ChannelCatalogueStore(
-            new AuthenticatedChannelCatalogueChange($this->evaluator, $root, $session, self::SECRET, $safeguards),
+            new AuthenticatedChannelCatalogueChange($this->evaluator, $root, $session, self::SECRET, $safeguards, $adapters),
             $adapters,
         );
         $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Email'], $root->account, 'register channel');
@@ -433,33 +465,46 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             array_column($safeguardCalls, 'source'));
         self::assertSame($root->account->value, $safeguardCalls[0]['actor']);
 
+        // This fixture verifies authenticated operation ordering only; its observation is not provider qualification evidence.
+        $store->qualifyVersion($catalogue, 2, $contract, 2, 0, 'test_sandbox', 'protected_session',
+            $root->account, 'record authenticated synthetic observation');
+        self::assertTrue($probe->authorizedBeforeProbe);
+        self::assertSame(1, $probe->calls);
+        self::assertSame('channel_contract_versions.validate', $safeguardCalls[5]['operation']);
+        self::assertSame(1, DB::table('communication_channel_qualification_evidence')->count());
+
         $wrongSecret = new ChannelCatalogueStore(
-            new AuthenticatedChannelCatalogueChange($this->evaluator, $root, $session, 'invalid-session-secret', $safeguards),
+            new AuthenticatedChannelCatalogueChange($this->evaluator, $root, $session, 'invalid-session-secret', $safeguards, $adapters),
             $adapters,
         );
         $this->deny(fn () => $wrongSecret->editMetadata($catalogue, 2, ['label' => 'Denied edit'],
             $root->account, 'invalid current session secret'));
         self::assertSame(2, (int) DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('version'));
-        self::assertCount(5, $safeguardCalls);
+        self::assertCount(6, $safeguardCalls);
+        $this->deny(fn () => $wrongSecret->qualifyVersion($catalogue, 2, $contract, 2, 0, 'test_sandbox',
+            'protected_session', $root->account, 'invalid secret cannot run provider probe'));
+        self::assertSame(1, $probe->calls);
+        self::assertCount(6, $safeguardCalls);
 
         $provider = $this->business('provider');
         [$providerActor, $providerSession] = $this->account($provider);
         $foreignContext = new ChannelCatalogueStore(
-            new AuthenticatedChannelCatalogueChange($this->evaluator, $providerActor, $providerSession, self::SECRET, $safeguards),
+            new AuthenticatedChannelCatalogueChange($this->evaluator, $providerActor, $providerSession, self::SECRET, $safeguards, $adapters),
             $adapters,
         );
         $this->deny(fn () => $foreignContext->editMetadata($catalogue, 2, ['label' => 'Foreign context'],
             $providerActor->account, 'attempt outside Main Portal'));
-        self::assertCount(5, $safeguardCalls);
+        self::assertCount(6, $safeguardCalls);
 
         $qualification = CanonicalIdentifier::generate();
         $applicability = CanonicalIdentifier::generate();
         $impact = CanonicalIdentifier::generate();
         $this->deny(fn () => $store->selectEffectiveVersion($catalogue, 2, 0, $contract, 2,
-            $qualification, $applicability, $impact, $root->account, 'select without persisted qualification evidence'));
+            $qualification, $applicability, $impact, 'test', 'protected_session', $root->account,
+            'select without persisted qualification evidence'));
         $this->deny(fn () => $store->activate($catalogue, 2, $qualification, $applicability,
-            $root->account, 'activate without persisted qualification evidence'));
-        self::assertCount(5, $safeguardCalls);
+            'test', 'protected_session', $root->account, 'activate without persisted qualification evidence'));
+        self::assertCount(6, $safeguardCalls);
         self::assertSame(0, DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogue->value)->count());
         self::assertSame('draft', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
     }

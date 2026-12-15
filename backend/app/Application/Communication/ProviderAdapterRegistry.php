@@ -42,6 +42,17 @@ final class ProviderAdapterRegistry
         return $definition;
     }
 
+    /** Resolve only a code-registered probe; capability metadata alone never qualifies a provider. */
+    public function qualificationProbe(string $identity, int $version, ProviderChannel $channel): ChannelQualificationProbe
+    {
+        $definition = $this->get($identity, $version);
+        if ($definition->qualificationProbe === null || ! $definition->supports($channel, ProviderAdapterCapability::Dispatch)) {
+            throw new InvalidArgumentException('Registered channel qualification probe is unavailable.');
+        }
+
+        return $definition->qualificationProbe;
+    }
+
     private function key(string $identity, int $version): string
     {
         return $identity.'@'.$version;

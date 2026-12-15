@@ -36,6 +36,7 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         private CanonicalIdentifier $session,
         #[SensitiveParameter] private string $secret,
         private AuthorityChangeGuard $safeguards,
+        private ProviderAdapterRegistry $adapters,
     ) {}
 
     /** @param array<string,mixed> $before @param array<string,mixed> $after */
@@ -127,7 +128,8 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
                 && in_array($before['state'] ?? null, [ChannelContractVersionState::Draft->value,
                     ChannelContractVersionState::Published->value], true)
                 && ($after['state'] ?? null) === $before['state']
-                && ($after['validation'] ?? null) === ['registered_capability' => true, 'external_qualification' => 'not_assessed'],
+                && ($this->isStructuralValidationSnapshot($before, $after)
+                    || $this->isQualificationRequestSnapshot($before, $after)),
             'channel_contract_versions.publish' => ($before['id'] ?? null) === ($after['id'] ?? null)
                 && ($before['catalogue_id'] ?? null) === $catalogueId
                 && ($after['catalogue_id'] ?? null) === $catalogueId
@@ -155,6 +157,7 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
                 && is_int($after['contract_revision'] ?? null)
                 && $this->isCanonicalReference($after['contract_version_id'] ?? null)
                 && $this->isCanonicalReference($after['qualification_reference'] ?? null)
+                && $this->hasQualificationContext($after)
                 && $this->isCanonicalReference($after['applicability_reference'] ?? null)
                 && $this->isCanonicalReference($after['impact_review_reference'] ?? null),
             'channel_catalogue.activate' => $this->sameCatalogueIdentity($before, $after)
@@ -163,6 +166,7 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
                 && ($after['state'] ?? null) === ChannelCatalogueState::Active->value
                 && is_int($before['version'] ?? null)
                 && ($after['version'] ?? null) === $before['version'] + 1
+                && $this->hasQualificationContext($after)
                 && $this->isCanonicalReference($after['qualification_reference'] ?? null)
                 && $this->isCanonicalReference($after['applicability_reference'] ?? null)
                 && $this->isSelectedContract($after['selected_contract'] ?? null),
@@ -191,14 +195,16 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
 
         if ($operation === 'channel_contract_versions.select_effective') {
             $this->requireQualification($after, $catalogueId, $after['contract_version_id'] ?? null,
-                $after['contract_revision'] ?? null, $after['generation'] ?? null);
+                $after['contract_revision'] ?? null, $after['generation'] ?? null,
+                $after['qualification_environment'] ?? null, $after['qualification_purpose'] ?? null);
         } elseif ($operation === 'channel_catalogue.activate') {
             $selected = $after['selected_contract'] ?? null;
             if (! is_array($selected)) {
                 throw new InvalidArgumentException('Channel activation qualification is unavailable.');
             }
             $this->requireQualification($after, $catalogueId, $selected['contract_version_id'] ?? null,
-                $selected['contract_revision'] ?? null, $selected['generation'] ?? null);
+                $selected['contract_revision'] ?? null, $selected['generation'] ?? null,
+                $after['qualification_environment'] ?? null, $after['qualification_purpose'] ?? null);
         }
     }
 
@@ -209,22 +215,62 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         mixed $contractVersion,
         mixed $contractRevision,
         mixed $generation,
+        mixed $externalEnvironment,
+        mixed $purpose,
     ): void {
         $reference = $snapshot['qualification_reference'] ?? null;
         $channelValue = DB::table('communication_channel_catalogues')->where('id', $catalogueId)->value('channel');
         if (! is_string($reference) || ! is_string($contractVersion) || ! is_int($contractRevision)
-            || ! is_int($generation) || ! is_string($channelValue)) {
+            || ! is_int($generation) || ! is_string($channelValue)
+            || ! is_string($externalEnvironment) || ! is_string($purpose)) {
             throw new InvalidArgumentException('Current communication qualification evidence is unavailable.');
         }
         try {
             $channel = ProviderChannel::from($channelValue);
-            (new ChannelQualificationEvidenceResolver)->requireCurrent(
+            (new ChannelQualificationEvidenceResolver($this->adapters))->requireCurrent(
                 CanonicalIdentifier::fromString($reference), CanonicalIdentifier::fromString($catalogueId),
                 CanonicalIdentifier::fromString($contractVersion), $contractRevision, $generation, $channel,
+                $externalEnvironment, $purpose,
             );
         } catch (InvalidArgumentException $exception) {
             throw new InvalidArgumentException('Current communication qualification evidence is unavailable.', previous: $exception);
         }
+    }
+
+    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    private function isStructuralValidationSnapshot(array $before, array $after): bool
+    {
+        return $after === [...$before, 'validation' => [
+            'registered_capability' => true,
+            'external_qualification' => 'not_assessed',
+        ]];
+    }
+
+    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    private function isQualificationRequestSnapshot(array $before, array $after): bool
+    {
+        return ($before['state'] ?? null) === ChannelContractVersionState::Published->value
+            && ($after['id'] ?? null) === ($before['id'] ?? null)
+            && ($after['catalogue_id'] ?? null) === ($before['catalogue_id'] ?? null)
+            && ($after['revision'] ?? null) === ($before['revision'] ?? null)
+            && ($after['state'] ?? null) === ChannelContractVersionState::Published->value
+            && ($after['validation'] ?? null) === [
+                'registered_capability' => true,
+                'external_qualification' => 'not_assessed',
+            ]
+            && is_int($after['selection_generation'] ?? null) && $after['selection_generation'] > 0
+            && ! array_key_exists('qualification_reference', $after)
+            && $this->hasQualificationContext($after);
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function hasQualificationContext(array $snapshot): bool
+    {
+        $environment = $snapshot['qualification_environment'] ?? null;
+        $purpose = $snapshot['qualification_purpose'] ?? null;
+
+        return is_string($environment) && preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $environment) === 1
+            && is_string($purpose) && preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $purpose) === 1;
     }
 
     /**

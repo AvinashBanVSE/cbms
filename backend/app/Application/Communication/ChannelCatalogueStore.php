@@ -7,6 +7,7 @@ namespace App\Application\Communication;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use JsonException;
@@ -217,6 +218,108 @@ final class ChannelCatalogueStore
         }, 3);
     }
 
+    /**
+     * Run a code-registered no-effect adapter probe and persist its exact
+     * observation for the next effective-selection generation. This does not
+     * qualify an adapter that has no registered probe.
+     */
+    public function qualifyVersion(
+        CanonicalIdentifier $catalogue,
+        int $expectedCatalogueVersion,
+        CanonicalIdentifier $contractVersion,
+        int $expectedContractRevision,
+        int $expectedSelectionGeneration,
+        string $externalEnvironment,
+        string $purpose,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use (
+            $catalogue,
+            $expectedCatalogueVersion,
+            $contractVersion,
+            $expectedContractRevision,
+            $expectedSelectionGeneration,
+            $externalEnvironment,
+            $purpose,
+            $actor,
+            $reason,
+        ): CanonicalIdentifier {
+            $this->requireReason($reason);
+            if ($expectedCatalogueVersion < 1 || $expectedContractRevision < 1 || $expectedSelectionGeneration < 0
+                || $expectedSelectionGeneration === PHP_INT_MAX) {
+                throw new InvalidArgumentException('Published communication contract is unavailable or stale.');
+            }
+            SecurityChangeFence::acquire();
+            ChannelDispatchAdmissionFence::acquire($catalogue);
+            $catalogueRow = $this->lockCatalogue($catalogue);
+            $contract = $this->lockContract($contractVersion);
+            $currentGeneration = (int) (DB::table('communication_channel_effective_contracts')
+                ->where('catalogue_id', $catalogue->value)->lockForUpdate()->value('generation') ?? 0);
+            $channel = ProviderChannel::tryFrom((string) $catalogueRow->channel)
+                ?? throw new InvalidArgumentException('Communication channel is unavailable.');
+            if ((int) $catalogueRow->version !== $expectedCatalogueVersion
+                || ChannelCatalogueState::from((string) $catalogueRow->state) === ChannelCatalogueState::Archived
+                || $contract->catalogue_id !== $catalogue->value
+                || (int) $contract->revision !== $expectedContractRevision
+                || ChannelContractVersionState::from((string) $contract->state) !== ChannelContractVersionState::Published
+                || $currentGeneration !== $expectedSelectionGeneration) {
+                throw new InvalidArgumentException('Channel qualification context changed during the probe.');
+            }
+            $definition = ChannelContractDefinition::fromArray($channel, $this->decode((string) $contract->contract), $this->adapters);
+            $adapter = $this->adapters->get($definition->adapterIdentity, $definition->adapterVersion);
+            $probe = $this->adapters->qualificationProbe($definition->adapterIdentity, $definition->adapterVersion, $channel);
+            $request = new ChannelQualificationRequest(
+                $channel,
+                $externalEnvironment,
+                $purpose,
+                $expectedContractRevision,
+                $expectedSelectionGeneration + 1,
+                $definition->destination,
+                $definition->content,
+            );
+            $before = $this->contractSnapshot($contract);
+            $this->authority->verify('channel_contract_versions.validate', $actor, $before, [
+                ...$before,
+                'validation' => ['registered_capability' => true, 'external_qualification' => 'not_assessed'],
+                'selection_generation' => $expectedSelectionGeneration + 1,
+                'qualification_environment' => $externalEnvironment,
+                'qualification_purpose' => $purpose,
+            ], $reason);
+
+            // The exact request is authorized while the shared security and dispatch fences
+            // and the immutable source rows remain locked. Probes are required to be read-only.
+            $observation = $probe->inspect($request);
+            if ($observation->checkedAt->isAfter(CarbonImmutable::now())) {
+                throw new InvalidArgumentException('Channel qualification observation is unavailable.');
+            }
+
+            $evidence = CanonicalIdentifier::generate();
+            DB::table('communication_channel_qualification_evidence')->insert([
+                'id' => $evidence->value,
+                'catalogue_id' => $catalogue->value,
+                'contract_version_id' => $contractVersion->value,
+                'contract_revision' => $expectedContractRevision,
+                'selection_generation' => $expectedSelectionGeneration + 1,
+                'channel' => $channel->value,
+                'external_environment' => $externalEnvironment,
+                'adapter_identity' => $adapter->identity,
+                'adapter_version' => $adapter->version,
+                'purpose' => $purpose,
+                'method' => $observation->method,
+                'actual_result' => $observation->result->value,
+                'checked_at' => $observation->checkedAt,
+                'recheck_at' => $observation->recheckAt,
+                'evidence_reference' => $observation->evidenceReference,
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'recorded_at' => now(),
+            ]);
+
+            return $evidence;
+        }, 1); // A transaction retry must not repeat the external qualification probe.
+    }
+
     /** Publish an immutable, structurally valid contract. Publication does not qualify a provider or enable serving. */
     public function publishVersion(
         CanonicalIdentifier $contractVersion,
@@ -271,6 +374,8 @@ final class ChannelCatalogueStore
         CanonicalIdentifier $qualification,
         CanonicalIdentifier $applicability,
         CanonicalIdentifier $impactReview,
+        string $qualificationEnvironment,
+        string $qualificationPurpose,
         CanonicalIdentifier $actor,
         string $reason,
     ): int {
@@ -283,6 +388,8 @@ final class ChannelCatalogueStore
             $qualification,
             $applicability,
             $impactReview,
+            $qualificationEnvironment,
+            $qualificationPurpose,
             $actor,
             $reason,
         ): int {
@@ -328,6 +435,8 @@ final class ChannelCatalogueStore
                 'contract_revision' => (int) $contractRow->revision,
                 'contract_state' => $contractRow->state,
                 'qualification_reference' => $qualification->value,
+                'qualification_environment' => $qualificationEnvironment,
+                'qualification_purpose' => $qualificationPurpose,
                 'applicability_reference' => $applicability->value,
                 'impact_review_reference' => $impactReview->value,
             ];
@@ -379,11 +488,14 @@ final class ChannelCatalogueStore
         int $expectedVersion,
         CanonicalIdentifier $qualification,
         CanonicalIdentifier $applicability,
+        string $qualificationEnvironment,
+        string $qualificationPurpose,
         CanonicalIdentifier $actor,
         string $reason,
     ): int {
         return $this->transitionCatalogue($catalogue, $expectedVersion, ChannelCatalogueState::Active,
-            ['qualification_reference' => $qualification->value, 'applicability_reference' => $applicability->value],
+            ['qualification_reference' => $qualification->value, 'qualification_environment' => $qualificationEnvironment,
+                'qualification_purpose' => $qualificationPurpose, 'applicability_reference' => $applicability->value],
             'channel_catalogue.activate', $actor, $reason);
     }
 

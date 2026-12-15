@@ -17,6 +17,7 @@ final readonly class ProviderAdapterDefinition
         public string $identity,
         public int $version,
         array $channelCapabilities,
+        public ?ChannelQualificationProbe $qualificationProbe = null,
     ) {
         if (preg_match('/^[a-z][a-z0-9_.-]{1,149}$/D', $identity) !== 1 || $version < 1
             || $channelCapabilities === []) {

@@ -6,12 +6,18 @@ namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Communication\ChannelCatalogueStore;
+use App\Application\Communication\ChannelQualificationEvidenceResolver;
+use App\Application\Communication\ChannelQualificationObservation;
+use App\Application\Communication\ChannelQualificationProbe;
+use App\Application\Communication\ChannelQualificationRequest;
+use App\Application\Communication\ChannelQualificationResult;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -24,13 +30,17 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
     /** @var list<string> */
     private array $operations = [];
 
-    private function store(): ChannelCatalogueStore
+    private bool $denyQualification = false;
+
+    private function store(?ChannelQualificationProbe $probe = null): ChannelCatalogueStore
     {
         $adapters = new ProviderAdapterRegistry;
         $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
-            ProviderChannel::Email->value => [ProviderAdapterCapability::DeliveryEvidence, ProviderAdapterCapability::NonDeliveryEvidence],
-            ProviderChannel::Sms->value => [ProviderAdapterCapability::DeliveryEvidence, ProviderAdapterCapability::NonDeliveryEvidence],
-        ]));
+            ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch,
+                ProviderAdapterCapability::DeliveryEvidence, ProviderAdapterCapability::NonDeliveryEvidence],
+            ProviderChannel::Sms->value => [ProviderAdapterCapability::Dispatch,
+                ProviderAdapterCapability::DeliveryEvidence, ProviderAdapterCapability::NonDeliveryEvidence],
+        ], $probe));
 
         return new ChannelCatalogueStore($this, $adapters);
     }
@@ -42,6 +52,9 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         }
         self::assertNotNull($actor);
         self::assertNotSame('', trim($reason));
+        if ($this->denyQualification && $operation === 'channel_contract_versions.validate') {
+            throw new InvalidArgumentException('Qualification authority denied.');
+        }
         $this->operations[] = $operation;
     }
 
@@ -132,7 +145,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
 
         // This store uses the test-only AuthorityChangeGuard. These synthetic references qualify storage behavior only.
         self::assertSame(1, $store->selectEffectiveVersion($catalogue, 1, 0, $contract, 2,
-            $qualification, $applicability, $impact, $actor, 'select structural email contract'));
+            $qualification, $applicability, $impact, 'test', 'structural_test', $actor, 'select structural email contract'));
         $selection = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogue->value)->first();
         self::assertNotNull($selection);
         self::assertSame($contract->value, $selection->contract_version_id);
@@ -141,7 +154,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
 
         try {
             $store->selectEffectiveVersion($catalogue, 1, 0, $contract, 2,
-                $qualification, $applicability, $impact, $actor, 'replay stale selection');
+                $qualification, $applicability, $impact, 'test', 'structural_test', $actor, 'replay stale selection');
             self::fail('A stale effective selection generation was accepted.');
         } catch (InvalidArgumentException) {
             self::assertSame(1, (int) DB::table('communication_channel_effective_contracts')
@@ -149,18 +162,20 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         }
         try {
             $store->selectEffectiveVersion($catalogue, 1, 1, $contract, 1,
-                $qualification, $applicability, $impact, $actor, 'select stale Published revision');
+                $qualification, $applicability, $impact, 'test', 'structural_test', $actor, 'select stale Published revision');
             self::fail('A stale Published contract revision was selected.');
         } catch (InvalidArgumentException) {
             self::assertSame(1, (int) DB::table('communication_channel_effective_contracts')
                 ->where('catalogue_id', $catalogue->value)->value('generation'));
         }
 
-        self::assertSame(2, $store->activate($catalogue, 1, $qualification, $applicability, $actor, 'activate structural test channel'));
+        self::assertSame(2, $store->activate($catalogue, 1, $qualification, $applicability,
+            'test', 'structural_test', $actor, 'activate structural test channel'));
         self::assertSame('active', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
         self::assertSame(3, $store->deactivate($catalogue, 2, $impact, $cutoff, $actor, 'deactivate structural test channel'));
         self::assertSame('inactive', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
-        self::assertSame(4, $store->activate($catalogue, 3, $qualification, $applicability, $actor, 'reactivate structural test channel'));
+        self::assertSame(4, $store->activate($catalogue, 3, $qualification, $applicability,
+            'test', 'structural_test', $actor, 'reactivate structural test channel'));
         self::assertSame(5, $store->archive($catalogue, 4, $impact, $actor, 'archive structural test channel'));
         self::assertSame('archived', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
         self::assertSame($contract->value, DB::table('communication_channel_effective_contracts')
@@ -177,7 +192,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
 
         $foreignCatalogue = $store->register(ProviderChannel::Sms, ['label' => 'SMS'], $actor, 'register separate SMS channel');
         try {
-            $store->activate($foreignCatalogue, 1, $qualification, $applicability, $actor,
+            $store->activate($foreignCatalogue, 1, $qualification, $applicability, 'test', 'structural_test', $actor,
                 'attempt activation without an effective version');
             self::fail('A channel without an effective Published contract was activated.');
         } catch (InvalidArgumentException) {
@@ -186,7 +201,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         }
         try {
             $store->selectEffectiveVersion($foreignCatalogue, 1, 0, $contract, 2,
-                $qualification, $applicability, $impact, $actor, 'select contract from another channel');
+                $qualification, $applicability, $impact, 'test', 'structural_test', $actor, 'select contract from another channel');
             self::fail('A contract from another catalogue was selected.');
         } catch (InvalidArgumentException) {
             self::assertSame(0, DB::table('communication_channel_effective_contracts')
@@ -197,10 +212,183 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
             ->where('id', $foreignCatalogue->value)->value('state'));
 
         try {
-            $store->activate($catalogue, 5, $qualification, $applicability, $actor, 'attempt terminal revival');
+            $store->activate($catalogue, 5, $qualification, $applicability, 'test', 'structural_test', $actor,
+                'attempt terminal revival');
             self::fail('An Archived channel catalogue was revived.');
         } catch (InvalidArgumentException) {
             self::assertSame('archived', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
+        }
+    }
+
+    public function test_registered_probe_records_exact_structural_qualification_context_without_dispatch(): void
+    {
+        $operations =& $this->operations;
+        $probe = new class($operations) implements ChannelQualificationProbe
+        {
+            /** @var list<string> */
+            private array $operations;
+
+            public ?ChannelQualificationRequest $request = null;
+
+            public bool $authorizedBeforeInspection = false;
+
+            public int $inspectionCount = 0;
+
+            public ChannelQualificationResult $result = ChannelQualificationResult::Qualified;
+
+            public int $validityMinutes = 1440;
+
+            /** @param list<string> $operations */
+            public function __construct(array &$operations)
+            {
+                $this->operations =& $operations;
+            }
+
+            public function inspect(ChannelQualificationRequest $request): ChannelQualificationObservation
+            {
+                $lastOperation = $this->operations === [] ? null : $this->operations[array_key_last($this->operations)];
+                $this->authorizedBeforeInspection = $lastOperation === 'channel_contract_versions.validate';
+                $this->inspectionCount++;
+                $this->request = $request;
+                $checkedAt = CarbonImmutable::now()->subMinutes(5)->addSeconds($this->inspectionCount);
+
+                return new ChannelQualificationObservation('read_only_check', $this->result,
+                    $checkedAt, $checkedAt->addMinutes($this->validityMinutes), 'fixture:observation:'.$this->inspectionCount);
+            }
+        };
+        $actor = CanonicalIdentifier::generate();
+        $adapters = new ProviderAdapterRegistry;
+        $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
+            ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch,
+                ProviderAdapterCapability::DeliveryEvidence, ProviderAdapterCapability::NonDeliveryEvidence],
+            ProviderChannel::Sms->value => [ProviderAdapterCapability::Dispatch,
+                ProviderAdapterCapability::DeliveryEvidence, ProviderAdapterCapability::NonDeliveryEvidence],
+        ], $probe));
+        $store = new ChannelCatalogueStore($this, $adapters);
+        $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Structural qualification'], $actor,
+            'register qualification fixture');
+        $contract = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['dispatch'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'create structural qualification contract');
+        self::assertSame(2, $store->publishVersion($contract, 1, $actor, 'publish structural qualification contract'));
+
+        // The adapter is a test double; this persisted row proves structural binding only, not external qualification.
+        $evidence = $store->qualifyVersion($catalogue, 1, $contract, 2, 0, 'test_sandbox', 'protected_session',
+            $actor, 'record synthetic adapter observation');
+        self::assertTrue($probe->authorizedBeforeInspection);
+        self::assertSame(1, $probe->inspectionCount);
+        self::assertNotNull($probe->request);
+        self::assertSame(ProviderChannel::Email, $probe->request->channel);
+        self::assertSame('test_sandbox', $probe->request->externalEnvironment);
+        self::assertSame('protected_session', $probe->request->purpose);
+        self::assertSame(1, $probe->request->selectionGeneration);
+        self::assertSame('registered-recipient', $probe->request->destination);
+        self::assertSame('registered-template', $probe->request->content);
+        self::assertSame('qualified', DB::table('communication_channel_qualification_evidence')
+            ->where('id', $evidence->value)->value('actual_result'));
+        self::assertSame(0, DB::table('communication_channel_effective_contracts')->count());
+        self::assertSame('draft', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
+
+        $resolver = new ChannelQualificationEvidenceResolver($adapters);
+        $resolver->requireCurrent($evidence, $catalogue, $contract, 2, 1, ProviderChannel::Email,
+            'test_sandbox', 'protected_session');
+        try {
+            (new ChannelQualificationEvidenceResolver(new ProviderAdapterRegistry))->requireCurrent(
+                $evidence, $catalogue, $contract, 2, 1, ProviderChannel::Email, 'test_sandbox', 'protected_session',
+            );
+            self::fail('Qualification evidence survived withdrawal of its exact registered adapter version.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, DB::table('communication_channel_qualification_evidence')->count());
+        }
+        try {
+            $resolver->requireCurrent($evidence, $catalogue, $contract, 2, 1, ProviderChannel::Email,
+                'live', 'protected_session');
+            self::fail('Evidence for a different external environment was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, DB::table('communication_channel_qualification_evidence')->count());
+        }
+
+        $probe->result = ChannelQualificationResult::NotQualified;
+        $notQualifiedEvidence = $store->qualifyVersion($catalogue, 1, $contract, 2, 0, 'test_sandbox', 'protected_session',
+            $actor, 'record synthetic negative qualification observation');
+        self::assertSame('not_qualified', DB::table('communication_channel_qualification_evidence')
+            ->where('id', $notQualifiedEvidence->value)->value('actual_result'));
+        try {
+            $resolver->requireCurrent($notQualifiedEvidence, $catalogue, $contract, 2, 1, ProviderChannel::Email,
+                'test_sandbox', 'protected_session');
+            self::fail('A negative qualification observation was accepted for serving.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(2, DB::table('communication_channel_qualification_evidence')->count());
+        }
+
+        $probe->result = ChannelQualificationResult::Indeterminate;
+        $indeterminateEvidence = $store->qualifyVersion($catalogue, 1, $contract, 2, 0, 'test_sandbox', 'protected_session',
+            $actor, 'record synthetic indeterminate qualification observation');
+        self::assertSame('indeterminate', DB::table('communication_channel_qualification_evidence')
+            ->where('id', $indeterminateEvidence->value)->value('actual_result'));
+        try {
+            $resolver->requireCurrent($indeterminateEvidence, $catalogue, $contract, 2, 1, ProviderChannel::Email,
+                'test_sandbox', 'protected_session');
+            self::fail('An indeterminate qualification observation was accepted for serving.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(3, DB::table('communication_channel_qualification_evidence')->count());
+        }
+
+        $probe->result = ChannelQualificationResult::Qualified;
+        $probe->validityMinutes = 1;
+        $expiredEvidence = $store->qualifyVersion($catalogue, 1, $contract, 2, 0, 'test_sandbox', 'protected_session',
+            $actor, 'record synthetic expired qualification observation');
+        try {
+            $resolver->requireCurrent($expiredEvidence, $catalogue, $contract, 2, 1, ProviderChannel::Email,
+                'test_sandbox', 'protected_session');
+            self::fail('Expired qualification evidence was accepted for serving.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(4, DB::table('communication_channel_qualification_evidence')->count());
+        }
+
+        $this->denyQualification = true;
+        try {
+            $store->qualifyVersion($catalogue, 1, $contract, 2, 0, 'test_sandbox', 'protected_session',
+                $actor, 'denied qualification must not reach the adapter');
+            self::fail('A qualification probe ran without owning operation authority.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(4, $probe->inspectionCount);
+            self::assertSame(4, DB::table('communication_channel_qualification_evidence')->count());
+        }
+        try {
+            $resolver->requireCurrent($evidence, $catalogue, $contract, 2, 1, ProviderChannel::Email,
+                'test_sandbox', 'ordinary_notice');
+            self::fail('Evidence for a different purpose was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(4, DB::table('communication_channel_qualification_evidence')->count());
+        }
+    }
+
+    public function test_missing_registered_probe_cannot_create_qualification_evidence(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = $this->store();
+        $catalogue = $store->register(ProviderChannel::Email, ['label' => 'No probe'], $actor, 'register no-probe fixture');
+        $contract = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['dispatch'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'create no-probe contract');
+        $store->publishVersion($contract, 1, $actor, 'publish no-probe contract');
+
+        try {
+            $store->qualifyVersion($catalogue, 1, $contract, 2, 0, 'test_sandbox', 'protected_session',
+                $actor, 'probe must be registered');
+            self::fail('A provider without a registered qualification probe was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('communication_channel_qualification_evidence')->count());
+            self::assertSame(0, DB::table('communication_channel_effective_contracts')->count());
         }
     }
 
