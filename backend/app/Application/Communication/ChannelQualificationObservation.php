@@ -16,10 +16,13 @@ final readonly class ChannelQualificationObservation
         public CarbonImmutable $checkedAt,
         public CarbonImmutable $recheckAt,
         public string $evidenceReference,
+        public ?string $providerRightsReference = null,
     ) {
         if (preg_match('/^[a-z][a-z0-9_.-]{1,99}$/D', $method) !== 1
             || ! $recheckAt->isAfter($checkedAt)
-            || preg_match('~^[a-zA-Z0-9][a-zA-Z0-9_.:@/-]{0,199}$~D', $evidenceReference) !== 1) {
+            || preg_match('~^[a-zA-Z0-9][a-zA-Z0-9_.:@/-]{0,199}$~D', $evidenceReference) !== 1
+            || ($providerRightsReference !== null
+                && preg_match('~^[a-zA-Z0-9][a-zA-Z0-9_.:@/-]{0,199}$~D', $providerRightsReference) !== 1)) {
             throw new InvalidArgumentException('Invalid channel qualification observation.');
         }
     }

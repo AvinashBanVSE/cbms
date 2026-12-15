@@ -21,6 +21,7 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
     /** @var list<string> */
     private const OPERATIONS = [
         'provider_configuration.configure_draft',
+        'provider_configuration.qualify',
         'provider_configuration.activate',
         'provider_configuration.deactivate',
         'provider_configuration.archive',
@@ -102,6 +103,8 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
         $validState = match ($operation) {
             'provider_configuration.configure_draft' => $state === ProviderConfigurationState::Draft->value
                 && ($before === [] || $beforeState === ProviderConfigurationState::Draft->value),
+            'provider_configuration.qualify' => is_int($version) && $version >= 1
+                && $state === $beforeState && $before !== [],
             'provider_configuration.activate' => $state === ProviderConfigurationState::Active->value
                 && in_array($beforeState, [ProviderConfigurationState::Draft->value,
                     ProviderConfigurationState::Inactive->value], true),
@@ -133,8 +136,11 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
         $beforeId = $before['id'] ?? null;
         $beforeVersion = $before['version'] ?? null;
         $beforeState = $before['state'] ?? null;
+        $versionMatches = is_int($beforeVersion) && ($operation === 'provider_configuration.qualify'
+            ? $version === $beforeVersion
+            : $version === $beforeVersion + 1);
         if (! is_string($beforeId) || $beforeId !== $id || ! is_int($beforeVersion)
-            || $version !== $beforeVersion + 1 || ! is_string($beforeState)) {
+            || ! $versionMatches || ! is_string($beforeState)) {
             throw new InvalidArgumentException('Provider configuration operation is unavailable.');
         }
 
@@ -152,6 +158,24 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
             throw new InvalidArgumentException('Provider configuration operation is unavailable.');
         }
 
+        if ($operation === 'provider_configuration.qualify') {
+            $qualification = $after['qualification'] ?? null;
+            if (! is_array($qualification) || ! is_string($qualification['channel'] ?? null)
+                || ProviderChannel::tryFrom($qualification['channel']) === null
+                || ! is_string($qualification['purpose'] ?? null)
+                || ! is_string($qualification['external_environment'] ?? null)
+                || ! is_string($qualification['adapter_identity'] ?? null)
+                || ! is_int($qualification['adapter_version'] ?? null) || $qualification['adapter_version'] < 1
+                || $state !== $beforeState) {
+                throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+            }
+        }
+        if ($operation === 'provider_configuration.activate'
+            && ($before['configuration_type'] ?? null) !== ProviderConfigurationKind::ProviderDefinition->value
+            && ! $this->isCanonicalReference($after['qualification_reference'] ?? null)) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+        }
+
         if (! is_string($current->details)) {
             throw new InvalidArgumentException('Provider configuration operation is unavailable.');
         }
@@ -162,6 +186,20 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
         }
         if (! is_array($details) || $details !== ($before['details'] ?? null)) {
             throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+        }
+    }
+
+    private function isCanonicalReference(mixed $value): bool
+    {
+        if (! is_string($value)) {
+            return false;
+        }
+        try {
+            CanonicalIdentifier::fromString($value);
+
+            return true;
+        } catch (InvalidArgumentException) {
+            return false;
         }
     }
 }

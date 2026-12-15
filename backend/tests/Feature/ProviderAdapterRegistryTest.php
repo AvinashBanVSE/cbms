@@ -25,6 +25,7 @@ final class ProviderAdapterRegistryTest extends TestCase
             'identity' => 'adapter.fixture',
             'version' => 1,
             'channel_capabilities' => ['email' => ['dispatch']],
+            'external_registration_not_applicable_for' => [],
         ], $definition->snapshot());
 
         $this->expectException(InvalidArgumentException::class);
@@ -90,6 +91,42 @@ final class ProviderAdapterRegistryTest extends TestCase
             try {
                 new ProviderAdapterDefinition('adapter.fixture', 1, $capabilities);
                 self::fail('Invalid channel capability registration was accepted.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_external_registration_non_applicability_is_exact_and_development_registered(): void
+    {
+        $definition = new ProviderAdapterDefinition('adapter.fixture', 1,
+            ['email' => [ProviderAdapterCapability::Dispatch]],
+            externalRegistrationNotApplicableFor: [
+                ['channel' => 'email', 'purpose' => 'credential-proof'],
+            ]);
+
+        self::assertTrue($definition->externalRegistrationIsNotApplicable(ProviderChannel::Email, 'credential-proof'));
+        self::assertFalse($definition->externalRegistrationIsNotApplicable(ProviderChannel::Email, 'security-alert'));
+        self::assertSame([
+            'identity' => 'adapter.fixture',
+            'version' => 1,
+            'channel_capabilities' => ['email' => ['dispatch']],
+            'external_registration_not_applicable_for' => [
+                ['channel' => 'email', 'purpose' => 'credential-proof'],
+            ],
+        ], $definition->snapshot());
+
+        foreach ([
+            [['channel' => 'sms', 'purpose' => 'credential-proof']],
+            [['channel' => 'email', 'purpose' => '']],
+            [['channel' => 'email', 'purpose' => 'credential-proof'], ['channel' => 'email', 'purpose' => 'credential-proof']],
+            ['email' => ['purpose' => 'credential-proof']],
+        ] as $applicability) {
+            try {
+                new ProviderAdapterDefinition('adapter.fixture', 1,
+                    ['email' => [ProviderAdapterCapability::Dispatch]],
+                    externalRegistrationNotApplicableFor: $applicability);
+                self::fail('Invalid external registration applicability was accepted.');
             } catch (InvalidArgumentException) {
                 self::addToAssertionCount(1);
             }

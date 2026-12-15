@@ -182,6 +182,7 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         $this->catalogue->synchronizeFoundation($registry);
         $keys = [
             'provider_configuration.configure_draft',
+            'provider_configuration.qualify',
             'provider_configuration.activate',
             'provider_configuration.deactivate',
             'provider_configuration.archive',
@@ -192,7 +193,15 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         foreach ($keys as $key) {
             $operation = $registry->get($key, 'main');
             self::assertSame('Communication', $operation->owner);
-            self::assertSame('Group 12 §8.2 CPR.R002,R008–R012; Group 06 §§1–2', $operation->source);
+            $expectedSource = $key === 'provider_configuration.qualify'
+                ? 'Group 12 §8.2 CPR.R014; Group 06 §§1–2'
+                : match ($key) {
+                    'provider_configuration.configure_draft' => 'Group 12 §8.2 CPR.R002,R008–R012; Group 06 §§1–2',
+                    'provider_configuration.activate' => 'Group 12 §8.2 CPR.R008,R010; Group 06 §§1–2',
+                    'provider_configuration.deactivate' => 'Group 12 §8.2 CPR.R008,R011; Group 06 §§1–2',
+                    default => 'Group 12 §8.2 CPR.R008,R012; Group 06 §§1–2',
+                };
+            self::assertSame($expectedSource, $operation->source);
             self::assertNull($operation->recordFamily);
             foreach (['provider', 'organization', 'unit'] as $context) {
                 self::assertSame('Communication', $registry->get($key, $context)->owner);

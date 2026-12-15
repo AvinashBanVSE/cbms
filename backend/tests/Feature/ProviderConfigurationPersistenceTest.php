@@ -13,6 +13,8 @@ use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderConfigurationDraft;
 use App\Application\Communication\ProviderConfigurationKind;
+use App\Application\Communication\ProviderConfigurationQualificationProbe;
+use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -35,7 +37,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         SecurityChangeFence::assertHeld();
         self::assertContains($operation, [
             'provider_configuration.configure_draft', 'provider_configuration.activate',
-            'provider_configuration.deactivate', 'provider_configuration.archive',
+            'provider_configuration.qualify', 'provider_configuration.deactivate', 'provider_configuration.archive',
             'channel_contract_versions.create_edit',
         ]);
         self::assertNotNull($actor);
@@ -139,6 +141,28 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         self::assertSame(2, DB::table('communication_provider_configuration_history')->count());
     }
 
+    public function test_provider_definition_persists_exact_registration_non_applicability(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $adapters = new ProviderAdapterRegistry;
+        $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
+            ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch],
+        ], externalRegistrationNotApplicableFor: [
+            ['channel' => ProviderChannel::Email->value, 'purpose' => 'credential-proof'],
+        ]));
+        $store = new ProviderConfigurationStore($this, $adapters);
+
+        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register scoped registration applicability');
+        $details = json_decode((string) DB::table('communication_provider_configurations')->where('id', $definition->value)->value('details'),
+            true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertIsArray($details);
+        self::assertSame([
+            ['channel' => ProviderChannel::Email->value, 'purpose' => 'credential-proof'],
+        ], $details['external_registration_not_applicable_for']);
+    }
+
     public function test_database_rejects_unrecorded_draft_mutation_active_state_and_history_rewrite(): void
     {
         $owner = $this->mainOwner();
@@ -192,18 +216,24 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
     {
         $owner = $this->mainOwner();
         $actor = CanonicalIdentifier::generate();
-        $store = $this->store();
+        $store = new ProviderConfigurationStore($this, $this->adapters($this->configurationProbe()));
         $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register code-owned adapter');
         $connection = $store->registerDraft($this->connection($owner, $definition), $actor, 'register scoped connection');
 
         self::assertSame(2, $store->transition($definition, 1, ProviderConfigurationState::Active, $actor,
             'activate registered adapter definition'));
+        $qualification = $store->qualify($connection, 1, ProviderChannel::Email, 'sandbox', 'credential-proof',
+            $actor, 'verify actual provider connection rights');
         self::assertSame(2, $store->transition($connection, 1, ProviderConfigurationState::Active, $actor,
-            'activate configuration fixture'));
+            'activate configuration fixture', $qualification));
         self::assertSame(3, $store->transition($connection, 2, ProviderConfigurationState::Inactive, $actor,
             'deactivate configuration fixture'));
+        $this->expectInvalid(fn () => $store->transition($connection, 3, ProviderConfigurationState::Active, $actor,
+            'reject qualification from an earlier configuration version', $qualification));
+        $qualification = $store->qualify($connection, 3, ProviderChannel::Email, 'sandbox', 'credential-proof',
+            $actor, 'recheck provider connection rights');
         self::assertSame(4, $store->transition($connection, 3, ProviderConfigurationState::Active, $actor,
-            'reactivate configuration fixture'));
+            'reactivate configuration fixture', $qualification));
         self::assertSame(5, $store->transition($connection, 4, ProviderConfigurationState::Archived, $actor,
             'archive configuration fixture'));
         self::assertSame('active', DB::table('communication_provider_configurations')
@@ -230,7 +260,61 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         $this->expectInvalid(fn () => $store->transition($connection, 5, ProviderConfigurationState::Active, $actor,
             'attempt terminal reactivation'));
         self::assertSame('archived', DB::table('communication_provider_configurations')->where('id', $connection->value)->value('state'));
-        self::assertSame(9, count($this->operations));
+        self::assertSame(11, count($this->operations));
+        self::assertSame(2, DB::table('communication_provider_configuration_qualification_evidence')
+            ->where('configuration_id', $connection->value)->count());
+    }
+
+    public function test_provider_configuration_cannot_activate_without_current_external_rights_evidence(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $store = $this->store();
+        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register code-owned adapter');
+        $connection = $store->registerDraft($this->connection($owner, $definition), $actor, 'register scoped connection');
+        self::assertSame(2, $store->transition($definition, 1, ProviderConfigurationState::Active, $actor,
+            'activate registered adapter definition'));
+
+        $this->expectInvalid(fn () => $store->qualify($connection, 1, ProviderChannel::Email, 'sandbox',
+            'credential-proof', $actor, 'qualification probe is absent'));
+        $this->expectInvalid(fn () => $store->transition($connection, 1, ProviderConfigurationState::Active, $actor,
+            'activate without provider evidence'));
+        self::assertSame('draft', DB::table('communication_provider_configurations')->where('id', $connection->value)->value('state'));
+        self::assertSame(0, DB::table('communication_provider_configuration_qualification_evidence')->count());
+    }
+
+    public function test_external_registration_activation_waits_for_its_bound_sender(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $adapters = $this->adapters($this->configurationProbe());
+        $store = new ProviderConfigurationStore($this, $adapters);
+        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register code-owned adapter');
+        $connection = $store->registerDraft($this->connection($owner, $definition), $actor, 'register scoped connection');
+        self::assertSame(2, $store->transition($definition, 1, ProviderConfigurationState::Active, $actor,
+            'activate registered adapter definition'));
+        $connectionQualification = $store->qualify($connection, 1, ProviderChannel::Email, 'sandbox',
+            'credential-proof', $actor, 'verify provider account rights');
+        self::assertSame(2, $store->transition($connection, 1, ProviderConfigurationState::Active, $actor,
+            'activate qualified provider connection', $connectionQualification));
+        $this->channelContract($adapters, $actor);
+        $sender = $store->registerDraft($this->sender($owner, $connection), $actor, 'register exact sender');
+        $registration = $store->registerDraft($this->registration($owner, $connection, $sender), $actor,
+            'register exact sender registration');
+        $registrationQualification = $store->qualify($registration, 1, ProviderChannel::Email, 'sandbox',
+            'credential-proof', $actor, 'verify registration rights');
+
+        $this->expectInvalid(fn () => $store->transition($registration, 1, ProviderConfigurationState::Active, $actor,
+            'activate registration before sender', $registrationQualification));
+        self::assertSame('draft', DB::table('communication_provider_configurations')->where('id', $registration->value)->value('state'));
+
+        $senderQualification = $store->qualify($sender, 1, ProviderChannel::Email, 'sandbox',
+            'credential-proof', $actor, 'verify sender rights');
+        self::assertSame(2, $store->transition($sender, 1, ProviderConfigurationState::Active, $actor,
+            'activate qualified sender', $senderQualification));
+        self::assertSame(2, $store->transition($registration, 1, ProviderConfigurationState::Active, $actor,
+            'activate registration after sender', $registrationQualification));
+        self::assertSame('active', DB::table('communication_provider_configurations')->where('id', $registration->value)->value('state'));
     }
 
     private function store(): ProviderConfigurationStore
@@ -238,14 +322,29 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         return new ProviderConfigurationStore($this, $this->adapters());
     }
 
-    private function adapters(): ProviderAdapterRegistry
+    private function adapters(?ProviderConfigurationQualificationProbe $configurationProbe = null): ProviderAdapterRegistry
     {
         $adapters = new ProviderAdapterRegistry;
         $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
             ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch, ProviderAdapterCapability::DeliveryEvidence],
-        ]));
+        ], configurationQualificationProbe: $configurationProbe));
 
         return $adapters;
+    }
+
+    private function configurationProbe(): ProviderConfigurationQualificationProbe
+    {
+        return new class implements ProviderConfigurationQualificationProbe
+        {
+            public function inspect(ProviderConfigurationQualificationRequest $request): \App\Application\Communication\ChannelQualificationObservation
+            {
+                $checkedAt = \Carbon\CarbonImmutable::now()->subSecond();
+
+                return new \App\Application\Communication\ChannelQualificationObservation(
+                    'provider_scope_fixture', \App\Application\Communication\ChannelQualificationResult::Qualified,
+                    $checkedAt, $checkedAt->addHour(), 'provider-qualification:fixture', 'provider-rights:fixture');
+            }
+        };
     }
 
     /** @return array{id:CanonicalIdentifier,revision:int} */

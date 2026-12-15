@@ -7,6 +7,7 @@ namespace App\Application\Communication;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -130,8 +131,9 @@ final class ProviderConfigurationStore
         ProviderConfigurationState $destination,
         CanonicalIdentifier $actor,
         string $reason,
+        ?CanonicalIdentifier $qualification = null,
     ): int {
-        return DB::transaction(function () use ($configuration, $expectedVersion, $destination, $actor, $reason): int {
+        return DB::transaction(function () use ($configuration, $expectedVersion, $destination, $actor, $reason, $qualification): int {
             $this->requireReason($reason);
             SecurityChangeFence::acquire();
 
@@ -152,6 +154,11 @@ final class ProviderConfigurationStore
             if ((int) $row->version !== $expectedVersion || $current === null || ! $current->allowsTransitionTo($destination)) {
                 throw new InvalidArgumentException('Provider configuration is unavailable, stale, or not eligible for this transition.');
             }
+            if ($destination === ProviderConfigurationState::Active) {
+                $this->assertActivationReadiness($row, $qualification);
+            } elseif ($qualification !== null) {
+                throw new InvalidArgumentException('Unexpected provider configuration qualification evidence.');
+            }
 
             [$operation, $action] = match ([$current, $destination]) {
                 [ProviderConfigurationState::Draft, ProviderConfigurationState::Active],
@@ -167,7 +174,12 @@ final class ProviderConfigurationStore
             $before = $this->rowSnapshot($row, (int) $row->version, $details);
             $next = $expectedVersion + 1;
             $after = [...$before, 'state' => $destination->value, 'version' => $next];
-            $this->authority->verify($operation, $actor, $before, $after, $reason);
+            if ($destination === ProviderConfigurationState::Active && $qualification !== null) {
+                $this->authority->verify($operation, $actor, $before,
+                    [...$after, 'qualification_reference' => $qualification->value], $reason);
+            } else {
+                $this->authority->verify($operation, $actor, $before, $after, $reason);
+            }
             $this->appendHistory($row->id, $next, $action, $current->value, $destination->value,
                 $actor, $reason, $after);
             DB::table('communication_provider_configurations')->where('id', $row->id)->update([
@@ -180,6 +192,278 @@ final class ProviderConfigurationStore
 
             return $next;
         }, 3);
+    }
+
+    /** Persist one actual provider-bound qualification observation for an exact configuration version. */
+    public function qualify(
+        CanonicalIdentifier $configuration,
+        int $expectedVersion,
+        ProviderChannel $channel,
+        string $externalEnvironment,
+        string $purpose,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($configuration, $expectedVersion, $channel, $externalEnvironment, $purpose, $actor, $reason): CanonicalIdentifier {
+            $this->requireReason($reason);
+            if ($expectedVersion < 1 || preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $externalEnvironment) !== 1
+                || preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $purpose) !== 1) {
+                throw new InvalidArgumentException('Provider configuration qualification is unavailable.');
+            }
+            SecurityChangeFence::acquire();
+            /** @var object{id:string,configuration_type:string,connection_id:?string,provider_definition_id:?string,channel:?string,purpose:?string}|null $observed */
+            $observed = DB::table('communication_provider_configurations')->where('id', $configuration->value)
+                ->first(['id', 'configuration_type', 'connection_id', 'provider_definition_id', 'channel', 'purpose']);
+            if ($observed === null) {
+                throw new InvalidArgumentException('Provider configuration qualification is unavailable.');
+            }
+            $kind = ProviderConfigurationKind::tryFrom($observed->configuration_type);
+            if ($kind === null || $kind === ProviderConfigurationKind::ProviderDefinition
+                || ($kind !== ProviderConfigurationKind::ProviderConnection
+                    && ($observed->channel !== $channel->value || $observed->purpose !== $purpose))) {
+                throw new InvalidArgumentException('Provider configuration qualification context is unavailable.');
+            }
+            $this->acquireQualificationChannelFence($configuration, $channel);
+            /** @var object{id:string,configuration_type:string,owner_kind:string,owner_id:string,context_kind:string,context_id:string,connection_id:?string,provider_definition_id:?string,state:string,version:int|string,channel:?string,purpose:?string,details:mixed}|null $row */
+            $row = DB::table('communication_provider_configurations')->where('id', $configuration->value)->lockForUpdate()->first([
+                'id', 'configuration_type', 'owner_kind', 'owner_id', 'context_kind', 'context_id', 'connection_id',
+                'provider_definition_id', 'state', 'version', 'channel', 'purpose', 'details',
+            ]);
+            if ($row === null || (int) $row->version !== $expectedVersion
+                || $row->state === ProviderConfigurationState::Archived->value) {
+                throw new InvalidArgumentException('Provider configuration qualification is stale or unavailable.');
+            }
+            $adapter = $this->adapterForConfiguration($row, $channel);
+            $probe = $this->adapters->providerConfigurationQualificationProbe($adapter->identity, $adapter->version);
+            $request = new ProviderConfigurationQualificationRequest(
+                $configuration,
+                $expectedVersion,
+                $kind,
+                $channel,
+                $externalEnvironment,
+                $purpose,
+                $adapter->identity,
+                $adapter->version,
+            );
+            if ($kind === ProviderConfigurationKind::Route) {
+                $this->assertCurrentRouteChannelQualification($row, $channel, $externalEnvironment, $purpose);
+            }
+            $before = $this->rowSnapshot($row, (int) $row->version, $this->decodeObject($row->details));
+            $this->authority->verify('provider_configuration.qualify', $actor, $before, [
+                ...$before,
+                'qualification' => [
+                    'channel' => $channel->value,
+                    'purpose' => $purpose,
+                    'external_environment' => $externalEnvironment,
+                    'adapter_identity' => $adapter->identity,
+                    'adapter_version' => $adapter->version,
+                ],
+            ], $reason);
+
+            // External probes are never retried by the transaction manager.
+            $observation = $probe->inspect($request);
+            if ($observation->checkedAt->isAfter(CarbonImmutable::now())
+                || ($observation->result === ChannelQualificationResult::Qualified
+                    && $observation->providerRightsReference === null)) {
+                throw new InvalidArgumentException('Provider configuration qualification observation is unavailable.');
+            }
+            $evidence = CanonicalIdentifier::generate();
+            DB::table('communication_provider_configuration_qualification_evidence')->insert([
+                'id' => $evidence->value,
+                'configuration_id' => $configuration->value,
+                'configuration_version' => $expectedVersion,
+                'channel' => $channel->value,
+                'external_environment' => $externalEnvironment,
+                'adapter_identity' => $adapter->identity,
+                'adapter_version' => $adapter->version,
+                'purpose' => $purpose,
+                'method' => $observation->method,
+                'actual_result' => $observation->result->value,
+                'checked_at' => $observation->checkedAt,
+                'recheck_at' => $observation->recheckAt,
+                'provider_rights_reference' => $observation->providerRightsReference,
+                'evidence_reference' => $observation->evidenceReference,
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'recorded_at' => now(),
+            ]);
+
+            return $evidence;
+        }, 1);
+    }
+
+    /** @param object{id:string,configuration_type:string,provider_definition_id:?string,connection_id:?string,sender_identity_id:?string,external_registration_id:?string,channel_contract_version_id:?string,channel_contract_revision:int|string|null,version:int|string,channel:?string,purpose:?string,details:mixed} $row */
+    private function assertActivationReadiness(object $row, ?CanonicalIdentifier $qualification): void
+    {
+        $kind = ProviderConfigurationKind::tryFrom($row->configuration_type)
+            ?? throw new InvalidArgumentException('Provider configuration activation is unavailable.');
+        if ($kind === ProviderConfigurationKind::ProviderDefinition) {
+            $details = $this->decodeObject($row->details);
+            $identity = $details['identity'] ?? null;
+            $version = $details['version'] ?? null;
+            if (! is_string($identity) || ! is_int($version) || $qualification !== null) {
+                throw new InvalidArgumentException('Provider Definition activation requires its registered adapter.');
+            }
+            $this->adapters->get($identity, $version);
+
+            return;
+        }
+        if ($qualification === null) {
+            throw new InvalidArgumentException('Provider configuration activation requires current qualification evidence.');
+        }
+        (new ProviderConfigurationQualificationEvidenceResolver($this->adapters))->requireCurrent($qualification,
+            CanonicalIdentifier::fromString($row->id));
+
+        $parent = $kind === ProviderConfigurationKind::ProviderConnection
+            ? $row->provider_definition_id
+            : $row->connection_id;
+        $expectedType = $kind === ProviderConfigurationKind::ProviderConnection
+            ? ProviderConfigurationKind::ProviderDefinition
+            : ProviderConfigurationKind::ProviderConnection;
+        if (! is_string($parent) || DB::table('communication_provider_configurations')->where('id', $parent)
+            ->where('configuration_type', $expectedType->value)->where('state', ProviderConfigurationState::Active->value)
+            ->exists() === false) {
+            throw new InvalidArgumentException('Provider configuration dependency is not Active.');
+        }
+        if ($kind === ProviderConfigurationKind::ExternalRegistration && $row->sender_identity_id !== null
+            && DB::table('communication_provider_configurations')->where('id', $row->sender_identity_id)
+                ->where('configuration_type', ProviderConfigurationKind::SenderIdentity->value)
+                ->where('state', ProviderConfigurationState::Active->value)->exists() === false) {
+            throw new InvalidArgumentException('Provider configuration dependency is not Active.');
+        }
+        if ($kind === ProviderConfigurationKind::Route) {
+            $channel = ProviderChannel::tryFrom((string) $row->channel)
+                ?? throw new InvalidArgumentException('Provider Route channel is unavailable.');
+            $adapter = $this->adapterForConfiguration($row, $channel);
+            $registrationRequired = ! $adapter->externalRegistrationIsNotApplicable($channel, (string) $row->purpose);
+            $sender = DB::table('communication_provider_configurations')->where('id', $row->sender_identity_id ?? null)
+                ->where('configuration_type', ProviderConfigurationKind::SenderIdentity->value)
+                ->where('state', ProviderConfigurationState::Active->value)->exists();
+            $registration = $row->external_registration_id !== null && DB::table('communication_provider_configurations')
+                ->where('id', $row->external_registration_id)->where('configuration_type', ProviderConfigurationKind::ExternalRegistration->value)
+                ->where('state', ProviderConfigurationState::Active->value)->exists();
+            /** @var object{catalogue_id:string,revision:int|string,state:string}|null $contract */
+            $contract = DB::table('communication_channel_contract_versions')->where('id', $row->channel_contract_version_id)
+                ->sharedLock()->first(['catalogue_id', 'revision', 'state']);
+            /** @var object{catalogue_id:string,contract_version_id:string,contract_revision:int|string,generation:int|string}|null $selection */
+            $selection = $contract === null ? null : DB::table('communication_channel_effective_contracts')
+                ->where('catalogue_id', $contract->catalogue_id)->sharedLock()->first();
+            $catalogueActive = $contract !== null && DB::table('communication_channel_catalogues')->where('id', $contract->catalogue_id)
+                ->where('state', ChannelCatalogueState::Active->value)->exists();
+            if (! $sender || ($registrationRequired && ! $registration)
+                || ($row->external_registration_id !== null && ! $registration) || $contract === null
+                || (int) $contract->revision !== (int) $row->channel_contract_revision
+                || $contract->state !== ChannelContractVersionState::Published->value || ! $catalogueActive
+                || $selection === null || $selection->contract_version_id !== $row->channel_contract_version_id
+                || (int) $selection->contract_revision !== (int) $row->channel_contract_revision) {
+                throw new InvalidArgumentException('Provider Route dependencies are not Active.');
+            }
+            /** @var object{channel:string,purpose:string,external_environment:string}|null $evidence */
+            $evidence = DB::table('communication_provider_configuration_qualification_evidence')->where('id', $qualification->value)
+                ->first(['channel', 'purpose', 'external_environment']);
+            if ($evidence === null) {
+                throw new InvalidArgumentException('Provider Route qualification is unavailable.');
+            }
+            $this->assertCurrentRouteChannelQualification($row, ProviderChannel::from($evidence->channel),
+                $evidence->external_environment, $evidence->purpose);
+        }
+    }
+
+    /** @param object{id:string,channel_contract_version_id:?string,channel_contract_revision:int|string|null,channel:?string,purpose:?string} $row */
+    private function assertCurrentRouteChannelQualification(
+        object $row,
+        ProviderChannel $channel,
+        string $externalEnvironment,
+        string $purpose,
+    ): void {
+        /** @var object{id:string,catalogue_id:string,revision:int|string,state:string}|null $contract */
+        $contract = DB::table('communication_channel_contract_versions')->where('id', $row->channel_contract_version_id)
+            ->sharedLock()->first(['id', 'catalogue_id', 'revision', 'state']);
+        if ($contract === null || $contract->state !== ChannelContractVersionState::Published->value
+            || (int) $contract->revision !== (int) $row->channel_contract_revision) {
+            throw new InvalidArgumentException('Provider Route channel contract is stale.');
+        }
+        /** @var object{channel:string,state:string}|null $catalogue */
+        $catalogue = DB::table('communication_channel_catalogues')->where('id', $contract->catalogue_id)
+            ->sharedLock()->first(['channel', 'state']);
+        /** @var object{contract_version_id:string,contract_revision:int|string,generation:int|string}|null $selection */
+        $selection = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $contract->catalogue_id)
+            ->sharedLock()->first();
+        if ($catalogue === null || $catalogue->channel !== $channel->value
+            || $catalogue->state !== ChannelCatalogueState::Active->value || $selection === null
+            || $selection->contract_version_id !== $contract->id
+            || (int) $selection->contract_revision !== (int) $contract->revision) {
+            throw new InvalidArgumentException('Provider Route channel selection is not current and Active.');
+        }
+        /** @var string|null $evidence */
+        $evidence = DB::table('communication_channel_qualification_evidence')
+            ->where('catalogue_id', $contract->catalogue_id)->where('contract_version_id', $contract->id)
+            ->where('contract_revision', $contract->revision)->where('selection_generation', $selection->generation)
+            ->where('channel', $channel->value)->where('external_environment', $externalEnvironment)
+            ->where('purpose', $purpose)->orderByDesc('checked_at')->orderByDesc('id')->value('id');
+        if (! is_string($evidence)) {
+            throw new InvalidArgumentException('Provider Route channel qualification evidence is unavailable.');
+        }
+        (new ChannelQualificationEvidenceResolver($this->adapters))->requireCurrent(
+            CanonicalIdentifier::fromString($evidence), CanonicalIdentifier::fromString($contract->catalogue_id),
+            CanonicalIdentifier::fromString($contract->id), (int) $contract->revision, (int) $selection->generation,
+            $channel, $externalEnvironment, $purpose,
+        );
+    }
+
+    /** @param object{configuration_type:string,provider_definition_id:?string,connection_id:?string} $row */
+    private function adapterForConfiguration(object $row, ProviderChannel $channel): ProviderAdapterDefinition
+    {
+        $kind = ProviderConfigurationKind::tryFrom($row->configuration_type)
+            ?? throw new InvalidArgumentException('Provider configuration qualification is unavailable.');
+        $connectionId = $kind === ProviderConfigurationKind::ProviderConnection
+            ? null
+            : $row->connection_id;
+        $definitionId = $kind === ProviderConfigurationKind::ProviderConnection
+            ? $row->provider_definition_id
+            : (is_string($connectionId)
+                ? DB::table('communication_provider_configurations')->where('id', $connectionId)
+                    ->where('configuration_type', ProviderConfigurationKind::ProviderConnection->value)->value('provider_definition_id')
+                : null);
+        if (! is_string($definitionId)) {
+            throw new InvalidArgumentException('Provider configuration adapter is unavailable.');
+        }
+        $stored = DB::table('communication_provider_configurations')->where('id', $definitionId)
+            ->where('configuration_type', ProviderConfigurationKind::ProviderDefinition->value)->value('details');
+        $details = $this->decodeObject($stored);
+        $identity = $details['identity'] ?? null;
+        $version = $details['version'] ?? null;
+        if (! is_string($identity) || ! is_int($version)) {
+            throw new InvalidArgumentException('Provider configuration adapter is unavailable.');
+        }
+
+        return $this->adapters->requireCapability($identity, $version, $channel, ProviderAdapterCapability::Dispatch);
+    }
+
+    private function acquireQualificationChannelFence(CanonicalIdentifier $configuration, ProviderChannel $channel): void
+    {
+        /** @var string|null $catalogue */
+        $catalogue = DB::table('communication_channel_catalogues')->where('channel', $channel->value)->value('id');
+        $type = DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('configuration_type');
+        if (! is_string($catalogue)) {
+            if ($type === ProviderConfigurationKind::ProviderConnection->value) {
+                return;
+            }
+            throw new InvalidArgumentException('Provider configuration channel is unavailable.');
+        }
+        $configurationRow = (object) [
+            'id' => $configuration->value,
+            'configuration_type' => $type,
+            'connection_id' => DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('connection_id'),
+            'sender_identity_id' => DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('sender_identity_id'),
+            'external_registration_id' => DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('external_registration_id'),
+            'channel_contract_version_id' => DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('channel_contract_version_id'),
+        ];
+        $catalogues = array_values(array_unique([...$this->affectedChannelCatalogueIds($configurationRow), $catalogue]));
+        sort($catalogues, SORT_STRING);
+        foreach ($catalogues as $affectedCatalogue) {
+            ChannelDispatchAdmissionFence::acquire(CanonicalIdentifier::fromString($affectedCatalogue));
+        }
     }
 
     /** @return array<string,mixed> */
@@ -457,6 +741,14 @@ final class ProviderConfigurationStore
      */
     private function acquireAffectedChannelFences(object $configuration): void
     {
+        foreach ($this->affectedChannelCatalogueIds($configuration) as $catalogue) {
+            ChannelDispatchAdmissionFence::acquire(CanonicalIdentifier::fromString($catalogue));
+        }
+    }
+
+    /** @return list<string> */
+    private function affectedChannelCatalogueIds(object $configuration): array
+    {
         $type = ProviderConfigurationKind::tryFrom((string) $configuration->configuration_type)
             ?? throw new InvalidArgumentException('Provider configuration is unavailable.');
         $routes = DB::table('communication_provider_configurations as route')
@@ -476,9 +768,7 @@ final class ProviderConfigurationStore
 
         /** @var list<string> $catalogues */
         $catalogues = $routes->distinct()->orderBy('contract.catalogue_id')->pluck('contract.catalogue_id')->all();
-        foreach ($catalogues as $catalogue) {
-            ChannelDispatchAdmissionFence::acquire(CanonicalIdentifier::fromString($catalogue));
-        }
+        return $catalogues;
     }
 
     /** @param array<string,mixed> $value */

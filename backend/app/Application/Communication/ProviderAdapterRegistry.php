@@ -53,6 +53,13 @@ final class ProviderAdapterRegistry
         return $definition->qualificationProbe;
     }
 
+    /** Resolve only a code-owned probe for exact provider-configuration evidence. */
+    public function providerConfigurationQualificationProbe(string $identity, int $version): ProviderConfigurationQualificationProbe
+    {
+        return $this->get($identity, $version)->configurationQualificationProbe
+            ?? throw new InvalidArgumentException('Registered provider configuration qualification probe is unavailable.');
+    }
+
     private function key(string $identity, int $version): string
     {
         return $identity.'@'.$version;

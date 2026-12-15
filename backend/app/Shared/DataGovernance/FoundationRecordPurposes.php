@@ -239,8 +239,9 @@ final class FoundationRecordPurposes
             ['communication.provider_configuration', 6, 'communication_provider_configurations', 'current non-serving provider configuration metadata', 'created'],
             ['communication.provider_configuration_history', 4, 'communication_provider_configuration_history', 'immutable provider configuration change provenance', 'created'],
             ['communication.channel_qualification_evidence', 4, 'communication_channel_qualification_evidence', 'independent version and generation bound provider qualification evidence', 'created'],
+            ['communication.provider_configuration_qualification', 4, 'communication_provider_configuration_qualification_evidence', 'independent exact provider configuration version and external rights qualification evidence', 'created'],
         ] as [$code, $category, $table, $purpose, $anchor]) {
-            $source = $code === 'communication.channel_qualification_evidence'
+            $source = in_array($code, ['communication.channel_qualification_evidence', 'communication.provider_configuration_qualification'], true)
                 ? 'GF-05A '.$table.' / Group 12 CPR.R014'
                 : 'GF-05A '.$table.' / Group 12 §§8, 16.7';
             $registry->register(new RecordPurpose($code, $category, 'Communication',
