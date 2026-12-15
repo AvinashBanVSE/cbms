@@ -12,6 +12,7 @@ use App\Shared\DataGovernance\ClearanceBoundary;
 use App\Shared\DataGovernance\ClearanceSelector;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -26,6 +27,10 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
 
     public function authorize(DataProtectionChange $change): void
     {
+        if (in_array($change->operation, ['clearances.grant', 'clearances.modify', 'clearances.expand',
+            'clearances.suspend', 'clearances.restore', 'clearances.revoke', 'clearances.review', 'classifications.customize'], true)) {
+            SecurityChangeFence::assertHeld();
+        }
         if ($change->actor !== null && $change->actor->value !== $this->actor->account->value) {
             throw new InvalidArgumentException('Data protection audit actor does not match the authenticated actor.');
         }

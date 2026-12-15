@@ -2376,7 +2376,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'ends_at' => $boundary->endsAt?->format('Y-m-d\TH:i:s.uP')], JSON_THROW_ON_ERROR);
         $change = new DataProtectionChange('clearances.grant', $organization,
             CanonicalIdentifier::generate(), [], [$snapshot], []);
-        $adapter->authorize($change);
+        $this->deny(fn () => $adapter->authorize($change));
+        DB::transaction(function () use ($adapter, $change): void {
+            SecurityChangeFence::acquire();
+            $adapter->authorize($change);
+        });
         $missingSelector = json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR);
         unset($missingSelector['selector'], $missingSelector['selector_elements']);
         $missingSelectorChange = new DataProtectionChange('clearances.grant', $organization,
