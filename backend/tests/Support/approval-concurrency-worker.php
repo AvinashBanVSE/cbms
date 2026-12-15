@@ -227,9 +227,7 @@ $actor = in_array($action, ['approve', 'reject'], true) ? (getenv('GF04C_REVIEWE
 $context = ApprovalResolutionContext::fromVerifiedFacts($actor, $accountContext, $businessContext, $operationIdentity,
     $targetReference, ['role-a'], governingEntity: $businessContext);
 $registry = new ApprovalOperationRegistry;
-if ($sessionEffect || (is_string(getenv('GF04C_EFFECT_KEY')) && getenv('GF04C_EFFECT_KEY') !== '')) {
-    $registry->register($operation);
-}
+$registry->register($operation);
 $service = new ApprovalService(new ApprovalPolicyResolver,
     new ExecutionTransaction(new EventRegistry), new AttemptReconciler, $registry);
 file_put_contents($barrier.'/attempting-'.$workerLabel, 'ready', LOCK_EX);
