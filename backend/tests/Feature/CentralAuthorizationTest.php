@@ -344,7 +344,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$unprivileged, $unprivilegedSession] = $this->account($provider);
         $foreignProvider = $this->business('provider');
         $this->grant($unprivileged, 'configuration.update');
-        $this->scopeRow($unprivileged, $foreignProvider, 'Self');
+        $this->scopeRow($unprivileged, $foreignProvider, 'Selected');
         $deniedStore = new ProviderConfigurationStore(
             new AuthenticatedProviderConfigurationChange($this->evaluator, $unprivileged, $unprivilegedSession,
                 self::SECRET, $safeguards),
