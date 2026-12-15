@@ -7,14 +7,18 @@ namespace App\Application\DataProtection;
 use App\Application\Authorization\AuthorityEvidence;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\CentralAuthorization;
+use App\Application\Authorization\EffectiveGrant;
 use App\Application\Authorization\ProtectedRoleIdentity;
 use App\Application\Authorization\RoleOwner;
+use App\Application\Configuration\SecurityPolicyOperation;
+use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Shared\DataGovernance\ClearanceContext;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\DataProtection;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -94,6 +98,55 @@ final class DataProtectionAccess
     }
 
     /**
+     * Require current exact field Clearance for a policy mutation while retaining the writer's security fence.
+     * The operation schema selects only the columns that its registered mutation can change.
+     */
+    public function assertConfigurationWrite(TrustedContext $actor, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, RoleOwner $target,
+        SessionPolicyOperation|SecurityPolicyOperation $operation, EffectiveGrant $expectedGrant): void
+    {
+        AuthorityEvidence::requireTransaction();
+        SecurityChangeFence::assertHeld();
+        $resource = $operation instanceof SessionPolicyOperation
+            ? 'session_setting_revisions' : 'security_setting_revisions';
+        $fields = match ($operation) {
+            SessionPolicyOperation::Configure, SessionPolicyOperation::RemoveOverride,
+            SecurityPolicyOperation::Configure, SecurityPolicyOperation::RemoveOverride => ['setting_key', 'local_value'],
+            SessionPolicyOperation::SetLockedMaximum => ['setting_key', 'locked_maximum'],
+            SessionPolicyOperation::SetOverrideEligibility,
+            SecurityPolicyOperation::SetOverrideEligibility => ['setting_key', 'override_eligible'],
+            SessionPolicyOperation::Synchronize => ['setting_key', 'local_value', 'override_eligible', 'locked_maximum'],
+            SecurityPolicyOperation::Synchronize => ['setting_key', 'local_value', 'override_eligible'],
+            default => throw new InvalidArgumentException('Authorization unavailable.'),
+        };
+        $currentGrant = $operation instanceof SessionPolicyOperation
+            ? $this->authorization->sessionPolicy($actor, $session, $secret, $operation, $target)['grant']
+            : $this->authorization->securityPolicy($actor, $session, $secret, $operation, $target)['grant'];
+        if (! $this->sameGrant($currentGrant, $expectedGrant)) {
+            throw new InvalidArgumentException('Authorization unavailable.');
+        }
+        $scope = (new AuthorityScope)->resolve($target->id);
+        if ($scope->type !== $target->type || $scope->id->value !== $target->id->value) {
+            throw new InvalidArgumentException('Authorization unavailable.');
+        }
+        ClearanceTarget::configurationScope($scope, $target->id->value, true);
+        foreach ($fields as $field) {
+            $element = $this->elements->get($resource, $field);
+            if (! in_array($operation->value, $element->clearanceOperations, true)) {
+                throw new InvalidArgumentException('Authorization unavailable.');
+            }
+            $classification = $this->classification->resolve($target->id->value, $resource, $field);
+            $cleared = $currentGrant->protected !== null || $classification === 'normal'
+                || $this->clearance->resolve(new ClearanceContext($target->id->value, $resource, $operation->value,
+                    $field, $target->id->value, true, $actor->context->value), $actor->account->value,
+                    new DateTimeImmutable)->sensitive;
+            if (! DataProtection::canDiscloseElement($element, $classification, true, $cleared)) {
+                throw new InvalidArgumentException('Authorization unavailable.');
+            }
+        }
+    }
+
+    /**
      * Internal candidate review projection. The owning binding separately authenticates actual decisions and
      * verifies request/stage/segregation. No partial rows, hidden-target counts, credentials or host details are returned.
      *
@@ -139,5 +192,19 @@ final class DataProtectionAccess
                 $operation, $field, $record->value, true, $context->value), $account->value, new DateTimeImmutable)->sensitive;
 
         return DataProtection::canDiscloseElement($element, $classification, true, $clearance);
+    }
+
+    private function sameGrant(EffectiveGrant $current, EffectiveGrant $expected): bool
+    {
+        $currentProtected = $current->protected;
+        $expectedProtected = $expected->protected;
+
+        return $current->source === $expected->source && $current->id === $expected->id
+            && (($currentProtected === null && $expectedProtected === null)
+                || ($currentProtected !== null && $expectedProtected !== null
+                    && $currentProtected->portal->value === $expectedProtected->portal->value
+                    && $currentProtected->account->value === $expectedProtected->account->value
+                    && $currentProtected->role->value === $expectedProtected->role->value
+                    && $currentProtected->assignment->value === $expectedProtected->assignment->value));
     }
 }

@@ -88,11 +88,15 @@ final readonly class AuthenticatedDataProtectionChange implements DataProtection
                 if ($element->nonDisclosable) {
                     throw new InvalidArgumentException('Security material is not clearance-disclosable.');
                 }
-                if ($snapshot['resource_key'] !== 'normal_sessions'
+                if (! in_array($snapshot['resource_key'], ['normal_sessions', 'session_setting_revisions', 'security_setting_revisions'], true)
                     || ! in_array($snapshot['operation_key'], $element->clearanceOperations, true)) {
                     throw new InvalidArgumentException('Clearance lacks a currently qualified data operation and target.');
                 }
-                ClearanceTarget::sessionAccount($change->owner, $snapshot['target_key'], requireActive: $change->operation !== 'clearances.view');
+                if ($snapshot['resource_key'] === 'normal_sessions') {
+                    ClearanceTarget::sessionAccount($change->owner, $snapshot['target_key'], requireActive: $change->operation !== 'clearances.view');
+                } else {
+                    ClearanceTarget::configurationScope($change->owner, $snapshot['target_key'], requireActive: $change->operation !== 'clearances.view');
+                }
                 $end = $snapshot['ends_at'] ?? null;
                 if ($end !== null && ! is_string($end)) {
                     throw new InvalidArgumentException('Clearance validity is invalid.');

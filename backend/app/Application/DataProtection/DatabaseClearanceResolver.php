@@ -41,8 +41,14 @@ final class DatabaseClearanceResolver
             $business = $scopes->resolve(CanonicalIdentifier::fromString($context->business));
             $registry = $this->elements ?? FoundationDataElements::registry();
             $element = $registry->get($context->resource, $context->field);
-            $targetAccount = $context->resource === 'normal_sessions'
-                ? ClearanceTarget::sessionAccount($business, $context->target) : null;
+            $targetAccount = null;
+            if ($context->resource === 'normal_sessions') {
+                $targetAccount = ClearanceTarget::sessionAccount($business, $context->target);
+            } elseif (in_array($context->resource, ['session_setting_revisions', 'security_setting_revisions'], true)) {
+                ClearanceTarget::configurationScope($business, $context->target);
+            } else {
+                throw new InvalidArgumentException('Clearance resource is unavailable.');
+            }
             $scopeTargets = [$context->business];
             if ($targetAccount !== null && $business->type === 'organization') {
                 array_push($scopeTargets, ...$scopes->affectedUnits($targetAccount, $business));

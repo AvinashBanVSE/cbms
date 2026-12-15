@@ -25,11 +25,11 @@ final class ClearanceDependencyLifecycle
         self::terminate('Account terminated', $account->value, $version, $operation,
             static fn (Builder $query) => $query->where(fn (Builder $affected) => $affected
                 ->where(fn (Builder $subject) => $subject->where('subject_kind', 'user')->where('subject_id', $account->value))
-                ->orWhere('target_key', $account->value)
                 ->orWhere(fn (Builder $records) => $records->where('resource_key', 'normal_sessions')
-                    ->whereIn('target_key', DB::table('normal_sessions as session')
-                        ->join('account_session_identities as identity', 'identity.id', '=', 'session.identity_id')
-                        ->where('identity.user_id', $account->value)->selectRaw('session.id::text')))));
+                    ->where(fn (Builder $targets) => $targets->where('target_key', $account->value)
+                        ->orWhereIn('target_key', DB::table('normal_sessions as session')
+                            ->join('account_session_identities as identity', 'identity.id', '=', 'session.identity_id')
+                            ->where('identity.user_id', $account->value)->selectRaw('session.id::text'))))));
     }
 
     public static function roleArchived(CanonicalIdentifier $role, int $version): void

@@ -60,6 +60,7 @@ use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Application\Configuration\ConfigurationInitialization;
+use App\Application\Configuration\DatabaseConfigurationSafeguards;
 use App\Application\Configuration\DatabaseConfigurationFreshProof;
 use App\Application\Configuration\SecurityPolicyChange;
 use App\Application\Configuration\SecurityPolicyOperation;
@@ -76,6 +77,7 @@ use App\Application\DataProtection\ClearanceAccountRestoration;
 use App\Application\DataProtection\ClearanceDependencyLifecycle;
 use App\Application\DataProtection\ClearanceManagementCeilings;
 use App\Application\DataProtection\ClearanceScopeRestoration;
+use App\Application\DataProtection\ClearanceTarget;
 use App\Application\DataProtection\DatabaseClearanceResolver;
 use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
 use App\Application\DataProtection\DataProtectionAccess;
@@ -870,6 +872,152 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         }));
     }
 
+    public function test_session_policy_writer_clearance_requires_exact_configuration_fields_and_target(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        $other = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        $this->scopeRow($actor, $owner, 'Self');
+        $this->grant($actor, SessionPolicyOperation::Configure->value);
+        $elements = FoundationDataElements::registry();
+        $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $assertWrite = function () use ($access, $actor, $session, $owner): void {
+            DB::transaction(function () use ($access, $actor, $session, $owner): void {
+                SecurityChangeFence::acquire();
+                $grant = $this->evaluator->sessionPolicy($actor, $session, self::SECRET,
+                    SessionPolicyOperation::Configure, $owner)['grant'];
+                $access->assertConfigurationWrite($actor, $session, self::SECRET, $owner,
+                    SessionPolicyOperation::Configure, $grant);
+            }, 3);
+        };
+
+        $this->deny($assertWrite);
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        $clearances = new SensitiveClearanceGovernance($elements);
+        foreach (['setting_key', 'local_value'] as $field) {
+            $clearances->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value,
+                'user', $actor->account->value, $owner->id->value, 'session_setting_revisions',
+                SessionPolicyOperation::Configure->value, $field, $owner->id->value, 'Active',
+                new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact configuration field Clearance', $authority);
+        }
+        $assertWrite();
+
+        $boundary = new ClearanceBoundary($owner->id->value, 'session_setting_revisions', 'Selected',
+            ['foundation.session-setting-revisions.local-value'], [SessionPolicyOperation::Configure->value],
+            [$other->id->value], new \DateTimeImmutable('-1 minute'), null);
+        $this->deny(fn () => ClearanceTarget::validateBoundary($owner, $boundary, $elements));
+    }
+
+    public function test_database_configuration_safeguards_bind_clearance_and_fail_closed_for_required_approval(): void
+    {
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $this->writeSessionPolicy($this->policyWriter(), $root, $rootSession, $main,
+            SessionPolicyOperation::Synchronize, $this->initialSessionPolicy()->values, []);
+
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        $password = 'fixture-configuration-writer-password';
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT), 'established_at' => now(),
+        ]);
+        $proof = new SessionAdministrationProof($password, null);
+        $this->scopeRow($actor, $owner, 'Self');
+        $this->grant($actor, SessionPolicyOperation::Configure->value);
+        $this->writeSessionPolicy($this->policyWriter(), $root, $rootSession, $owner,
+            SessionPolicyOperation::SetOverrideEligibility, ['session.web_limit' => true], ['session.web_limit' => 0]);
+
+        $elements = FoundationDataElements::registry();
+        $access = new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+            new DatabaseEffectiveClassificationResolver($elements), $elements);
+        $safeguards = new DatabaseConfigurationSafeguards(new DatabaseConfigurationFreshProof($this->sessionLedger),
+            $access, new ApprovalPolicyResolver);
+        $readiness = new class implements AdministrativePathReadiness
+        {
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return true;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return false;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return true;
+            }
+        };
+        $writer = new SessionPolicyWriter(app(SessionSettings::class), $this->evaluator,
+            new ExecutionTransaction(new EventRegistry), new InitializationSynchronization, $safeguards,
+            new AdministrativeLockout($this->evaluator, $readiness, $this));
+        $change = new SessionPolicyChange(SessionPolicyOperation::Configure,
+            ['session.web_limit' => 2], ['session.web_limit' => 1]);
+        $auditCount = DB::table('mandatory_audit')->where('owner', 'security')->count();
+        $this->deny(fn () => $writer->execute($actor, $session, self::SECRET, $owner, $change,
+            'configuration-clearance-required', $proof));
+        self::assertSame(1, DB::table('session_setting_revisions')->where('scope_id', $owner->id->value)->count());
+        self::assertSame($auditCount, DB::table('mandatory_audit')->where('owner', 'security')->count());
+
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), $elements, $root, $rootSession, self::SECRET, $this);
+        $governance = new SensitiveClearanceGovernance($elements);
+        foreach (['setting_key', 'local_value'] as $field) {
+            $governance->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value,
+                'user', $actor->account->value, $owner->id->value, 'session_setting_revisions',
+                SessionPolicyOperation::Configure->value, $field, $owner->id->value, 'Active',
+                new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact configuration field Clearance', $authority);
+        }
+        $attempt = $writer->execute($actor, $session, self::SECRET, $owner, $change,
+            'configuration-clearance-required', $proof);
+        self::assertSame(2, (int) DB::table('session_setting_revisions')->where('scope_id', $owner->id->value)
+            ->where('setting_key', 'session.web_limit')->orderByDesc('revision')->value('revision'));
+        self::assertSame($auditCount + 1, DB::table('mandatory_audit')->where('owner', 'security')->count());
+        self::assertDatabaseHas('execution_attempts', ['id' => $attempt, 'status' => 'committed']);
+
+        $this->writeSecurityPolicy($this->securityWriter(), $root, $rootSession, $main,
+            SecurityPolicyOperation::Synchronize, $this->initialSecurityPolicy()->values, []);
+        $this->writeSecurityPolicy($this->securityWriter(), $root, $rootSession, $owner,
+            SecurityPolicyOperation::SetOverrideEligibility, ['password.minimum' => true], ['password.minimum' => 0]);
+        $this->grant($actor, SecurityPolicyOperation::Configure->value);
+        $securityWriter = new SecurityPolicyWriter(app(SecuritySettings::class), $this->evaluator,
+            new ExecutionTransaction(new EventRegistry), new InitializationSynchronization, $safeguards,
+            new AdministrativeLockout($this->evaluator, $readiness, $this));
+        $securityChange = new SecurityPolicyChange(SecurityPolicyOperation::Configure,
+            ['password.minimum' => 10], ['password.minimum' => 1]);
+        $this->deny(fn () => $securityWriter->execute($actor, $session, self::SECRET, $owner, $securityChange,
+            'security-configuration-clearance-required', $proof));
+        self::assertSame(1, DB::table('security_setting_revisions')->where('scope_id', $owner->id->value)->count());
+        foreach (['setting_key', 'local_value'] as $field) {
+            $governance->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value,
+                'user', $actor->account->value, $owner->id->value, 'security_setting_revisions',
+                SecurityPolicyOperation::Configure->value, $field, $owner->id->value, 'Active',
+                new \DateTimeImmutable('-1 minute'), null), $root->account, 'Exact security configuration field Clearance', $authority);
+        }
+        $securityAttempt = $securityWriter->execute($actor, $session, self::SECRET, $owner, $securityChange,
+            'security-configuration-clearance-required', $proof);
+        self::assertSame(10, (int) DB::table('security_setting_revisions')->where('scope_id', $owner->id->value)
+            ->where('setting_key', 'password.minimum')->orderByDesc('revision')->value('local_value'));
+        self::assertDatabaseHas('execution_attempts', ['id' => $securityAttempt, 'status' => 'committed']);
+
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value,
+            $owner->type, $owner->id->value, ApprovalPolicySource::BUSINESS, null,
+            SessionPolicyOperation::Configure->value, ['target' => $owner->id->value], [],
+            [new ApprovalStage('configuration-review', 0, 1, [['kind' => 'user', 'reference' => $root->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $root->account->value);
+        (new ApprovalPolicyStore)->create($policy, $root->account->value, 'Require configuration review');
+        $auditCount = DB::table('mandatory_audit')->where('owner', 'security')->count();
+        $this->deny(fn () => $writer->execute($actor, $session, self::SECRET, $owner,
+            new SessionPolicyChange(SessionPolicyOperation::Configure,
+                ['session.web_limit' => 3], ['session.web_limit' => 2]), 'configuration-approval-required', $proof));
+        self::assertSame(2, (int) DB::table('session_setting_revisions')->where('scope_id', $owner->id->value)
+            ->where('setting_key', 'session.web_limit')->orderByDesc('revision')->value('local_value'));
+        self::assertSame($auditCount, DB::table('mandatory_audit')->where('owner', 'security')->count());
+    }
+
     public function test_non_session_security_writer_rolls_back_incompatible_policy_and_preserves_identifier_access(): void
     {
         [$main, $root, $rootSession] = $this->policyRoot();
@@ -930,10 +1078,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $this->writeSessionPolicy($writes, $root, $session, $main, SessionPolicyOperation::Configure, [$web => 1], [$web => 2]));
         self::assertSame(2, app(SessionSettings::class)->readPolicy($main->id)[$web]);
         self::assertSame(2, DB::table('mandatory_audit')->where('owner', 'security')->count());
-        self::assertFalse(app()->bound(SessionPolicySafeguards::class));
+        self::assertTrue(app()->bound(SessionPolicySafeguards::class));
+        self::assertTrue(app()->bound(SecurityPolicySafeguards::class));
         app()->instance(SessionBindingProvider::class, $this);
         app()->instance(CentralAuthorization::class, $this->evaluator);
+        app()->instance(SessionLedger::class, $this->sessionLedger);
         self::assertInstanceOf(DatabaseSessionAdministrationSafeguards::class, app(SessionAdministrationSafeguards::class));
+        self::assertInstanceOf(DatabaseConfigurationSafeguards::class, app(SessionPolicySafeguards::class));
+        self::assertInstanceOf(DatabaseConfigurationSafeguards::class, app(SecurityPolicySafeguards::class));
     }
 
     /** Invoke the gateway while preserving the existing fixture transaction. */

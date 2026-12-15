@@ -33,10 +33,17 @@ final readonly class DatabaseClearanceRestoration
         }
         (new AuthorizationCatalogue)->availableOperation((string) $grantSnapshot['operation_key'], $owner->type);
         $element = $this->elements->get((string) $grantSnapshot['resource_key'], (string) $grantSnapshot['field_key']);
-        if ($element->nonDisclosable || $element->resource !== 'normal_sessions') {
+        if ($element->nonDisclosable
+            || ! in_array((string) $grantSnapshot['operation_key'], $element->clearanceOperations, true)) {
             throw new InvalidArgumentException('Current resource restoration is unavailable.');
         }
-        ClearanceTarget::sessionAccount($owner, (string) $grantSnapshot['target_key']);
+        if ($element->resource === 'normal_sessions') {
+            ClearanceTarget::sessionAccount($owner, (string) $grantSnapshot['target_key']);
+        } elseif (in_array($element->resource, ['session_setting_revisions', 'security_setting_revisions'], true)) {
+            ClearanceTarget::configurationScope($owner, (string) $grantSnapshot['target_key']);
+        } else {
+            throw new InvalidArgumentException('Current resource restoration is unavailable.');
+        }
         foreach ($affectedAccounts as $beneficiary) {
             if ($scope->accountContext(CanonicalIdentifier::fromString($beneficiary))->id->value !== $owner->id->value) {
                 throw new InvalidArgumentException('Current Clearance restoration beneficiary is unavailable.');

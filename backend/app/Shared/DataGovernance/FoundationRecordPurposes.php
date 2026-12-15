@@ -214,8 +214,8 @@ final class FoundationRecordPurposes
         foreach ([
             ['provider.relationship', 6, 'service_provider_relationships', 'versioned exact service Provider relationship', 'effective_end', ['provider', 'organization']],
             ['installation.deployment_secret', 10, 'deployment_secrets', 'temporary protected installation proof', 'effective_end', ['main']],
-            ['security.session_setting_revision', 6, 'session_setting_revisions', 'versioned Session security configuration', 'effective_end', ['main']],
-            ['security.policy_revision', 6, 'security_setting_revisions', 'versioned Authentication security configuration', 'effective_end', ['main']],
+            ['security.session_setting_revision', 6, 'session_setting_revisions', 'versioned Session security configuration', 'effective_end', ['main', 'provider', 'organization', 'unit']],
+            ['security.policy_revision', 6, 'security_setting_revisions', 'versioned Authentication security configuration', 'effective_end', ['main', 'provider', 'organization', 'unit']],
         ] as [$code, $category, $table, $purpose, $anchor, $contexts]) {
             $registry->register(new RecordPurpose($code, $category, 'Provider and Security Configuration', 'GF-01B / Group 13 '.$table,
                 $purpose, 'sensitive', $category === 10, $contexts, $anchor, storage: 'PostgreSQL', access: 'exact Provider or security operation',

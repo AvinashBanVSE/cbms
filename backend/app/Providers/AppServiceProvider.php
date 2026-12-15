@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Application\Authorization\CentralAuthorization;
 use App\Application\Authorization\FoundationAuthorization;
 use App\Application\Configuration\ConfigurationInitialization;
+use App\Application\Configuration\DatabaseConfigurationSafeguards;
 use App\Application\Configuration\PlatformSettingDefinitions;
+use App\Application\Configuration\SecurityPolicySafeguards;
 use App\Application\Configuration\SecuritySettings;
+use App\Application\Configuration\SessionPolicySafeguards;
+use App\Application\DataProtection\DataProtectionAccess;
+use App\Application\DataProtection\DatabaseClearanceResolver;
+use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\OperationRegistry;
 use App\Application\Installation\DeploymentSecretVerifier;
@@ -24,6 +31,8 @@ use App\Application\Security\SessionSettingDefinitions;
 use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpChallengePolicyResolver;
 use App\Shared\Configuration\TypedConfiguration;
+use App\Shared\DataGovernance\DataElementRegistry;
+use App\Shared\DataGovernance\FoundationDataElements;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -40,6 +49,21 @@ class AppServiceProvider extends ServiceProvider
 
             return $events;
         });
+        $this->app->singleton(DataElementRegistry::class, static fn (): DataElementRegistry => FoundationDataElements::registry());
+        $this->app->singleton(DatabaseClearanceResolver::class,
+            static fn (Application $app): DatabaseClearanceResolver => new DatabaseClearanceResolver(
+                elements: $app->make(DataElementRegistry::class)));
+        $this->app->singleton(DatabaseEffectiveClassificationResolver::class,
+            static fn (Application $app): DatabaseEffectiveClassificationResolver => new DatabaseEffectiveClassificationResolver(
+                $app->make(DataElementRegistry::class),
+            ));
+        $this->app->singleton(DataProtectionAccess::class,
+            static fn (Application $app): DataProtectionAccess => new DataProtectionAccess(
+                $app->make(CentralAuthorization::class),
+                $app->make(DatabaseClearanceResolver::class),
+                $app->make(DatabaseEffectiveClassificationResolver::class),
+                $app->make(DataElementRegistry::class),
+            ));
 
         $this->app->singleton(TypedConfiguration::class, static function (): TypedConfiguration {
             $configuration = new TypedConfiguration;
@@ -62,6 +86,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(TotpChallengePolicyResolver::class, SecuritySettings::class);
         $this->app->bind(CredentialSetupPolicyResolver::class, ConfigurationInitialization::class);
         $this->app->bind(SessionAdministrationSafeguards::class, DatabaseSessionAdministrationSafeguards::class);
+        $this->app->bind(SessionPolicySafeguards::class, DatabaseConfigurationSafeguards::class);
+        $this->app->bind(SecurityPolicySafeguards::class, DatabaseConfigurationSafeguards::class);
         $this->app->bind(DeploymentSecretVerifier::class, HmacDeploymentSecretVerifier::class);
     }
 

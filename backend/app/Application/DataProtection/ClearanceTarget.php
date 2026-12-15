@@ -6,6 +6,8 @@ namespace App\Application\DataProtection;
 
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\RoleOwner;
+use App\Application\Configuration\SecurityPolicyOperation;
+use App\Application\Configuration\SessionPolicyOperation;
 use App\Shared\DataGovernance\ClearanceBoundary;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -13,22 +15,59 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-/** Resolve the exact supported target from its Account or Session owner before accepting a clearance boundary. */
+/** Resolve exact Session or configuration targets before accepting a Clearance boundary. */
 final class ClearanceTarget
 {
     public static function validateBoundary(RoleOwner $owner, ClearanceBoundary $boundary, DataElementRegistry $elements,
         bool $requireActive = true): void
     {
-        if ($boundary->business !== $owner->id->value || $boundary->resource !== 'normal_sessions') {
+        if ($boundary->business !== $owner->id->value || ! in_array($boundary->resource,
+            ['normal_sessions', 'session_setting_revisions', 'security_setting_revisions'], true)) {
             throw new InvalidArgumentException('Clearance boundary has no qualified resource and governing target.');
         }
         foreach ($boundary->operations as $operation) {
+            $validConfigurationOperation = match ($boundary->resource) {
+                'session_setting_revisions' => SessionPolicyOperation::tryFrom($operation) !== null
+                    && $operation !== SessionPolicyOperation::View->value,
+                'security_setting_revisions' => SecurityPolicyOperation::tryFrom($operation) !== null
+                    && $operation !== SecurityPolicyOperation::View->value,
+                default => false,
+            };
+            if ($boundary->resource !== 'normal_sessions' && ! $validConfigurationOperation) {
+                throw new InvalidArgumentException('Clearance operation is outside the exact configuration writer contract.');
+            }
             if (array_diff($boundary->elements, $elements->clearanceSelection($boundary->resource, $operation)) !== []) {
                 throw new InvalidArgumentException('Clearance boundary includes a field outside the qualified operation.');
             }
         }
         foreach ($boundary->targets as $target) {
-            self::sessionAccount($owner, $target, $requireActive);
+            if ($boundary->resource === 'normal_sessions') {
+                self::sessionAccount($owner, $target, $requireActive);
+            } else {
+                self::configurationScope($owner, $target, $requireActive);
+            }
+        }
+    }
+
+    public static function configurationScope(RoleOwner $owner, string $target, bool $requireActive = true): void
+    {
+        $id = CanonicalIdentifier::fromString($target);
+        if ($id->value !== $owner->id->value) {
+            throw new InvalidArgumentException('Clearance configuration target is outside its governing scope.');
+        }
+        if ($owner->type === 'main') {
+            if ((new AuthorityScope)->resolve($id)->type !== 'main') {
+                throw new InvalidArgumentException('Clearance configuration target is unavailable.');
+            }
+
+            return;
+        }
+        $query = DB::table('business_entities')->where('id', $id->value)->where('kind', $owner->type);
+        if ($requireActive) {
+            $query->where('state', 'Active');
+        }
+        if (! $query->sharedLock()->exists()) {
+            throw new InvalidArgumentException('Clearance configuration target is unavailable.');
         }
     }
 
