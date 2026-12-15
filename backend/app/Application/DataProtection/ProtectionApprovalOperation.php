@@ -26,7 +26,6 @@ use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 use SensitiveParameter;
 
 final class ProtectionApprovalOperation implements ApprovalOperationContract, DataProtectionChangeAuthority, ReviewerAuthorityBinding
@@ -42,24 +41,31 @@ final class ProtectionApprovalOperation implements ApprovalOperationContract, Da
     /** @var array<string,array{type:string,id:string,ceiling_id?:string}> */
     private array $sources = [];
 
-    public function __construct(
+    private function __construct(
         private readonly CentralAuthorization $authorization,
         private readonly ProtectionCommand $command,
         private readonly CanonicalIdentifier $requester,
         private readonly TrustedContext $actor,
-        CanonicalIdentifier $session,
-        #[SensitiveParameter] string $secret,
         private readonly ?string $requestId,
-        SessionLedger $sessions,
-        #[SensitiveParameter] SessionAdministrationProof $proof,
     ) {
         SecurityChangeFence::assertHeld();
-        $this->authorization->assertAuthenticated($actor, $session, $secret);
-        if (! $sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
-            throw new InvalidArgumentException('Protection proof unavailable.');
-        }
         $this->working = (new AuthorityScope)->resolve($actor->context);
         $this->transaction = $this->transactionId();
+    }
+
+    /** Return failure without rolling back the account-wide challenge counter. */
+    public static function authenticate(CentralAuthorization $authorization, ProtectionCommand $command,
+        CanonicalIdentifier $requester, TrustedContext $actor, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, ?string $requestId, SessionLedger $sessions,
+        #[SensitiveParameter] SessionAdministrationProof $proof): ?self
+    {
+        SecurityChangeFence::assertHeld();
+        $authorization->assertAuthenticated($actor, $session, $secret);
+        if (! $sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
+            return null;
+        }
+
+        return new self($authorization, $command, $requester, $actor, $requestId);
     }
 
     public function requesterId(): CanonicalIdentifier

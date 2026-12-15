@@ -11,11 +11,15 @@ use App\Application\Approval\ApprovalReviewerSelectors;
 use App\Application\Approval\ApprovalSecureError;
 use App\Application\Approval\ApprovalService;
 use App\Application\Approval\UncertainExecution;
+use App\Application\Authorization\AdministrativeLockout;
+use App\Application\Authorization\AdministrativePathReadiness;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\AuthorizationCatalogue;
 use App\Application\Authorization\CentralAuthorization;
+use App\Application\Authorization\GovernanceGateway;
 use App\Application\Authorization\RoleChangeAuthority;
+use App\Application\Authorization\RoleCommand;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Communication\ChannelDispatchAdmissionFence;
 use App\Application\DataProtection\AuthenticatedDataProtectionChange;
@@ -23,6 +27,7 @@ use App\Application\DataProtection\ClearanceManagementCeilings;
 use App\Application\DataProtection\DatabaseClearanceResolver;
 use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
 use App\Application\DataProtection\DataProtectionAccess;
+use App\Application\DataProtection\ProtectionCommand;
 use App\Application\DataProtection\SensitiveClearanceGovernance;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\CanonicalIngress;
@@ -61,7 +66,9 @@ use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\DataGovernance\SensitiveClearanceGrant;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Tests\TestCase;
@@ -259,6 +266,91 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         self::assertNotNull($attempt);
         self::assertSame('uncertain', $attempt->status);
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
+    }
+
+    public function test_governance_gateways_commit_failed_mfa_attempts_before_denial(): void
+    {
+        $this->freezeTime();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner, mfa: true);
+        $this->scopeRow($actor, $owner, 'Self');
+        $this->grant($actor, 'roles.create');
+        $this->grant($actor, 'classifications.customize');
+        $password = 'committed-governance-factor-fixture';
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+        ]);
+        $readiness = new class implements AdministrativePathReadiness
+        {
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return false;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return false;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return true;
+            }
+        };
+        $gateway = new GovernanceGateway($this->evaluator, $this->catalogue,
+            new AdministrativeLockout($this->evaluator, $readiness, $this), $this->sessionLedger, new ExecutionTransaction(new EventRegistry));
+        $gateway->execute($actor, $session, self::SECRET, new SessionAdministrationProof($password, null),
+            new RoleCommand('roles.create', $owner, 'Positive authenticated control', name: 'Existing Role'), hash('sha256', $owner->id->value));
+        DB::table('totp_authenticators')->insert([
+            'user_id' => $actor->account->value, 'encrypted_secret' => Crypt::encryptString('12345678901234567890'),
+            'last_step' => intdiv(now()->getTimestamp(), 30) + 1, 'enrolled_at' => now(),
+        ]);
+        $role = new RoleCommand('roles.create', $owner, 'Denied fresh proof', name: 'Must not exist');
+        $protection = new ProtectionCommand('classifications.customize', $owner, $owner->id, 0, 'Denied classification proof',
+            element: FoundationDataElements::registry()->get('normal_sessions', 'client')->identity);
+        $proof = new SessionAdministrationProof($password, '000000');
+        $from = CarbonImmutable::now()->subSecond();
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        $connection = DB::connection()->getConfig();
+        $connection['name'] = 'committed-governance-factor-observer';
+        $observer = DB::build($connection);
+        try {
+            self::assertNotSame(DB::scalar('SELECT pg_backend_pid()'), $observer->scalar('SELECT pg_backend_pid()'));
+            $attempts = [
+                fn () => $gateway->submit($actor, $session, self::SECRET, $proof, $role,
+                    hash('sha256', 'denied-role-submission'), $from, $from->addMinutes(10)),
+                fn () => $gateway->submit($actor, $session, self::SECRET, $proof, $protection,
+                    hash('sha256', 'denied-classification-submission'), $from, $from->addMinutes(10)),
+                fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $role, hash('sha256', 'denied-role-execution')),
+                fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $protection, hash('sha256', 'denied-protection-execution')),
+                fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $role, hash('sha256', 'exhausted-role-execution')),
+            ];
+            foreach ($attempts as $index => $attempt) {
+                try {
+                    $attempt();
+                    self::fail('Invalid MFA was accepted.');
+                } catch (InvalidArgumentException) {
+                    self::assertSame(0, DB::transactionLevel());
+                    self::assertSame($index + 1, $observer->table('totp_challenge_state')
+                        ->where('user_id', $actor->account->value)->value('failed_attempts'));
+                }
+            }
+            try {
+                $attempts[0]();
+                self::fail('An exhausted MFA window was accepted.');
+            } catch (InvalidArgumentException) {
+                self::assertSame(5, $observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('failed_attempts'));
+                self::assertNotNull($observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('blocked_until'));
+            }
+            self::assertSame(1, $observer->table('authorization_roles')->where('owner_id', $owner->id->value)->count());
+            self::assertSame(0, $observer->table('organization_data_classifications')->where('organization_id', $owner->id->value)->count());
+            self::assertSame(1, $observer->table('mandatory_audit')->where('actor_key', $actor->account->value)->count());
+            self::assertSame(0, $observer->table('approval_requests')->where('requester_reference', $actor->account->value)->count());
+        } finally {
+            $observer->disconnect();
+        }
     }
 
     private function id(): string

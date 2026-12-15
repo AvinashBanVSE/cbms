@@ -32,7 +32,6 @@ use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Closure;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 use SensitiveParameter;
 
 /** One authenticated transaction. Never register this stateful binding as a container singleton. */
@@ -74,7 +73,7 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
     }
 
     /** @param array<string,string> $nestedRequests */
-    public function __construct(
+    private function __construct(
         private readonly CentralAuthorization $authorization,
         private readonly AuthorizationCatalogue $catalogue,
         private readonly AdministrativeLockout $lockout,
@@ -84,18 +83,12 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
         private readonly CanonicalIdentifier $session,
         #[SensitiveParameter] private readonly string $secret,
         private ?string $requestId,
-        SessionLedger $sessions,
-        #[SensitiveParameter] SessionAdministrationProof $proof,
         private readonly ExecutionTransaction $execution,
         ?string $nestedOperation = null,
         private readonly ?string $executionKey = null,
         private readonly array $nestedRequests = [],
     ) {
         SecurityChangeFence::assertHeld();
-        $this->authorization->assertAuthenticated($actor, $session, $secret);
-        if (! $sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
-            throw new InvalidArgumentException('Role proof unavailable.');
-        }
         $this->working = (new AuthorityScope)->resolve($actor->context);
         $this->transaction = $this->transactionId();
         $this->templates = new RoleTemplates($catalogue, $this);
@@ -108,6 +101,26 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
             CanonicalIdentifier::fromString($id);
         }
         $this->bindingOperation = $nestedOperation ?? $command->operation;
+    }
+
+    /** A failed challenge returns through the owning transaction before the gateway denies.
+     * @param  array<string,string>  $nestedRequests
+     */
+    public static function authenticate(CentralAuthorization $authorization, AuthorizationCatalogue $catalogue,
+        AdministrativeLockout $lockout, RoleCommand $command, CanonicalIdentifier $requester,
+        TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        ?string $requestId, SessionLedger $sessions, #[SensitiveParameter] SessionAdministrationProof $proof,
+        ExecutionTransaction $execution, ?string $nestedOperation = null, ?string $executionKey = null,
+        array $nestedRequests = []): ?self
+    {
+        SecurityChangeFence::assertHeld();
+        $authorization->assertAuthenticated($actor, $session, $secret);
+        if (! $sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
+            return null;
+        }
+
+        return new self($authorization, $catalogue, $lockout, $command, $requester, $actor, $session,
+            $secret, $requestId, $execution, $nestedOperation, $executionKey, $nestedRequests);
     }
 
     /** A nested request is consumable only by this exact owning execution key and operation. */
