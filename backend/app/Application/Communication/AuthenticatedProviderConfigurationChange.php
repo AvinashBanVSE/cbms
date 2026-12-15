@@ -128,8 +128,11 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
             throw new InvalidArgumentException('Provider configuration operation is unavailable.');
         }
 
+        if (! is_string($current->details)) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+        }
         try {
-            $details = json_decode((string) $current->details, true, 512, JSON_THROW_ON_ERROR);
+            $details = json_decode($current->details, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
             throw new InvalidArgumentException('Provider configuration operation is unavailable.', previous: $exception);
         }
