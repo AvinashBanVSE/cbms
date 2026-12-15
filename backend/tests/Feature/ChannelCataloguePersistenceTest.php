@@ -434,7 +434,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         try {
             $store->createVersion($catalogue, [
                 'adapter_identity' => 'development.email', 'adapter_version' => 1,
-                'capabilities' => ['dispatch'], 'destination' => 'registered-recipient', 'content' => 'registered-template',
+                'capabilities' => ['status_inquiry'], 'destination' => 'registered-recipient', 'content' => 'registered-template',
             ], $actor, 'unsupported capability');
             self::fail('An unregistered adapter capability was accepted.');
         } catch (InvalidArgumentException) {
