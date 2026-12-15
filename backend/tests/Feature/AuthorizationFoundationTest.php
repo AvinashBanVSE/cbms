@@ -194,7 +194,7 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
             self::assertSame('Communication', $operation->owner);
             self::assertSame('Group 12 §8.2 CPR.R002,R008–R012; Group 06 §§1–2', $operation->source);
             self::assertNull($operation->recordFamily);
-            foreach (['provider', 'organization', 'distributor', 'shop'] as $context) {
+            foreach (['provider', 'organization', 'unit'] as $context) {
                 self::assertSame('Communication', $registry->get($key, $context)->owner);
             }
 
