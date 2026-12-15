@@ -36,7 +36,7 @@ final class ChannelQualificationEvidenceResolver
             throw new InvalidArgumentException('Current communication qualification evidence is unavailable.');
         }
 
-        /** @var object{state:string,revision:int|string,contract:string}|null $contract */
+        /** @var object{state:string,revision:int|string,contract:mixed}|null $contract */
         $contract = DB::table('communication_channel_contract_versions')->where('id', $contractVersion->value)
             ->where('catalogue_id', $catalogue->value)->sharedLock()->first(['state', 'revision', 'contract']);
         if ($contract === null || $contract->state !== ChannelContractVersionState::Published->value
