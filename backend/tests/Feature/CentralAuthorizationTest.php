@@ -2376,11 +2376,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'ends_at' => $boundary->endsAt?->format('Y-m-d\TH:i:s.uP')], JSON_THROW_ON_ERROR);
         $change = new DataProtectionChange('clearances.grant', $organization,
             CanonicalIdentifier::generate(), [], [$snapshot], []);
-        $this->deny(fn () => $adapter->authorize($change));
-        DB::transaction(function () use ($adapter, $change): void {
-            SecurityChangeFence::acquire();
-            $adapter->authorize($change);
-        });
+        SecurityChangeFence::assertHeld();
+        $adapter->authorize($change);
         $missingSelector = json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR);
         unset($missingSelector['selector'], $missingSelector['selector_elements']);
         $missingSelectorChange = new DataProtectionChange('clearances.grant', $organization,
@@ -2828,6 +2825,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         SecurityChangeFence::acquire();
         SecurityChangeFence::assertHeld();
         self::assertGreaterThan(0, DB::transactionLevel());
+    }
+
+    public function test_authenticated_clearance_mutation_authority_requires_a_real_preheld_fence(): void
+    {
+        $organization = $this->business('organization');
+        [$actor, $session] = $this->account($organization);
+        $adapter = new AuthenticatedDataProtectionChange($this->evaluator,
+            new ClearanceManagementCeilings($this->evaluator), FoundationDataElements::registry(),
+            $actor, $session, self::SECRET, $this);
+        $this->deny(fn () => SecurityChangeFence::assertHeld());
+        $change = new DataProtectionChange('clearances.grant', $organization,
+            CanonicalIdentifier::generate(), [], [], []);
+
+        $this->deny(fn () => $adapter->authorize($change));
     }
 
     public function test_reviewer_selectors_resolve_current_individuals_without_conferring_review_authority(): void
