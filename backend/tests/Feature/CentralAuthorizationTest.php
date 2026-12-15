@@ -294,7 +294,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
         $console = new class implements ProtectedConsoleAuthority
         {
-            public ?string $purpose = null;
+            public ?ProtectedConsolePurpose $purpose = null;
 
             public function assertAuthorized(CanonicalIdentifier $target, ProtectedConsolePurpose $purpose): void
             {
