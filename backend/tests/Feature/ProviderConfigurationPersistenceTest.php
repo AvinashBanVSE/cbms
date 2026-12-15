@@ -336,10 +336,20 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         $channelContract = ['id' => $contract, 'revision' => 2];
         $route = $providers->registerDraft($this->route($owner, $connection, $sender, $registration, $channelContract),
             $actor, 'register qualified route');
-        $routeEvidence = $providers->qualify($route, 1, ProviderChannel::Email, 'provider_sandbox',
-            'credential-proof', $actor, 'qualify route for mismatched channel environment');
-        $this->expectInvalid(fn () => $providers->transition($route, 1, ProviderConfigurationState::Active, $actor,
-            'reject mismatched channel qualification environment', $routeEvidence));
+        $qualificationCount = DB::table('communication_provider_configuration_qualification_evidence')
+            ->where('configuration_id', $route->value)->count();
+        $this->expectInvalid(fn () => $providers->qualify($route, 1, ProviderChannel::Email, 'provider_sandbox',
+            'credential-proof', $actor, 'reject route qualification outside selected channel environment'));
+        self::assertSame($qualificationCount, DB::table('communication_provider_configuration_qualification_evidence')
+            ->where('configuration_id', $route->value)->count());
+        $routeEvidence = $providers->qualify($route, 1, ProviderChannel::Email, 'channel_sandbox',
+            'credential-proof', $actor, 'qualify route in selected channel environment');
+
+        $nextChannelEvidence = $channels->qualifyVersion($catalogue, 2, $contract, 2, 1, 'channel_secondary_sandbox',
+            'credential-proof', $actor, 'requalify selected channel in a separate environment');
+        self::assertSame(2, $channels->selectEffectiveVersion($catalogue, 2, 1, $contract, 2, $nextChannelEvidence,
+            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'channel_secondary_sandbox',
+            'credential-proof', $actor, 'select requalified channel environment'));
         self::assertSame('draft', DB::table('communication_provider_configurations')->where('id', $route->value)->value('state'));
         $routeRow = DB::table('communication_provider_configurations')->where('id', $route->value)->first();
         self::assertNotNull($routeRow);
@@ -373,7 +383,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
                     'from_state' => 'draft',
                     'to_state' => 'active',
                     'actor_reference' => $actor->value,
-                    'reason' => 'attempt database bypass with mismatched channel qualification',
+                    'reason' => 'attempt activation after selected channel qualification changed',
                     'snapshot' => json_encode($routeSnapshot, JSON_THROW_ON_ERROR),
                     'recorded_at' => now(),
                 ]);
@@ -381,7 +391,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
                     'state' => 'active',
                     'version' => 2,
                     'actor_reference' => $actor->value,
-                    'reason' => 'attempt database bypass with mismatched channel qualification',
+                    'reason' => 'attempt activation after selected channel qualification changed',
                     'updated_at' => now(),
                 ]);
             });
@@ -392,12 +402,12 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
             self::assertSame(1, DB::table('communication_provider_configuration_history')->where('configuration_id', $route->value)->count());
         }
 
-        $routeEvidence = $providers->qualify($route, 1, ProviderChannel::Email, 'channel_sandbox',
-            'credential-proof', $actor, 'qualify route in selected channel environment');
+        $routeEvidence = $providers->qualify($route, 1, ProviderChannel::Email, 'channel_secondary_sandbox',
+            'credential-proof', $actor, 'qualify route against the new selected channel evidence');
         self::assertSame(2, $providers->transition($route, 1, ProviderConfigurationState::Active, $actor,
             'activate route with exact selected channel qualification', $routeEvidence));
         self::assertSame('active', DB::table('communication_provider_configurations')->where('id', $route->value)->value('state'));
-        self::assertSame($channelEvidence->value, DB::table('communication_channel_effective_contracts')
+        self::assertSame($nextChannelEvidence->value, DB::table('communication_channel_effective_contracts')
             ->where('catalogue_id', DB::table('communication_channel_contract_versions')->where('id', $contract->value)->value('catalogue_id'))
             ->value('qualification_evidence_id'));
     }
