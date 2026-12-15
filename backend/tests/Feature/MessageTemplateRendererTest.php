@@ -108,6 +108,9 @@ final class MessageTemplateRendererTest extends TestCase
             fn () => $renderer->render('security.login_code', 1, 'Open {{code}}', ['code' => 'https%3A%2F%2Fexample.com'], ['code'], MessageTemplateRenderMode::Live),
             fn () => $renderer->render('security.login_code', 1, 'Open {{code}}', ['code' => 'https&#58;&#47;&#47;example&#46;com'], ['code'], MessageTemplateRenderMode::Live),
             fn () => $renderer->render('security.login_code', 1, 'Open {{code}}', ['code' => base64_encode('https://example.com')], ['code'], MessageTemplateRenderMode::Live),
+            fn () => $renderer->render('security.login_code', 1, 'Open {{code}}', [
+                'code' => base64_encode(base64_encode('https://example.com')),
+            ], ['code'], MessageTemplateRenderMode::Live),
             fn () => $renderer->render('security.login_code', 1, 'Open https：／／example。com {{code}}', ['code' => '482913'], ['code'], MessageTemplateRenderMode::Live),
             fn () => $renderer->render('security.login_code', 1, '<script>{{code}}</script>', ['code' => '482913'], ['code'], MessageTemplateRenderMode::Live),
             fn () => $renderer->render('security.login_code', 1, '{{code}}', ['code' => '<b>482913</b>'], ['code'], MessageTemplateRenderMode::Live),

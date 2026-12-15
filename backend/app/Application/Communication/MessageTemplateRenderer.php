@@ -96,20 +96,26 @@ final readonly class MessageTemplateRenderer
         if (preg_match('//u', $content) !== 1) {
             throw new InvalidArgumentException('Human-facing message content is invalid.');
         }
-        $normalized = self::normalizeLinks($content);
-        if (self::containsLinkOrMarkup($normalized)) {
-            throw new InvalidArgumentException('Human-facing message content violates the protected content contract.');
-        }
-        if (preg_match_all('/(?<![A-Za-z0-9+\/_-])[A-Za-z0-9+\/_-]{16,}={0,2}(?![A-Za-z0-9+\/_=-])/',
-            $normalized, $encodedValues) === false) {
-            throw new InvalidArgumentException('Human-facing message content is invalid.');
-        }
-        foreach ($encodedValues[0] as $encodedValue) {
-            $decoded = base64_decode(strtr($encodedValue, '-_', '+/'), true);
-            if (is_string($decoded) && preg_match('//u', $decoded) === 1
-                && self::containsLinkOrMarkup(self::normalizeLinks($decoded))) {
-                throw new InvalidArgumentException('Human-facing message content violates the protected content contract.');
+        $pending = [$content];
+        while ($pending !== []) {
+            $next = [];
+            foreach ($pending as $candidate) {
+                $normalized = self::normalizeLinks($candidate);
+                if (self::containsLinkOrMarkup($normalized)) {
+                    throw new InvalidArgumentException('Human-facing message content violates the protected content contract.');
+                }
+                if (preg_match_all('/(?<![A-Za-z0-9+\/_-])[A-Za-z0-9+\/_-]{16,}={0,2}(?![A-Za-z0-9+\/_=-])/',
+                    $normalized, $encodedValues) === false) {
+                    throw new InvalidArgumentException('Human-facing message content is invalid.');
+                }
+                foreach ($encodedValues[0] as $encodedValue) {
+                    $decoded = base64_decode(strtr($encodedValue, '-_', '+/'), true);
+                    if (is_string($decoded) && $decoded !== $normalized && preg_match('//u', $decoded) === 1) {
+                        $next[hash('sha256', $decoded)] = $decoded;
+                    }
+                }
             }
+            $pending = array_values($next);
         }
     }
 
