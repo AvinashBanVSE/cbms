@@ -147,7 +147,7 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
                 && is_int($before['catalogue_version'] ?? null)
                 && ($after['catalogue_version'] ?? null) === $before['catalogue_version']
                 && $this->isEffectiveSelectionBefore($before)
-                && ($after['generation'] ?? null) === $before['generation'] + 1
+                && $this->hasNextSelectionGeneration($before, $after)
                 && ($after['contract_state'] ?? null) === ChannelContractVersionState::Published->value
                 && is_int($after['contract_revision'] ?? null)
                 && $this->isCanonicalReference($after['contract_version_id'] ?? null)
@@ -187,7 +187,10 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         }
     }
 
-    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    /**
+     * @param  array<string,mixed>  $before
+     * @param  array<string,mixed>  $after
+     */
     private function sameCatalogueIdentity(array $before, array $after): bool
     {
         return ($before['id'] ?? null) === ($after['id'] ?? null)
@@ -232,5 +235,18 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         return $before['generation'] > 0
             && $this->isCanonicalReference($before['contract_version_id'] ?? null)
             && is_int($before['contract_revision'] ?? null);
+    }
+
+    /**
+     * @param  array<string,mixed>  $before
+     * @param  array<string,mixed>  $after
+     */
+    private function hasNextSelectionGeneration(array $before, array $after): bool
+    {
+        $beforeGeneration = $before['generation'] ?? null;
+        $afterGeneration = $after['generation'] ?? null;
+
+        return is_int($beforeGeneration) && is_int($afterGeneration)
+            && $afterGeneration === $beforeGeneration + 1;
     }
 }

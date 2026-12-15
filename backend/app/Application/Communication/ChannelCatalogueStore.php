@@ -426,7 +426,7 @@ final class ChannelCatalogueStore
             }
             $activationEvidence = [];
             if ($destination === ChannelCatalogueState::Active) {
-                /** @var object{contract_version_id:string,contract_revision:int}|null $selection */
+                /** @var object{contract_version_id:string,contract_revision:int,generation:int}|null $selection */
                 $selection = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $row->id)
                     ->lockForUpdate()->first();
                 if ($selection === null) {
