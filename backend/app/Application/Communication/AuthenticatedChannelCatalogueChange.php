@@ -40,8 +40,8 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
     ) {}
 
     /**
-     * @param array<string,mixed> $before
-     * @param array<string,mixed> $after
+     * @param  array<string,mixed>  $before
+     * @param  array<string,mixed>  $after
      */
     public function verify(
         string $operation,
@@ -241,8 +241,8 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
     }
 
     /**
-     * @param array<string,mixed> $before
-     * @param array<string,mixed> $after
+     * @param  array<string,mixed>  $before
+     * @param  array<string,mixed>  $after
      */
     private function isStructuralValidationSnapshot(array $before, array $after): bool
     {
@@ -253,8 +253,8 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
     }
 
     /**
-     * @param array<string,mixed> $before
-     * @param array<string,mixed> $after
+     * @param  array<string,mixed>  $before
+     * @param  array<string,mixed>  $after
      */
     private function isQualificationRequestSnapshot(array $before, array $after): bool
     {
