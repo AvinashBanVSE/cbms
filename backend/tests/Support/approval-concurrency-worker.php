@@ -220,10 +220,12 @@ if ($sessionEffect) {
     $sessionPayload = $decodedPayload;
 }
 $targetReference = $sessionEffect ? (string) ($sessionPayload['account'] ?? '') : 'target-concurrency';
+$accountContext = getenv('GF04C_ACCOUNT_CONTEXT') ?: 'account-concurrency';
+$businessContext = getenv('GF04C_BUSINESS_CONTEXT') ?: 'business-concurrency';
 $actor = in_array($action, ['approve', 'reject'], true) ? (getenv('GF04C_REVIEWER') ?: 'reviewer-1')
     : ($action !== 'execute' ? 'requester-1' : 'reviewer-1');
-$context = ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-concurrency', 'business-concurrency', $operationIdentity,
-    $targetReference, ['role-a'], governingEntity: 'business-concurrency');
+$context = ApprovalResolutionContext::fromVerifiedFacts($actor, $accountContext, $businessContext, $operationIdentity,
+    $targetReference, ['role-a'], governingEntity: $businessContext);
 $registry = new ApprovalOperationRegistry;
 if ($sessionEffect || (is_string(getenv('GF04C_EFFECT_KEY')) && getenv('GF04C_EFFECT_KEY') !== '')) {
     $registry->register($operation);

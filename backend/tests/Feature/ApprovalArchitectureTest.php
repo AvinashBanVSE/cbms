@@ -631,6 +631,9 @@ final class ApprovalArchitectureTest extends TestCase
 
     public function test_independent_processes_fence_cross_operation_uncertainty_by_effect_key(): void
     {
+        $contextSuffix = bin2hex(random_bytes(8));
+        $accountContext = 'account-concurrency-'.$contextSuffix;
+        $businessContext = 'business-concurrency-'.$contextSuffix;
         $firstRequestKey = 'generic-first-key-'.bin2hex(random_bytes(8));
         $secondRequestKey = 'generic-second-key-'.bin2hex(random_bytes(8));
         $effectKey = hash('sha256', 'shared-role-configuration-effect:'.$firstRequestKey);
@@ -644,13 +647,16 @@ final class ApprovalArchitectureTest extends TestCase
             $first = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $barrier, 'generic-first', [
                 'GF04C_OPERATION' => 'configuration.change', 'GF04C_WORKER_LABEL' => 'generic-first',
                 'GF04C_EFFECT_KEY' => $effectKey, 'GF04C_HOLD_EXECUTION' => '1', 'GF04C_EXECUTION_MODE' => 'uncertain',
-                'GF04C_SESSION_REQUEST_KEY' => $firstRequestKey,
+                'GF04C_SESSION_REQUEST_KEY' => $firstRequestKey, 'GF04C_ACCOUNT_CONTEXT' => $accountContext,
+                'GF04C_BUSINESS_CONTEXT' => $businessContext, 'GF04C_APP_NAME' => 'gf04c-generic-first-'.$contextSuffix,
             ]);
-            $this->waitForBarrier($barrier, 'mutation-ready');
+            $this->waitForWorkerBarrier($first, $barrier, 'generic-first', 'gf04c-generic-first-'.$contextSuffix, 'mutation-ready');
 
             $second = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $barrier, 'generic-second', [
                 'GF04C_OPERATION' => 'roles.revise', 'GF04C_WORKER_LABEL' => 'generic-second',
                 'GF04C_EFFECT_KEY' => $effectKey, 'GF04C_SESSION_REQUEST_KEY' => $secondRequestKey,
+                'GF04C_ACCOUNT_CONTEXT' => $accountContext, 'GF04C_BUSINESS_CONTEXT' => $businessContext,
+                'GF04C_APP_NAME' => 'gf04c-generic-second-'.$contextSuffix,
             ]);
             $this->waitForPostgresLock($barrier, 'generic-second');
             self::assertNotSame(
@@ -1667,6 +1673,41 @@ final class ApprovalArchitectureTest extends TestCase
         while (! is_file($barrier.'/'.$name)) {
             if (microtime(true) >= $deadline) {
                 throw new RuntimeException("PostgreSQL concurrency barrier {$name} timed out.");
+            }
+            usleep(10_000);
+        }
+    }
+
+    /** @param array{0:resource,1:array{0:resource,1:resource,2:resource}} $worker */
+    private function waitForWorkerBarrier(array $worker, string $barrier, string $workerLabel, string $applicationName, string $name): void
+    {
+        $deadline = microtime(true) + 15;
+        $resultPath = $barrier.'/result-'.$applicationName;
+        while (! is_file($barrier.'/'.$name)) {
+            $status = proc_get_status($worker[0]);
+            if (is_file($resultPath) || ! $status['running']) {
+                $result = is_file($resultPath) ? trim((string) file_get_contents($resultPath)) : 'no result recorded';
+                $stdout = stream_get_contents($worker[1][1]);
+                $stderr = stream_get_contents($worker[1][2]);
+                fclose($worker[1][1]);
+                fclose($worker[1][2]);
+                proc_close($worker[0]);
+
+                throw new RuntimeException('PostgreSQL concurrency worker '.$workerLabel.' completed before barrier '.$name
+                    .' (result: '.$result.'; exit: '.($status['exitcode'] ?? 'unknown').'; output: '
+                    .trim((string) $stderr.' '.(string) $stdout).').');
+            }
+            if (microtime(true) >= $deadline) {
+                $pidPath = $barrier.'/pid-'.$workerLabel;
+                $pid = is_file($pidPath) ? (int) file_get_contents($pidPath) : 0;
+                $activity = $pid > 0 ? DB::selectOne(
+                    'SELECT application_name, state, wait_event_type, wait_event FROM pg_stat_activity WHERE pid = ?', [$pid]) : null;
+                $blockers = $pid > 0 ? DB::select(
+                    'SELECT pid, application_name, state, wait_event_type, wait_event FROM pg_stat_activity WHERE pid = ANY(pg_blocking_pids(?))', [$pid]) : [];
+
+                throw new RuntimeException('PostgreSQL concurrency barrier '.$name.' timed out for '.$workerLabel
+                    .' (activity: '.json_encode($activity, JSON_THROW_ON_ERROR).'; blockers: '
+                    .json_encode($blockers, JSON_THROW_ON_ERROR).').');
             }
             usleep(10_000);
         }
