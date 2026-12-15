@@ -205,9 +205,9 @@ final class ChannelCatalogueStore
             ->orderBy('version')->get()->all();
         /** @var list<object> $contractRows */
         $contractRows = DB::table('communication_channel_contract_history as history')
-                ->join('communication_channel_contract_versions as contract', 'contract.id', '=', 'history.contract_version_id')
-                ->where('contract.catalogue_id', $catalogue->value)->orderBy('history.contract_version_id')->orderBy('history.revision')
-                ->get()->all();
+            ->join('communication_channel_contract_versions as contract', 'contract.id', '=', 'history.contract_version_id')
+            ->where('contract.catalogue_id', $catalogue->value)->orderBy('history.contract_version_id')->orderBy('history.revision')
+            ->get()->all();
         $catalogueHistory = [];
         foreach ($catalogueRows as $row) {
             $catalogueHistory[] = $this->rowValues($row);
@@ -245,7 +245,7 @@ final class ChannelCatalogueStore
     }
 
     /**
-     * @param object{id: string, channel: string, state: string, metadata: string, version: int} $row
+     * @param  object{id: string, channel: string, state: string, metadata: string, version: int}  $row
      * @return array<string, mixed>
      */
     private function catalogueSnapshot(object $row): array
@@ -255,7 +255,7 @@ final class ChannelCatalogueStore
     }
 
     /**
-     * @param object{id: string, catalogue_id: string, version: int, revision: int, state: string, contract: string} $row
+     * @param  object{id: string, catalogue_id: string, version: int, revision: int, state: string, contract: string}  $row
      * @return array<string, mixed>
      */
     private function contractSnapshot(object $row): array
