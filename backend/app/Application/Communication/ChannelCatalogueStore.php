@@ -254,8 +254,18 @@ final class ChannelCatalogueStore
             ChannelDispatchAdmissionFence::acquire($catalogue);
             $catalogueRow = $this->lockCatalogue($catalogue);
             $contract = $this->lockContract($contractVersion);
-            $currentGeneration = (int) (DB::table('communication_channel_effective_contracts')
-                ->where('catalogue_id', $catalogue->value)->lockForUpdate()->value('generation') ?? 0);
+            /** @var object{generation:int|string}|null $currentSelection */
+            $currentSelection = DB::table('communication_channel_effective_contracts')
+                ->where('catalogue_id', $catalogue->value)->lockForUpdate()->first(['generation']);
+            if ($currentSelection === null) {
+                $currentGeneration = 0;
+            } elseif (is_int($currentSelection->generation) && $currentSelection->generation >= 0) {
+                $currentGeneration = $currentSelection->generation;
+            } elseif (is_string($currentSelection->generation) && ctype_digit($currentSelection->generation)) {
+                $currentGeneration = (int) $currentSelection->generation;
+            } else {
+                throw new InvalidArgumentException('Effective communication contract generation is corrupt.');
+            }
             $channel = ProviderChannel::tryFrom((string) $catalogueRow->channel)
                 ?? throw new InvalidArgumentException('Communication channel is unavailable.');
             if ((int) $catalogueRow->version !== $expectedCatalogueVersion

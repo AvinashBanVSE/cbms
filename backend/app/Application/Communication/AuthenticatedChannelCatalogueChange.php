@@ -39,7 +39,10 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         private ProviderAdapterRegistry $adapters,
     ) {}
 
-    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    /**
+     * @param array<string,mixed> $before
+     * @param array<string,mixed> $after
+     */
     public function verify(
         string $operation,
         ?CanonicalIdentifier $actor,
@@ -237,7 +240,10 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         }
     }
 
-    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    /**
+     * @param array<string,mixed> $before
+     * @param array<string,mixed> $after
+     */
     private function isStructuralValidationSnapshot(array $before, array $after): bool
     {
         return $after === [...$before, 'validation' => [
@@ -246,7 +252,10 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         ]];
     }
 
-    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    /**
+     * @param array<string,mixed> $before
+     * @param array<string,mixed> $after
+     */
     private function isQualificationRequestSnapshot(array $before, array $after): bool
     {
         return ($before['state'] ?? null) === ChannelContractVersionState::Published->value

@@ -379,8 +379,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$root, $session] = $this->account($main, mfa: true);
         $this->installRoot($main, $root);
         $safeguardCalls = [];
-        $probe = new class($safeguardCalls) implements ChannelQualificationProbe
-        {
+        $probe = new class($safeguardCalls) implements ChannelQualificationProbe {
             /** @var list<array{operation:string,actor:string,source:string,reference:string}> */
             private array $safeguardCalls;
 
@@ -391,7 +390,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             /** @param list<array{operation:string,actor:string,source:string,reference:string}> $safeguardCalls */
             public function __construct(array &$safeguardCalls)
             {
-                $this->safeguardCalls =& $safeguardCalls;
+                $this->safeguardCalls = &$safeguardCalls;
             }
 
             public function inspect(ChannelQualificationRequest $request): ChannelQualificationObservation

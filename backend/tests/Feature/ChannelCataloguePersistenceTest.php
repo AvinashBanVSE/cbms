@@ -223,8 +223,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
     public function test_registered_probe_records_exact_structural_qualification_context_without_dispatch(): void
     {
         $operations =& $this->operations;
-        $probe = new class($operations) implements ChannelQualificationProbe
-        {
+        $probe = new class($operations) implements ChannelQualificationProbe {
             /** @var list<string> */
             private array $operations;
 
@@ -241,7 +240,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
             /** @param list<string> $operations */
             public function __construct(array &$operations)
             {
-                $this->operations =& $operations;
+                $this->operations = &$operations;
             }
 
             public function inspect(ChannelQualificationRequest $request): ChannelQualificationObservation
