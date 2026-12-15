@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Application\Approval\ApprovalDecision;
+use App\Application\Approval\ApprovalOperationRegistry;
 use App\Application\Approval\ApprovalPolicy;
 use App\Application\Approval\ApprovalPolicyResolver;
 use App\Application\Approval\ApprovalPolicySource;
@@ -24,6 +25,14 @@ use Tests\Support\ApprovalOperationFake;
 require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
+
+// Laravel's console exception handler may render uncaught exceptions but leave a direct
+// PHP invocation with exit status 0. This verifier is a mandatory CI gate, so failures
+// must propagate to the shell and stop the populated-migration workflow.
+set_exception_handler(static function (Throwable $exception): void {
+    fwrite(STDERR, $exception::class.': '.$exception->getMessage().PHP_EOL);
+    exit(1);
+});
 
 if (getenv('APP_ENV') !== 'testing' || getenv('CBMS_TEST_DB_MODE') !== 'migration'
     || getenv('CBMS_TEST_DB_ROLE') !== 'cbms_test_migrator') {
@@ -136,8 +145,10 @@ if ($mode === 'populate') {
             [new ApprovalStage('review', 0, 1, [['kind' => 'role', 'reference' => 'role-a']])], 1,
             ApprovalPolicyState::ACTIVE, 'fixture-admin', ['fixture' => 'canonical-preservation']);
         (new ApprovalPolicyStore)->create($policy, 'fixture-admin', 'Canonical preservation fixture');
-        $service = new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler);
         $operation = new ApprovalOperationFake;
+        $operations = new ApprovalOperationRegistry;
+        $operations->register($operation);
+        $service = new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler, $operations);
         $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
         $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'canonical-approval-request'), $requester, ['amount' => 1],
