@@ -8,7 +8,10 @@ This is the sole current implementation, verification and acceptance status regi
 
 The accepted handover at `aff0a869c9e436c0080cdf76e8a054561802da57` passed Backend run `49614197492`, job `152791471986`. Both PostgreSQL runs passed 399 tests and 6,216 assertions, with 90.88% line coverage and a separate restricted run of 2 tests and 60 assertions. Git confirms only this Register changed after application revision `62a34394387ffe0dfca445ecaac8a9aa8b0429eb` through handover.
 
-The current candidate integrates the two policy writers with independent review, setting-count conditions, overlapping-effect protection and evidence-checked replay. Exact candidate qualification is pending Backend CI. Next verify this checkpoint, then reconcile the remaining GF-04D common writers, applicable readiness, risk and impact controls, and A-01/A-02/A-11. No serving, promotion, later-package development or independent acceptance is claimed.
+Policy writer checkpoint `1043da237c5056649c4359a699f413fbf5a47092` passed Backend run `49633272964`, job `152859905832`, both PostgreSQL executions (399 tests, 6,271 assertions each), 8,938/9,849 lines (90.75%) and restricted runtime (2 tests, 60 assertions). Both policy writers now exercise independent review, setting-count conditions, overlapping-effect protection and evidence-checked replay. The independent administrative path remains fixture-supplied in these tests.
+
+The current Role and Template candidate binds command, approval, current grant ceiling, assignment impact, lockout and audit to the owning writers. CI is pending. A second PostgreSQL connection probes the policy effect lock. Next verify the checkpoint, then address Clearance/classification, recovery and remaining security, readiness, impact and A-01/A-02/A-11 obligations. Nested creation requiring separate approval and unqualified Clearance expansion remain denied. No serving, promotion or independent acceptance is claimed.
+
 
 ### Historical stop and preservation record (superseded by the GF-04D assignment)
 

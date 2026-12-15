@@ -51,6 +51,10 @@ final class FoundationAuthorization
         ] as $key => $types) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $types, 'Group 06; Master §§9.5,15.13–15.17');
         }
+        foreach (RoleCommand::OPERATIONS as $operation) {
+            $permissions[] = self::permission($operations, RoleCommand::reviewPermission($operation), 'Sensitive',
+                $all, 'Master §§11.10,11.14; Group 06 and Group 09');
+        }
         foreach (AssociationAction::cases() as $action) {
             $permissions[] = self::permission($operations, 'associations.'.$action->value, 'Sensitive',
                 ['main', 'organization', 'distributor', 'shop'], 'Master §15.3; Group 03 account binding operation acceptance');

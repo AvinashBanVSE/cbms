@@ -68,7 +68,8 @@ final class CentralAuthorization
     ): EffectiveGrant {
         [$working, $root] = $this->actor($actor, $session, $secret);
         if (str_starts_with($operation, 'clearances.') || str_starts_with($operation, 'classifications.')
-            || str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
+            || str_starts_with($operation, 'roles.review_') || str_starts_with($operation, 'templates.review_')
+            || str_starts_with($operation, 'assignments.review_') || str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
             || SecurityPolicyOperation::tryFrom($operation) !== null
             || str_starts_with($operation, 'security_policy.review_') || str_starts_with($operation, 'session_policy.review_')
             || in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace'], true)) {
@@ -541,21 +542,60 @@ final class CentralAuthorization
             $this->reject();
         }
         [$working, $root] = $this->actor($actor, $session, $secret);
+
+        return $this->roleAuthority($actor->account, $working, $root, $operation, $owner, $before, $after);
+    }
+
+    /** Resolve offline authority only for the exact Role or Template context.
+     *
+     * @param  list<string>  $before
+     * @param  list<string>  $after
+     */
+    public function roleCandidate(CanonicalIdentifier $account, RoleOwner $context, RoleOwner $owner,
+        string $operation, array $before, array $after, bool $review): ?string
+    {
+        $this->requireTransaction();
+        $working = $this->scopes->resolve($context->id);
+        $home = $this->scopes->accountContext($account);
         $target = $this->scopes->resolve($owner->id);
-        $permission = $this->permission($operation, $target, $working, $root, null);
-        if ($root !== null) {
-            $this->grantCeiling($actor, $session, $secret, $owner->id, array_values(array_diff($after, $before)));
+        if ($working->type !== $context->type || $target->type !== $owner->type
+            || ! in_array($operation, RoleCommand::OPERATIONS, true) || SecurityAccounts::lock($account)->state !== 'Active'
+            || ($home->id->value !== $working->id->value
+                && (! $this->scopes->isDirectChild($home, $working) || ! $this->scopes->associated($account, $working)))) {
+            $this->reject();
+        }
+        $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
+        if ($review) {
+            $permission = $this->permission(RoleCommand::reviewPermission($operation), $target, $working, $root, null);
+            $this->assertPositive($account, $working, $target, $permission, $root, allowDelegation: false);
 
             return null;
         }
-        if ($owner->type !== $target->type || ! $this->independent->inScope($actor->account, $working, $target)
-            || $this->restrictions->blocks($actor->account, $working, $target, $permission)) {
+
+        return $this->roleAuthority($account, $working, $root, $operation, $owner, $before, $after);
+    }
+
+    /** @param list<string> $before
+     * @param  list<string>  $after
+     */
+    private function roleAuthority(CanonicalIdentifier $account, RoleOwner $working, ?ProtectedRoleIdentity $root,
+        string $operation, RoleOwner $owner, array $before, array $after): ?string
+    {
+        $target = $this->scopes->resolve($owner->id);
+        $permission = $this->permission($operation, $target, $working, $root, null);
+        if ($root !== null) {
+            $this->currentCeiling($account, $working, $root, $target, array_values(array_diff($after, $before)));
+
+            return null;
+        }
+        if ($owner->type !== $target->type || ! $this->independent->inScope($account, $working, $target)
+            || $this->restrictions->blocks($account, $working, $target, $permission)) {
             $this->reject();
         }
         $added = array_values(array_diff($after, $before));
-        if ($this->independent->source($actor->account, $working, $permission) !== null) {
+        if ($this->independent->source($account, $working, $permission) !== null) {
             try {
-                $this->grantCeiling($actor, $session, $secret, $owner->id, $added);
+                $this->currentCeiling($account, $working, $root, $target, $added);
 
                 return null;
             } catch (InvalidArgumentException) {
@@ -565,11 +605,11 @@ final class CentralAuthorization
         $managed = array_values(array_unique([...$before, ...$after]));
         $this->catalogue->validateSelection($added, $target->type, requireUnfrozen: true);
         foreach ($managed as $key) {
-            if ($this->restrictions->blocks($actor->account, $working, $target, CanonicalIdentifier::fromString($key))) {
+            if ($this->restrictions->blocks($account, $working, $target, CanonicalIdentifier::fromString($key))) {
                 $this->reject();
             }
         }
-        $sources = $managed === [] ? [] : $this->delegations->effective($actor->account, $working, $target, $permission, $managed);
+        $sources = $managed === [] ? [] : $this->delegations->effective($account, $working, $target, $permission, $managed);
 
         return $sources[0] ?? $this->reject();
     }
@@ -589,12 +629,19 @@ final class CentralAuthorization
     ): void {
         [$working, $root] = $this->actor($actor, $session, $secret);
         $business = $this->scopes->resolve($target);
+        $this->currentCeiling($actor->account, $working, $root, $business, $permissionIds);
+    }
+
+    /** @param list<string> $permissionIds */
+    private function currentCeiling(CanonicalIdentifier $account, RoleOwner $working, ?ProtectedRoleIdentity $root,
+        RoleOwner $business, array $permissionIds): void
+    {
         foreach ($this->catalogue->validateSelection($permissionIds, $business->type, requireUnfrozen: true) as $id) {
             $key = DB::table('authorization_permissions')->where('id', $id)->value('operation_key');
             if (! is_string($key) || $this->operations->get($key, $this->contextKind($business))->authoritySource !== 'central-evaluator') {
                 $this->reject();
             }
-            $this->assertPositive($actor->account, $working, $business, CanonicalIdentifier::fromString($id), $root, 'manage');
+            $this->assertPositive($account, $working, $business, CanonicalIdentifier::fromString($id), $root, 'manage');
         }
     }
 

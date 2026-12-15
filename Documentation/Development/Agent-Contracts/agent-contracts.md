@@ -310,6 +310,10 @@ Concrete writer/reviewer bindings, fresh proof, reauthentication, risk confirmat
 
 Under Master §§10.5–10.8, 11.6–11.15 and Groups 04, 09 and 10, the internal `ConfigurationApprovalGateway` uses the existing coordinator for authenticated submission, decision, requester execution, completed replay and reconciliation. Each mutation has a separate `review_` action in its policy resource. The reviewer needs current independent authority and Clearance on the proposed fields. Neither selection nor a decision grants write access. The operation derives `setting_count` from the exact command and shares each target setting’s effect identity across mutation types. The writer binds approved changes to a pending coordinator attempt and records the request in its security audit. Direct calls still require current policy resolution. No serving route is registered.
 
+## GF-04D Role and Template operations
+
+Under Group 06 and Master §§11.9–11.14, `RoleGovernance` authenticates each invocation and registers a transaction-bound `RoleApprovalOperation`. `RoleCommand` binds the exact owner, version, metadata, selection, source, assignment and reason. The central evaluator resolves authority, including independent review permissions. Current role membership determines affected beneficiaries. The coordinator checks `affected_accounts` and `permission_count`. Only `EntityRoles` and `RoleTemplates` perform the mutations. Combined creation checks each nested permission and denies a nested policy that lacks its own review. Independent recovery readiness and applicable Clearance expansion remain prerequisites. No serving route is registered.
+
 ## GF-04D direct operation execution
 
 | Requirement | Source and regression binding |

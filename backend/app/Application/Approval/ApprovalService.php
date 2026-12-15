@@ -351,7 +351,10 @@ final class ApprovalService
                             $this->assertRequestBinding($fresh, $operation, $context);
                             $this->transitionRequest($fresh, ApprovalRequestState::COMPLETED, $context->actorReference, 'completed', now(), ['attempt_id' => $attemptId]);
 
-                            return new ExecutionOutcome($outcome->key, ['approval_request' => $requestId, 'attempt_id' => $attemptId]);
+                            return new ExecutionOutcome($outcome->key, [
+                                ...$outcome->auditFacts,
+                                'approval_request' => $requestId, 'attempt_id' => $attemptId,
+                            ]);
                         }, $binding, $controlledRetry);
                 } catch (UncertainExecution) {
                     $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $request->business_context,

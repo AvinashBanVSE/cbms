@@ -43,6 +43,8 @@ use App\Application\Authorization\EntityRoles;
 use App\Application\Authorization\EvaluatedRoleChangeAuthority;
 use App\Application\Authorization\FoundationAuthorization;
 use App\Application\Authorization\RoleChangeAuthority;
+use App\Application\Authorization\RoleCommand;
+use App\Application\Authorization\RoleGovernance;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
 use App\Application\Communication\AuthenticatedChannelCatalogueChange;
@@ -1082,17 +1084,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::assertNotNull($rejected);
             self::assertSame(ApprovalRequestState::REJECTED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
                 $reviewProof, $command, $rejected, ApprovalDecision::REJECT));
-            $this->configurationDenied(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $command, $rejected));
+            $this->approvalDenied(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $command, $rejected));
             $id = $submit('approve')->requestId;
             self::assertNotNull($id);
-            $this->configurationDenied(fn () => $gateway->decide($actor, $session, self::SECRET,
+            $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET,
                 $proof, $command, $id, ApprovalDecision::APPROVE));
-            $this->configurationDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET,
                 $reviewProof, $commands[1 - $index], $id, ApprovalDecision::APPROVE));
             $this->deny(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
             self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
                 $reviewProof, $command, $id, ApprovalDecision::APPROVE));
-            $this->configurationDenied(fn () => $gateway->execute($reviewer, $reviewSession, self::SECRET, $reviewProof, $command, $id));
+            $this->approvalDenied(fn () => $gateway->execute($reviewer, $reviewSession, self::SECRET, $reviewProof, $command, $id));
             $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $reviewProof, $command, $id));
             $outcome = $gateway->execute($actor, $session, self::SECRET, $proof, $command, $id);
             self::assertSame($outcome, $gateway->execute($actor, $session, self::SECRET, $proof, $command, $id));
@@ -1107,19 +1109,138 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $overlap = new ConfigurationCommand($owner, new SessionPolicyChange(SessionPolicyOperation::RemoveOverride,
             ['session.web_limit' => null], ['session.web_limit' => 3]));
         self::assertSame($commands[0]->effects(), $overlap->effects());
+        $connection = DB::connection()->getConfig();
+        $connection['name'] = 'configuration-effect-contention';
+        $second = DB::build($connection);
+        try {
+            self::assertNotSame(DB::scalar('SELECT pg_backend_pid()'), $second->scalar('SELECT pg_backend_pid()'));
+            self::assertFalse($second->scalar('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))',
+                ['approval-effect:'.$overlap->effects()[0]]));
+            self::assertTrue($second->scalar('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))',
+                ['approval-effect:'.hash('sha256', 'unrelated-setting')]));
+        } finally {
+            DB::purge('configuration-effect-contention');
+        }
         (new AttemptReconciler)->fence('Approval', $overlap->change->operation->value, $owner->id->value,
             hash('sha256', 'uncertain-removal'), $overlap->fingerprint, hash('sha256', 'removal-binding'), $overlap->effects());
-        $this->configurationDenied(fn () => $gateway->submit($actor, $session, self::SECRET, $proof,
+        $this->approvalDenied(fn () => $gateway->submit($actor, $session, self::SECRET, $proof,
             new ConfigurationCommand($owner, new SessionPolicyChange(SessionPolicyOperation::Configure,
                 ['session.web_limit' => 4], ['session.web_limit' => 3])), hash('sha256', 'overlap'), $from, $until));
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
     }
 
-    private function configurationDenied(Closure $operation): void
+    public function test_role_and_template_approval_uses_current_grant_ceiling_independent_review_and_owning_history(): void
+    {
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$reviewer, $reviewSession] = $this->account($owner);
+        [$subject] = $this->account($owner);
+        $proof = new SessionAdministrationProof('role-writer-fixture', null);
+        $reviewProof = new SessionAdministrationProof('role-reviewer-fixture', null);
+        foreach ([[$actor, $proof], [$reviewer, $reviewProof]] as [$principal, $factor]) {
+            $this->scopeRow($principal, $owner, 'Self');
+            DB::table('credential_identities')->where('user_id', $principal->account->value)->update([
+                'password_hash' => password_hash($factor->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+            ]);
+        }
+        $readiness = new class implements AdministrativePathReadiness
+        {
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return false;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return false;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return false;
+            }
+        };
+        $gateway = new RoleGovernance($this->evaluator, $this->catalogue,
+            new AdministrativeLockout($this->evaluator, $readiness, $this), $this->sessionLedger, new ExecutionTransaction(new EventRegistry));
+        foreach (RoleCommand::OPERATIONS as $operation) {
+            $this->grant($actor, $operation);
+        }
+        $permissions = $this->catalogue->permissionIds(['accounts.create']);
+        $execute = fn (RoleCommand $command, string $key) => $gateway->execute($actor, $session, self::SECRET, $proof, $command, hash('sha256', $key));
+        $create = new RoleCommand('roles.create', $owner, 'Create dispatch role', name: 'Dispatch', permissions: $permissions);
+        $this->deny(fn () => $execute($create, 'create'));
+        $this->grant($actor, 'accounts.create', 'manage');
+        $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $reviewProof, $create, 'invalid-proof'));
+        $role = CanonicalIdentifier::fromString($execute($create, 'create'));
+        self::assertSame($role->value, $execute($create, 'create'));
+        self::assertSame(1, DB::table('authorization_roles')->where('owner_id', $owner->id->value)->count());
+        $this->deny(fn () => $execute(new RoleCommand('roles.create', $owner, 'Different intent', name: 'Other'), 'create'));
+        $grant = new RoleCommand('assignments.grant', $owner, 'Staff access', $role, 1, subject: $subject->account);
+        $assignment = CanonicalIdentifier::fromString($execute($grant, 'assign'));
+        self::assertSame($assignment->value, $execute($grant, 'assign'));
+        $revision = new RoleCommand('roles.revise', $owner, 'Review dispatch', $role, 1, 'Dispatch II', 'Second version', $permissions);
+        $rule = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'roles.revise', ['target' => $role->value],
+            [new ApprovalCondition('affected_accounts', ApprovalConditionType::INTEGER, ApprovalConditionOperator::EQUALS, 1)],
+            [new ApprovalStage('role-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        (new ApprovalPolicyStore)->create($rule, $actor->account->value, 'Require independent revision review');
+        $this->approvalDenied(fn () => $execute($revision, 'direct-revision'));
+        $from = CarbonImmutable::now()->subSecond();
+        $key = hash('sha256', 'reviewed-role');
+        $submit = fn () => $gateway->submit($actor, $session, self::SECRET, $proof, $revision, $key, $from, $from->addMinutes(10));
+        $this->deny(fn () => $submit());
+        $this->grant($reviewer, 'roles.review_revise');
+        $id = $submit()->requestId;
+        self::assertNotNull($id);
+        $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET, $proof, $revision, $id, ApprovalDecision::APPROVE));
+        $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $reviewProof,
+            new RoleCommand('roles.revise', $owner, 'Review dispatch', $role, 1, 'Substituted'), $id, ApprovalDecision::APPROVE));
+        self::assertSame(ApprovalRequestState::APPROVED,
+            $gateway->decide($reviewer, $reviewSession, self::SECRET, $reviewProof, $revision, $id, ApprovalDecision::APPROVE));
+        $this->approvalDenied(fn () => $gateway->execute($reviewer, $reviewSession, self::SECRET, $reviewProof, $revision, $key, $id));
+        $reviewed = fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $revision, $key, $id);
+        self::assertSame($role->value, $reviewed());
+        self::assertSame($role->value, $reviewed());
+        self::assertSame(2, DB::table('authorization_role_versions')->where('role_id', $role->value)->count());
+        $this->accountState($reviewer, 'Active', 'Suspended', 3);
+        $this->approvalDenied(fn () => $reviewed());
+        $this->accountState($reviewer, 'Suspended', 'Active', 4);
+        $revoke = new RoleCommand('assignments.revoke', $owner, 'End duty', $role, 2, subject: $assignment);
+        self::assertSame($assignment->value, $execute($revoke, 'revoke'));
+        self::assertNotNull(DB::table('authorization_role_assignments')->where('id', $assignment->value)->value('ended_at'));
+        $template = CanonicalIdentifier::fromString($execute(new RoleCommand('templates.from_role', $owner,
+            'Snapshot dispatch role', $role, 2, 'Dispatch template'), 'derive'));
+        self::assertSame($template->value, $execute(new RoleCommand('templates.revise', $owner, 'Revise template',
+            $template, 1, 'Updated template', permissions: $permissions), 'revise-template'));
+        self::assertSame($template->value, $execute(new RoleCommand('templates.archive', $owner, 'Archive template',
+            $template, 2), 'archive-template'));
+        foreach ([2 => 'roles.deactivate', 3 => 'roles.reactivate', 4 => 'roles.archive'] as $version => $action) {
+            self::assertSame($role->value, $execute(new RoleCommand($action, $owner, 'Lifecycle control', $role, $version), $action));
+        }
+        $combined = new RoleCommand('roles.create_with_template', $owner, 'Combined creation',
+            name: 'Returns', permissions: $permissions, templateName: 'Returns template');
+        $created = $execute($combined, 'combined');
+        self::assertDatabaseHas('authorization_role_versions', ['role_id' => $created, 'version' => 1, 'name' => 'Returns']);
+        $standalone = new RoleCommand('templates.create', $owner, 'Local template', name: 'Local', permissions: $permissions);
+        self::assertDatabaseHas('authorization_template_versions', ['template_id' => $execute($standalone, 'standalone'), 'version' => 1]);
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'roles.create', [], [],
+            [new ApprovalStage('create-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        (new ApprovalPolicyStore)->create($policy, $actor->account->value, 'Require nested action review');
+        $this->approvalDenied(fn () => $execute(new RoleCommand('roles.create_with_template', $owner, 'Require all checks',
+            name: 'Blocked', templateName: 'Rollback template'), 'rollback'));
+        self::assertDatabaseMissing('authorization_template_versions', ['name' => 'Rollback template']);
+        self::assertDatabaseMissing('authorization_roles', ['name' => 'Blocked']);
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
+    private function approvalDenied(Closure $operation): void
     {
         try {
             $operation();
-            self::fail('Unexpected configuration approval success.');
+            self::fail('Unexpected approval success.');
         } catch (ApprovalSecureError $error) {
             self::assertSame('The approval operation is unavailable.', $error->getMessage());
         }
