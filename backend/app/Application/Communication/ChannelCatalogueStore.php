@@ -18,6 +18,12 @@ use JsonException;
  */
 final class ChannelCatalogueStore
 {
+    /** @var list<string> */
+    private const PROTECTED_METADATA_KEYS = [
+        'access_key', 'api_key', 'authorization', 'bearer', 'client_secret', 'credential',
+        'endpoint', 'password', 'private_key', 'secret', 'token', 'webhook',
+    ];
+
     public function __construct(
         private readonly AuthorityChangeGuard $authority,
         private readonly ProviderAdapterRegistry $adapters,
@@ -323,18 +329,32 @@ final class ChannelCatalogueStore
     /** @param array<array-key,mixed> $value */
     private function object(array $value, string $message): string
     {
-        if (array_is_list($value) || array_intersect(
-            ['endpoint', 'secret', 'credential', 'token', 'password', 'webhook'],
-            array_keys($value),
-        ) !== []) {
-            throw new InvalidArgumentException($message);
-        }
-
         try {
-            return json_encode($value, JSON_THROW_ON_ERROR);
+            $json = json_encode($value, JSON_THROW_ON_ERROR);
+            $normalized = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
             throw new InvalidArgumentException($message, previous: $exception);
         }
+        if (! is_array($normalized) || array_is_list($normalized) || $this->containsProtectedKey($normalized)) {
+            throw new InvalidArgumentException($message);
+        }
+
+        return $json;
+    }
+
+    /** @param array<array-key,mixed> $value */
+    private function containsProtectedKey(array $value): bool
+    {
+        foreach ($value as $key => $nested) {
+            if (is_string($key) && in_array(strtolower($key), self::PROTECTED_METADATA_KEYS, true)) {
+                return true;
+            }
+            if (is_array($nested) && $this->containsProtectedKey($nested)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array<string,mixed> */

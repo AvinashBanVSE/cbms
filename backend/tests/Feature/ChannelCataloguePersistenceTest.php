@@ -129,4 +129,97 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
             self::assertSame(0, DB::table('communication_channel_contract_versions')->where('catalogue_id', $catalogue->value)->count());
         }
     }
+
+    public function test_nested_provider_secrets_are_rejected_by_the_writer_and_canonical_postgresql_guards(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = $this->store();
+        $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Email'], $actor, 'register channel');
+
+        try {
+            $store->editMetadata($catalogue, 1, ['display' => ['transport' => ['API_KEY' => 'must-not-persist']]],
+                $actor, 'attempt nested key');
+            self::fail('The application writer accepted a nested provider secret.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, (int) DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('version'));
+        }
+
+        $this->assertConstraintRejects('communication_catalogue_shape', static function () use ($actor): void {
+            DB::table('communication_channel_catalogues')->insert([
+                'id' => CanonicalIdentifier::generate()->value,
+                'channel' => ProviderChannel::WhatsApp->value,
+                'state' => 'draft',
+                'metadata' => json_encode(['nested' => [['auth' => ['password' => 'must-not-persist']]]], JSON_THROW_ON_ERROR),
+                'version' => 1,
+                'actor_reference' => $actor->value,
+                'reason' => 'database guard regression',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        $this->assertConstraintRejects('communication_catalogue_history_shape', function () use ($catalogue, $actor): void {
+            DB::table('communication_channel_catalogue_history')->insert([
+                'id' => CanonicalIdentifier::generate()->value,
+                'catalogue_id' => $catalogue->value,
+                'version' => 99,
+                'action' => 'registered',
+                'from_state' => null,
+                'to_state' => 'draft',
+                'actor_reference' => $actor->value,
+                'reason' => 'database guard regression',
+                'snapshot' => json_encode(['metadata' => ['nested' => ['private_key' => 'must-not-persist']]], JSON_THROW_ON_ERROR),
+                'recorded_at' => now(),
+            ]);
+        });
+
+        $contract = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['delivery_evidence'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'create safe contract');
+
+        $this->assertConstraintRejects('communication_contract_version_shape', function () use ($catalogue, $actor): void {
+            DB::table('communication_channel_contract_versions')->insert([
+                'id' => CanonicalIdentifier::generate()->value,
+                'catalogue_id' => $catalogue->value,
+                'version' => 99,
+                'revision' => 1,
+                'state' => 'draft',
+                'contract' => json_encode(['nested' => ['credential' => ['token' => 'must-not-persist']]], JSON_THROW_ON_ERROR),
+                'actor_reference' => $actor->value,
+                'reason' => 'database guard regression',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+
+        $this->assertConstraintRejects('communication_contract_history_shape', function () use ($contract, $actor): void {
+            DB::table('communication_channel_contract_history')->insert([
+                'id' => CanonicalIdentifier::generate()->value,
+                'contract_version_id' => $contract->value,
+                'revision' => 99,
+                'action' => 'created',
+                'from_state' => null,
+                'to_state' => 'draft',
+                'actor_reference' => $actor->value,
+                'reason' => 'database guard regression',
+                'snapshot' => json_encode(['contract' => ['connection' => ['endpoint' => 'https://must-not-persist.invalid']]], JSON_THROW_ON_ERROR),
+                'recorded_at' => now(),
+            ]);
+        });
+    }
+
+    /** @param callable(): mixed $write */
+    private function assertConstraintRejects(string $constraint, callable $write): void
+    {
+        try {
+            DB::transaction(static fn () => $write());
+            self::fail('PostgreSQL accepted protected communication material.');
+        } catch (\Throwable $exception) {
+            self::assertStringContainsString($constraint, strtolower($exception->getMessage()));
+        }
+    }
 }
