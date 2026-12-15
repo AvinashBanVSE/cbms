@@ -180,6 +180,79 @@ final class ChannelCatalogueStore
         }, 3);
     }
 
+    /** Validate the immutable contract shape and registered capability; this is not live provider qualification. */
+    public function validateVersion(
+        CanonicalIdentifier $contractVersion,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): void {
+        DB::transaction(function () use ($contractVersion, $actor, $reason): void {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $catalogueId = DB::table('communication_channel_contract_versions')
+                ->where('id', $contractVersion->value)->value('catalogue_id');
+            if (! is_string($catalogueId)) {
+                throw new InvalidArgumentException('Communication contract version is unavailable.');
+            }
+            $catalogue = $this->lockCatalogue(CanonicalIdentifier::fromString($catalogueId));
+            $row = $this->lockContract($contractVersion);
+            if ($row->catalogue_id !== $catalogue->id
+                || ! ChannelContractVersionState::from((string) $row->state)->allowsValidation()) {
+                throw new InvalidArgumentException('Communication contract version is not eligible for validation.');
+            }
+
+            $channel = ProviderChannel::from((string) $catalogue->channel);
+            ChannelContractDefinition::fromArray($channel, $this->decode((string) $row->contract), $this->adapters);
+            $snapshot = $this->contractSnapshot($row);
+            $this->authority->verify('channel_contract_versions.validate', $actor, $snapshot,
+                [...$snapshot, 'validation' => ['registered_capability' => true, 'external_qualification' => 'not_assessed']], $reason);
+        }, 3);
+    }
+
+    /** Publish an immutable, structurally valid contract. Publication does not qualify a provider or enable serving. */
+    public function publishVersion(
+        CanonicalIdentifier $contractVersion,
+        int $expectedRevision,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($contractVersion, $expectedRevision, $actor, $reason): int {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $catalogueId = DB::table('communication_channel_contract_versions')
+                ->where('id', $contractVersion->value)->value('catalogue_id');
+            if (! is_string($catalogueId)) {
+                throw new InvalidArgumentException('Communication contract version is unavailable.');
+            }
+            $catalogue = $this->lockCatalogue(CanonicalIdentifier::fromString($catalogueId));
+            $row = $this->lockContract($contractVersion);
+            $catalogueState = ChannelCatalogueState::from((string) $catalogue->state);
+            $versionState = ChannelContractVersionState::from((string) $row->state);
+            if ($row->catalogue_id !== $catalogue->id || $row->revision !== $expectedRevision
+                || ! $versionState->allowsPublicationUnder($catalogueState)) {
+                throw new InvalidArgumentException('Communication contract version is unavailable or not publishable.');
+            }
+
+            $contract = $this->decode((string) $row->contract);
+            $definition = ChannelContractDefinition::fromArray(ProviderChannel::from((string) $catalogue->channel), $contract, $this->adapters);
+            $contract = $definition->toArray();
+            $next = $expectedRevision + 1;
+            $before = $this->contractSnapshot($row);
+            $after = ['id' => $row->id, 'catalogue_id' => $row->catalogue_id, 'version' => (int) $row->version,
+                'revision' => $next, 'state' => ChannelContractVersionState::Published->value, 'contract' => $contract];
+            $this->authority->verify('channel_contract_versions.publish', $actor, $before, $after, $reason);
+            $this->appendContractHistory($row->id, $next, 'published', $row->state,
+                ChannelContractVersionState::Published->value, $actor, $reason, $after);
+            DB::table('communication_channel_contract_versions')->where('id', $row->id)->update([
+                'revision' => $next, 'state' => ChannelContractVersionState::Published->value,
+                'contract' => $this->object($contract, 'Invalid channel contract.'),
+                'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
+            ]);
+
+            return $next;
+        }, 3);
+    }
+
     /** Discard only a Draft; discarded contracts cannot be edited or revived. */
     public function discardVersion(
         CanonicalIdentifier $contractVersion,

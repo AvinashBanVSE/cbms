@@ -73,13 +73,41 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         self::assertSame(3, $store->discardVersion($contract, 2, $actor, 'discard unqualified draft'));
         self::assertSame('discarded', DB::table('communication_channel_contract_versions')->where('id', $contract->value)->value('state'));
 
+        $publishable = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['delivery_evidence'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template-v3',
+        ], $actor, 'create publishable contract');
+        $store->validateVersion($publishable, $actor, 'validate registered capability');
+        self::assertSame(2, $store->publishVersion($publishable, 1, $actor, 'publish immutable contract'));
+        self::assertSame('published', DB::table('communication_channel_contract_versions')->where('id', $publishable->value)->value('state'));
+        $store->validateVersion($publishable, $actor, 'revalidate published contract');
+        try {
+            $store->editVersion($publishable, 2, [
+                'adapter_identity' => 'development.email',
+                'adapter_version' => 1,
+                'capabilities' => ['delivery_evidence'],
+                'destination' => 'replacement-recipient',
+                'content' => 'registered-template-v4',
+            ], $actor, 'attempt published contract mutation');
+            self::fail('A published contract was editable.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(2, (int) DB::table('communication_channel_contract_versions')
+                ->where('id', $publishable->value)->value('revision'));
+        }
+
         $history = $store->history($catalogue, $actor);
         self::assertCount(2, $history['catalogue']);
-        self::assertCount(3, $history['contracts']);
+        self::assertCount(5, $history['contracts']);
         self::assertSame([
             'channel_catalogue.metadata_edit',
             'channel_contract_versions.create_edit', 'channel_contract_versions.create_edit',
-            'channel_contract_versions.discard', 'channel_catalogue.view_history',
+            'channel_contract_versions.discard',
+            'channel_contract_versions.create_edit', 'channel_contract_versions.validate',
+            'channel_contract_versions.publish', 'channel_contract_versions.validate',
+            'channel_catalogue.view_history',
         ], $this->operations);
     }
 
