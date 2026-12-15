@@ -1250,6 +1250,181 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
     }
 
+    public function test_role_clearance_binding_requires_independent_expansion_restoration_and_current_sources(): void
+    {
+        [, $root, $rootSession] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$reviewer, $reviewSession] = $this->account($owner);
+        [$secondary] = $this->account($owner);
+        [$subject, $target] = $this->account($owner);
+        $proof = new SessionAdministrationProof('role-clearance-actor', null);
+        $reviewProof = new SessionAdministrationProof('role-clearance-reviewer', null);
+        foreach ([[$actor, $proof], [$reviewer, $reviewProof]] as [$principal, $factor]) {
+            $this->scopeRow($principal, $owner, 'Self');
+            DB::table('credential_identities')->where('user_id', $principal->account->value)->update([
+                'password_hash' => password_hash($factor->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+            ]);
+        }
+        $readiness = new class implements AdministrativePathReadiness
+        {
+            public bool $console = true;
+
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return false;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return false;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return $this->console;
+            }
+        };
+        $gateway = new RoleGovernance($this->evaluator, $this->catalogue,
+            new AdministrativeLockout($this->evaluator, $readiness, $this), $this->sessionLedger, new ExecutionTransaction(new EventRegistry));
+        foreach (FoundationAuthorization::ROLE_OPERATIONS as $operation) {
+            $this->grant($actor, $operation);
+        }
+        $execute = fn (RoleCommand $command, string $key, ?string $id = null) => $gateway->execute(
+            $actor, $session, self::SECRET, $proof, $command, hash('sha256', $key), $id);
+        $role = CanonicalIdentifier::fromString($execute(new RoleCommand('roles.create', $owner,
+            'Role with independent Clearance', name: 'Protected records'), 'create-clearance-role'));
+        $elements = FoundationDataElements::registry();
+        $authority = new AuthenticatedDataProtectionChange($this->evaluator, new ClearanceManagementCeilings($this->evaluator),
+            $elements, $root, $rootSession, self::SECRET, $this);
+        $governance = new SensitiveClearanceGovernance($elements);
+        $grant = CanonicalIdentifier::generate();
+        $governance->grant($owner, new SensitiveClearanceGrant($grant->value, 'role', $role->value, $owner->id->value,
+            'normal_sessions', 'sessions.view_other', 'state', $target->value, 'Active',
+            new \DateTimeImmutable('-1 minute'), new \DateTimeImmutable('+1 day')), $root->account,
+            'Independent Role source', $authority);
+        $assign = new RoleCommand('assignments.grant', $owner, 'Assign exact Clearance', $role, 1, subject: $subject->account);
+        $this->deny(fn () => $execute($assign, 'assign-clearance'));
+        self::assertDatabaseMissing('authorization_role_assignments', ['role_id' => $role->value]);
+        $boundary = new ClearanceBoundary($owner->id->value, 'normal_sessions', 'Selected',
+            ['foundation.normal-sessions.state'], ['sessions.view_other'], [$target->value],
+            new \DateTimeImmutable('-2 minutes'), new \DateTimeImmutable('+2 days'));
+        $ceilings = new ClearanceManagementCeilings($this->evaluator);
+        $expandSource = $this->grant($actor, 'clearances.expand');
+        $this->deny(fn () => $execute($assign, 'assign-clearance'));
+        $expandCeiling = $ceilings->provision($root, $rootSession, self::SECRET, $owner,
+            CanonicalIdentifier::fromString($expandSource), $boundary, 'Exact expansion ceiling', $this);
+        $readiness->console = false;
+        $this->deny(fn () => $execute($assign, 'assign-clearance'));
+        self::assertDatabaseMissing('authorization_role_assignments', ['role_id' => $role->value]);
+        self::assertSame(0, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        $readiness->console = true;
+        $assignment = $execute($assign, 'assign-clearance');
+        self::assertSame($assignment, $execute($assign, 'assign-clearance'));
+        self::assertSame(1, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        $audit = DB::table('mandatory_audit')->where('event', 'assignments.grant')->where('actor_key', $actor->account->value)
+            ->value('facts->clearance_authority->clearances.expand->ceiling_id');
+        self::assertSame($expandCeiling->value, $audit);
+        $connection = DB::connection()->getConfig();
+        $connection['name'] = 'role-clearance-effect-contention';
+        $second = DB::build($connection);
+        try {
+            self::assertNotSame(DB::scalar('SELECT pg_backend_pid()'), $second->scalar('SELECT pg_backend_pid()'));
+            self::assertFalse($second->scalar('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))',
+                ['approval-effect:'.$assign->effects()[0]]));
+            self::assertTrue($second->scalar('SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))',
+                ['approval-effect:'.hash('sha256', 'unrelated-role-effect')]));
+        } finally {
+            $second->disconnect();
+        }
+        $execute(new RoleCommand('assignments.revoke', $owner, 'End membership', $role, 1,
+            subject: CanonicalIdentifier::fromString($assignment)), 'revoke-clearance-assignment');
+        $this->deny(fn () => $execute($assign, 'reassign-clearance'));
+        self::assertSame(1, DB::table('authorization_role_assignments')->where('role_id', $role->value)->count());
+        $restoreSource = $this->grant($actor, 'clearances.restore');
+        $this->deny(fn () => $execute($assign, 'reassign-clearance'));
+        $restoreCeiling = $ceilings->provision($root, $rootSession, self::SECRET, $owner,
+            CanonicalIdentifier::fromString($restoreSource), $boundary, 'Exact restoration ceiling', $this);
+        $reassignment = $execute($assign, 'reassign-clearance');
+        self::assertNotSame($assignment, $reassignment);
+        self::assertSame($reassignment, $execute($assign, 'reassign-clearance'));
+        self::assertSame(2, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        $secondaryAssignment = $execute(new RoleCommand('assignments.grant', $owner, 'Second affected beneficiary',
+            $role, 1, subject: $secondary->account), 'second-clearance-beneficiary');
+        $execute(new RoleCommand('roles.deactivate', $owner, 'Pause Role', $role, 1), 'pause-clearance-role');
+        $restore = new RoleCommand('roles.reactivate', $owner, 'Review Role restoration', $role, 2);
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'clearances.restore', ['target' => $role->value], [],
+            [new ApprovalStage('separate-clearance-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        (new ApprovalPolicyStore)->create($policy, $actor->account->value, 'Independent nested review required');
+        $this->approvalDenied(fn () => $execute($restore, 'restore-clearance-role'));
+        self::assertDatabaseHas('authorization_roles', ['id' => $role->value, 'state' => 'Inactive', 'version' => 2]);
+        self::assertSame(3, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        (new ApprovalPolicyStore)->transition($policy->id, ApprovalPolicyState::INACTIVE, $actor->account->value, 'No configured nested review');
+        $this->grant($reviewer, 'roles.review_reactivate');
+        $rolePolicy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'roles.reactivate', ['target' => $role->value], [],
+            [new ApprovalStage('role-restoration-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        (new ApprovalPolicyStore)->create($rolePolicy, $actor->account->value, 'Review exact Role sources');
+        $from = CarbonImmutable::now()->subSecond();
+        $submit = fn (string $key) => $gateway->submit($actor, $session, self::SECRET, $proof, $restore,
+            hash('sha256', $key), $from, $from->addMinutes(10))->requestId;
+        $id = $submit('current-role-sources');
+        self::assertNotNull($id);
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $reviewProof, $restore, $id, ApprovalDecision::APPROVE));
+        self::assertSame($role->value, $execute($restore, 'current-role-sources', $id));
+        $reviews = DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count();
+        self::assertSame($role->value, $execute($restore, 'current-role-sources', $id));
+        self::assertSame($reviews, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        self::assertDatabaseHas('sensitive_clearance_role_reviews', ['grant_id' => $grant->value, 'assignment_id' => $reassignment,
+            'role_version' => 3, 'grant_version' => 1]);
+        self::assertDatabaseHas('sensitive_clearance_role_reviews', ['grant_id' => $grant->value, 'assignment_id' => $secondaryAssignment,
+            'role_version' => 3, 'grant_version' => 1]);
+        $ceilings->withdraw($root, $rootSession, self::SECRET, $owner, $restoreCeiling, 'Withdraw restoration authority', $this);
+        $this->deny(fn () => $execute($restore, 'current-role-sources', $id));
+        self::assertSame($reviews, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        [$additional] = $this->account($owner);
+        $nextAssignment = new RoleCommand('assignments.grant', $owner, 'Review current grant version',
+            $role, 3, subject: $additional->account);
+        $this->grant($reviewer, 'assignments.review_grant');
+        $assignmentPolicy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'assignments.grant', ['target' => $role->value], [],
+            [new ApprovalStage('membership-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        (new ApprovalPolicyStore)->create($assignmentPolicy, $actor->account->value, 'Review assignment sources');
+        $stale = $gateway->submit($actor, $session, self::SECRET, $proof, $nextAssignment,
+            hash('sha256', 'stale-role-sources'), $from, $from->addMinutes(10))->requestId;
+        self::assertNotNull($stale);
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $reviewProof, $nextAssignment, $stale, ApprovalDecision::APPROVE));
+        $governance->modify($owner, $grant, 1, ['ends_at' => new \DateTimeImmutable('+12 hours')], $root->account,
+            'Current source changed after review', $authority);
+        $reviews = DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count();
+        $this->approvalDenied(fn () => $execute($nextAssignment, 'stale-role-sources', $stale));
+        self::assertDatabaseMissing('authorization_role_assignments', ['role_id' => $role->value, 'account_id' => $additional->account->value]);
+        self::assertSame($reviews, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        $this->deny(fn () => $execute(new RoleCommand('assignments.grant', $owner, 'No self amplification',
+            $role, 3, subject: $actor->account), 'self-clearance-assignment'));
+        $overlapping = new ProtectionCommand('clearances.modify', $owner, $grant, 2, 'Overlapping Role source',
+            changes: ['ends_at' => new \DateTimeImmutable('+6 hours')]);
+        self::assertCount(1, array_intersect($nextAssignment->effects(), $overlapping->effects()));
+        (new AttemptReconciler)->fence('Approval', 'clearances.modify', $owner->id->value,
+            hash('sha256', 'uncertain-role-source'), hash('sha256', 'role-source-fingerprint'),
+            hash('sha256', 'role-source-binding'), $overlapping->effects());
+        $this->approvalDenied(fn () => $gateway->submit($actor, $session, self::SECRET, $proof, $nextAssignment,
+            hash('sha256', 'blocked-by-uncertain-source'), $from, $from->addMinutes(10)));
+        self::assertDatabaseMissing('authorization_role_assignments', ['role_id' => $role->value, 'account_id' => $additional->account->value]);
+        self::assertNotSame($role->value, $execute(new RoleCommand('roles.create', $owner, 'Unrelated effect remains available',
+            name: 'Unrelated Role'), 'unrelated-role-effect'));
+        $ceilings->withdraw($root, $rootSession, self::SECRET, $owner, $expandCeiling, 'Withdraw expansion authority', $this);
+        $this->deny(fn () => $execute($nextAssignment, 'withdrawn-expansion'));
+        self::assertDatabaseMissing('authorization_role_assignments', ['role_id' => $role->value, 'account_id' => $additional->account->value]);
+        self::assertSame($reviews, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+    }
+
     private function approvalDenied(Closure $operation): void
     {
         try {

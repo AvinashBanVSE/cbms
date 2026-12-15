@@ -73,6 +73,19 @@ final readonly class ProtectionCommand
             $keys[] = hash('sha256', json_encode([$this->owner->id->value, $this->grant->subjectKind, $this->grant->subject,
                 $this->grant->resource, $this->grant->operation, $this->grant->target], JSON_THROW_ON_ERROR));
         }
+        if (str_starts_with($this->operation, 'clearances.')) {
+            SecurityChangeFence::assertHeld();
+            $role = $this->grant?->subjectKind === 'role' ? $this->grant->subject : null;
+            if ($this->grant === null) {
+                $role = DB::table('sensitive_clearance_grants')->where('id', $this->target())
+                    ->where('governing_type', $this->owner->type)->where('governing_id', $this->owner->id->value)
+                    ->where('subject_kind', 'role')->value('subject_id');
+            }
+            if (is_string($role)) {
+                // Use the Role writer's existing effect identity for assignment/restoration overlap.
+                $keys[] = hash('sha256', $this->owner->id->value.':record:'.$role);
+            }
+        }
 
         return $keys;
     }

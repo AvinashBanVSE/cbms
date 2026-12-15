@@ -66,6 +66,7 @@ final class ClearanceRoleReviews
         $assignments = DB::table('authorization_role_assignments')->where('role_id', $role->value)
             ->whereNull('ended_at')->orderBy('id')->lockForUpdate()->get(['id', 'account_id'])->all();
         $accounts = array_map(static fn (object $assignment): string => $assignment->account_id, $assignments);
+        sort($accounts, SORT_STRING);
         if ($authority === null) {
             throw new \InvalidArgumentException('Role clearance restoration requires its independent authority.');
         }

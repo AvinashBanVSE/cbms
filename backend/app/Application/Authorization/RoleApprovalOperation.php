@@ -14,10 +14,15 @@ use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
 use App\Application\Approval\GovernanceBinding;
 use App\Application\Approval\ReviewerAuthorityBinding;
+use App\Application\DataProtection\AuthenticatedDataProtectionChange;
+use App\Application\DataProtection\ClearanceManagementCeilings;
+use App\Application\DataProtection\DataProtectionChange;
+use App\Application\DataProtection\DataProtectionChangeAuthority;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionLedger;
+use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +30,7 @@ use InvalidArgumentException;
 use SensitiveParameter;
 
 /** One authenticated transaction. Never register this stateful binding as a container singleton. */
-final class RoleApprovalOperation implements ApprovalOperationContract, ReviewerAuthorityBinding, RoleChangeAuthority
+final class RoleApprovalOperation implements ApprovalOperationContract, DataProtectionChangeAuthority, ReviewerAuthorityBinding, RoleChangeAuthority
 {
     use GovernanceBinding;
 
@@ -39,6 +44,15 @@ final class RoleApprovalOperation implements ApprovalOperationContract, Reviewer
 
     /** @var list<array{operation:string,record:string,delegation:?string}> */
     private array $changes = [];
+
+    /** @var array<string,array{type:string,id:string,ceiling_id?:string}> */
+    private array $clearanceSources = [];
+
+    /** Version 2 freezes the exact Role-derived Clearance source versions in the command. */
+    public function version(): int
+    {
+        return 2;
+    }
 
     public function __construct(
         private readonly CentralAuthorization $authorization,
@@ -90,10 +104,20 @@ final class RoleApprovalOperation implements ApprovalOperationContract, Reviewer
             ->where('role.owner_kind', $this->working->type)->where('role.owner_id', $this->working->id->value)
             ->where('role.state', 'Active')->orderBy('role.id')->sharedLock()->pluck('role.id')->all();
 
-        return ApprovalResolutionContext::fromVerifiedFacts($account->value, $this->working->type, $this->working->id->value,
+        $context = ApprovalResolutionContext::fromVerifiedFacts($account->value, $this->working->type, $this->working->id->value,
             $this->identity(), $this->command->target(), $roles, $beneficiaries,
             ['affected_accounts' => count($beneficiaries), 'permission_count' => count(array_unique([...$before, ...$after]))],
             $this->working->type === 'main' && ProtectedRoleIdentity::current($this->working->id, $account) !== null, $this->working->id->value);
+        $this->clearanceSources = [];
+        if ($review) {
+            $this->resolve($this->requester, false);
+        } else {
+            foreach ($this->command->clearanceChanges() as $change) {
+                $this->checkClearance($change, $context);
+            }
+        }
+
+        return $context;
     }
 
     public function revalidate(ApprovalResolutionContext $context, array $payload): void
@@ -112,16 +136,45 @@ final class RoleApprovalOperation implements ApprovalOperationContract, Reviewer
         $this->changes = [];
         $this->writing = true;
         try {
-            $roles = new EntityRoles($this->catalogue, $this->templates, $this, $this->lockout);
+            $roles = new EntityRoles($this->catalogue, $this->templates, $this, $this->lockout, $this);
             $result = $this->command->apply($roles, $this->templates);
             $this->lockout->assertPreserved();
         } finally {
             $this->writing = false;
         }
 
-        return new ExecutionOutcome($result, ['role_changes' => $this->changes, 'owner' => $this->command->owner->id->value,
+        return new ExecutionOutcome($result, ['role_changes' => $this->changes, 'clearance_authority' => $this->clearanceSources,
+            'owner' => $this->command->owner->id->value,
             'reason' => $this->command->reason, 'impact' => $context->facts, 'version' => $this->command->version,
             'command_hash' => hash('sha256', json_encode($this->command->payload(), JSON_THROW_ON_ERROR))]);
+    }
+
+    /** The Role writer may request only the exact live expansion/restoration derived from this command. */
+    public function authorize(DataProtectionChange $change): void
+    {
+        SecurityChangeFence::assertHeld();
+        if (! $this->writing || ! in_array($change, $this->command->clearanceChanges())) {
+            throw new ApprovalSecureError;
+        }
+        $this->checkClearance($change, $this->context(false));
+    }
+
+    private function checkClearance(DataProtectionChange $change, ApprovalResolutionContext $context): void
+    {
+        $this->clearanceSources[$change->operation] = AuthenticatedDataProtectionChange::candidate($this->authorization,
+            new ClearanceManagementCeilings($this->authorization), FoundationDataElements::registry(),
+            $this->requester, $this->working->id, $change);
+        $nested = ApprovalResolutionContext::fromVerifiedFacts($this->requester->value, $context->accountContext,
+            $context->businessContext, $change->operation, $change->record->value,
+            $context->roleReferences, $change->affectedAccounts, ['affected_accounts' => count($change->affectedAccounts)],
+            $this->working->type === 'main' && ProtectedRoleIdentity::current($this->working->id, $this->requester) !== null,
+            $context->governingEntity);
+        ApprovalPolicyStore::lockApplicability($nested->accountContext, $nested->businessContext, $nested->operation);
+        if (! $nested->protectedOwner && (new ApprovalPolicyResolver)->resolve($nested,
+            (new ApprovalPolicyStore)->currentForContext($nested), $this->conditionParameters())->required) {
+            // A Role review is never substituted for an independent Clearance review.
+            throw new ApprovalSecureError;
+        }
     }
 
     /** Nested creation must independently satisfy its own Permission and applicable policy. */

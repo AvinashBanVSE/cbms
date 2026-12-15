@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Authorization;
 
+use App\Application\DataProtection\ClearanceRoleReviews;
+use App\Application\DataProtection\DataProtectionChange;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +67,46 @@ final readonly class RoleCommand
             'record' => $this->record?->value, 'version' => $this->version, 'name' => $this->name,
             'description' => $this->description, 'permissions' => $this->permissions, 'subject' => $this->subject?->value,
             'source' => $this->source?->id->value, 'source_version' => $this->source?->version,
-            'template_name' => $this->templateName, 'eligibility' => $this->globalEligibility, 'reason' => $this->reason];
+            'template_name' => $this->templateName, 'eligibility' => $this->globalEligibility, 'reason' => $this->reason,
+            'clearance_sources' => $this->clearanceSources()];
+    }
+
+    /** Current grant versions are part of the frozen intent, not an authority supplied by the caller.
+     * @return list<array{id:string,version:int}>
+     */
+    private function clearanceSources(): array
+    {
+        if (! in_array($this->operation, ['assignments.grant', 'roles.reactivate'], true) || $this->record === null) {
+            return [];
+        }
+        SecurityChangeFence::assertHeld();
+
+        return array_map(static fn (object $grant): array => ['id' => $grant->id, 'version' => $grant->version],
+            ClearanceRoleReviews::activeGrants($this->record->value));
+    }
+
+    /** Exact independent management operations required by the owning Role writer.
+     * @return list<DataProtectionChange>
+     */
+    public function clearanceChanges(): array
+    {
+        $sources = $this->clearanceSources();
+        if ($sources === []) {
+            return [];
+        }
+        $role = $this->record ?? throw new InvalidArgumentException('Missing Role.');
+        $grants = array_column($sources, 'id');
+        $accounts = $this->beneficiaries();
+        $changes = [];
+        if ($this->operation === 'assignments.grant') {
+            $changes[] = new DataProtectionChange('clearances.expand', $this->owner, $role, [], $grants, $accounts);
+        }
+        if ($this->operation === 'roles.reactivate' || DB::table('authorization_role_assignments')
+            ->where('role_id', $role->value)->where('account_id', $this->subject?->value)->whereNotNull('ended_at')->exists()) {
+            $changes[] = new DataProtectionChange('clearances.restore', $this->owner, $role, [], $grants, $accounts);
+        }
+
+        return $changes;
     }
 
     /** @return list<string> */
