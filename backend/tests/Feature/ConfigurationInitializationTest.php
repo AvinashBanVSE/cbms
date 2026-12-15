@@ -21,7 +21,7 @@ final class ConfigurationInitializationTest extends TestCase
         $configuration = app(TypedConfiguration::class);
         $mode = $configuration->resolve('credential.setup_mode', 'provider');
         $channel = $configuration->resolve('credential.setup_channel', 'provider');
-        self::assertSame(['mode' => 'otp', 'channel' => 'email'], app(ConfigurationInitialization::class)->ordinarySetup([
+        self::assertSame(['mode' => 'otp', 'temporary_password_channel' => null, 'otp_channel' => 'email'], app(ConfigurationInitialization::class)->ordinarySetup([
             'credential.setup_mode' => $mode, 'credential.setup_channel' => $channel,
         ]));
         self::assertSame('both', CredentialSetupMode::requireExplicit('both_required')->ordinaryMode());
@@ -42,13 +42,23 @@ final class ConfigurationInitializationTest extends TestCase
         app(TypedConfiguration::class)->resolve('credential.setup_mode', 'main', local: ['value' => 'none', 'version' => 1]);
     }
 
-    public function test_both_required_keeps_temporary_email_and_allows_independently_eligible_otp_channel(): void
+    public function test_both_required_keeps_temporary_email_and_selects_configured_otp_channel(): void
     {
         $configuration = app(TypedConfiguration::class);
-        self::assertSame(['mode' => 'both', 'channel' => 'sms'], app(ConfigurationInitialization::class)->ordinarySetup([
+        self::assertSame(['mode' => 'both', 'temporary_password_channel' => 'email', 'otp_channel' => 'sms'], app(ConfigurationInitialization::class)->ordinarySetup([
             'credential.setup_mode' => $configuration->resolve('credential.setup_mode', 'main', local: ['value' => 'both_required', 'version' => 1]),
             'credential.setup_channel' => $configuration->resolve('credential.setup_channel', 'main', local: ['value' => 'sms', 'version' => 1]),
         ]));
+    }
+
+    public function test_temporary_password_remains_email_only_when_configured_otp_channel_is_sms(): void
+    {
+        $configuration = app(TypedConfiguration::class);
+        self::assertSame(['mode' => 'temporary', 'temporary_password_channel' => 'email', 'otp_channel' => null],
+            app(ConfigurationInitialization::class)->ordinarySetup([
+                'credential.setup_mode' => $configuration->resolve('credential.setup_mode', 'main', local: ['value' => 'temporary_password', 'version' => 1]),
+                'credential.setup_channel' => $configuration->resolve('credential.setup_channel', 'main', local: ['value' => 'sms', 'version' => 1]),
+            ]));
     }
 
     public function test_operation_prerequisites_read_only_registered_dependencies_and_reject_stale_values(): void

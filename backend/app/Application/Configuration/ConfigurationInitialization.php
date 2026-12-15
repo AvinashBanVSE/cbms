@@ -111,7 +111,7 @@ final readonly class ConfigurationInitialization implements CredentialSetupPolic
      * Channel qualification and actual delivery remain with the owning adapter.
      *
      * @param  array<string, EffectiveSetting>  $settings
-     * @return array{mode: string, channel: string}
+     * @return array{mode: string, temporary_password_channel: ?string, otp_channel: ?string}
      */
     public function ordinarySetup(array $settings): array
     {
@@ -123,14 +123,19 @@ final readonly class ConfigurationInitialization implements CredentialSetupPolic
         $this->inventory->validateCurrent('credential.setup_mode', $mode);
         $this->inventory->validateCurrent('credential.setup_channel', $channel);
         $selected = CredentialSetupMode::requireExplicit((string) $mode->value);
+        $temporaryPasswordChannel = in_array($selected, [CredentialSetupMode::TemporaryPassword, CredentialSetupMode::Both], true)
+            ? 'email' : null;
+        $otpChannel = in_array($selected, [CredentialSetupMode::Otp, CredentialSetupMode::Both], true)
+            ? (string) $channel->value : null;
 
-        return ['mode' => $selected->ordinaryMode(), 'channel' => (string) $channel->value];
+        return ['mode' => $selected->ordinaryMode(), 'temporary_password_channel' => $temporaryPasswordChannel,
+            'otp_channel' => $otpChannel];
     }
 
     /**
      * Resolve and validate the current effective mode/channel for one exact setup subject.
      *
-     * @return array{mode:string, channel:string}
+     * @return array{mode:string, temporary_password_channel:?string, otp_channel:?string}
      */
     public function resolveOrdinarySetup(CanonicalIdentifier $scope): array
     {

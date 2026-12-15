@@ -27,7 +27,7 @@ final class RestrictedProofs
     /**
      * Called by the authorized ordinary provisioning operation with its resolved effective mode.
      *
-     * @return array{id: CanonicalIdentifier, secret: string, temporary: ?string, mode:string, channel:string}
+     * @return array{id: CanonicalIdentifier, secret: string, temporary: ?string, mode:string, temporary_password_channel:?string, otp_channel:?string}
      */
     public function beginSetup(CanonicalIdentifier $account): array
     {
@@ -53,9 +53,16 @@ final class RestrictedProofs
             $temporary = $mode === 'otp' ? null : bin2hex(random_bytes(16));
             $flow = $this->issue($user->id, 'initial-setup', $credential->generation, $mode, $temporary,
                 validityMinutes: $validity, temporaryValidityMinutes: $temporary === null ? null : $temporaryValidity,
-                setupPolicy: ['sessionMinutes' => $validity, 'temporaryPasswordMinutes' => $temporaryValidity] + $validityPolicy['provenance']);
+                setupPolicy: [
+                    'mode' => $mode,
+                    'temporaryPasswordChannel' => $setup['temporary_password_channel'],
+                    'otpChannel' => $setup['otp_channel'],
+                    'sessionMinutes' => $validity,
+                    'temporaryPasswordMinutes' => $temporaryValidity,
+                ] + $validityPolicy['provenance']);
 
-            return [...$flow, 'temporary' => $temporary, 'mode' => $mode, 'channel' => $setup['channel']];
+            return [...$flow, 'temporary' => $temporary, 'mode' => $mode,
+                'temporary_password_channel' => $setup['temporary_password_channel'], 'otp_channel' => $setup['otp_channel']];
         }, 3);
     }
 

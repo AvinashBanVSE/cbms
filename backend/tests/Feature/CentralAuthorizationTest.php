@@ -586,7 +586,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $writer = $this->policyWriter();
         $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize');
         $this->securityWriter()->execute($root, $session, self::SECRET, $main, $this->initialSecurityPolicy(), 'initialize-security');
-        self::assertSame(['mode' => 'otp', 'channel' => 'email'], app(ConfigurationInitialization::class)->resolveOrdinarySetup($provider->id));
+        self::assertSame(['mode' => 'otp', 'temporary_password_channel' => null, 'otp_channel' => 'email'],
+            app(ConfigurationInitialization::class)->resolveOrdinarySetup($provider->id));
         $this->writeSessionPolicy($writer, $root, $session, $provider, SessionPolicyOperation::SetOverrideEligibility,
             ['session.web_limit' => true], ['session.web_limit' => 0]);
         $entries = array_column(app(ConfigurationInitialization::class)->settings($provider->id), null, 'key');

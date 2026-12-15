@@ -14,6 +14,7 @@ final class CredentialSetupDefinitions
     {
         foreach ([
             'credential.setup_mode' => [CredentialSetupMode::Otp->value, array_column(CredentialSetupMode::cases(), 'value')],
+            // This setting selects the OTP channel. Initial Temporary Password delivery remains Email-only.
             'credential.setup_channel' => ['email', array_column(RecoveryChannel::cases(), 'value')],
         ] as $key => [$default, $allowed]) {
             $configuration->register(new SettingDefinition(

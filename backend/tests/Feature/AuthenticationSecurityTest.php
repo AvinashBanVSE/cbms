@@ -204,15 +204,19 @@ final class AuthenticationSecurityTest extends TestCase
         $this->credentials()->establish($account, $flow['id'], $flow['secret'], self::PASSWORD);
     }
 
-    private function setupPolicy(string $mode): void
+    private function setupPolicy(string $mode, string $otpChannel = 'email'): void
     {
-        app()->instance(CredentialSetupPolicyResolver::class, new class($mode) implements CredentialSetupPolicyResolver
+        app()->instance(CredentialSetupPolicyResolver::class, new class($mode, $otpChannel) implements CredentialSetupPolicyResolver
         {
-            public function __construct(private readonly string $mode) {}
+            public function __construct(private readonly string $mode, private readonly string $otpChannel) {}
 
             public function resolveOrdinarySetup(CanonicalIdentifier $scope): array
             {
-                return ['mode' => $this->mode, 'channel' => 'email'];
+                return [
+                    'mode' => $this->mode,
+                    'temporary_password_channel' => in_array($this->mode, ['temporary', 'both'], true) ? 'email' : null,
+                    'otp_channel' => in_array($this->mode, ['otp', 'both'], true) ? $this->otpChannel : null,
+                ];
             }
         });
     }
@@ -231,9 +235,15 @@ final class AuthenticationSecurityTest extends TestCase
     {
         [$account] = $this->account();
         [$other] = $this->account();
-        $this->setupPolicy('both');
+        $this->setupPolicy('both', 'sms');
         $old = $this->proofs->beginSetup($account);
         $flow = $this->proofs->beginSetup($account);
+        self::assertSame('email', $flow['temporary_password_channel']);
+        self::assertSame('sms', $flow['otp_channel']);
+        /** @var array<string, mixed> $setupPolicy */
+        $setupPolicy = json_decode((string) DB::table('restricted_security_flows')->where('id', $flow['id']->value)->value('setup_policy'), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('email', $setupPolicy['temporaryPasswordChannel']);
+        self::assertSame('sms', $setupPolicy['otpChannel']);
         $call = fn () => $this->credentials()->establish($account, $flow['id'], $flow['secret'], self::PASSWORD);
         $this->denied(fn () => $this->proofs->proveSetup($account, $old['id'], $old['secret'], null, $old['temporary']), 'Restricted proof rejected.');
         $this->denied(fn () => $this->proofs->proveSetup($other, $flow['id'], $flow['secret'], null, $flow['temporary']), 'Restricted proof rejected.');

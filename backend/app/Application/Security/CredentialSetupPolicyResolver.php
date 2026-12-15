@@ -6,9 +6,9 @@ namespace App\Application\Security;
 
 use App\Shared\Identity\CanonicalIdentifier;
 
-/** Resolves the canonical setup mode and channel for an exact account context. */
+/** Resolves exact setup-purpose channels for an exact account context. */
 interface CredentialSetupPolicyResolver
 {
-    /** @return array{mode:string, channel:string} */
+    /** @return array{mode:string, temporary_password_channel:?string, otp_channel:?string} */
     public function resolveOrdinarySetup(CanonicalIdentifier $scope): array;
 }
