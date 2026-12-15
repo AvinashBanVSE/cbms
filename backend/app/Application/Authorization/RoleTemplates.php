@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Authorization;
 
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -22,6 +23,7 @@ final class RoleTemplates
         $profile = FoundationAuthorization::profile($eligibleType);
 
         return DB::transaction(function () use ($main, $eligibleType, $profile): TemplateSelection {
+            SecurityChangeFence::acquire();
             DB::select("SELECT pg_advisory_xact_lock(hashtextextended('authorization-initial-profiles', 0))");
             if (DB::table('authorization_initial_profiles')->where('entity_kind', $eligibleType)->exists()) {
                 throw new InvalidArgumentException('Initial profile is already defined.');
@@ -46,6 +48,7 @@ final class RoleTemplates
         string $description = '',
     ): TemplateSelection {
         return DB::transaction(function () use ($owner, $name, $permissions, $globalSource, $globalEligibility, $description): TemplateSelection {
+            SecurityChangeFence::acquire();
             if (trim($name) === '' || ($globalEligibility !== null && ($owner->type !== 'main' || $globalSource !== null))) {
                 throw new InvalidArgumentException('Template creation is ineligible.');
             }
@@ -84,6 +87,7 @@ final class RoleTemplates
         ?TemplateSelection $refreshedGlobal = null,
     ): TemplateSelection {
         return DB::transaction(function () use ($owner, $current, $name, $permissions, $description, $refreshedGlobal): TemplateSelection {
+            SecurityChangeFence::acquire();
             $row = $this->owned($owner, $current);
             if (trim($name) === '') {
                 throw new InvalidArgumentException('Template name unavailable.');
@@ -146,6 +150,7 @@ final class RoleTemplates
     public function archive(RoleOwner $owner, TemplateSelection $selection): void
     {
         DB::transaction(function () use ($owner, $selection): void {
+            SecurityChangeFence::acquire();
             $this->owned($owner, $selection);
             $prior = $this->history($selection);
             $this->catalogue->validateSelection([], $owner->type, $prior, requireUnfrozen: true);
@@ -157,6 +162,7 @@ final class RoleTemplates
     public function prefer(RoleOwner $owner, TemplateSelection $global, TemplateSelection $selected): void
     {
         DB::transaction(function () use ($owner, $global, $selected): void {
+            SecurityChangeFence::acquire();
             $source = $this->locked($global->id);
             $choice = $this->locked($selected->id);
             if ($source->kind !== 'global' || $source->eligible_kind !== $owner->type || $source->version !== $global->version

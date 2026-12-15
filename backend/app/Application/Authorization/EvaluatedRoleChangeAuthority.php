@@ -6,6 +6,7 @@ namespace App\Application\Authorization;
 
 use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use SensitiveParameter;
 
 /**
@@ -25,6 +26,7 @@ final readonly class EvaluatedRoleChangeAuthority implements RoleChangeAuthority
 
     public function assertCurrent(string $operation, RoleOwner $owner, CanonicalIdentifier $record, array $before, array $after, array $affectedAccounts): void
     {
+        SecurityChangeFence::assertHeld();
         $delegation = $this->authorization->roleChange($this->actor, $this->session, $this->secret, $operation, $owner, $before, $after);
         if ($delegation !== null) {
             $evidence = $this->delegationEvidence ?? throw new \InvalidArgumentException('Delegated action requires owning audit evidence.');

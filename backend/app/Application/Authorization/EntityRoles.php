@@ -33,6 +33,7 @@ final class EntityRoles
         ?TemplateSelection $template = null,
     ): CanonicalIdentifier {
         return DB::transaction(function () use ($owner, $name, $description, $permissionIds, $template): CanonicalIdentifier {
+            SecurityChangeFence::acquire();
             $id = CanonicalIdentifier::generate();
             $requested = $template === null ? $permissionIds : $this->templates->forRole($owner, $template);
             if ($template !== null && $permissionIds !== []) {
@@ -86,6 +87,7 @@ final class EntityRoles
     public function deriveTemplate(RoleOwner $owner, CanonicalIdentifier $role, int $expectedVersion, string $name): TemplateSelection
     {
         return DB::transaction(function () use ($owner, $role, $expectedVersion, $name): TemplateSelection {
+            SecurityChangeFence::acquire();
             $this->lock($owner, $role, $expectedVersion);
             $ids = $this->catalogue->strings($this->version($role, $expectedVersion)->permission_ids);
             $this->authority->assertCurrent('templates.from_role', $owner, $role, $ids, $ids, []);
@@ -98,6 +100,7 @@ final class EntityRoles
     public function createWithTemplate(RoleOwner $owner, string $name, string $templateName, array $permissionIds): CanonicalIdentifier
     {
         return DB::transaction(function () use ($owner, $name, $templateName, $permissionIds): CanonicalIdentifier {
+            SecurityChangeFence::acquire();
             $template = $this->templates->create($owner, $templateName, $permissionIds);
             $this->authority->assertCurrent('roles.create_with_template', $owner, $template->id, [], $permissionIds, []);
 

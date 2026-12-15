@@ -1607,6 +1607,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $authority = new EvaluatedRoleChangeAuthority($this->evaluator, $actor, $session, self::SECRET, $this);
         $roles = new EntityRoles($this->catalogue, new RoleTemplates($this->catalogue, $authority), $authority);
         $selected = $this->catalogue->permissionIds(['accounts.create']);
+        $this->deny(fn () => $authority->assertCurrent('roles.create', $org, CanonicalIdentifier::generate(), [], $selected, []));
         $create = fn () => $roles->create($org, 'Bounded role', '', $selected);
         $this->scopeRow($actor, $org, 'Self');
         $this->deny($create);
