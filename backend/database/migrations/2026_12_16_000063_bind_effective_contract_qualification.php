@@ -162,6 +162,10 @@ BEGIN
     RETURN NEW;
 END $$;
 
+CREATE TRIGGER communication_effective_history_qualification_guard
+    BEFORE INSERT ON communication_channel_effective_contract_history
+    FOR EACH ROW EXECUTE FUNCTION cbms_communication_effective_history_guard();
+
 CREATE OR REPLACE FUNCTION cbms_communication_effective_contract_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE expected_generation bigint;
 BEGIN
@@ -369,6 +373,7 @@ DROP TRIGGER IF EXISTS communication_catalogue_activation_qualification_guard ON
 DROP FUNCTION IF EXISTS cbms_communication_catalogue_activation_qualification_guard();
 DROP TRIGGER IF EXISTS communication_provider_route_channel_qualification_guard ON communication_provider_configurations;
 DROP FUNCTION IF EXISTS cbms_provider_route_channel_qualification_guard();
+DROP TRIGGER IF EXISTS communication_effective_history_qualification_guard ON communication_channel_effective_contract_history;
 DROP TRIGGER IF EXISTS communication_effective_qualification_guard ON communication_channel_effective_contracts;
 DROP FUNCTION IF EXISTS cbms_communication_effective_qualification_guard();
 ALTER TABLE communication_channel_effective_contract_history

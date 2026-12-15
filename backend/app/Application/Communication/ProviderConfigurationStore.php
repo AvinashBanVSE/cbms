@@ -439,20 +439,19 @@ final class ProviderConfigurationStore
     {
         /** @var string|null $catalogue */
         $catalogue = DB::table('communication_channel_catalogues')->where('channel', $channel->value)->value('id');
-        $type = DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('configuration_type');
-        if (! is_string($catalogue)) {
-            if ($type === ProviderConfigurationKind::ProviderConnection->value) {
-                return;
-            }
-            throw new InvalidArgumentException('Provider configuration channel is unavailable.');
-        }
         /** @var object{id:string,configuration_type:string,connection_id:?string,sender_identity_id:?string,external_registration_id:?string,channel_contract_version_id:?string}|null $configurationRow */
         $configurationRow = DB::table('communication_provider_configurations')->where('id', $configuration->value)
             ->first(['id', 'configuration_type', 'connection_id', 'sender_identity_id', 'external_registration_id', 'channel_contract_version_id']);
         if ($configurationRow === null) {
             throw new InvalidArgumentException('Provider configuration channel is unavailable.');
         }
-        $catalogues = array_values(array_unique([...$this->affectedChannelCatalogueIds($configurationRow), $catalogue]));
+        $catalogues = $this->affectedChannelCatalogueIds($configurationRow);
+        if (is_string($catalogue)) {
+            $catalogues[] = $catalogue;
+        } elseif ($configurationRow->configuration_type === ProviderConfigurationKind::Route->value) {
+            throw new InvalidArgumentException('Provider Route channel catalogue is unavailable.');
+        }
+        $catalogues = array_values(array_unique($catalogues));
         sort($catalogues, SORT_STRING);
         foreach ($catalogues as $affectedCatalogue) {
             ChannelDispatchAdmissionFence::acquire(CanonicalIdentifier::fromString($affectedCatalogue));
