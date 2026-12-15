@@ -26,11 +26,24 @@ final readonly class SessionAdministrationEventCapture
             if ($outcome['outcome'] !== 'revoked') {
                 continue;
             }
-            $this->execution->recordEvent($attempt->value, self::EVENT, 'security', [
-                'account' => $account->value,
-                'session' => $outcome['session'],
-                'operation' => $operation->value,
-            ]);
+            $this->recordOne($attempt, $account, $outcome['session'], $operation->value);
         }
+    }
+
+    /** @param list<CanonicalIdentifier> $sessions */
+    public function recordProtected(CanonicalIdentifier $attempt, CanonicalIdentifier $account, array $sessions): void
+    {
+        foreach ($sessions as $session) {
+            $this->recordOne($attempt, $account, $session->value, 'sessions.protected_emergency_revoke');
+        }
+    }
+
+    private function recordOne(CanonicalIdentifier $attempt, CanonicalIdentifier $account, string $session, string $operation): void
+    {
+        $this->execution->recordEvent($attempt->value, self::EVENT, 'security', [
+            'account' => $account->value,
+            'session' => $session,
+            'operation' => $operation,
+        ]);
     }
 }

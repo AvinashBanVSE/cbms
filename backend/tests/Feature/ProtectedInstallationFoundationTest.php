@@ -48,7 +48,8 @@ final class ProtectedInstallationFoundationTest extends TestCase
 
             public function assertAuthorized(CanonicalIdentifier $target, ProtectedConsolePurpose $purpose): void
             {
-                if (! $this->authorized || ! in_array($purpose, [ProtectedConsolePurpose::ExistingOwnerRecovery, ProtectedConsolePurpose::ProtectedOwnerCodeHandover], true)) {
+                if (! $this->authorized || ! in_array($purpose, [ProtectedConsolePurpose::ExistingOwnerRecovery, ProtectedConsolePurpose::ProtectedOwnerCodeHandover,
+                    ProtectedConsolePurpose::EmergencySessionRevocation], true)) {
                     throw new InvalidArgumentException('Unauthorized console.');
                 }
             }

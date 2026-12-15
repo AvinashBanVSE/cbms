@@ -79,6 +79,8 @@ use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedInstallationBoundary;
 use App\Application\Installation\ProtectedOwnerRecovery;
 use App\Application\Installation\ProtectedOwnerRecoveryEffects;
+use App\Application\Installation\ProtectedOwnerSessionRevocation;
+use App\Application\Installation\ProtectedOwnerSessionRevocationEffects;
 use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Security\AdministrativeRecovery;
@@ -1944,6 +1946,62 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $this->evaluator->provisioning($actor, $session, self::SECRET, $plan, $new));
         $this->deny(fn () => $this->evaluator->provisioning($creator, $session, self::SECRET, $plan, $actor->account));
         $this->deny(fn () => $this->evaluator->business($actor, $session, self::SECRET, 'organizations.provision', $provider->id));
+    }
+
+    public function test_protected_owner_emergency_session_revocation_is_console_only_idempotent_and_audited(): void
+    {
+        $main = $this->portal();
+        [$owner, $session] = $this->account($main, mfa: true);
+        $this->installRoot($main, $owner);
+        $target = DB::table('main_portal_identity')->where('id', $main->id->value)->value('target_id');
+        self::assertIsString($target);
+        $console = new class implements ProtectedConsoleAuthority
+        {
+            public bool $authorized = false;
+
+            public function assertAuthorized(CanonicalIdentifier $target, ProtectedConsolePurpose $purpose): void
+            {
+                if (! $this->authorized || $purpose !== ProtectedConsolePurpose::EmergencySessionRevocation) {
+                    throw new InvalidArgumentException('Fixture console unauthorized.');
+                }
+            }
+        };
+        $installation = new ProtectedInstallationBoundary(new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)), $console);
+        $events = new EventRegistry;
+        $execution = new ExecutionTransaction($events);
+        $capture = new SessionAdministrationEventCapture($execution, $events);
+        $effects = new class implements ProtectedOwnerSessionRevocationEffects
+        {
+            public int $confirmations = 0;
+
+            public function confirm(CanonicalIdentifier $target, CanonicalIdentifier $account, string $reason): string
+            {
+                $this->confirmations++;
+
+                return 'fixture-protected-console';
+            }
+        };
+        $revocation = new ProtectedOwnerSessionRevocation($installation, $execution, $this->registry, $capture, $effects);
+        $targetId = CanonicalIdentifier::fromString($target);
+        $this->deny(fn () => $revocation->revoke($targetId, 'protected-revoke-fixture', 'Fixture emergency revocation'));
+        self::assertSame('Active', DB::table('normal_sessions')->where('id', $session->value)->value('state'));
+        self::assertSame(0, $effects->confirmations);
+
+        $console->authorized = true;
+        $attempt = $revocation->revoke($targetId, 'protected-revoke-fixture', 'Fixture emergency revocation');
+        self::assertSame('Revoked', DB::table('normal_sessions')->where('id', $session->value)->value('state'));
+        self::assertSame('Protected owner emergency revocation', DB::table('normal_sessions')->where('id', $session->value)->value('end_reason'));
+        self::assertSame(1, $effects->confirmations);
+        self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $attempt)->count());
+        self::assertSame(1, DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count());
+        $facts = DB::table('mandatory_audit')->where('attempt_id', $attempt)->value('facts');
+        self::assertIsString($facts);
+        $decoded = json_decode($facts, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($decoded);
+        self::assertSame(1, $decoded['revoked_session_count'] ?? null);
+        self::assertSame($attempt, $revocation->revoke($targetId, 'protected-revoke-fixture', 'Fixture emergency revocation'));
+        self::assertSame(1, $effects->confirmations);
+        self::assertSame(1, DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count());
     }
 
     public function test_protected_recovery_rechecks_console_and_only_restores_when_explicitly_selected(): void

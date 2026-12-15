@@ -9,5 +9,6 @@ enum ProtectedConsolePurpose: string
 {
     case ExistingOwnerRecovery = 'existing-owner-recovery';
     case ProtectedOwnerCodeHandover = 'protected-owner-code-handover';
+    case EmergencySessionRevocation = 'emergency-session-revocation';
     case MainPortalSetupOverview = 'main-portal-setup-overview';
 }

@@ -21,7 +21,18 @@ final class ProtectedInstallationBoundary
     /** Read-only existing-owner recovery reference, not a credential, proof or recovery action. */
     public function existingOwnerRecovery(CanonicalIdentifier $target): CanonicalIdentifier
     {
-        $this->console->assertAuthorized($target, ProtectedConsolePurpose::ExistingOwnerRecovery);
+        return $this->ownerAccount($target, ProtectedConsolePurpose::ExistingOwnerRecovery);
+    }
+
+    /** Read-only protected-owner reference for the separately authorized emergency session operation. */
+    public function emergencySessionRevocationAccount(CanonicalIdentifier $target): CanonicalIdentifier
+    {
+        return $this->ownerAccount($target, ProtectedConsolePurpose::EmergencySessionRevocation);
+    }
+
+    private function ownerAccount(CanonicalIdentifier $target, ProtectedConsolePurpose $purpose): CanonicalIdentifier
+    {
+        $this->console->assertAuthorized($target, $purpose);
 
         $result = $this->transactions->protectedInstallation(function () use ($target): CanonicalIdentifier {
             $row = DB::table('installation_controls')->where('target_id', $target->value)
