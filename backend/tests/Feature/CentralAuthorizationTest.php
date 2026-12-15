@@ -897,6 +897,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(2, app(SessionSettings::class)->readPolicy($main->id)[$web]);
         self::assertSame(2, DB::table('mandatory_audit')->where('owner', 'security')->count());
         self::assertFalse(app()->bound(SessionPolicySafeguards::class));
+        app()->instance(SessionBindingProvider::class, $this);
+        app()->instance(CentralAuthorization::class, $this->evaluator);
         self::assertInstanceOf(DatabaseSessionAdministrationSafeguards::class, app(SessionAdministrationSafeguards::class));
     }
 
