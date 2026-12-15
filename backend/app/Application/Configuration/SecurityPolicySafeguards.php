@@ -23,7 +23,7 @@ interface SecurityPolicySafeguards
         TrustedContext $actor,
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
-        SecurityPolicyOperation $operation,
+        SecurityPolicyChange $change,
         #[SensitiveParameter] SessionAdministrationProof $freshProof,
         RoleOwner $target,
         string $fingerprint,

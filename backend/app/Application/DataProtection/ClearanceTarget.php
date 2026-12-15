@@ -26,11 +26,12 @@ final class ClearanceTarget
             throw new InvalidArgumentException('Clearance boundary has no qualified resource and governing target.');
         }
         foreach ($boundary->operations as $operation) {
+            $writer = str_replace('.review_', '.', $operation);
             $validConfigurationOperation = match ($boundary->resource) {
-                'session_setting_revisions' => SessionPolicyOperation::tryFrom($operation) !== null
-                    && $operation !== SessionPolicyOperation::View->value,
-                'security_setting_revisions' => SecurityPolicyOperation::tryFrom($operation) !== null
-                    && $operation !== SecurityPolicyOperation::View->value,
+                'session_setting_revisions' => SessionPolicyOperation::tryFrom($writer) !== null
+                    && $writer !== SessionPolicyOperation::View->value,
+                'security_setting_revisions' => SecurityPolicyOperation::tryFrom($writer) !== null
+                    && $writer !== SecurityPolicyOperation::View->value,
                 default => false,
             };
             if ($boundary->resource !== 'normal_sessions' && ! $validConfigurationOperation) {

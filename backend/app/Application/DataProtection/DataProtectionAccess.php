@@ -107,6 +107,21 @@ final class DataProtectionAccess
     {
         AuthorityEvidence::requireTransaction();
         SecurityChangeFence::assertHeld();
+        $currentGrant = $operation instanceof SessionPolicyOperation
+            ? $this->authorization->sessionPolicy($actor, $session, $secret, $operation, $target)['grant']
+            : $this->authorization->securityPolicy($actor, $session, $secret, $operation, $target)['grant'];
+        if (! $this->sameGrant($currentGrant, $expectedGrant)) {
+            throw new InvalidArgumentException('Authorization unavailable.');
+        }
+        $this->assertPolicyFields($actor->account, $actor->context, $target, $operation, $currentGrant, false);
+    }
+
+    /** Field admission for current candidates, including independent review Permissions. */
+    public function assertPolicyFields(CanonicalIdentifier $account, CanonicalIdentifier $context, RoleOwner $target,
+        SessionPolicyOperation|SecurityPolicyOperation $operation, EffectiveGrant $currentGrant, bool $review): void
+    {
+        SecurityChangeFence::assertHeld();
+        $key = $review ? $operation->reviewPermission() : $operation->value;
         $resource = $operation instanceof SessionPolicyOperation
             ? 'session_setting_revisions' : 'security_setting_revisions';
         $fields = match ($operation) {
@@ -119,12 +134,6 @@ final class DataProtectionAccess
             SecurityPolicyOperation::Synchronize => ['setting_key', 'local_value', 'override_eligible'],
             default => throw new InvalidArgumentException('Authorization unavailable.'),
         };
-        $currentGrant = $operation instanceof SessionPolicyOperation
-            ? $this->authorization->sessionPolicy($actor, $session, $secret, $operation, $target)['grant']
-            : $this->authorization->securityPolicy($actor, $session, $secret, $operation, $target)['grant'];
-        if (! $this->sameGrant($currentGrant, $expectedGrant)) {
-            throw new InvalidArgumentException('Authorization unavailable.');
-        }
         $scope = (new AuthorityScope)->resolve($target->id);
         if ($scope->type !== $target->type || $scope->id->value !== $target->id->value) {
             throw new InvalidArgumentException('Authorization unavailable.');
@@ -132,13 +141,13 @@ final class DataProtectionAccess
         ClearanceTarget::configurationScope($scope, $target->id->value, true);
         foreach ($fields as $field) {
             $element = $this->elements->get($resource, $field);
-            if (! in_array($operation->value, $element->clearanceOperations, true)) {
+            if (! in_array($key, $element->clearanceOperations, true)) {
                 throw new InvalidArgumentException('Authorization unavailable.');
             }
             $classification = $this->classification->resolve($target->id->value, $resource, $field);
             $cleared = $currentGrant->protected !== null || $classification === 'normal'
-                || $this->clearance->resolve(new ClearanceContext($target->id->value, $resource, $operation->value,
-                    $field, $target->id->value, true, $actor->context->value), $actor->account->value,
+                || $this->clearance->resolve(new ClearanceContext($target->id->value, $resource, $key,
+                    $field, $target->id->value, true, $context->value), $account->value,
                     new DateTimeImmutable)->sensitive;
             if (! DataProtection::canDiscloseElement($element, $classification, true, $cleared)) {
                 throw new InvalidArgumentException('Authorization unavailable.');

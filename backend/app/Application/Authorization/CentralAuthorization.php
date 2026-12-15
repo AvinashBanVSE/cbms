@@ -70,6 +70,7 @@ final class CentralAuthorization
         if (str_starts_with($operation, 'clearances.') || str_starts_with($operation, 'classifications.')
             || str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
             || SecurityPolicyOperation::tryFrom($operation) !== null
+            || str_starts_with($operation, 'security_policy.review_') || str_starts_with($operation, 'session_policy.review_')
             || in_array($operation, [...self::PROVISIONING, 'accounts.lifecycle', 'accounts.recover', 'designations.replace'], true)) {
             $this->reject();
         }
@@ -206,6 +207,28 @@ final class CentralAuthorization
         $permission = $this->permission($operation->value, $current, $working, $root, null);
 
         return ['permission' => $permission, 'grant' => $this->assertPositive($actor->account, $working, $current, $permission, $root)];
+    }
+
+    /** Offline eligibility never authenticates a decision or authorizes a write. */
+    public function policyCandidate(CanonicalIdentifier $account, RoleOwner $context, RoleOwner $target,
+        SessionPolicyOperation|SecurityPolicyOperation $operation, bool $review): EffectiveGrant
+    {
+        $this->requireTransaction();
+        $working = $this->scopes->resolve($context->id);
+        $current = $this->scopes->resolve($target->id);
+        $home = $this->scopes->accountContext($account);
+        if (SecurityAccounts::lock($account)->state !== 'Active' || $working->type !== $context->type
+            || ($home->id->value !== $working->id->value
+                && (! $this->scopes->isDirectChild($home, $working) || ! $this->scopes->associated($account, $working)))
+            || $target->type !== $current->type || ! in_array($current->type, $operation->targetKinds(), true)
+            || ! $operation->permitsJurisdiction($working->type, $working->id->value === $current->id->value)) {
+            $this->reject();
+        }
+        $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
+        $key = $review ? $operation->reviewPermission() : $operation->value;
+        $permission = $this->permission($key, $current, $working, $root, null);
+
+        return $this->assertPositive($account, $working, $current, $permission, $root, allowDelegation: ! $review);
     }
 
     /** Intrinsic relinquishment verifies the exact current holder without granting business authority. */

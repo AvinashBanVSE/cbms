@@ -778,6 +778,9 @@ final class FoundationDataElements
                     },
                     default => [],
                 };
+                if (in_array($resource, ['session_setting_revisions', 'security_setting_revisions'], true)) {
+                    $operations = [...$operations, ...array_map(static fn (string $key): string => str_replace('.', '.review_', $key), $operations)];
+                }
                 if ($resource === 'session_security_history') {
                     $operations = ['security_history.view_other'];
                 }

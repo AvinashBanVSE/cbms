@@ -7,6 +7,8 @@ namespace App\Application\Configuration;
 use App\Application\Approval\ApprovalPolicyResolver;
 use App\Application\Approval\ApprovalPolicyStore;
 use App\Application\Approval\ApprovalResolutionContext;
+use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\ApprovalService;
 use App\Application\Authorization\AuthorityEvidence;
 use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\EffectiveGrant;
@@ -20,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
 
-/** Current-factor and field-Clearance binding; configured reviewer-required changes remain non-serving. */
+/** Current-factor and field-Clearance binding; approved writes require the coordinator’s live outer attempt. */
 final readonly class DatabaseConfigurationSafeguards implements SecurityPolicySafeguards, SessionPolicySafeguards
 {
     public function __construct(
@@ -36,25 +38,27 @@ final readonly class DatabaseConfigurationSafeguards implements SecurityPolicySa
     }
 
     public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session,
-        #[SensitiveParameter] string $secret, SessionPolicyOperation|SecurityPolicyOperation $operation,
+        #[SensitiveParameter] string $secret, SessionPolicyChange|SecurityPolicyChange $change,
         #[SensitiveParameter] SessionAdministrationProof $freshProof, RoleOwner $target,
         string $fingerprint, EffectiveGrant $grant, CanonicalIdentifier $attempt): array
     {
-        return $this->verify($actor, $session, $secret, $operation, $freshProof, $target, $fingerprint, $grant, $attempt);
+        return $this->verify($actor, $session, $secret, $change, $freshProof, $target, $fingerprint, $grant, $attempt);
     }
 
     /** @return array{proof: CanonicalIdentifier, approval: ?CanonicalIdentifier} */
     private function verify(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
-        SessionPolicyOperation|SecurityPolicyOperation $operation, #[SensitiveParameter] SessionAdministrationProof $freshProof,
+        SessionPolicyChange|SecurityPolicyChange $change, #[SensitiveParameter] SessionAdministrationProof $freshProof,
         RoleOwner $target, string $fingerprint, EffectiveGrant $grant, CanonicalIdentifier $attempt): array
     {
+        $command = new ConfigurationCommand($target, $change);
+        $operation = $change->operation;
         AuthorityEvidence::requireTransaction();
         SecurityChangeFence::assertHeld();
         CanonicalIdentifier::fromString($attempt->value);
         $requestBinding = hash('sha256', json_encode([
             $actor->account->value, $actor->context->value, $session->value,
         ], JSON_THROW_ON_ERROR));
-        if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
+        if ($fingerprint !== $command->fingerprint
             || ! DB::table('execution_attempts')->where('id', $attempt->value)->where('owner', 'security')
                 ->where('operation', $operation->value)->where('context_key', $target->id->value)
                 ->where('fingerprint', $fingerprint)->where('request_binding', $requestBinding)
@@ -62,31 +66,79 @@ final readonly class DatabaseConfigurationSafeguards implements SecurityPolicySa
             throw new InvalidArgumentException('Configuration execution attempt is unavailable.');
         }
         $proof = $this->freshProof->verify($actor, $session, $secret, $freshProof);
-        $this->protection->assertConfigurationWrite($actor, $session, $secret, $target, $operation, $grant);
-        $context = $this->approvalContext($actor, $target, $operation, $grant);
-        ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
-        $resolution = $this->approvals->resolve($context, (new ApprovalPolicyStore)->currentForContext($context));
-        if ($resolution->required && $grant->protected === null) {
+        $required = $this->requiresApproval($actor, $session, $secret, $command, $grant);
+        $key = DB::table('execution_attempts')->where('id', $attempt->value)->value('request_key');
+        $approval = null;
+        if (is_string($key) && str_starts_with($key, 'approval:')) {
+            $outer = CanonicalIdentifier::fromString(substr($key, 9));
+            /** @var object{id:string,request_binding:?string}|null $request */
+            $request = DB::table('execution_attempts as attempt')
+                ->join('approval_requests as request', 'request.request_key', '=', 'attempt.request_key')
+                ->where('attempt.id', $outer->value)->where('attempt.owner', 'Approval')->where('attempt.status', 'pending')
+                ->where('attempt.operation', $operation->value)->where('attempt.context_key', $actor->context->value)
+                ->whereColumn('request.operation', 'attempt.operation')->whereColumn('request.business_context', 'attempt.context_key')
+                ->whereColumn('request.payload_hash', 'attempt.fingerprint')->where('request.state', 'approved')
+                ->where('request.requester_reference', $actor->account->value)->where('request.target_reference', $target->id->value)
+                ->whereRaw('request.frozen_payload = CAST(? AS jsonb)', [json_encode($command->payload(), JSON_THROW_ON_ERROR)])
+                ->first(['request.id', 'attempt.request_binding']);
+            if (! $required || $request === null
+                || $request->request_binding !== hash('sha256', 'approval-request:'.$request->id)) {
+                throw new InvalidArgumentException('Configuration approval is unavailable.');
+            }
+            $approval = CanonicalIdentifier::fromString($request->id);
+        } elseif ($required) {
             throw new InvalidArgumentException('Configuration Approval requires reviewer-bound execution.');
         }
 
-        return ['proof' => $proof, 'approval' => null];
+        return ['proof' => $proof, 'approval' => $approval];
     }
 
-    private function approvalContext(TrustedContext $actor, RoleOwner $target,
-        SessionPolicyOperation|SecurityPolicyOperation $operation, EffectiveGrant $grant): ApprovalResolutionContext
+    public function assertReplay(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        ConfigurationCommand $command, EffectiveGrant $grant, string $key): void
     {
-        $working = (new AuthorityScope)->resolve($actor->context);
+        if ($this->requiresApproval($actor, $session, $secret, $command, $grant) || str_starts_with($key, 'approval:')) {
+            throw new InvalidArgumentException('Configuration replay requires reviewer-bound execution.');
+        }
+        $id = DB::table('execution_attempts')->where('owner', 'security')->where('operation', $command->change->operation->value)
+            ->where('context_key', $command->target->id->value)->where('request_key', $key)->whereRaw('id::text = outcome_key')->value('id');
+        if (! is_string($id)) {
+            throw new InvalidArgumentException('Configuration replay unavailable.');
+        }
+        $command->assertCommitted($id, $actor->account->value, $actor->context->value, null);
+    }
+
+    private function requiresApproval(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        ConfigurationCommand $command, EffectiveGrant $grant): bool
+    {
+        $this->protection->assertConfigurationWrite($actor, $session, $secret, $command->target, $command->change->operation, $grant);
+        $context = self::approvalContext($actor->account, $actor->context, $command, $grant);
+        ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
+        try {
+            app(ApprovalService::class)->assertEffectsAvailable($command->effects());
+        } catch (ApprovalSecureError) {
+            throw new InvalidArgumentException('Configuration outcome unresolved.');
+        }
+        $resolution = $this->approvals->resolve($context, (new ApprovalPolicyStore)->currentForContext($context), ConfigurationCommand::parameters());
+
+        return $resolution->required && $grant->protected === null;
+    }
+
+    public static function approvalContext(CanonicalIdentifier $account, CanonicalIdentifier $context, ConfigurationCommand $command, EffectiveGrant $grant): ApprovalResolutionContext
+    {
+        SecurityChangeFence::assertHeld();
+        $target = $command->target;
+        $operation = $command->change->operation;
+        $working = (new AuthorityScope)->resolve($context);
         /** @var list<string> $roles */
         $roles = DB::table('authorization_role_assignments as assignment')
             ->join('authorization_roles as role', 'role.id', '=', 'assignment.role_id')
-            ->where('assignment.account_id', $actor->account->value)->whereNull('assignment.ended_at')
+            ->where('assignment.account_id', $account->value)->whereNull('assignment.ended_at')
             ->where('role.owner_kind', $working->type)->where('role.owner_id', $working->id->value)
             ->where('role.state', 'Active')->orderBy('role.id')->sharedLock()->pluck('role.id')->all();
 
         return ApprovalResolutionContext::fromVerifiedFacts(
-            $actor->account->value, $working->type, $working->id->value, $operation->value, $target->id->value,
-            $roles, [$target->id->value], facts: [], protectedOwner: $grant->protected !== null,
+            $account->value, $working->type, $working->id->value, $operation->value, $target->id->value,
+            $roles, [$target->id->value], facts: ['setting_count' => count($command->change->values)], protectedOwner: $grant->protected !== null,
             governingEntity: $working->id->value,
         );
     }

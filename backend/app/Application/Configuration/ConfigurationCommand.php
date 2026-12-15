@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Configuration;
+
+use App\Application\Approval\ApprovalConditionOperator;
+use App\Application\Approval\ApprovalConditionParameter;
+use App\Application\Approval\ApprovalConditionType;
+use App\Application\Authorization\RoleOwner;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/** One canonical change across policy resolution, approval, mutation and committed evidence. */
+final readonly class ConfigurationCommand
+{
+    public string $resource;
+
+    public string $fingerprint;
+
+    public function __construct(public RoleOwner $target, public SessionPolicyChange|SecurityPolicyChange $change)
+    {
+        $this->resource = $change instanceof SessionPolicyChange ? 'session_setting_revisions' : 'security_setting_revisions';
+        $this->fingerprint = $change->fingerprint($target->id->value);
+    }
+
+    /** @return array<string,ApprovalConditionParameter> */
+    public static function parameters(): array
+    {
+        return ['setting_count' => new ApprovalConditionParameter(ApprovalConditionType::INTEGER, [
+            ApprovalConditionOperator::EQUALS, ApprovalConditionOperator::NOT_EQUALS,
+            ApprovalConditionOperator::IN, ApprovalConditionOperator::NOT_IN,
+            ApprovalConditionOperator::GREATER_THAN, ApprovalConditionOperator::GREATER_THAN_OR_EQUAL,
+            ApprovalConditionOperator::LESS_THAN, ApprovalConditionOperator::LESS_THAN_OR_EQUAL,
+        ])];
+    }
+
+    /** @return array<string,mixed> */
+    public function payload(): array
+    {
+        return ['fingerprint' => $this->fingerprint, 'kind' => $this->target->type,
+            'values' => $this->change->values, 'revisions' => $this->change->expectedRevisions];
+    }
+
+    /** @return non-empty-list<string> */
+    public function effects(): array
+    {
+        $keys = [];
+        foreach ($this->change->values as $key => $value) {
+            $keys[] = hash('sha256', $this->resource.':'.$this->target->id->value.':'.$key);
+        }
+
+        return $keys ?: throw new InvalidArgumentException('Missing configuration effects.');
+    }
+
+    public function assertCurrent(): void
+    {
+        SecurityChangeFence::assertHeld();
+        foreach ($this->change->expectedRevisions as $key => $revision) {
+            $latest = DB::table($this->resource)->where('scope_id', $this->target->id->value)
+                ->where('setting_key', $key)->orderByDesc('revision')->sharedLock()->value('revision');
+            if (($latest !== null && ! is_numeric($latest)) || (int) ($latest ?? 0) !== $revision) {
+                throw new InvalidArgumentException('Stale configuration revision.');
+            }
+        }
+    }
+
+    /** Reconstruct all committed revisions, including unchanged synchronization entries. */
+    public function assertCommitted(string $attempt, string $actor, string $working, ?string $approval): void
+    {
+        SecurityChangeFence::assertHeld();
+        $audit = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'security')
+            ->where('event', $this->change->operation->value)->where('actor_key', $actor)
+            ->where('context_key', $this->target->id->value)->where('facts->working_context', $working)
+            ->whereNotNull('facts->configuration_proof')->value('facts');
+        $facts = is_string($audit) ? json_decode($audit, true, flags: JSON_THROW_ON_ERROR) : null;
+        if (! is_array($facts)) {
+            throw new InvalidArgumentException('Configuration audit unavailable.');
+        }
+        $revisions = $facts['setting_revisions'] ?? null;
+        if (! is_array($revisions) || ! array_key_exists('configuration_approval', $facts)
+            || $facts['configuration_approval'] !== $approval || count($revisions) !== count($this->change->values)) {
+            throw new InvalidArgumentException('Configuration evidence unavailable.');
+        }
+        foreach ($this->change->values as $key => $value) {
+            $revision = $revisions[$key] ?? null;
+            if (! is_int($revision) || $revision < 1) {
+                throw new InvalidArgumentException('Invalid configuration revision.');
+            }
+            $row = DB::table($this->resource)->where('scope_id', $this->target->id->value)
+                ->where('scope_kind', $this->target->type)->where('setting_key', $key)->where('revision', $revision);
+            if ($this->change->expectedRevisions !== []) {
+                $row->where('attempt_id', $attempt)->where('revision', $this->change->expectedRevisions[$key] + 1);
+            }
+            if (! $row->exists()) {
+                throw new InvalidArgumentException('Configuration history unavailable.');
+            }
+        }
+    }
+}

@@ -618,6 +618,50 @@ final class ApprovalService
         }
     }
 
+    /** Direct owning writers must serialize against unresolved approved effects too.
+     *
+     * @param  non-empty-list<string>  $effects
+     */
+    public function assertEffectsAvailable(array $effects): void
+    {
+        $keys = $this->normalizeEffectKeys($effects);
+        $this->lockEffectKeys($keys);
+        $this->assertNoUnresolvedEffectOverlap($keys);
+    }
+
+    /** The owner has authenticated the requester and checked current disclosure authority. */
+    public function replayCompleted(string $id, ApprovalOperationContract $operation, ApprovalResolutionContext $context): string
+    {
+        $this->assertRegisteredOperation($operation);
+        $operation->acquireEffectFence();
+        ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
+        /** @var RequestRow|null $request */
+        $request = DB::table('approval_requests')->where('id', $id)->lockForUpdate()->first();
+        if ($request === null || $request->state !== ApprovalRequestState::COMPLETED->value
+            || $request->requester_reference !== $context->actorReference
+            || $request->execution_control === ApprovalExecutionControl::INTEGRITY_INCIDENT->value) {
+            throw new ApprovalSecureError;
+        }
+        $this->assertRequestBinding($request, $operation, $context);
+        if (! $this->currentRequirementsMatch($request, $operation, $context)
+            || ! $this->recordedReviewersRemainEligible($request, $operation, $context)) {
+            throw new ApprovalSecureError;
+        }
+        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', $request->operation)
+            ->where('context_key', $request->business_context)->where('request_key', $request->request_key)
+            ->where('fingerprint', $request->payload_hash)->where('request_binding', hash('sha256', 'approval-request:'.$id))
+            ->where('status', 'committed')->value('id');
+        if (! is_string($attempt)) {
+            throw new ApprovalSecureError;
+        }
+        $evidence = $operation->authoritativeOutcome($context, $this->decodePayload($request->frozen_payload), $attempt);
+        if ($evidence->outcome !== 'success') {
+            throw new ApprovalSecureError;
+        }
+
+        return $evidence->reference;
+    }
+
     /** @param non-empty-list<string> $effectKeys */
     private function assertNoUnresolvedEffectOverlap(array $effectKeys): void
     {

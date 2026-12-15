@@ -99,11 +99,19 @@ final class FoundationAuthorization
         $permissions[] = self::permission($operations, 'classifications.customize', 'Sensitive', ['organization'],
             'Master §11.17; Group 10 §§1,2', 'DataProtection');
         foreach (SessionPolicyOperation::cases() as $operation) {
+            if ($operation !== SessionPolicyOperation::View) {
+                $permissions[] = self::permission($operations, $operation->reviewPermission(), 'Sensitive',
+                    $operation->permissionKinds(), 'Master §§11.6–11.15; Group 09 §2', 'security');
+            }
             $permissions[] = self::permission($operations, $operation->value,
                 $operation === SessionPolicyOperation::View ? 'Normal' : 'Sensitive',
                 $operation->permissionKinds(), 'Group 04 SES.R010, SES.R018; Master §§10.8,15.14', 'security');
         }
         foreach (SecurityPolicyOperation::cases() as $operation) {
+            if ($operation !== SecurityPolicyOperation::View) {
+                $permissions[] = self::permission($operations, $operation->reviewPermission(), 'Sensitive',
+                    $operation->permissionKinds(), 'Master §§11.6–11.15; Group 09 §2', 'security');
+            }
             $permissions[] = self::permission($operations, $operation->value,
                 $operation === SecurityPolicyOperation::View ? 'Normal' : 'Sensitive',
                 $operation->permissionKinds(), 'Master §§10.5–10.8; Group 04 security policy', 'security');

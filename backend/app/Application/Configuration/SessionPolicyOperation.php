@@ -32,6 +32,15 @@ enum SessionPolicyOperation: string
         return $this === self::SetOverrideEligibility ? ['main', ...$this->targetKinds()] : $this->targetKinds();
     }
 
+    public function reviewPermission(): string
+    {
+        if ($this === self::View) {
+            throw new \InvalidArgumentException('Read operations do not admit policy changes.');
+        }
+
+        return str_replace('.', '.review_', $this->value);
+    }
+
     public function permitsJurisdiction(string $workingKind, bool $sameScope): bool
     {
         return match ($this) {

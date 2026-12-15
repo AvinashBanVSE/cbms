@@ -32,7 +32,7 @@ interface SessionPolicySafeguards
         TrustedContext $actor,
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
-        SessionPolicyOperation $operation,
+        SessionPolicyChange $change,
         #[SensitiveParameter] SessionAdministrationProof $freshProof,
         RoleOwner $target,
         string $fingerprint,

@@ -52,7 +52,7 @@ final readonly class SecurityPolicyWriter
                 function (string $id) use ($actor, $session, $secret, $target, $change, $fingerprint, $grant, $permission, $freshProof): ExecutionOutcome {
                     $attempt = CanonicalIdentifier::fromString($id);
                     ['proof' => $proof, 'approval' => $approval] = $this->safeguards->verifyAndConsume(
-                        $actor, $session, $secret, $change->operation, $freshProof, $target, $fingerprint, $grant, $attempt,
+                        $actor, $session, $secret, $change, $freshProof, $target, $fingerprint, $grant, $attempt,
                     );
                     if (DB::table('mandatory_audit')->where('owner', 'security')->where('facts->configuration_proof', $proof->value)->exists()) {
                         throw new InvalidArgumentException('Security policy proof has already been used.');
@@ -73,7 +73,12 @@ final readonly class SecurityPolicyWriter
                         'configuration_approval' => $approval?->value,
                         'setting_revisions' => $revisions,
                     ]);
-                }, $binding, onCommittedReplay: fn () => $this->safeguards->assertFreshProof($actor, $session, $secret, $freshProof));
+                }, $binding, onCommittedReplay: function () use ($actor, $session, $secret, $freshProof, $target, $change, $grant, $requestKey): void {
+                    $this->safeguards->assertFreshProof($actor, $session, $secret, $freshProof);
+                    if ($this->safeguards instanceof DatabaseConfigurationSafeguards) {
+                        $this->safeguards->assertReplay($actor, $session, $secret, new ConfigurationCommand($target, $change), $grant, $requestKey);
+                    }
+                });
         }, 3);
     }
 

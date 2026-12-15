@@ -8,6 +8,9 @@ use App\Application\AccountIdentity\AccountLifecycle;
 use App\Application\AccountIdentity\AccountStateWriter;
 use App\Application\AccountIdentity\DesignationReplacement;
 use App\Application\AccountIdentity\UnitAssociationLifecycle;
+use App\Application\Approval\ApprovalCondition;
+use App\Application\Approval\ApprovalConditionOperator;
+use App\Application\Approval\ApprovalConditionType;
 use App\Application\Approval\ApprovalDecision;
 use App\Application\Approval\ApprovalOperationRegistry;
 use App\Application\Approval\ApprovalPolicy;
@@ -59,6 +62,8 @@ use App\Application\Communication\ProviderConfigurationQualificationProbe;
 use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
+use App\Application\Configuration\ConfigurationApprovalGateway;
+use App\Application\Configuration\ConfigurationCommand;
 use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Configuration\DatabaseConfigurationFreshProof;
 use App\Application\Configuration\DatabaseConfigurationSafeguards;
@@ -1029,6 +1034,95 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(2, (int) DB::table('session_setting_revisions')->where('scope_id', $owner->id->value)
             ->where('setting_key', 'session.web_limit')->orderByDesc('revision')->value('local_value'));
         self::assertSame($auditCount, DB::table('mandatory_audit')->where('owner', 'security')->count());
+
+        $gateway = new ConfigurationApprovalGateway($this->evaluator, $access, new DatabaseConfigurationFreshProof($this->sessionLedger),
+            $writer, $securityWriter, new ExecutionTransaction(new EventRegistry));
+        [$reviewer, $reviewSession] = $this->account($owner);
+        $this->scopeRow($reviewer, $owner, 'Self');
+        $reviewPassword = 'fixture-independent-policy-reviewer';
+        DB::table('credential_identities')->where('user_id', $reviewer->account->value)->update([
+            'password_hash' => password_hash($reviewPassword, PASSWORD_DEFAULT), 'established_at' => now(),
+        ]);
+        $reviewProof = new SessionAdministrationProof($reviewPassword, null);
+        $from = CarbonImmutable::now()->subSecond();
+        $until = $from->addMinutes(10);
+        $commands = [
+            new ConfigurationCommand($owner, new SessionPolicyChange(SessionPolicyOperation::Configure,
+                ['session.web_limit' => 3], ['session.web_limit' => 2])),
+            new ConfigurationCommand($owner, new SecurityPolicyChange(SecurityPolicyOperation::Configure,
+                ['password.minimum' => 11], ['password.minimum' => 2])),
+        ];
+        self::assertSame($securityAttempt, $securityWriter->execute($actor, $session, self::SECRET, $owner, $securityChange,
+            'security-configuration-clearance-required', $proof));
+        self::assertFalse($gateway->submit($actor, $session, self::SECRET, $proof, $commands[1],
+            hash('sha256', 'no-policy'), $from, $until)->requestCreated);
+        $this->deny(fn () => $writer->execute($actor, $session, self::SECRET, $owner, $change,
+            'configuration-clearance-required', $proof));
+        foreach ($commands as $index => $command) {
+            $operation = $command->change->operation;
+            $reviewKey = $operation->reviewPermission();
+            $this->grant($reviewer, $reviewKey);
+            $rule = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value,
+                $owner->type, $owner->id->value, ApprovalPolicySource::USER, $actor->account->value,
+                $operation->value, ['target' => $owner->id->value],
+                [new ApprovalCondition('setting_count', ApprovalConditionType::INTEGER, ApprovalConditionOperator::EQUALS, 1)],
+                [new ApprovalStage('review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+                1, ApprovalPolicyState::ACTIVE, $root->account->value);
+            (new ApprovalPolicyStore)->create($rule, $root->account->value, 'Require independent configuration review');
+            $submit = fn (string $suffix) => $gateway->submit($actor, $session, self::SECRET, $proof, $command,
+                hash('sha256', $operation->value.$suffix), $from, $until);
+            $this->deny(fn () => $submit('missing-clearance'));
+            foreach (['setting_key', 'local_value'] as $field) {
+                $governance->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value,
+                    'user', $reviewer->account->value, $owner->id->value, $command->resource,
+                    $reviewKey, $field, $owner->id->value, 'Active', new \DateTimeImmutable('-1 minute'), null),
+                    $root->account, 'Independent review Clearance', $authority);
+            }
+            $rejected = $submit('reject')->requestId;
+            self::assertNotNull($rejected);
+            self::assertSame(ApprovalRequestState::REJECTED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+                $reviewProof, $command, $rejected, ApprovalDecision::REJECT));
+            $this->configurationDenied(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $command, $rejected));
+            $id = $submit('approve')->requestId;
+            self::assertNotNull($id);
+            $this->configurationDenied(fn () => $gateway->decide($actor, $session, self::SECRET,
+                $proof, $command, $id, ApprovalDecision::APPROVE));
+            $this->configurationDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET,
+                $reviewProof, $commands[1 - $index], $id, ApprovalDecision::APPROVE));
+            $this->deny(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
+            self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+                $reviewProof, $command, $id, ApprovalDecision::APPROVE));
+            $this->configurationDenied(fn () => $gateway->execute($reviewer, $reviewSession, self::SECRET, $reviewProof, $command, $id));
+            $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $reviewProof, $command, $id));
+            $outcome = $gateway->execute($actor, $session, self::SECRET, $proof, $command, $id);
+            self::assertSame($outcome, $gateway->execute($actor, $session, self::SECRET, $proof, $command, $id));
+            $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $reviewProof, $command, $id));
+            self::assertSame(1, DB::table('approval_request_decisions')->where('request_id', $id)->count());
+            self::assertDatabaseHas('approval_requests', ['id' => $id, 'state' => 'completed']);
+            self::assertDatabaseHas($command->resource, ['attempt_id' => $outcome, 'scope_id' => $owner->id->value, 'revision' => 3]);
+            self::assertSame($id, DB::table('mandatory_audit')->where('attempt_id', $outcome)->value('facts->configuration_approval'));
+            self::assertSame(3, DB::table($command->resource)->where('scope_id', $owner->id->value)->count());
+            $this->deny(fn () => $submit('stale'));
+        }
+        $overlap = new ConfigurationCommand($owner, new SessionPolicyChange(SessionPolicyOperation::RemoveOverride,
+            ['session.web_limit' => null], ['session.web_limit' => 3]));
+        self::assertSame($commands[0]->effects(), $overlap->effects());
+        (new AttemptReconciler)->fence('Approval', $overlap->change->operation->value, $owner->id->value,
+            hash('sha256', 'uncertain-removal'), $overlap->fingerprint, hash('sha256', 'removal-binding'), $overlap->effects());
+        $this->configurationDenied(fn () => $gateway->submit($actor, $session, self::SECRET, $proof,
+            new ConfigurationCommand($owner, new SessionPolicyChange(SessionPolicyOperation::Configure,
+                ['session.web_limit' => 4], ['session.web_limit' => 3])), hash('sha256', 'overlap'), $from, $until));
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
+    private function configurationDenied(Closure $operation): void
+    {
+        try {
+            $operation();
+            self::fail('Unexpected configuration approval success.');
+        } catch (ApprovalSecureError $error) {
+            self::assertSame('The approval operation is unavailable.', $error->getMessage());
+        }
     }
 
     public function test_non_session_security_writer_rolls_back_incompatible_policy_and_preserves_identifier_access(): void
@@ -1169,7 +1263,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             }
 
             public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
-                SessionPolicyOperation $operation, SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
+                SessionPolicyChange $change, SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
                 CanonicalIdentifier $attempt): array
             {
                 if (! hash_equals($this->expectedSecret, $secret)) {
@@ -1223,7 +1317,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             }
 
             public function verifyAndConsume(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
-                SecurityPolicyOperation $operation, SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
+                SecurityPolicyChange $change, SessionAdministrationProof $freshProof, RoleOwner $target, string $fingerprint, EffectiveGrant $grant,
                 CanonicalIdentifier $attempt): array
             {
                 if (! hash_equals($this->expectedSecret, $secret)) {

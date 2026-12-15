@@ -4,7 +4,13 @@
 
 This is the sole current implementation, verification and acceptance status register. Record actual greenfield evidence; normative requirements remain independently authoritative.
 
-## Owner-directed development discontinuation — handover pending
+## GF-04D resumed under exclusive Owner authorization
+
+The accepted handover at `aff0a869c9e436c0080cdf76e8a054561802da57` passed Backend run `49614197492`, job `152791471986`. Both PostgreSQL runs passed 399 tests and 6,216 assertions, with 90.88% line coverage and a separate restricted run of 2 tests and 60 assertions. Git confirms only this Register changed after application revision `62a34394387ffe0dfca445ecaac8a9aa8b0429eb` through handover.
+
+The current candidate integrates the two policy writers with independent review, setting-count conditions, overlapping-effect protection and evidence-checked replay. Exact candidate qualification is pending Backend CI. Next verify this checkpoint, then reconcile the remaining GF-04D common writers, applicable readiness, risk and impact controls, and A-01/A-02/A-11. No serving, promotion, later-package development or independent acceptance is claimed.
+
+### Historical stop and preservation record (superseded by the GF-04D assignment)
 
 The Owner directed immediate development stop after safe preservation and complete handover. The Developer has not cancelled the Persistent Goal. No further implementation, test-fix cycle, package expansion or environment work is authorized by this handover; preserve and report the exact current state. The prior Owner authorization superseded the earlier GF-04D–GF-05C continuation scope and covered GF-04D, GF-05A and applicable cumulative audit remediation. Preserve existing GF-05B/GF-05C implementation without expanding it. Do not begin GF-06, Client, deployment, promotion or main integration. The exclusive publication branch is `candidate/gf04d-gf05c-continuous`; exact-source Backend CI must pass before dependent implementation proceeds.
 
@@ -20,7 +26,7 @@ The candidate source gates H002–H011 through current Main Portal Session autho
 
 The existing Codex Cloud runtime investigation is recorded above and remains the reason local qualification is unavailable for this candidate. Do not repeat it without materially new evidence; use the existing exact-source GitHub Backend workflow.
 
-**Current exact next executable action:** none for implementation. Development and publication of source have stopped at the Owner's direction. Management should verify this preservation record; the Owner retains the decision to cancel the Persistent Goal. Any subsequent development requires a separate explicit Owner authorization. Do not begin a subsequent package, deployment, promotion or environment change.
+**At handover:** none for implementation. Development and publication of source have stopped at the Owner's direction. Management should verify this preservation record; the Owner retains the decision to cancel the Persistent Goal. Any subsequent development requires a separate explicit Owner authorization. Do not begin a subsequent package, deployment, promotion or environment change.
 
 ### Package status at handover
 
