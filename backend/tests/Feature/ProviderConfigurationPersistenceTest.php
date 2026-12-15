@@ -444,8 +444,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
     private function adapters(
         ?ProviderConfigurationQualificationProbe $configurationProbe = null,
         ?ChannelQualificationProbe $channelProbe = null,
-    ): ProviderAdapterRegistry
-    {
+    ): ProviderAdapterRegistry {
         $adapters = new ProviderAdapterRegistry;
         $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
             ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch, ProviderAdapterCapability::DeliveryEvidence],
