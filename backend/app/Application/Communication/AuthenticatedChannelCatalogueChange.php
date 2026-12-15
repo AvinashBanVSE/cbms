@@ -71,8 +71,8 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
     }
 
     /**
-     * @param array<string,mixed> $before
-     * @param array<string,mixed> $after
+     * @param  array<string,mixed>  $before
+     * @param  array<string,mixed>  $after
      */
     private function catalogueId(string $operation, array $before, array $after): string
     {
@@ -92,8 +92,8 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
     }
 
     /**
-     * @param array<string,mixed> $before
-     * @param array<string,mixed> $after
+     * @param  array<string,mixed>  $before
+     * @param  array<string,mixed>  $after
      */
     private function assertOperationSnapshot(string $operation, array $before, array $after, string $catalogueId): void
     {
