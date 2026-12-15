@@ -334,8 +334,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
 
     private function configurationProbe(): ProviderConfigurationQualificationProbe
     {
-        return new class implements ProviderConfigurationQualificationProbe
-        {
+        return new class implements ProviderConfigurationQualificationProbe {
             public function inspect(ProviderConfigurationQualificationRequest $request): \App\Application\Communication\ChannelQualificationObservation
             {
                 $checkedAt = \Carbon\CarbonImmutable::now()->subSecond();

@@ -171,7 +171,7 @@ final readonly class AuthenticatedProviderConfigurationChange implements Authori
             }
         }
         if ($operation === 'provider_configuration.activate'
-            && ($before['configuration_type'] ?? null) !== ProviderConfigurationKind::ProviderDefinition->value
+            && $before['configuration_type'] !== ProviderConfigurationKind::ProviderDefinition->value
             && ! $this->isCanonicalReference($after['qualification_reference'] ?? null)) {
             throw new InvalidArgumentException('Provider configuration operation is unavailable.');
         }

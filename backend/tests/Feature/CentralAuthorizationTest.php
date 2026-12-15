@@ -253,8 +253,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->scopeRow($actor, $provider, 'Self');
 
         $adapters = new ProviderAdapterRegistry;
-        $configurationProbe = new class implements ProviderConfigurationQualificationProbe
-        {
+        $configurationProbe = new class implements ProviderConfigurationQualificationProbe {
             public function inspect(ProviderConfigurationQualificationRequest $request): ChannelQualificationObservation
             {
                 $checkedAt = CarbonImmutable::now()->subSecond();
@@ -267,8 +266,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch],
         ], configurationQualificationProbe: $configurationProbe));
         $safeguardCalls = [];
-        $safeguards = new class($safeguardCalls) implements AuthorityChangeGuard
-        {
+        $safeguards = new class($safeguardCalls) implements AuthorityChangeGuard {
             /** @var list<array{operation:string,actor:string,context:string,authority:string}> */
             public array $calls;
 
@@ -2006,7 +2004,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                     $account = $subject->account;
                     $version = 2;
                     if ($before !== AccountState::Active) {
-                        $this->accountState($subject, 'Active', $before->value, ++$version);
+                        $version++;
+                        $this->accountState($subject, 'Active', $before->value, $version);
                     }
                 }
                 $change = match (true) {

@@ -224,10 +224,11 @@ final class ProviderConfigurationStore
                 throw new InvalidArgumentException('Provider configuration qualification context is unavailable.');
             }
             $this->acquireQualificationChannelFence($configuration, $channel);
-            /** @var object{id:string,configuration_type:string,owner_kind:string,owner_id:string,context_kind:string,context_id:string,connection_id:?string,provider_definition_id:?string,state:string,version:int|string,channel:?string,purpose:?string,details:mixed}|null $row */
+            /** @var object{id:string,configuration_type:string,owner_kind:string,owner_id:string,context_kind:string,context_id:string,semantic_key:string,connection_id:?string,provider_definition_id:?string,sender_identity_id:?string,external_registration_id:?string,channel_contract_version_id:?string,channel_contract_revision:int|string|null,state:string,version:int|string,channel:?string,purpose:?string,details:mixed}|null $row */
             $row = DB::table('communication_provider_configurations')->where('id', $configuration->value)->lockForUpdate()->first([
-                'id', 'configuration_type', 'owner_kind', 'owner_id', 'context_kind', 'context_id', 'connection_id',
-                'provider_definition_id', 'state', 'version', 'channel', 'purpose', 'details',
+                'id', 'configuration_type', 'owner_kind', 'owner_id', 'context_kind', 'context_id', 'semantic_key',
+                'connection_id', 'provider_definition_id', 'sender_identity_id', 'external_registration_id',
+                'channel_contract_version_id', 'channel_contract_revision', 'state', 'version', 'channel', 'purpose', 'details',
             ]);
             if ($row === null || (int) $row->version !== $expectedVersion
                 || $row->state === ProviderConfigurationState::Archived->value) {
@@ -451,14 +452,12 @@ final class ProviderConfigurationStore
             }
             throw new InvalidArgumentException('Provider configuration channel is unavailable.');
         }
-        $configurationRow = (object) [
-            'id' => $configuration->value,
-            'configuration_type' => $type,
-            'connection_id' => DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('connection_id'),
-            'sender_identity_id' => DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('sender_identity_id'),
-            'external_registration_id' => DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('external_registration_id'),
-            'channel_contract_version_id' => DB::table('communication_provider_configurations')->where('id', $configuration->value)->value('channel_contract_version_id'),
-        ];
+        /** @var object{id:string,configuration_type:string,connection_id:?string,sender_identity_id:?string,external_registration_id:?string,channel_contract_version_id:?string}|null $configurationRow */
+        $configurationRow = DB::table('communication_provider_configurations')->where('id', $configuration->value)
+            ->first(['id', 'configuration_type', 'connection_id', 'sender_identity_id', 'external_registration_id', 'channel_contract_version_id']);
+        if ($configurationRow === null) {
+            throw new InvalidArgumentException('Provider configuration channel is unavailable.');
+        }
         $catalogues = array_values(array_unique([...$this->affectedChannelCatalogueIds($configurationRow), $catalogue]));
         sort($catalogues, SORT_STRING);
         foreach ($catalogues as $affectedCatalogue) {
@@ -746,7 +745,17 @@ final class ProviderConfigurationStore
         }
     }
 
-    /** @return list<string> */
+    /**
+     * @param object{
+     *     id:string,
+     *     configuration_type:string,
+     *     connection_id:?string,
+     *     sender_identity_id:?string,
+     *     external_registration_id:?string,
+     *     channel_contract_version_id:?string
+     * } $configuration
+     * @return list<string>
+     */
     private function affectedChannelCatalogueIds(object $configuration): array
     {
         $type = ProviderConfigurationKind::tryFrom((string) $configuration->configuration_type)

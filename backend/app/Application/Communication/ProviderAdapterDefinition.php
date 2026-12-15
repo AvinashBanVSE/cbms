@@ -74,10 +74,11 @@ final readonly class ProviderAdapterDefinition
             }
             $registrationPairs[$key] = ['channel' => $channel->value, 'purpose' => $purposeValue];
         }
-        $this->externalRegistrationNotApplicableFor = array_values($registrationPairs);
-        usort($this->externalRegistrationNotApplicableFor, static function (array $left, array $right): int {
+        $registrationPairs = array_values($registrationPairs);
+        usort($registrationPairs, static function (array $left, array $right): int {
             return [$left['channel'], $left['purpose']] <=> [$right['channel'], $right['purpose']];
         });
+        $this->externalRegistrationNotApplicableFor = $registrationPairs;
     }
 
     public function supports(ProviderChannel $channel, ProviderAdapterCapability $capability): bool
