@@ -14,7 +14,9 @@ Role and Template checkpoint `1dc367eac1e07406e4ecca191dd2f902cd9c116c` passed B
 
 Authenticated creation checkpoint `6158989fa8e82c8519cc064c27d9b022a99abe5b` passed Backend run `49638553431`, job `152878811751`, both PostgreSQL executions (401 tests, 6,339 assertions each), 9,305/10,254 lines (90.75%) and restricted runtime (2 tests, 60 assertions). This covers current creator authority, factors, committed replay and capacity conversion in the atomic contract. Commercial, route, initial authority and readiness participants remain non-serving. Required provisioning review and separate nested reviews remain denied.
 
-The Clearance and classification candidate integrates current authority, independent review, affected-account conditions, owning writers and committed replay through the existing coordinator. Qualification is pending. Next verify these paths, then continue recovery, remaining security, common operations and A-01/A-02/A-11. No serving or independent acceptance claim.
+Clearance and classification checkpoint `dc1103c8e63dfa72b629396103605748032e2d3f` passed Backend run `49641576376`, job `152889626916`, both PostgreSQL executions (402 tests, 6,392 assertions each), 9,464/10,432 lines (90.72%) and restricted runtime (2 tests, 60 assertions). This resolves the earlier requester/beneficiary and ceiling lookup defects. Coverage includes independent grant and classification review, current ceilings, direct validity and state transitions, and replay denial after source loss.
+
+Session submission and decision now require current factors and submission reads applicable policies from storage. Execution shares one transaction-bound MFA challenge with the writer and checks committed evidence on replay. Qualification is pending. Next verify these changes, then continue recovery, security and common operation bindings and A-01/A-02/A-11. The available remote heads contain the verified original DelegationDenyTest reference, with no later matching file identified. No serving or independent acceptance claim.
 
 ### Historical stop and preservation record (superseded by the GF-04D assignment)
 

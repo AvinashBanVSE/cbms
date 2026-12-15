@@ -12,6 +12,7 @@ use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -31,11 +32,18 @@ final readonly class AdministrativeSessionOperations
         private SessionAdministrationEventCapture $eventCapture,
     ) {}
 
+    /** @param Closure():string $work */
+    public function authenticated(SessionAdministrationExecutionBinding $binding, SessionAdministrationIntent $intent, Closure $work): string
+    {
+        return $binding->authenticated($this->sessions, $intent, $work);
+    }
+
     public function revoke(
         TrustedContext $actor,
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
         SessionAdministrationCommand $command,
+        ?SessionAdministrationExecutionBinding $verified = null,
     ): SessionAdministrationResult {
         if ($actor->account->value === $command->account->value) {
             throw new InvalidArgumentException('Session administration unavailable.');
@@ -49,14 +57,16 @@ final readonly class AdministrativeSessionOperations
         $fingerprint = $command->fingerprint();
         $binding = hash('sha256', json_encode([$actor->account->value, $actor->context->value, $session->value], JSON_THROW_ON_ERROR));
 
-        return DB::transaction(function () use ($actor, $session, $secret, $command, $ids, $fingerprint, $binding): SessionAdministrationResult {
+        $result = DB::transaction(function () use ($actor, $session, $secret, $command, $ids, $fingerprint, $binding, $verified): ?SessionAdministrationResult {
             SecurityChangeFence::acquire();
             $this->authorization->sessionRecords($actor, $session, $secret, $command->operation->value, $command->account, $ids);
             $this->dataProtection->assertSessionWrite($actor, $session, $secret, $command->operation->value, $command->account, $ids);
-            if (! $this->sessions->verifyCurrentFactors(
+            if ($verified !== null) {
+                $verified->consume($this->sessions, $actor, $session, $secret, $command);
+            } elseif (! $this->sessions->verifyCurrentFactors(
                 $actor->account, $session, $secret, $command->freshProof->password, $command->freshProof->mfaCode,
             )) {
-                throw new InvalidArgumentException('Session administration proof rejected.');
+                return null;
             }
 
             $attempt = $this->execution->execute(
@@ -166,5 +176,7 @@ final readonly class AdministrativeSessionOperations
 
             return new SessionAdministrationResult(CanonicalIdentifier::fromString($attempt), $outcomes);
         }, 3);
+
+        return $result ?? throw new InvalidArgumentException('Session administration proof rejected.');
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Security;
 
 use App\Application\Approval\ApprovalDecision;
-use App\Application\Approval\ApprovalPolicy;
+use App\Application\Approval\ApprovalPolicyStore;
 use App\Application\Approval\ApprovalRequestInput;
 use App\Application\Approval\ApprovalRequestState;
 use App\Application\Approval\ApprovalResolutionContext;
@@ -32,26 +32,33 @@ final readonly class SessionAdministrationApprovalGateway
         private SessionLedger $sessions,
     ) {}
 
-    /** @param iterable<ApprovalPolicy> $policies */
     public function submit(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         SessionAdministrationApprovalOperation $operation, SessionAdministrationIntent $intent,
-        ApprovalRequestInput $input, iterable $policies): ApprovalSubmission
+        ApprovalRequestInput $input, #[SensitiveParameter] SessionAdministrationProof $proof): ApprovalSubmission
     {
-        return DB::transaction(function () use ($actor, $session, $secret, $operation, $intent, $input, $policies): ApprovalSubmission {
+        $result = DB::transaction(function () use ($actor, $session, $secret, $operation, $intent, $input, $proof): ?ApprovalSubmission {
             SecurityChangeFence::acquire();
             $this->assertIntentBoundary($actor, $operation, $intent, $input->creatorReference);
             $this->authorizeSelection($actor, $session, $secret, $intent);
             $operation->validateRequest($input->context, $input->payload);
 
-            return $this->approvals->submit($input, $operation, $policies);
+            if (! $this->sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
+                return null;
+            }
+            $context = $input->context;
+            ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
+
+            return $this->approvals->submit($input, $operation, (new ApprovalPolicyStore)->currentForContext($context));
         }, 3);
+
+        return $result ?? throw new ApprovalSecureError;
     }
 
     public function decide(TrustedContext $reviewer, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         SessionAdministrationApprovalOperation $operation, ApprovalResolutionContext $requestContext,
-        string $requestId, ApprovalDecision $decision): ApprovalRequestState
+        string $requestId, ApprovalDecision $decision, #[SensitiveParameter] SessionAdministrationProof $proof): ApprovalRequestState
     {
-        return DB::transaction(function () use ($reviewer, $session, $secret, $operation, $requestContext, $requestId, $decision): ApprovalRequestState {
+        $result = DB::transaction(function () use ($reviewer, $session, $secret, $operation, $requestContext, $requestId, $decision, $proof): ?ApprovalRequestState {
             SecurityChangeFence::acquire();
             $requester = $operation->currentRequesterContext($requestContext, $requestContext->actorReference);
             if ($requester === null || $requester->actorReference !== $requestContext->actorReference) {
@@ -67,9 +74,14 @@ final readonly class SessionAdministrationApprovalGateway
                 throw new ApprovalSecureError;
             }
             $binding->authorizeDecision($reviewer, $session, $secret, $context);
+            if (! $this->sessions->verifyCurrentFactors($reviewer->account, $session, $secret, $proof->password, $proof->mfaCode)) {
+                return null;
+            }
 
             return $this->approvals->decide($requestId, $reviewer->account->value, $decision, $operation, $context);
         }, 3);
+
+        return $result ?? throw new ApprovalSecureError;
     }
 
     public function executeDirect(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
@@ -79,10 +91,19 @@ final readonly class SessionAdministrationApprovalGateway
         return $this->executeWithFence(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestKey): string {
             $this->assertIntentBoundary($actor, $operation, $intent, $context->actorReference);
             $this->authorizeSelection($actor, $session, $secret, $intent);
-            $operation->assertFreshExecution($actor, $session, $secret, $this->sessions);
             $operation->validateRequest($context, $intent->payload());
 
-            return $this->approvals->executeDirect($context, $requestKey, $intent->payload());
+            return $operation->authenticated($actor, $session, $secret,
+                function () use ($operation, $intent, $context, $requestKey): string {
+                    $result = $this->approvals->executeDirect($context, $requestKey, $intent->payload());
+                    $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', $context->operation)
+                        ->where('context_key', $context->businessContext)->where('request_key', $requestKey)->value('id');
+                    if (! is_string($attempt) || $operation->authoritativeOutcome($context, $intent->payload(), $attempt)->outcome !== 'success') {
+                        throw new ApprovalSecureError;
+                    }
+
+                    return $result;
+                });
         });
     }
 
@@ -93,10 +114,12 @@ final readonly class SessionAdministrationApprovalGateway
         return $this->executeWithFence(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestId): string {
             $this->assertIntentBoundary($actor, $operation, $intent, $context->actorReference);
             $this->authorizeSelection($actor, $session, $secret, $intent);
-            $operation->assertFreshExecution($actor, $session, $secret, $this->sessions);
             $operation->validateRequest($context, $intent->payload());
 
-            return $this->approvals->execute($requestId, $operation, $context);
+            return $operation->authenticated($actor, $session, $secret,
+                fn (): string => DB::table('approval_requests')->where('id', $requestId)->value('state') === ApprovalRequestState::COMPLETED->value
+                    ? $this->approvals->replayCompleted($requestId, $operation, $context)
+                    : $this->approvals->execute($requestId, $operation, $context));
         });
     }
 

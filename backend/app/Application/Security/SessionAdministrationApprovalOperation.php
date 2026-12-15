@@ -17,6 +17,7 @@ use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -128,7 +129,7 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
         $command = new SessionAdministrationCommand($this->intent->operation, $this->intent->account,
             $this->intent->targets, $this->intent->reason, self::securityRequestKey($attemptId),
             $binding->confirmation, $binding->freshProof, $binding->preview);
-        $result = $this->writer->revoke($binding->actor, $binding->session, $binding->secret, $command);
+        $result = $this->writer->revoke($binding->actor, $binding->session, $binding->secret, $command, $binding);
 
         return new ExecutionOutcome($result->attempt->value, [
             'security_attempt' => $result->attempt->value,
@@ -136,17 +137,16 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
         ]);
     }
 
-    /** Recheck fresh factors before the outer Approval envelope can return a committed replay. */
-    public function assertFreshExecution(TrustedContext $actor, CanonicalIdentifier $session,
-        #[SensitiveParameter] string $secret, SessionLedger $sessions): void
+    /** @param Closure():string $work */
+    public function authenticated(TrustedContext $actor, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, Closure $work): string
     {
         $binding = $this->execution;
-        if ($binding === null || $binding->actor->account->value !== $actor->account->value
-            || $binding->session->value !== $session->value || ! hash_equals($binding->secret, $secret)
-            || ! $sessions->verifyCurrentFactors($actor->account, $session, $secret,
-                $binding->freshProof->password, $binding->freshProof->mfaCode)) {
+        if ($binding === null || $binding->actor != $actor || $binding->session != $session || ! hash_equals($binding->secret, $secret)) {
             throw new ApprovalSecureError;
         }
+
+        return $this->writer->authenticated($binding, $this->intent, $work);
     }
 
     /** @param array<string,mixed> $payload */
@@ -167,8 +167,12 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
             ->where('context_key', $this->intent->account->value)->where('request_key', self::securityRequestKey($attemptId))->first(['id', 'status']);
         if ($outer->status === 'committed' && $outer->completed_at !== null && $inner !== null && $inner->status === 'committed'
             && $outer->outcome_key === $inner->id
-            && DB::table('mandatory_audit')->where('attempt_id', $attemptId)->where('owner', 'Approval')->exists()
-            && DB::table('mandatory_audit')->where('attempt_id', $inner->id)->where('owner', 'security')->exists()
+            && DB::table('mandatory_audit')->where('attempt_id', $attemptId)->where('owner', 'Approval')
+                ->where('actor_key', $this->requester->value)->where('event', $this->identity())
+                ->where('facts->security_attempt', $inner->id)->exists()
+            && DB::table('mandatory_audit')->where('attempt_id', $inner->id)->where('owner', 'security')
+                ->where('actor_key', $this->requester->value)->where('event', $this->identity())
+                ->where('facts->account', $this->intent->account->value)->where('facts->reason', $this->intent->reason)->exists()
             && $this->exactHistoryExists($inner->id)) {
             $committed = CarbonImmutable::parse($outer->completed_at);
 
