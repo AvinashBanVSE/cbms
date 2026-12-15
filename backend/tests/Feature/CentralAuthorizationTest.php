@@ -75,6 +75,7 @@ use App\Application\Execution\RegisteredOperation;
 use App\Application\Execution\TrustedContext;
 use App\Application\Installation\MainPortalOperationalOverview;
 use App\Application\Installation\ProtectedConsoleAuthority;
+use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedInstallationBoundary;
 use App\Application\Installation\ProtectedOwnerRecovery;
 use App\Application\Installation\ProtectedOwnerRecoveryEffects;
@@ -295,10 +296,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         {
             public ?string $purpose = null;
 
-            public function assertAuthorized(CanonicalIdentifier $target, string $purpose): void
+            public function assertAuthorized(CanonicalIdentifier $target, ProtectedConsolePurpose $purpose): void
             {
                 $this->purpose = $purpose;
-                if ($purpose !== 'main-portal-setup-overview') {
+                if ($purpose !== ProtectedConsolePurpose::MainPortalSetupOverview) {
                     throw new InvalidArgumentException('Overview console purpose rejected.');
                 }
             }
@@ -307,7 +308,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $overview = (new MainPortalOperationalOverview(app(ConfigurationInitialization::class), $console))
             ->read(CanonicalIdentifier::fromString($target));
 
-        self::assertSame('main-portal-setup-overview', $console->purpose);
+        self::assertSame(ProtectedConsolePurpose::MainPortalSetupOverview, $console->purpose);
         self::assertSame($target, $overview['target']);
         self::assertSame($main->id->value, $overview['portal']);
         self::assertSame($root->account->value, $overview['owner']);
@@ -1964,9 +1965,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         {
             public bool $authorized = false;
 
-            public function assertAuthorized(CanonicalIdentifier $target, string $purpose): void
+            public function assertAuthorized(CanonicalIdentifier $target, ProtectedConsolePurpose $purpose): void
             {
-                if (! $this->authorized || $purpose !== 'existing-owner-recovery') {
+                if (! $this->authorized || $purpose !== ProtectedConsolePurpose::ExistingOwnerRecovery) {
                     throw new InvalidArgumentException('Fixture console unauthorized.');
                 }
             }

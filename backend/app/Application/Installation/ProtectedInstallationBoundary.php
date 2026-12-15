@@ -21,7 +21,7 @@ final class ProtectedInstallationBoundary
     /** Read-only existing-owner recovery reference, not a credential, proof or recovery action. */
     public function existingOwnerRecovery(CanonicalIdentifier $target): CanonicalIdentifier
     {
-        $this->console->assertAuthorized($target, 'existing-owner-recovery');
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::ExistingOwnerRecovery);
 
         $result = $this->transactions->protectedInstallation(function () use ($target): CanonicalIdentifier {
             $row = DB::table('installation_controls')->where('target_id', $target->value)
@@ -50,7 +50,7 @@ final class ProtectedInstallationBoundary
         CanonicalIdentifier $intendedAccount,
         ProtectedOwnerHandover $handover,
     ): string {
-        $this->console->assertAuthorized($target, 'protected-owner-code-handover');
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::ProtectedOwnerCodeHandover);
         $code = $this->transactions->protectedInstallation(function () use ($target, $intendedAccount, $handover): string {
             /** @var object{generation: int}|null $control */
             $control = DB::table('installation_controls')->where('target_id', $target->value)

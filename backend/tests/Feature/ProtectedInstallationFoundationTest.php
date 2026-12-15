@@ -13,6 +13,7 @@ use App\Application\Installation\DeploymentSecretVerifier;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\InstallationInput;
 use App\Application\Installation\ProtectedConsoleAuthority;
+use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedInstallationBoundary;
 use App\Application\Installation\ProtectedOwnerHandover;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -45,9 +46,9 @@ final class ProtectedInstallationFoundationTest extends TestCase
         {
             public function __construct(private readonly bool $authorized) {}
 
-            public function assertAuthorized(CanonicalIdentifier $target, string $purpose): void
+            public function assertAuthorized(CanonicalIdentifier $target, ProtectedConsolePurpose $purpose): void
             {
-                if (! $this->authorized || ! in_array($purpose, ['existing-owner-recovery', 'protected-owner-code-handover'], true)) {
+                if (! $this->authorized || ! in_array($purpose, [ProtectedConsolePurpose::ExistingOwnerRecovery, ProtectedConsolePurpose::ProtectedOwnerCodeHandover], true)) {
                     throw new InvalidArgumentException('Unauthorized console.');
                 }
             }

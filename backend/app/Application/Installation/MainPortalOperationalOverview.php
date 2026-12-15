@@ -23,7 +23,7 @@ final readonly class MainPortalOperationalOverview
      */
     public function read(CanonicalIdentifier $target): array
     {
-        $this->console->assertAuthorized($target, 'main-portal-setup-overview');
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalSetupOverview);
 
         return DB::transaction(function () use ($target): array {
             /** @var object{id: string, generation: int|string}|null $portal */
