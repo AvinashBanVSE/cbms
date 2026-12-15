@@ -21,7 +21,7 @@ use InvalidArgumentException;
 use SensitiveParameter;
 
 /** Current-factor and field-Clearance binding; configured reviewer-required changes remain non-serving. */
-final readonly class DatabaseConfigurationSafeguards implements SessionPolicySafeguards, SecurityPolicySafeguards
+final readonly class DatabaseConfigurationSafeguards implements SecurityPolicySafeguards, SessionPolicySafeguards
 {
     public function __construct(
         private DatabaseConfigurationFreshProof $freshProof,
