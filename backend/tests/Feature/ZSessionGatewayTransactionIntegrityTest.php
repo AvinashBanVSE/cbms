@@ -299,8 +299,12 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         };
         $gateway = new GovernanceGateway($this->evaluator, $this->catalogue,
             new AdministrativeLockout($this->evaluator, $readiness, $this), $this->sessionLedger, new ExecutionTransaction(new EventRegistry));
+        DB::beginTransaction();
         $gateway->execute($actor, $session, self::SECRET, new SessionAdministrationProof($password, null),
             new RoleCommand('roles.create', $owner, 'Positive authenticated control', name: 'Existing Role'), hash('sha256', $owner->id->value));
+        self::assertSame(1, DB::table('authorization_roles')->where('owner_id', $owner->id->value)->count());
+        self::assertSame(1, DB::table('mandatory_audit')->where('actor_key', $actor->account->value)->count());
+        DB::rollBack();
         DB::table('totp_authenticators')->insert([
             'user_id' => $actor->account->value, 'encrypted_secret' => Crypt::encryptString('12345678901234567890'),
             'last_step' => intdiv(now()->getTimestamp(), 30) + 1, 'enrolled_at' => now(),
@@ -344,9 +348,9 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
                 self::assertSame(5, $observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('failed_attempts'));
                 self::assertNotNull($observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('blocked_until'));
             }
-            self::assertSame(1, $observer->table('authorization_roles')->where('owner_id', $owner->id->value)->count());
+            self::assertSame(0, $observer->table('authorization_roles')->where('owner_id', $owner->id->value)->count());
             self::assertSame(0, $observer->table('organization_data_classifications')->where('organization_id', $owner->id->value)->count());
-            self::assertSame(1, $observer->table('mandatory_audit')->where('actor_key', $actor->account->value)->count());
+            self::assertSame(0, $observer->table('mandatory_audit')->where('actor_key', $actor->account->value)->count());
             self::assertSame(0, $observer->table('approval_requests')->where('requester_reference', $actor->account->value)->count());
         } finally {
             $observer->disconnect();
