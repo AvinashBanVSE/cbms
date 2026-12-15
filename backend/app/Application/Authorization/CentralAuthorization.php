@@ -559,14 +559,14 @@ final class CentralAuthorization
         $home = $this->scopes->accountContext($account);
         $target = $this->scopes->resolve($owner->id);
         if ($working->type !== $context->type || $target->type !== $owner->type
-            || ! in_array($operation, RoleCommand::OPERATIONS, true) || SecurityAccounts::lock($account)->state !== 'Active'
+            || ! in_array($operation, FoundationAuthorization::ROLE_OPERATIONS, true) || SecurityAccounts::lock($account)->state !== 'Active'
             || ($home->id->value !== $working->id->value
                 && (! $this->scopes->isDirectChild($home, $working) || ! $this->scopes->associated($account, $working)))) {
             $this->reject();
         }
         $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
         if ($review) {
-            $permission = $this->permission(RoleCommand::reviewPermission($operation), $target, $working, $root, null);
+            $permission = $this->permission(FoundationAuthorization::roleReviewPermission($operation), $target, $working, $root, null);
             $this->assertPositive($account, $working, $target, $permission, $root, allowDelegation: false);
 
             return null;

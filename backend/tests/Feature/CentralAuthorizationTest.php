@@ -1162,7 +1162,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         };
         $gateway = new RoleGovernance($this->evaluator, $this->catalogue,
             new AdministrativeLockout($this->evaluator, $readiness, $this), $this->sessionLedger, new ExecutionTransaction(new EventRegistry));
-        foreach (RoleCommand::OPERATIONS as $operation) {
+        foreach (FoundationAuthorization::ROLE_OPERATIONS as $operation) {
             $this->grant($actor, $operation);
         }
         $permissions = $this->catalogue->permissionIds(['accounts.create']);

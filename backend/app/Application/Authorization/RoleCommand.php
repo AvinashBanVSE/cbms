@@ -12,10 +12,6 @@ use InvalidArgumentException;
 /** Immutable Role, assignment or Template intent. Capture impact from locked owner records, never from input. */
 final readonly class RoleCommand
 {
-    public const OPERATIONS = ['roles.create', 'roles.revise', 'roles.deactivate', 'roles.reactivate', 'roles.archive',
-        'assignments.grant', 'assignments.revoke', 'templates.create', 'templates.revise', 'templates.archive',
-        'templates.from_role', 'roles.create_with_template', 'templates.prefer'];
-
     /** @var list<string> */
     public array $permissions;
 
@@ -37,7 +33,7 @@ final readonly class RoleCommand
         $create = in_array($operation, ['roles.create', 'templates.create', 'roles.create_with_template'], true);
         $definition = $create || in_array($operation, ['roles.revise', 'templates.revise'], true);
         $assignment = in_array($operation, ['assignments.grant', 'assignments.revoke'], true);
-        if (! in_array($operation, self::OPERATIONS, true) || trim($reason) === ''
+        if (! in_array($operation, FoundationAuthorization::ROLE_OPERATIONS, true) || trim($reason) === ''
             || ($create ? $record !== null || $version !== 0 : $record === null || $version < 1)
             || ($assignment !== ($subject !== null))
             || (($definition || $operation === 'templates.from_role') !== (trim($name) !== ''))
@@ -55,11 +51,6 @@ final readonly class RoleCommand
         }
         sort($permissions, SORT_STRING);
         $this->permissions = $permissions;
-    }
-
-    public static function reviewPermission(string $operation): string
-    {
-        return str_replace('.', '.review_', $operation);
     }
 
     public function target(): string

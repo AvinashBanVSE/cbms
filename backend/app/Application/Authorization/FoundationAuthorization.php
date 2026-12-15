@@ -15,11 +15,18 @@ use InvalidArgumentException;
 /** Development metadata only. A catalogue entry never activates its owning writer. */
 final class FoundationAuthorization
 {
+    public const ROLE_OPERATIONS = ['roles.create', 'roles.revise', 'roles.deactivate', 'roles.reactivate', 'roles.archive',
+        'assignments.grant', 'assignments.revoke', 'templates.create', 'templates.from_role', 'roles.create_with_template',
+        'templates.revise', 'templates.archive', 'templates.prefer'];
+
     /** @var list<string> */
-    private const MANAGEMENT = ['accounts.create', 'accounts.lifecycle', 'roles.create', 'roles.revise',
-        'roles.deactivate', 'roles.reactivate', 'roles.archive', 'assignments.grant', 'assignments.revoke',
-        'templates.create', 'templates.from_role', 'roles.create_with_template', 'templates.revise', 'templates.archive', 'templates.prefer', 'scopes.assign',
+    private const MANAGEMENT = ['accounts.create', 'accounts.lifecycle', ...self::ROLE_OPERATIONS, 'scopes.assign',
         'configuration.update', 'approvals.configure'];
+
+    public static function roleReviewPermission(string $operation): string
+    {
+        return str_replace('.', '.review_', $operation);
+    }
 
     /** @return list<array{key: string, resource: string, action: string, category: string, types: list<string>}> */
     public static function register(OperationRegistry $operations): array
@@ -51,8 +58,8 @@ final class FoundationAuthorization
         ] as $key => $types) {
             $permissions[] = self::permission($operations, $key, 'Sensitive', $types, 'Group 06; Master §§9.5,15.13–15.17');
         }
-        foreach (RoleCommand::OPERATIONS as $operation) {
-            $permissions[] = self::permission($operations, RoleCommand::reviewPermission($operation), 'Sensitive',
+        foreach (self::ROLE_OPERATIONS as $operation) {
+            $permissions[] = self::permission($operations, self::roleReviewPermission($operation), 'Sensitive',
                 $all, 'Master §§11.10,11.14; Group 06 and Group 09');
         }
         foreach (AssociationAction::cases() as $action) {
