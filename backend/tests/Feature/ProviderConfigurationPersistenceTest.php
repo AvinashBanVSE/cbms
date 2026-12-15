@@ -7,6 +7,8 @@ namespace Tests\Feature;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Communication\ChannelCatalogueStore;
+use App\Application\Communication\ChannelQualificationObservation;
+use App\Application\Communication\ChannelQualificationResult;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
@@ -19,6 +21,7 @@ use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -334,13 +337,14 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
 
     private function configurationProbe(): ProviderConfigurationQualificationProbe
     {
-        return new class implements ProviderConfigurationQualificationProbe {
-            public function inspect(ProviderConfigurationQualificationRequest $request): \App\Application\Communication\ChannelQualificationObservation
+        return new class implements ProviderConfigurationQualificationProbe
+        {
+            public function inspect(ProviderConfigurationQualificationRequest $request): ChannelQualificationObservation
             {
-                $checkedAt = \Carbon\CarbonImmutable::now()->subSecond();
+                $checkedAt = CarbonImmutable::now()->subSecond();
 
-                return new \App\Application\Communication\ChannelQualificationObservation(
-                    'provider_scope_fixture', \App\Application\Communication\ChannelQualificationResult::Qualified,
+                return new ChannelQualificationObservation(
+                    'provider_scope_fixture', ChannelQualificationResult::Qualified,
                     $checkedAt, $checkedAt->addHour(), 'provider-qualification:fixture', 'provider-rights:fixture');
             }
         };

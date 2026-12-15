@@ -16,8 +16,8 @@ final readonly class ProviderAdapterDefinition
     public array $externalRegistrationNotApplicableFor;
 
     /**
-     * @param array<array-key,mixed> $channelCapabilities Exact capabilities for each supported provider-backed channel.
-     * @param array<array-key,mixed> $externalRegistrationNotApplicableFor Exact code-owned channel/purpose exceptions.
+     * @param  array<array-key,mixed>  $channelCapabilities  Exact capabilities for each supported provider-backed channel.
+     * @param  array<array-key,mixed>  $externalRegistrationNotApplicableFor  Exact code-owned channel/purpose exceptions.
      */
     public function __construct(
         public string $identity,

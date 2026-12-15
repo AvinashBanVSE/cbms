@@ -777,6 +777,7 @@ final class ProviderConfigurationStore
 
         /** @var list<string> $catalogues */
         $catalogues = $routes->distinct()->orderBy('contract.catalogue_id')->pluck('contract.catalogue_id')->all();
+
         return $catalogues;
     }
 

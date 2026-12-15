@@ -53,10 +53,10 @@ use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
-use App\Application\Communication\ProviderConfigurationQualificationProbe;
-use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationDraft;
 use App\Application\Communication\ProviderConfigurationKind;
+use App\Application\Communication\ProviderConfigurationQualificationProbe;
+use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Application\Configuration\ConfigurationInitialization;
@@ -253,7 +253,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->scopeRow($actor, $provider, 'Self');
 
         $adapters = new ProviderAdapterRegistry;
-        $configurationProbe = new class implements ProviderConfigurationQualificationProbe {
+        $configurationProbe = new class implements ProviderConfigurationQualificationProbe
+        {
             public function inspect(ProviderConfigurationQualificationRequest $request): ChannelQualificationObservation
             {
                 $checkedAt = CarbonImmutable::now()->subSecond();
@@ -266,7 +267,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch],
         ], configurationQualificationProbe: $configurationProbe));
         $safeguardCalls = [];
-        $safeguards = new class($safeguardCalls) implements AuthorityChangeGuard {
+        $safeguards = new class($safeguardCalls) implements AuthorityChangeGuard
+        {
             /** @var list<array{operation:string,actor:string,context:string,authority:string}> */
             public array $calls;
 
