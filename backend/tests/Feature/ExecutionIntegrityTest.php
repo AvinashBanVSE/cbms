@@ -37,6 +37,14 @@ final class ExecutionIntegrityTest extends TestCase
         }
     }
 
+    public function test_production_event_registry_is_shared_and_contains_registered_security_event(): void
+    {
+        $events = app(EventRegistry::class);
+
+        self::assertSame($events, app(EventRegistry::class));
+        self::assertSame('security', $events->owner('security.session_revoked'));
+    }
+
     private function envelope(): ExecutionTransaction
     {
         $events = new EventRegistry;

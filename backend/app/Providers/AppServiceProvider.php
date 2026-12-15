@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Configuration\PlatformSettingDefinitions;
 use App\Application\Configuration\SecuritySettings;
+use App\Application\Execution\EventRegistry;
 use App\Application\Installation\DeploymentSecretVerifier;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Security\CredentialSetupDefinitions;
@@ -14,6 +15,7 @@ use App\Application\Security\CredentialSetupPolicyResolver;
 use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\NonSessionSecurityDefinitions;
 use App\Application\Security\PasswordPolicyResolver;
+use App\Application\Security\SessionAdministrationEventCapture;
 use App\Application\Security\SessionSettingDefinitions;
 use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpChallengePolicyResolver;
@@ -27,6 +29,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(EventRegistry::class, static function (): EventRegistry {
+            $events = new EventRegistry;
+            $events->register(SessionAdministrationEventCapture::EVENT, 'security');
+
+            return $events;
+        });
+
         $this->app->singleton(TypedConfiguration::class, static function (): TypedConfiguration {
             $configuration = new TypedConfiguration;
             PlatformSettingDefinitions::register($configuration);
