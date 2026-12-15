@@ -204,7 +204,13 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
                 ->first(['category.code as category', 'permission.applicability']);
             self::assertNotNull($definition);
             self::assertSame('Sensitive', $definition->category);
-            self::assertSame('["main","provider","organization","distributor","shop"]', $definition->applicability);
+            $applicability = json_decode($definition->applicability, true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($applicability);
+            self::assertTrue(array_is_list($applicability));
+            self::assertEqualsCanonicalizing(
+                ['main', 'provider', 'organization', 'distributor', 'shop'],
+                $applicability,
+            );
         }
 
         self::assertSame(0, DB::table('authorization_direct_grants')->whereIn('permission_id', $permissions)->count());
