@@ -677,12 +677,26 @@ final class ApprovalService
     private function effectKeys(ApprovalOperationContract $operation, ApprovalResolutionContext $context, array $payload): array
     {
         try {
-            $keys = $operation->effectKeys($context, $payload);
+            $keys = $operation->effectKeys($context, $this->canonicalEffectPayload($payload));
         } catch (Throwable) {
             throw new ApprovalSecureError;
         }
 
         return $this->normalizeEffectKeys($keys);
+    }
+
+    /** @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    private function canonicalEffectPayload(array $payload): array
+    {
+        $canonical = json_decode($this->canonicalJson($payload), true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($canonical)) {
+            throw new ApprovalSecureError;
+        }
+
+        /** @var array<string,mixed> $canonical */
+        return $canonical;
     }
 
     /** @return non-empty-list<string> */

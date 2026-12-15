@@ -551,6 +551,32 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
+    public function test_effect_identity_survives_postgresql_jsonb_object_key_canonicalization(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', ['role-a']);
+        $payload = ['nested' => ['z' => 'last', 'a' => 'first']];
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(
+            hash('sha256', 'jsonb-effect-key-order'), $context, $payload, CarbonImmutable::now(),
+            CarbonImmutable::now()->addHour(), 'requester-1'), $operation,
+            [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('review', 0, 1)])]);
+
+        $storedPayload = DB::table('approval_requests')->where('id', $submission->requestId)->value('frozen_payload');
+        self::assertIsString($storedPayload);
+        $decodedPayload = json_decode($storedPayload, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($decodedPayload);
+        $nestedPayload = $decodedPayload['nested'] ?? null;
+        self::assertIsArray($nestedPayload);
+        self::assertSame(['a', 'z'], array_keys($nestedPayload));
+
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', ['role-a']);
+        self::assertSame(ApprovalRequestState::APPROVED,
+            $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext));
+    }
+
     public function test_independent_processes_fence_overlapping_session_effects(): void
     {
         $account = CanonicalIdentifier::generate()->value;
