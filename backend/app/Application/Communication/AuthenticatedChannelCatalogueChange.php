@@ -277,7 +277,7 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
             && $this->hasQualificationContext($after);
     }
 
-    /** @param array<string,mixed> $snapshot */
+    /** @param array<array-key,mixed> $snapshot */
     private function hasQualificationContext(array $snapshot): bool
     {
         $environment = $snapshot['qualification_environment'] ?? null;
