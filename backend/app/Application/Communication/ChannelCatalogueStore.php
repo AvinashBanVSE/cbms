@@ -18,7 +18,10 @@ use JsonException;
  */
 final class ChannelCatalogueStore
 {
-    public function __construct(private readonly AuthorityChangeGuard $authority) {}
+    public function __construct(
+        private readonly AuthorityChangeGuard $authority,
+        private readonly ProviderAdapterRegistry $adapters,
+    ) {}
 
     /** Development registration records an immutable channel identity in Draft. */
     /** @param array<string,mixed> $metadata */
@@ -96,12 +99,14 @@ final class ChannelCatalogueStore
     ): CanonicalIdentifier {
         return DB::transaction(function () use ($catalogue, $contract, $actor, $reason): CanonicalIdentifier {
             $this->requireReason($reason);
-            $contractJson = $this->object($contract, 'Invalid channel contract.');
             SecurityChangeFence::acquire();
             $row = $this->lockCatalogue($catalogue);
             if (! ChannelCatalogueState::from((string) $row->state)->allowsContractVersionChange()) {
                 throw new InvalidArgumentException('Archived channel catalogue cannot receive a contract version.');
             }
+            $definition = ChannelContractDefinition::fromArray(ProviderChannel::from((string) $row->channel), $contract, $this->adapters);
+            $contract = $definition->toArray();
+            $contractJson = $this->object($contract, 'Invalid channel contract.');
             $latestVersion = DB::table('communication_channel_contract_versions')
                 ->where('catalogue_id', $row->id)->max('version');
             if ($latestVersion === null) {
@@ -141,12 +146,18 @@ final class ChannelCatalogueStore
     ): int {
         return DB::transaction(function () use ($contractVersion, $expectedRevision, $contract, $actor, $reason): int {
             $this->requireReason($reason);
-            $contractJson = $this->object($contract, 'Invalid channel contract.');
             SecurityChangeFence::acquire();
             $row = $this->lockContract($contractVersion);
             if ($row->revision !== $expectedRevision || ChannelContractVersionState::from((string) $row->state) !== ChannelContractVersionState::Draft) {
                 throw new InvalidArgumentException('Communication contract is unavailable or not editable.');
             }
+            $catalogueChannel = DB::table('communication_channel_catalogues')->where('id', $row->catalogue_id)->value('channel');
+            if (! is_string($catalogueChannel)) {
+                throw new InvalidArgumentException('Communication channel catalogue is unavailable.');
+            }
+            $definition = ChannelContractDefinition::fromArray(ProviderChannel::from($catalogueChannel), $contract, $this->adapters);
+            $contract = $definition->toArray();
+            $contractJson = $this->object($contract, 'Invalid channel contract.');
             $next = $expectedRevision + 1;
             /** @var array<string,mixed> $after */
             $after = ['id' => $row->id, 'catalogue_id' => $row->catalogue_id, 'version' => (int) $row->version,

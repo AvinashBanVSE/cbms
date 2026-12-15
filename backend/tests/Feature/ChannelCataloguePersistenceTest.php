@@ -6,6 +6,9 @@ namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Communication\ChannelCatalogueStore;
+use App\Application\Communication\ProviderAdapterCapability;
+use App\Application\Communication\ProviderAdapterDefinition;
+use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
@@ -21,6 +24,17 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
     /** @var list<string> */
     private array $operations = [];
 
+    private function store(): ChannelCatalogueStore
+    {
+        $adapters = new ProviderAdapterRegistry;
+        $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
+            ProviderChannel::Email->value => [ProviderAdapterCapability::DeliveryEvidence, ProviderAdapterCapability::NonDeliveryEvidence],
+            ProviderChannel::Sms->value => [ProviderAdapterCapability::DeliveryEvidence, ProviderAdapterCapability::NonDeliveryEvidence],
+        ]));
+
+        return new ChannelCatalogueStore($this, $adapters);
+    }
+
     public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
     {
         if ($operation !== 'channel_catalogue.view_history') {
@@ -34,7 +48,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
     public function test_draft_catalogue_and_contract_history_are_persisted_through_the_common_guarded_writer(): void
     {
         $actor = CanonicalIdentifier::generate();
-        $store = new ChannelCatalogueStore($this);
+        $store = $this->store();
         $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Transactional email'], $actor, 'register email catalogue');
 
         self::assertSame('draft', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
@@ -72,7 +86,7 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
     public function test_invalid_provider_material_and_draft_mutation_without_history_are_rejected(): void
     {
         $actor = CanonicalIdentifier::generate();
-        $store = new ChannelCatalogueStore($this);
+        $store = $this->store();
         $catalogue = $store->register(ProviderChannel::Sms, ['label' => 'SMS'], $actor, 'register SMS catalogue');
 
         try {
@@ -93,6 +107,26 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
             self::fail('Direct catalogue mutation bypassed the database history guard.');
         } catch (\Throwable $exception) {
             self::assertStringContainsString('communication catalogue', strtolower($exception->getMessage()));
+        }
+
+        try {
+            $store->createVersion($catalogue, [
+                'adapter_identity' => 'development.email', 'adapter_version' => 1,
+                'capabilities' => ['dispatch'], 'destination' => 'registered-recipient', 'content' => 'registered-template',
+            ], $actor, 'unsupported capability');
+            self::fail('An unregistered adapter capability was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('communication_channel_contract_versions')->where('catalogue_id', $catalogue->value)->count());
+        }
+
+        try {
+            $store->createVersion($catalogue, [
+                'adapter_identity' => 'development.email', 'adapter_version' => 1,
+                'capabilities' => ['delivery_evidence'], 'destination' => 'https://provider.invalid', 'content' => 'registered-template',
+            ], $actor, 'unsafe destination');
+            self::fail('A URL destination was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('communication_channel_contract_versions')->where('catalogue_id', $catalogue->value)->count());
         }
     }
 }
