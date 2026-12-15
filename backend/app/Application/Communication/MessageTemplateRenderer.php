@@ -31,12 +31,9 @@ final readonly class MessageTemplateRenderer
         if (preg_match_all('/\{\{([a-z][a-z0-9_.]{0,99})\}\}/D', $source, $matches) === false) {
             throw new InvalidArgumentException('Message template expression is invalid.');
         }
-        $matchedPlaceholders = $matches[1] ?? [];
+        $matchedPlaceholders = $matches[1];
         $placeholders = [];
         foreach ($matchedPlaceholders as $placeholder) {
-            if (! is_string($placeholder)) {
-                throw new InvalidArgumentException('Message template expression is invalid.');
-            }
             $placeholders[] = $placeholder;
         }
         $used = array_values(array_unique($placeholders));
@@ -71,10 +68,7 @@ final readonly class MessageTemplateRenderer
 
         $content = preg_replace_callback('/\{\{([a-z][a-z0-9_.]{0,99})\}\}/D',
             static function (array $match) use ($contract, $values): string {
-                $fieldName = $match[1] ?? null;
-                if (! is_string($fieldName)) {
-                    throw new InvalidArgumentException('Message template expression is invalid.');
-                }
+                $fieldName = $match[1];
                 $field = $contract->fields[$fieldName] ?? null;
                 if ($field === null) {
                     throw new InvalidArgumentException('Message template expression is invalid.');
@@ -110,10 +104,7 @@ final readonly class MessageTemplateRenderer
             $normalized, $encodedValues) === false) {
             throw new InvalidArgumentException('Human-facing message content is invalid.');
         }
-        foreach ($encodedValues[0] ?? [] as $encodedValue) {
-            if (! is_string($encodedValue)) {
-                throw new InvalidArgumentException('Human-facing message content is invalid.');
-            }
+        foreach ($encodedValues[0] as $encodedValue) {
             $decoded = base64_decode(strtr($encodedValue, '-_', '+/'), true);
             if (is_string($decoded) && preg_match('//u', $decoded) === 1
                 && self::containsLinkOrMarkup(self::normalizeLinks($decoded))) {
@@ -136,7 +127,7 @@ final readonly class MessageTemplateRenderer
             "\u{202A}" => '', "\u{202B}" => '', "\u{202C}" => '', "\u{202D}" => '', "\u{202E}" => '',
             "\u{2066}" => '', "\u{2067}" => '', "\u{2068}" => '', "\u{2069}" => '', "\u{FEFF}" => '',
             "\u{2024}" => '.', "\u{3002}" => '.', "\u{FF0E}" => '.', "\u{FF1A}" => ':',
-            "\u{FF0F}" => '/', "\u{2215}" => '/', "\\" => '/']);
+            "\u{FF0F}" => '/', "\u{2215}" => '/', '\\' => '/']);
 
         return $normalized;
     }

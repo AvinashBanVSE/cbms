@@ -7,8 +7,8 @@ namespace Tests\Feature;
 use App\Application\Communication\MessageTemplateContract;
 use App\Application\Communication\MessageTemplateContractRegistry;
 use App\Application\Communication\MessageTemplateField;
-use App\Application\Communication\MessageTemplateRenderMode;
 use App\Application\Communication\MessageTemplateRenderer;
+use App\Application\Communication\MessageTemplateRenderMode;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 

@@ -13,7 +13,7 @@ final readonly class MessageTemplateContract
     public array $fields;
 
     /**
-     * @param  list<MessageTemplateField>  $fields
+     * @param  array<array-key,mixed>  $fields
      */
     public function __construct(
         public string $identity,
