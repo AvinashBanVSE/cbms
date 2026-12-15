@@ -228,6 +228,28 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         }
     }
 
+    public function test_application_composition_registers_security_and_communication_operations_without_grants(): void
+    {
+        $operations = app(OperationRegistry::class);
+        $keys = [
+            'sessions.revoke_other', 'sessions.bulk_revoke',
+            'session_policy.configure', 'security_policy.configure',
+            'channel_catalogue.activate', 'channel_catalogue.deactivate',
+            'provider_configuration.configure_draft', 'provider_configuration.activate',
+        ];
+        $permissions = $this->catalogue->permissionIds($keys);
+
+        self::assertSame('Security', $operations->get('sessions.revoke_other', 'main')->owner);
+        self::assertSame('session', $operations->get('sessions.revoke_other', 'main')->recordFamily);
+        self::assertSame('Security', $operations->get(SessionAdministrationOperation::RevokeSelected->reviewPermission(), 'main')->owner);
+        self::assertSame('security', $operations->get('session_policy.configure', 'main')->owner);
+        self::assertSame('security', $operations->get('security_policy.configure', 'main')->owner);
+        self::assertSame(['main'], $operations->get('channel_catalogue.activate', 'main')->contexts);
+        self::assertSame('Communication', $operations->get('provider_configuration.activate', 'unit')->owner);
+        $this->rejected(fn () => $operations->get('channel_catalogue.activate', 'provider'));
+        self::assertSame(0, DB::table('authorization_direct_grants')->whereIn('permission_id', $permissions)->count());
+    }
+
     public function test_four_initial_profiles_use_only_eligible_permissions_and_never_inherit_supreme_authority(): void
     {
         foreach (['provider', 'organization', 'distributor', 'shop'] as $type) {

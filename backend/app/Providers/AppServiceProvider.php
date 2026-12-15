@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Application\Authorization\FoundationAuthorization;
 use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Configuration\PlatformSettingDefinitions;
 use App\Application\Configuration\SecuritySettings;
 use App\Application\Execution\EventRegistry;
+use App\Application\Execution\OperationRegistry;
 use App\Application\Installation\DeploymentSecretVerifier;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Security\CredentialSetupDefinitions;
@@ -22,6 +24,7 @@ use App\Application\Security\SessionSettingDefinitions;
 use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpChallengePolicyResolver;
 use App\Shared\Configuration\TypedConfiguration;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -46,6 +49,12 @@ class AppServiceProvider extends ServiceProvider
             CredentialSetupDefinitions::register($configuration);
 
             return $configuration;
+        });
+        $this->app->singleton(OperationRegistry::class, static function (Application $app): OperationRegistry {
+            $operations = new OperationRegistry($app->make(TypedConfiguration::class));
+            FoundationAuthorization::register($operations);
+
+            return $operations;
         });
         $this->app->bind(PasswordPolicyResolver::class, SecuritySettings::class);
         $this->app->bind(MandatoryMfaPolicyResolver::class, SecuritySettings::class);
