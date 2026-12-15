@@ -18,6 +18,8 @@ final class FoundationAuthorization
     public const PROTECTION_OPERATIONS = ['clearances.grant', 'clearances.modify', 'clearances.suspend',
         'clearances.restore', 'clearances.revoke', 'classifications.customize'];
 
+    public const PROTECTION_REVIEW_OPERATIONS = [...self::PROTECTION_OPERATIONS, 'clearances.expand'];
+
     public const ROLE_OPERATIONS = ['roles.create', 'roles.revise', 'roles.deactivate', 'roles.reactivate', 'roles.archive',
         'assignments.grant', 'assignments.revoke', 'templates.create', 'templates.from_role', 'roles.create_with_template',
         'templates.revise', 'templates.archive', 'templates.prefer'];
@@ -106,7 +108,7 @@ final class FoundationAuthorization
             $permissions[] = self::permission($operations, $key, 'Sensitive', $all,
                 $requirement.'; Group 06 §§1–2', 'Communication');
         }
-        foreach (self::PROTECTION_OPERATIONS as $operation) {
+        foreach (self::PROTECTION_REVIEW_OPERATIONS as $operation) {
             $permissions[] = self::permission($operations, str_replace('.', '.review_', $operation), 'Sensitive',
                 $operation === 'classifications.customize' ? ['organization'] : $all, 'Group 09 §2; Group 10 §§1,2,5,6', 'DataProtection');
         }

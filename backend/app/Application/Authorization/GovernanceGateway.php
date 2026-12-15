@@ -39,24 +39,27 @@ readonly class GovernanceGateway
 
     public function submit(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         #[SensitiveParameter] SessionAdministrationProof $proof, RoleCommand|ProtectionCommand $command, string $key,
-        CarbonImmutable $from, CarbonImmutable $until): ApprovalSubmission
+        CarbonImmutable $from, CarbonImmutable $until, ?string $nestedOperation = null): ApprovalSubmission
     {
-        return DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $key, $from, $until): ApprovalSubmission {
-            [$operation, $service] = $this->bind($actor, $session, $secret, $proof, $command, null);
+        return DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $key, $from, $until, $nestedOperation): ApprovalSubmission {
+            [$operation, $service] = $this->bind($actor, $session, $secret, $proof, $command, null, $nestedOperation);
             $context = $operation->context(false);
             $operation->revalidate($context, $command->payload());
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
 
-            return $service->submit(new ApprovalRequestInput($key, $context, $command->payload(), $from, $until,
+            $requestKey = $nestedOperation === null ? $key : RoleApprovalOperation::nestedKey($key, $nestedOperation);
+
+            return $service->submit(new ApprovalRequestInput($requestKey, $context, $command->payload(), $from, $until,
                 $actor->account->value), $operation, (new ApprovalPolicyStore)->currentForContext($context));
         }, 3);
     }
 
     public function decide(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
-        #[SensitiveParameter] SessionAdministrationProof $proof, RoleCommand|ProtectionCommand $command, string $id, ApprovalDecision $decision): ApprovalRequestState
+        #[SensitiveParameter] SessionAdministrationProof $proof, RoleCommand|ProtectionCommand $command, string $id, ApprovalDecision $decision,
+        ?string $nestedOperation = null): ApprovalRequestState
     {
-        return DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $id, $decision): ApprovalRequestState {
-            [$operation, $service] = $this->bind($actor, $session, $secret, $proof, $command, $id);
+        return DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $id, $decision, $nestedOperation): ApprovalRequestState {
+            [$operation, $service] = $this->bind($actor, $session, $secret, $proof, $command, $id, $nestedOperation);
             $context = $operation->context(true);
             if ($command instanceof RoleCommand && $operation instanceof RoleApprovalOperation) {
                 $command->selections($this->catalogue, new RoleTemplates($this->catalogue, $operation), true);
@@ -68,12 +71,15 @@ readonly class GovernanceGateway
         }, 3);
     }
 
-    /** A direct request uses its idempotency key. Approved execution uses only the original frozen key. */
+    /** A direct request uses its idempotency key. Approved execution uses only the original frozen key.
+     * @param  array<string,string>  $nestedRequests  Exact separately reviewed Clearance request references.
+     */
     public function execute(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
-        #[SensitiveParameter] SessionAdministrationProof $proof, RoleCommand|ProtectionCommand $command, string $key, ?string $id = null): string
+        #[SensitiveParameter] SessionAdministrationProof $proof, RoleCommand|ProtectionCommand $command, string $key, ?string $id = null,
+        array $nestedRequests = []): string
     {
-        $result = DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $key, $id): ?string {
-            [$operation, $service] = $this->bind($actor, $session, $secret, $proof, $command, $id);
+        $result = DB::transaction(function () use ($actor, $session, $secret, $proof, $command, $key, $id, $nestedRequests): ?string {
+            [$operation, $service] = $this->bind($actor, $session, $secret, $proof, $command, $id, executionKey: $key, nestedRequests: $nestedRequests);
             $context = $operation->context(false);
             if ($id !== null && ! DB::table('approval_requests')->where('id', $id)->where('request_key', $key)->exists()) {
                 throw new ApprovalSecureError;
@@ -101,16 +107,22 @@ readonly class GovernanceGateway
         return $result ?? throw new ApprovalSecureError;
     }
 
-    /** @return array{RoleApprovalOperation|ProtectionApprovalOperation,ApprovalService} */
+    /** @param array<string,string> $nestedRequests
+     * @return array{RoleApprovalOperation|ProtectionApprovalOperation,ApprovalService}
+     */
     private function bind(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
-        #[SensitiveParameter] SessionAdministrationProof $proof, RoleCommand|ProtectionCommand $command, ?string $id): array
+        #[SensitiveParameter] SessionAdministrationProof $proof, RoleCommand|ProtectionCommand $command, ?string $id,
+        ?string $nestedOperation = null, ?string $executionKey = null, array $nestedRequests = []): array
     {
         SecurityChangeFence::acquire();
+        if ($command instanceof ProtectionCommand && ($nestedOperation !== null || $nestedRequests !== [])) {
+            throw new ApprovalSecureError;
+        }
         $this->authorization->assertAuthenticated($actor, $session, $secret);
         $requester = $actor->account;
         if ($id !== null) {
             $reference = DB::table('approval_requests')->where('id', CanonicalIdentifier::fromString($id)->value)
-                ->where('business_context', $actor->context->value)->where('operation', $command->operation)
+                ->where('business_context', $actor->context->value)->where('operation', $nestedOperation ?? $command->operation)
                 ->where('target_reference', $command->target())
                 ->whereRaw('frozen_payload = CAST(? AS jsonb)', [json_encode($command->payload(), JSON_THROW_ON_ERROR)])
                 ->value('requester_reference');
@@ -119,7 +131,8 @@ readonly class GovernanceGateway
         $operation = $command instanceof ProtectionCommand
             ? new ProtectionApprovalOperation($this->authorization, $command, $requester, $actor, $session, $secret, $id, $this->sessions, $proof)
             : new RoleApprovalOperation($this->authorization, $this->catalogue, $this->lockout ?? throw new ApprovalSecureError, $command,
-                $requester, $actor, $session, $secret, $id, $this->sessions, $proof);
+                $requester, $actor, $session, $secret, $id, $this->sessions, $proof,
+                $this->execution, $nestedOperation, $executionKey, $nestedRequests);
         $registry = new ApprovalOperationRegistry;
         $registry->register($operation);
 

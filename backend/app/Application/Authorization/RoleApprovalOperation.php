@@ -8,23 +8,29 @@ use App\Application\Approval\ApprovalConditionOperator;
 use App\Application\Approval\ApprovalConditionParameter;
 use App\Application\Approval\ApprovalConditionType;
 use App\Application\Approval\ApprovalOperationContract;
+use App\Application\Approval\ApprovalOperationRegistry;
 use App\Application\Approval\ApprovalPolicyResolver;
 use App\Application\Approval\ApprovalPolicyStore;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\ApprovalService;
 use App\Application\Approval\GovernanceBinding;
 use App\Application\Approval\ReviewerAuthorityBinding;
+use App\Application\Approval\UncertainExecution;
 use App\Application\DataProtection\AuthenticatedDataProtectionChange;
 use App\Application\DataProtection\ClearanceManagementCeilings;
 use App\Application\DataProtection\DataProtectionChange;
 use App\Application\DataProtection\DataProtectionChangeAuthority;
+use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\ExecutionOutcome;
+use App\Application\Execution\ExecutionTransaction;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionLedger;
 use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -48,12 +54,26 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
     /** @var array<string,array{type:string,id:string,ceiling_id?:string}> */
     private array $clearanceSources = [];
 
-    /** Version 2 freezes the exact Role-derived Clearance source versions in the command. */
-    public function version(): int
+    private string $bindingOperation;
+
+    /** @var array<string,string> Pending coordinator attempts around the single owning mutation. */
+    private array $activeNested = [];
+
+    /** @var (Closure(string):string)|null Private same-transaction continuation, never caller-supplied. */
+    private ?Closure $nestedWrite = null;
+
+    public function identity(): string
     {
-        return 2;
+        return $this->bindingOperation;
     }
 
+    /** Version 3 retains separate nested Clearance requests and their atomic execution bindings. */
+    public function version(): int
+    {
+        return 3;
+    }
+
+    /** @param array<string,string> $nestedRequests */
     public function __construct(
         private readonly CentralAuthorization $authorization,
         private readonly AuthorizationCatalogue $catalogue,
@@ -63,9 +83,13 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
         private readonly TrustedContext $actor,
         private readonly CanonicalIdentifier $session,
         #[SensitiveParameter] private readonly string $secret,
-        private readonly ?string $requestId,
+        private ?string $requestId,
         SessionLedger $sessions,
         #[SensitiveParameter] SessionAdministrationProof $proof,
+        private readonly ExecutionTransaction $execution,
+        ?string $nestedOperation = null,
+        private readonly ?string $executionKey = null,
+        private readonly array $nestedRequests = [],
     ) {
         SecurityChangeFence::assertHeld();
         $this->authorization->assertAuthenticated($actor, $session, $secret);
@@ -75,6 +99,26 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
         $this->working = (new AuthorityScope)->resolve($actor->context);
         $this->transaction = $this->transactionId();
         $this->templates = new RoleTemplates($catalogue, $this);
+        $operations = array_column($command->clearanceChanges(), 'operation');
+        if (($nestedOperation !== null && ! in_array($nestedOperation, $operations, true))
+            || array_diff(array_keys($nestedRequests), $operations) !== []) {
+            throw new ApprovalSecureError;
+        }
+        foreach ($nestedRequests as $id) {
+            CanonicalIdentifier::fromString($id);
+        }
+        $this->bindingOperation = $nestedOperation ?? $command->operation;
+    }
+
+    /** A nested request is consumable only by this exact owning execution key and operation. */
+    public static function nestedKey(string $key, string $operation): string
+    {
+        if (preg_match('/^[a-f0-9]{64}$/D', $key) !== 1
+            || ! in_array($operation, ['clearances.expand', 'clearances.restore'], true)) {
+            throw new ApprovalSecureError;
+        }
+
+        return hash('sha256', json_encode(['role-clearance', $key, $operation], JSON_THROW_ON_ERROR));
     }
 
     public function conditionParameters(): array
@@ -85,14 +129,24 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
             ApprovalConditionOperator::LESS_THAN, ApprovalConditionOperator::LESS_THAN_OR_EQUAL,
         ]);
 
-        return ['affected_accounts' => $count, 'permission_count' => $count];
+        return str_starts_with($this->identity(), 'clearances.') ? ['affected_accounts' => $count]
+            : ['affected_accounts' => $count, 'permission_count' => $count];
     }
 
     private function resolve(CanonicalIdentifier $account, bool $review): ApprovalResolutionContext
     {
         SecurityChangeFence::assertHeld();
         [$before, $after] = $this->command->selections($this->catalogue, $this->templates, false);
-        $this->authorization->roleCandidate($account, $this->working, $this->command->owner, $this->identity(), $before, $after, $review);
+        if ($this->identity() === $this->command->operation) {
+            $this->authorization->roleCandidate($account, $this->working, $this->command->owner, $this->identity(), $before, $after, $review);
+        } else {
+            $this->authorization->roleCandidate($this->requester, $this->working, $this->command->owner,
+                $this->command->operation, $before, $after, false);
+            if ($review) {
+                $this->authorization->protectionCandidate($account, $this->working->id,
+                    str_replace('.', '.review_', $this->identity()), $this->command->owner);
+            }
+        }
         $beneficiaries = $this->command->beneficiaries();
         if ($review && ($account->value === $this->requester->value || in_array($account->value, $beneficiaries, true))) {
             throw new ApprovalSecureError;
@@ -106,7 +160,8 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
 
         $context = ApprovalResolutionContext::fromVerifiedFacts($account->value, $this->working->type, $this->working->id->value,
             $this->identity(), $this->command->target(), $roles, $beneficiaries,
-            ['affected_accounts' => count($beneficiaries), 'permission_count' => count(array_unique([...$before, ...$after]))],
+            str_starts_with($this->identity(), 'clearances.') ? ['affected_accounts' => count($beneficiaries)]
+                : ['affected_accounts' => count($beneficiaries), 'permission_count' => count(array_unique([...$before, ...$after]))],
             $this->working->type === 'main' && ProtectedRoleIdentity::current($this->working->id, $account) !== null, $this->working->id->value);
         $this->clearanceSources = [];
         if ($review) {
@@ -133,20 +188,85 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
             ->where('operation', $this->identity())->where('context_key', $context->businessContext)->where('status', 'pending')->exists()) {
             throw new ApprovalSecureError;
         }
-        $this->changes = [];
-        $this->writing = true;
-        try {
-            $roles = new EntityRoles($this->catalogue, $this->templates, $this, $this->lockout, $this);
-            $result = $this->command->apply($roles, $this->templates);
-            $this->lockout->assertPreserved();
-        } finally {
-            $this->writing = false;
+        if ($this->identity() !== $this->command->operation) {
+            $write = $this->nestedWrite ?? throw new ApprovalSecureError;
+            $result = $write($attemptId);
+        } else {
+            $this->changes = [];
+            $result = $this->executeNested(0, $context);
         }
 
         return new ExecutionOutcome($result, ['role_changes' => $this->changes, 'clearance_authority' => $this->clearanceSources,
+            'nested_approvals' => $this->nestedRequests,
             'owner' => $this->command->owner->id->value,
             'reason' => $this->command->reason, 'impact' => $context->facts, 'version' => $this->command->version,
             'command_hash' => hash('sha256', json_encode($this->command->payload(), JSON_THROW_ON_ERROR))]);
+    }
+
+    /** Each configured request enters its own coordinator execution before the single Role writer runs. */
+    private function executeNested(int $index, ApprovalResolutionContext $context): string
+    {
+        $changes = $this->command->clearanceChanges();
+        if (! isset($changes[$index])) {
+            $this->writing = true;
+            try {
+                $result = $this->command->apply(new EntityRoles($this->catalogue, $this->templates, $this, $this->lockout, $this), $this->templates);
+                $this->lockout->assertPreserved();
+
+                return $result;
+            } finally {
+                $this->writing = false;
+            }
+        }
+        $change = $changes[$index];
+        $nestedContext = $this->clearanceContext($change, $context);
+        $required = (new ApprovalPolicyResolver)->resolve($nestedContext,
+            (new ApprovalPolicyStore)->currentForContext($nestedContext), ['affected_accounts' => $this->conditionParameters()['affected_accounts']])->required;
+        $id = $this->nestedRequests[$change->operation] ?? null;
+        if (($nestedContext->protectedOwner || ! $required) && $id === null) {
+            return $this->executeNested($index + 1, $context);
+        }
+        if ($id === null) {
+            throw new ApprovalSecureError;
+        }
+        [$nested, $service] = $this->nestedBinding($change->operation, $id);
+        $nested->nestedWrite = function (string $attempt) use ($index, $context, $change): string {
+            $this->activeNested[$change->operation] = $attempt;
+            try {
+                return $this->executeNested($index + 1, $context);
+            } finally {
+                unset($this->activeNested[$change->operation]);
+            }
+        };
+
+        try {
+            return $service->execute($id, $nested, $nestedContext);
+        } catch (ApprovalSecureError $error) {
+            if (DB::table('approval_requests')->where('id', $id)->where('execution_control', 'uncertain')->exists()) {
+                // The owning coordinator must retain the shared effect fence after its savepoint rolls back.
+                throw new UncertainExecution;
+            }
+            throw $error;
+        }
+    }
+
+    /** @return array{self,ApprovalService} */
+    private function nestedBinding(string $operation, string $id): array
+    {
+        $key = self::nestedKey($this->executionKey ?? throw new ApprovalSecureError, $operation);
+        if (! DB::table('approval_requests')->where('id', $id)->where('request_key', $key)->where('operation', $operation)
+            ->where('business_context', $this->working->id->value)->where('requester_reference', $this->requester->value)
+            ->where('target_reference', $this->command->target())
+            ->whereRaw('frozen_payload = CAST(? AS jsonb)', [json_encode($this->command->payload(), JSON_THROW_ON_ERROR)])->exists()) {
+            throw new ApprovalSecureError;
+        }
+        $nested = clone $this;
+        $nested->bindingOperation = $operation;
+        $nested->requestId = $id;
+        $registry = new ApprovalOperationRegistry;
+        $registry->register($nested);
+
+        return [$nested, new ApprovalService(new ApprovalPolicyResolver, $this->execution, new AttemptReconciler, $registry)];
     }
 
     /** The Role writer may request only the exact live expansion/restoration derived from this command. */
@@ -156,7 +276,16 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
         if (! $this->writing || ! in_array($change, $this->command->clearanceChanges())) {
             throw new ApprovalSecureError;
         }
-        $this->checkClearance($change, $this->context(false));
+        $context = $this->context(false);
+        $this->checkClearance($change, $context);
+        $nested = $this->clearanceContext($change, $context);
+        if (! $nested->protectedOwner && (new ApprovalPolicyResolver)->resolve($nested,
+            (new ApprovalPolicyStore)->currentForContext($nested), ['affected_accounts' => $this->conditionParameters()['affected_accounts']])->required
+            && ! DB::table('execution_attempts')->where('id', $this->activeNested[$change->operation] ?? '')
+                ->where('owner', 'Approval')->where('operation', $change->operation)->where('status', 'pending')
+                ->where('context_key', $this->working->id->value)->exists()) {
+            throw new ApprovalSecureError;
+        }
     }
 
     private function checkClearance(DataProtectionChange $change, ApprovalResolutionContext $context): void
@@ -164,17 +293,17 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
         $this->clearanceSources[$change->operation] = AuthenticatedDataProtectionChange::candidate($this->authorization,
             new ClearanceManagementCeilings($this->authorization), FoundationDataElements::registry(),
             $this->requester, $this->working->id, $change);
-        $nested = ApprovalResolutionContext::fromVerifiedFacts($this->requester->value, $context->accountContext,
+        $nested = $this->clearanceContext($change, $context);
+        ApprovalPolicyStore::lockApplicability($nested->accountContext, $nested->businessContext, $nested->operation);
+    }
+
+    private function clearanceContext(DataProtectionChange $change, ApprovalResolutionContext $context): ApprovalResolutionContext
+    {
+        return ApprovalResolutionContext::fromVerifiedFacts($this->requester->value, $context->accountContext,
             $context->businessContext, $change->operation, $change->record->value,
             $context->roleReferences, $change->affectedAccounts, ['affected_accounts' => count($change->affectedAccounts)],
             $this->working->type === 'main' && ProtectedRoleIdentity::current($this->working->id, $this->requester) !== null,
             $context->governingEntity);
-        ApprovalPolicyStore::lockApplicability($nested->accountContext, $nested->businessContext, $nested->operation);
-        if (! $nested->protectedOwner && (new ApprovalPolicyResolver)->resolve($nested,
-            (new ApprovalPolicyStore)->currentForContext($nested), $this->conditionParameters())->required) {
-            // A Role review is never substituted for an independent Clearance review.
-            throw new ApprovalSecureError;
-        }
     }
 
     /** Nested creation must independently satisfy its own Permission and applicable policy. */
@@ -211,6 +340,36 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
 
     private function hasHistory(string $result): bool
     {
-        return $this->command->historyExists($result);
+        if (! $this->command->historyExists($result)) {
+            return false;
+        }
+        if ($this->identity() === $this->command->operation) {
+            $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', $this->identity())
+                ->where('context_key', $this->working->id->value)->where('request_key', $this->executionKey)->value('id');
+            $stored = DB::table('mandatory_audit')->where('attempt_id', $attempt)->value('facts->nested_approvals');
+            if (! is_string($stored) || json_decode($stored, true, flags: JSON_THROW_ON_ERROR) != $this->nestedRequests) {
+                return false;
+            }
+            $context = $this->context(false);
+            foreach ($this->command->clearanceChanges() as $change) {
+                $nestedContext = $this->clearanceContext($change, $context);
+                $id = $this->nestedRequests[$change->operation] ?? null;
+                $required = (new ApprovalPolicyResolver)->resolve($nestedContext,
+                    (new ApprovalPolicyStore)->currentForContext($nestedContext), ['affected_accounts' => $this->conditionParameters()['affected_accounts']])->required;
+                if ($id === null) {
+                    if ($required && ! $nestedContext->protectedOwner) {
+                        return false;
+                    }
+
+                    continue;
+                }
+                [$nested, $service] = $this->nestedBinding($change->operation, $id);
+                if ($service->replayCompleted($id, $nested, $nestedContext) !== $result) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }

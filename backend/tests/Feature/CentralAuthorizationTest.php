@@ -1290,8 +1290,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         foreach (FoundationAuthorization::ROLE_OPERATIONS as $operation) {
             $this->grant($actor, $operation);
         }
-        $execute = fn (RoleCommand $command, string $key, ?string $id = null) => $gateway->execute(
-            $actor, $session, self::SECRET, $proof, $command, hash('sha256', $key), $id);
+        $execute = fn (RoleCommand $command, string $key, ?string $id = null, array $nested = []) => $gateway->execute(
+            $actor, $session, self::SECRET, $proof, $command, hash('sha256', $key), $id, $nested);
         $role = CanonicalIdentifier::fromString($execute(new RoleCommand('roles.create', $owner,
             'Role with independent Clearance', name: 'Protected records'), 'create-clearance-role'));
         $elements = FoundationDataElements::registry();
@@ -1345,12 +1345,85 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $execute($assign, 'reassign-clearance'));
         $restoreCeiling = $ceilings->provision($root, $rootSession, self::SECRET, $owner,
             CanonicalIdentifier::fromString($restoreSource), $boundary, 'Exact restoration ceiling', $this);
-        $reassignment = $execute($assign, 'reassign-clearance');
+        $from = CarbonImmutable::now()->subSecond();
+        $reassignmentPolicies = [];
+        foreach (['clearances.expand', 'clearances.restore'] as $operation) {
+            $rule = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+                $owner->id->value, ApprovalPolicySource::BUSINESS, null, $operation, ['target' => $role->value], [],
+                [new ApprovalStage('reassignment-'.$operation, 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+                1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+            (new ApprovalPolicyStore)->create($rule, $actor->account->value, 'Review each reassignment capability');
+            $reassignmentPolicies[] = $rule;
+        }
+        $this->deny(fn () => $gateway->submit($actor, $session, self::SECRET, $proof, $assign,
+            hash('sha256', 'reassign-clearance'), $from, $from->addMinutes(10), 'clearances.expand'));
+        $expandReviewSource = $this->grant($reviewer, 'clearances.review_expand');
+        $this->grant($reviewer, 'clearances.review_restore');
+        $reassignmentRequests = [];
+        foreach (['clearances.expand', 'clearances.restore'] as $operation) {
+            $request = $gateway->submit($actor, $session, self::SECRET, $proof, $assign,
+                hash('sha256', 'reassign-clearance'), $from, $from->addMinutes(10), $operation)->requestId;
+            self::assertNotNull($request);
+            self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+                $reviewProof, $assign, $request, ApprovalDecision::APPROVE, $operation));
+            $reassignmentRequests[$operation] = $request;
+        }
+        $this->approvalDenied(fn () => $execute($assign, 'reassign-clearance', nested: ['clearances.expand' => $reassignmentRequests['clearances.expand']]));
+        self::assertSame(1, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        $reassignment = $execute($assign, 'reassign-clearance', nested: $reassignmentRequests);
         self::assertNotSame($assignment, $reassignment);
-        self::assertSame($reassignment, $execute($assign, 'reassign-clearance'));
+        self::assertSame($reassignment, $execute($assign, 'reassign-clearance', nested: $reassignmentRequests));
         self::assertSame(2, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
-        $secondaryAssignment = $execute(new RoleCommand('assignments.grant', $owner, 'Second affected beneficiary',
-            $role, 1, subject: $secondary->account), 'second-clearance-beneficiary');
+        foreach ($reassignmentPolicies as $rule) {
+            (new ApprovalPolicyStore)->transition($rule->id, ApprovalPolicyState::INACTIVE, $actor->account->value, 'Preserve reassignment reviews');
+        }
+        $from = CarbonImmutable::now()->subSecond();
+        $secondCommand = new RoleCommand('assignments.grant', $owner, 'Second affected beneficiary',
+            $role, 1, subject: $secondary->account);
+        $expandPolicy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'clearances.expand', ['target' => $role->value], [],
+            [new ApprovalStage('expansion-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        $membershipPolicy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'assignments.grant', ['target' => $role->value], [],
+            [new ApprovalStage('membership-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        foreach ([$expandPolicy, $membershipPolicy] as $rule) {
+            (new ApprovalPolicyStore)->create($rule, $actor->account->value, 'Separate operation review');
+        }
+        $this->grant($reviewer, 'assignments.review_grant');
+        $rootRequest = $gateway->submit($actor, $session, self::SECRET, $proof, $secondCommand,
+            hash('sha256', 'second-clearance-beneficiary'), $from, $from->addMinutes(10))->requestId;
+        self::assertNotNull($rootRequest);
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $reviewProof, $secondCommand, $rootRequest, ApprovalDecision::APPROVE));
+        $nestedExpand = $gateway->submit($actor, $session, self::SECRET, $proof, $secondCommand,
+            hash('sha256', 'second-clearance-beneficiary'), $from, $from->addMinutes(10), 'clearances.expand')->requestId;
+        self::assertNotNull($nestedExpand);
+        $this->approvalDenied(fn () => $execute($secondCommand, 'second-clearance-beneficiary', $rootRequest));
+        $this->approvalDenied(fn () => $execute($secondCommand, 'second-clearance-beneficiary', $rootRequest,
+            ['clearances.expand' => $nestedExpand]));
+        self::assertDatabaseMissing('authorization_role_assignments', ['role_id' => $role->value, 'account_id' => $secondary->account->value]);
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $reviewProof, $secondCommand, $nestedExpand, ApprovalDecision::APPROVE, 'clearances.expand'));
+        $readiness->console = false;
+        $this->deny(fn () => $execute($secondCommand, 'second-clearance-beneficiary', $rootRequest,
+            ['clearances.expand' => $nestedExpand]));
+        self::assertDatabaseHas('approval_requests', ['id' => $nestedExpand, 'state' => 'approved']);
+        self::assertDatabaseMissing('authorization_role_assignments', ['role_id' => $role->value, 'account_id' => $secondary->account->value]);
+        $readiness->console = true;
+        $secondaryAssignment = $execute($secondCommand, 'second-clearance-beneficiary', $rootRequest, ['clearances.expand' => $nestedExpand]);
+        self::assertSame($secondaryAssignment, $execute($secondCommand, 'second-clearance-beneficiary', $rootRequest,
+            ['clearances.expand' => $nestedExpand]));
+        self::assertDatabaseHas('approval_requests', ['id' => $nestedExpand, 'state' => 'completed']);
+        self::assertDatabaseHas('approval_requests', ['id' => $rootRequest, 'state' => 'completed']);
+        $this->approvalDenied(fn () => $execute($secondCommand, 'second-clearance-beneficiary', $rootRequest));
+        DB::table('authorization_direct_grants')->where('id', $expandReviewSource)->update(['ended_at' => now()]);
+        $this->approvalDenied(fn () => $execute($secondCommand, 'second-clearance-beneficiary', $rootRequest,
+            ['clearances.expand' => $nestedExpand]));
+        foreach ([$expandPolicy, $membershipPolicy] as $rule) {
+            (new ApprovalPolicyStore)->transition($rule->id, ApprovalPolicyState::INACTIVE, $actor->account->value, 'Preserve separate review history');
+        }
         $execute(new RoleCommand('roles.deactivate', $owner, 'Pause Role', $role, 1), 'pause-clearance-role');
         $restore = new RoleCommand('roles.reactivate', $owner, 'Review Role restoration', $role, 2);
         $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
@@ -1361,6 +1434,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->approvalDenied(fn () => $execute($restore, 'restore-clearance-role'));
         self::assertDatabaseHas('authorization_roles', ['id' => $role->value, 'state' => 'Inactive', 'version' => 2]);
         self::assertSame(3, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        $nestedRestore = $gateway->submit($actor, $session, self::SECRET, $proof, $restore,
+            hash('sha256', 'restore-clearance-role'), $from, $from->addMinutes(10), 'clearances.restore')->requestId;
+        self::assertNotNull($nestedRestore);
+        $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET, $proof, $restore,
+            $nestedRestore, ApprovalDecision::APPROVE, 'clearances.restore'));
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $reviewProof, $restore, $nestedRestore, ApprovalDecision::APPROVE, 'clearances.restore'));
+        $this->approvalDenied(fn () => $execute($restore, 'substituted-owning-key', nested: ['clearances.restore' => $nestedRestore]));
+        self::assertSame($role->value, $execute($restore, 'restore-clearance-role', nested: ['clearances.restore' => $nestedRestore]));
+        $nestedReviews = DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count();
+        self::assertSame($role->value, $execute($restore, 'restore-clearance-role', nested: ['clearances.restore' => $nestedRestore]));
+        self::assertSame($nestedReviews, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
+        $execute(new RoleCommand('roles.deactivate', $owner, 'Review another restoration', $role, 3), 'pause-role-again');
+        $restore = new RoleCommand('roles.reactivate', $owner, 'Review current Role restoration', $role, 4);
         (new ApprovalPolicyStore)->transition($policy->id, ApprovalPolicyState::INACTIVE, $actor->account->value, 'No configured nested review');
         $this->grant($reviewer, 'roles.review_reactivate');
         $rolePolicy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
@@ -1380,19 +1467,18 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($role->value, $execute($restore, 'current-role-sources', $id));
         self::assertSame($reviews, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
         self::assertDatabaseHas('sensitive_clearance_role_reviews', ['grant_id' => $grant->value, 'assignment_id' => $reassignment,
-            'role_version' => 3, 'grant_version' => 1]);
+            'role_version' => 5, 'grant_version' => 1]);
         self::assertDatabaseHas('sensitive_clearance_role_reviews', ['grant_id' => $grant->value, 'assignment_id' => $secondaryAssignment,
-            'role_version' => 3, 'grant_version' => 1]);
+            'role_version' => 5, 'grant_version' => 1]);
         $ceilings->withdraw($root, $rootSession, self::SECRET, $owner, $restoreCeiling, 'Withdraw restoration authority', $this);
         $this->deny(fn () => $execute($restore, 'current-role-sources', $id));
         self::assertSame($reviews, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
         [$additional] = $this->account($owner);
         $nextAssignment = new RoleCommand('assignments.grant', $owner, 'Review current grant version',
-            $role, 3, subject: $additional->account);
-        $this->grant($reviewer, 'assignments.review_grant');
+            $role, 5, subject: $additional->account);
         $assignmentPolicy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
             $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'assignments.grant', ['target' => $role->value], [],
-            [new ApprovalStage('membership-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            [new ApprovalStage('fresh-source-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
             1, ApprovalPolicyState::ACTIVE, $actor->account->value);
         (new ApprovalPolicyStore)->create($assignmentPolicy, $actor->account->value, 'Review assignment sources');
         $stale = $gateway->submit($actor, $session, self::SECRET, $proof, $nextAssignment,
@@ -1407,7 +1493,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseMissing('authorization_role_assignments', ['role_id' => $role->value, 'account_id' => $additional->account->value]);
         self::assertSame($reviews, DB::table('sensitive_clearance_role_reviews')->where('grant_id', $grant->value)->count());
         $this->deny(fn () => $execute(new RoleCommand('assignments.grant', $owner, 'No self amplification',
-            $role, 3, subject: $actor->account), 'self-clearance-assignment'));
+            $role, 5, subject: $actor->account), 'self-clearance-assignment'));
         $overlapping = new ProtectionCommand('clearances.modify', $owner, $grant, 2, 'Overlapping Role source',
             changes: ['ends_at' => new \DateTimeImmutable('+6 hours')]);
         self::assertCount(1, array_intersect($nextAssignment->effects(), $overlapping->effects()));

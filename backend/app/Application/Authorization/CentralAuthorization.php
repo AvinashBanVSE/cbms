@@ -111,7 +111,7 @@ final class CentralAuthorization
         $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
         $target = $this->scopes->resolve($owner->id);
         $review = in_array($operation, array_map(static fn (string $key): string => str_replace('.', '.review_', $key),
-            FoundationAuthorization::PROTECTION_OPERATIONS), true);
+            FoundationAuthorization::PROTECTION_REVIEW_OPERATIONS), true);
         if ($target->type !== $owner->type || (! $review && ! in_array($operation, ['clearances.grant', 'clearances.modify',
             'clearances.expand', 'clearances.suspend', 'clearances.restore', 'clearances.revoke',
             'clearances.review', 'clearances.view', 'classifications.customize', 'classifications.review', 'classifications.view'], true))) {
