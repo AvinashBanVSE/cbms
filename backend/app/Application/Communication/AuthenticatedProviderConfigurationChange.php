@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Authorization\CentralAuthorization;
+use App\Application\Authorization\RoleOwner;
+use App\Application\Execution\TrustedContext;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use JsonException;
+use SensitiveParameter;
+
+/** Current authenticated authority plus the owning operation's independent safeguards. */
+final readonly class AuthenticatedProviderConfigurationChange implements AuthorityChangeGuard
+{
+    public function __construct(
+        private CentralAuthorization $authorization,
+        private TrustedContext $actor,
+        private CanonicalIdentifier $session,
+        #[SensitiveParameter] private string $secret,
+        private AuthorityChangeGuard $safeguards,
+    ) {}
+
+    /** @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     */
+    public function verify(
+        string $operation,
+        ?CanonicalIdentifier $actor,
+        array $before,
+        array $after,
+        string $reason,
+    ): void {
+        SecurityChangeFence::assertHeld();
+        if ($operation !== 'configuration.update' || $actor?->value !== $this->actor->account->value
+            || trim($reason) === '' || $reason !== trim($reason) || $after === []) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+        }
+
+        $target = $this->target($after);
+        $this->assertSnapshotBoundary($before, $after);
+        $grant = $this->authorization->businessGrant(
+            $this->actor,
+            $this->session,
+            $this->secret,
+            $operation,
+            $target->id,
+        );
+
+        $authorizedAfter = [...$after, 'authority' => ['source' => $grant->source, 'reference' => $grant->id]];
+        $this->safeguards->verify($operation, $actor, $before, $authorizedAfter, $reason);
+    }
+
+    /** @param array<string, mixed> $snapshot */
+    private function target(array $snapshot): RoleOwner
+    {
+        $kind = $snapshot['configuration_type'] ?? null;
+        $ownerKind = $snapshot['owner_kind'] ?? null;
+        $ownerId = $snapshot['owner_id'] ?? null;
+        $contextKind = $snapshot['context_kind'] ?? null;
+        $contextId = $snapshot['context_id'] ?? null;
+
+        if (! is_string($kind) || ProviderConfigurationKind::tryFrom($kind) === null
+            || ! is_string($ownerKind) || ! is_string($ownerId)
+            || ! is_string($contextKind) || ! is_string($contextId)
+            || $ownerKind !== $contextKind || $ownerId !== $contextId
+            || ($kind === ProviderConfigurationKind::ProviderDefinition->value && $contextKind !== 'main')) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+        }
+
+        try {
+            return new RoleOwner($contextKind, CanonicalIdentifier::fromString($contextId));
+        } catch (InvalidArgumentException $exception) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.', previous: $exception);
+        }
+    }
+
+    /** @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     */
+    private function assertSnapshotBoundary(array $before, array $after): void
+    {
+        $id = $after['id'] ?? null;
+        $version = $after['version'] ?? null;
+        $state = $after['state'] ?? null;
+        if (! is_string($id) || ! is_int($version) || $version < 1
+            || $state !== ProviderConfigurationState::Draft->value) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+        }
+        try {
+            CanonicalIdentifier::fromString($id);
+        } catch (InvalidArgumentException $exception) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.', previous: $exception);
+        }
+
+        if ($before === []) {
+            if ($version !== 1 || DB::table('communication_provider_configurations')->where('id', $id)->exists()) {
+                throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+            }
+
+            return;
+        }
+
+        $beforeId = $before['id'] ?? null;
+        $beforeVersion = $before['version'] ?? null;
+        $beforeState = $before['state'] ?? null;
+        if (! is_string($beforeId) || $beforeId !== $id || ! is_int($beforeVersion)
+            || $version !== $beforeVersion + 1 || $beforeState !== ProviderConfigurationState::Draft->value) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+        }
+
+        /** @var object{id:string,configuration_type:string,owner_kind:string,owner_id:string,context_kind:string,context_id:string,semantic_key:string,state:string,version:int|string,details:mixed}|null $current */
+        $current = DB::table('communication_provider_configurations')->where('id', $id)->sharedLock()->first();
+        if ($current === null || (int) $current->version !== $beforeVersion || $current->state !== $beforeState
+            || $current->configuration_type !== ($before['configuration_type'] ?? null)
+            || $current->owner_kind !== ($before['owner_kind'] ?? null) || $current->owner_id !== ($before['owner_id'] ?? null)
+            || $current->context_kind !== ($before['context_kind'] ?? null) || $current->context_id !== ($before['context_id'] ?? null)
+            || $current->semantic_key !== ($before['semantic_key'] ?? null)
+            || $after['configuration_type'] !== $before['configuration_type']
+            || $after['owner_kind'] !== $before['owner_kind'] || $after['owner_id'] !== $before['owner_id']
+            || $after['context_kind'] !== $before['context_kind'] || $after['context_id'] !== $before['context_id']
+            || $after['semantic_key'] !== $before['semantic_key']) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+        }
+
+        try {
+            $details = json_decode((string) $current->details, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.', previous: $exception);
+        }
+        if (! is_array($details) || $details !== ($before['details'] ?? null)) {
+            throw new InvalidArgumentException('Provider configuration operation is unavailable.');
+        }
+    }
+}

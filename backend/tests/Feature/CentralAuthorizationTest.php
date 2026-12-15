@@ -53,6 +53,14 @@ use App\Application\Configuration\SessionPolicyOperation;
 use App\Application\Configuration\SessionPolicySafeguards;
 use App\Application\Configuration\SessionPolicyWriter;
 use App\Application\Configuration\SessionSettings;
+use App\Application\Communication\AuthenticatedProviderConfigurationChange;
+use App\Application\Communication\ProviderAdapterCapability;
+use App\Application\Communication\ProviderAdapterDefinition;
+use App\Application\Communication\ProviderAdapterRegistry;
+use App\Application\Communication\ProviderChannel;
+use App\Application\Communication\ProviderConfigurationDraft;
+use App\Application\Communication\ProviderConfigurationKind;
+use App\Application\Communication\ProviderConfigurationStore;
 use App\Application\DataProtection\AuthenticatedDataProtectionChange;
 use App\Application\DataProtection\ClearanceAccountRestoration;
 use App\Application\DataProtection\ClearanceDependencyLifecycle;
@@ -219,6 +227,144 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         if (! $this->governanceAllowed || $reason === '') {
             throw new InvalidArgumentException('Fixture owning guard rejected the requested change.');
         }
+    }
+
+    public function test_provider_configuration_writer_rechecks_session_scope_and_common_safeguards(): void
+    {
+        $main = $this->portal();
+        [$protectedOwner, $protectedSession] = $this->account($main);
+        $this->installRoot($main, $protectedOwner);
+        $provider = $this->business('provider');
+        [$actor, $session] = $this->account($provider);
+        $this->grant($actor, 'configuration.update');
+        $this->scopeRow($actor, $provider, 'Self');
+
+        $adapters = new ProviderAdapterRegistry;
+        $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
+            ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch],
+        ]));
+        $safeguardCalls = [];
+        $safeguards = new class($safeguardCalls) implements AuthorityChangeGuard
+        {
+            /** @var list<array{operation:string,actor:string,context:string,authority:string}> */
+            public array $calls;
+
+            /** @param list<array{operation:string,actor:string,context:string,authority:string}> $calls */
+            public function __construct(array &$calls)
+            {
+                $this->calls = &$calls;
+            }
+
+            public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+            {
+                SecurityChangeFence::assertHeld();
+                $authority = $after['authority'] ?? null;
+                if ($operation !== 'configuration.update' || $actor === null || $reason === ''
+                    || ! is_array($authority) || ! is_string($authority['source'] ?? null)
+                    || ! is_string($authority['reference'] ?? null)) {
+                    throw new InvalidArgumentException('Incomplete authenticated operation safeguards.');
+                }
+                $this->calls[] = [
+                    'operation' => $operation,
+                    'actor' => $actor->value,
+                    'context' => (string) ($after['context_id'] ?? ''),
+                    'authority' => $authority['source'],
+                ];
+            }
+        };
+
+        $mainStore = new ProviderConfigurationStore(
+            new AuthenticatedProviderConfigurationChange($this->evaluator, $protectedOwner, $protectedSession, self::SECRET, $safeguards),
+            $adapters,
+        );
+        $definition = $mainStore->registerDraft(new ProviderConfigurationDraft(
+            ProviderConfigurationKind::ProviderDefinition,
+            $main,
+            $main,
+            'development.email@1',
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            ['adapter_identity' => 'development.email', 'adapter_version' => 1],
+        ), $protectedOwner->account, 'register code-owned adapter');
+
+        $providerStore = new ProviderConfigurationStore(
+            new AuthenticatedProviderConfigurationChange($this->evaluator, $actor, $session, self::SECRET, $safeguards),
+            $adapters,
+        );
+        $connection = $providerStore->registerDraft(new ProviderConfigurationDraft(
+            ProviderConfigurationKind::ProviderConnection,
+            $provider,
+            $provider,
+            'mail:connection:authenticated',
+            null,
+            null,
+            $definition,
+            null,
+            null,
+            null,
+            ['external_account_reference' => 'provider-account'],
+        ), $actor->account, 'register scoped connection');
+
+        self::assertSame(ProviderConfigurationKind::ProviderDefinition->value,
+            DB::table('communication_provider_configurations')->where('id', $definition->value)->value('configuration_type'));
+        self::assertSame(ProviderConfigurationKind::ProviderConnection->value,
+            DB::table('communication_provider_configurations')->where('id', $connection->value)->value('configuration_type'));
+        self::assertCount(2, $safeguardCalls);
+        self::assertSame($protectedOwner->account->value, $safeguardCalls[0]['actor']);
+        self::assertSame('protected', $safeguardCalls[0]['authority']);
+        self::assertSame($actor->account->value, $safeguardCalls[1]['actor']);
+        self::assertSame($provider->id->value, $safeguardCalls[1]['context']);
+        self::assertSame('independent', $safeguardCalls[1]['authority']);
+
+        $wrongSecretStore = new ProviderConfigurationStore(
+            new AuthenticatedProviderConfigurationChange($this->evaluator, $actor, $session, 'incorrect-session-secret',
+                $safeguards),
+            $adapters,
+        );
+        $this->deny(fn () => $wrongProofStore->registerDraft(new ProviderConfigurationDraft(
+            ProviderConfigurationKind::ProviderConnection,
+            $provider,
+            $provider,
+            'mail:connection:wrong-session-secret',
+            null,
+            null,
+            $definition,
+            null,
+            null,
+            null,
+            ['external_account_reference' => 'provider-account-wrong-session-secret'],
+        ), $actor->account, 'invalid session secret'));
+        self::assertSame(2, DB::table('communication_provider_configurations')->count());
+        self::assertCount(2, $safeguardCalls);
+
+        [$unprivileged, $unprivilegedSession] = $this->account($provider);
+        $foreignProvider = $this->business('provider');
+        $this->grant($unprivileged, 'configuration.update');
+        $this->scopeRow($unprivileged, $foreignProvider, 'Self');
+        $deniedStore = new ProviderConfigurationStore(
+            new AuthenticatedProviderConfigurationChange($this->evaluator, $unprivileged, $unprivilegedSession,
+                self::SECRET, $safeguards),
+            $adapters,
+        );
+        $this->deny(fn () => $deniedStore->registerDraft(new ProviderConfigurationDraft(
+            ProviderConfigurationKind::ProviderConnection,
+            $provider,
+            $provider,
+            'mail:connection:foreign-scope',
+            null,
+            null,
+            $definition,
+            null,
+            null,
+            null,
+            ['external_account_reference' => 'provider-account-foreign-scope'],
+        ), $unprivileged->account, 'configuration outside current scope'));
+        self::assertSame(2, DB::table('communication_provider_configurations')->count());
+        self::assertCount(2, $safeguardCalls);
     }
 
     public function test_session_policy_requires_exact_jurisdiction_scope_and_current_permission(): void
