@@ -60,6 +60,7 @@ use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Application\Configuration\ConfigurationInitialization;
+use App\Application\Configuration\DatabaseConfigurationFreshProof;
 use App\Application\Configuration\SecurityPolicyChange;
 use App\Application\Configuration\SecurityPolicyOperation;
 use App\Application\Configuration\SecurityPolicySafeguards;
@@ -834,6 +835,39 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $writer->execute($root, $rootSession, self::SECRET, $main,
             new SecurityPolicyChange(SecurityPolicyOperation::Configure, [$minimum => 13], [$minimum => 1]), 'security-stale', $this->unusedConfigurationProof()));
         self::assertSame(2, DB::table('security_setting_revisions')->where('setting_key', $minimum)->count());
+    }
+
+    public function test_database_configuration_proof_reuses_current_session_factors_under_the_security_fence(): void
+    {
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        $password = 'fixture-configuration-proof-password';
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'established_at' => now(),
+        ]);
+        $proof = new SessionAdministrationProof($password, null);
+        $verifier = new DatabaseConfigurationFreshProof($this->sessionLedger);
+        $auditCount = DB::table('mandatory_audit')->count();
+
+        $this->deny(fn () => $verifier->verify($actor, $session, self::SECRET, $proof));
+        $reference = DB::transaction(function () use ($actor, $session, $proof, $verifier): CanonicalIdentifier {
+            SecurityChangeFence::acquire();
+
+            return $verifier->verify($actor, $session, self::SECRET, $proof);
+        });
+        self::assertInstanceOf(CanonicalIdentifier::class, $reference);
+        self::assertSame($auditCount, DB::table('mandatory_audit')->count());
+
+        $this->deny(fn () => DB::transaction(function () use ($actor, $session, $proof, $verifier): void {
+            SecurityChangeFence::acquire();
+            $verifier->verify($actor, $session, 'wrong-session-secret', $proof);
+        }));
+        $this->deny(fn () => DB::transaction(function () use ($actor, $session, $verifier): void {
+            SecurityChangeFence::acquire();
+            $verifier->verify($actor, $session, self::SECRET,
+                new SessionAdministrationProof('incorrect-configuration-password', null));
+        }));
     }
 
     public function test_non_session_security_writer_rolls_back_incompatible_policy_and_preserves_identifier_access(): void
