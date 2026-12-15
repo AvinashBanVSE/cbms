@@ -1,0 +1,395 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use JsonException;
+
+/**
+ * Persists independent provider configuration Drafts through the existing
+ * guarded configuration writer. Qualification, activation, secret handling
+ * and dispatch remain separate and unavailable here.
+ */
+final class ProviderConfigurationStore
+{
+    public function __construct(
+        private readonly AuthorityChangeGuard $authority,
+        private readonly ProviderAdapterRegistry $adapters,
+    ) {}
+
+    public function registerDraft(
+        ProviderConfigurationDraft $draft,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($draft, $actor, $reason): CanonicalIdentifier {
+            $this->requireReason($reason);
+            $details = $this->details($draft);
+            SecurityChangeFence::acquire();
+            DB::statement('SET CONSTRAINTS communication_provider_history_config_fk DEFERRED');
+            $adapter = $this->assertRegisteredAdapter($draft);
+            if ($draft->kind === ProviderConfigurationKind::Route) {
+                $this->assertCompatibleChannelContract($draft, $adapter);
+            }
+            $identity = implode(':', [$draft->kind->value, $draft->owner->type, $draft->owner->id->value,
+                $draft->context->type, $draft->context->id->value, $draft->semanticKey]);
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['provider-configuration:'.$identity]);
+            if (DB::table('communication_provider_configurations')
+                ->where('configuration_type', $draft->kind->value)
+                ->where('owner_kind', $draft->owner->type)->where('owner_id', $draft->owner->id->value)
+                ->where('context_kind', $draft->context->type)->where('context_id', $draft->context->id->value)
+                ->where('semantic_key', $draft->semanticKey)->exists()) {
+                throw new InvalidArgumentException('Provider configuration identity already exists.');
+            }
+
+            $id = CanonicalIdentifier::generate();
+            $after = $this->snapshot($id->value, $draft, 1, ProviderConfigurationState::Draft->value, $details);
+            $this->authority->verify('configuration.update', $actor, [], $after, $reason);
+            $this->appendHistory($id->value, 1, 'registered', null, $actor, $reason, $after);
+            DB::table('communication_provider_configurations')->insert([
+                'id' => $id->value,
+                'configuration_type' => $draft->kind->value,
+                'owner_kind' => $draft->owner->type,
+                'owner_id' => $draft->owner->id->value,
+                'context_kind' => $draft->context->type,
+                'context_id' => $draft->context->id->value,
+                'semantic_key' => $draft->semanticKey,
+                'channel' => $draft->channel?->value,
+                'purpose' => $draft->purpose,
+                'provider_definition_id' => $draft->providerDefinition?->value,
+                'connection_id' => $draft->connection?->value,
+                'sender_identity_id' => $draft->senderIdentity?->value,
+                'external_registration_id' => $draft->externalRegistration?->value,
+                'channel_contract_version_id' => $draft->channelContractVersion?->value,
+                'channel_contract_revision' => $draft->channelContractRevision,
+                'state' => ProviderConfigurationState::Draft->value,
+                'version' => 1,
+                'details' => $this->object($details),
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return $id;
+        }, 3);
+    }
+
+    /** Edit the typed details of a Draft without changing its semantic identity or relationships. */
+    /** @param array<string,mixed> $details */
+    public function editDraft(
+        CanonicalIdentifier $configuration,
+        int $expectedVersion,
+        array $details,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($configuration, $expectedVersion, $details, $actor, $reason): int {
+            $this->requireReason($reason);
+            $this->assertSafeDetails($details);
+            SecurityChangeFence::acquire();
+            /** @var object{id:string,configuration_type:string,owner_kind:string,owner_id:string,context_kind:string,context_id:string,semantic_key:string,channel:?string,purpose:?string,provider_definition_id:?string,connection_id:?string,sender_identity_id:?string,external_registration_id:?string,channel_contract_version_id:?string,channel_contract_revision:?int,state:string,version:int,details:mixed,actor_reference:string,reason:string} $row */
+            $row = DB::table('communication_provider_configurations')->where('id', $configuration->value)->lockForUpdate()->first()
+                ?? throw new InvalidArgumentException('Provider configuration is unavailable.');
+            if ($row->state !== ProviderConfigurationState::Draft->value || $row->version !== $expectedVersion) {
+                throw new InvalidArgumentException('Provider configuration Draft is unavailable or stale.');
+            }
+            $details = $this->detailsForEdit($row->configuration_type, $details);
+            if ($row->configuration_type === ProviderConfigurationKind::Route->value) {
+                $this->assertStoredRouteContractIsCurrent($row);
+            }
+            $next = $expectedVersion + 1;
+            $after = $this->rowSnapshot($row, $next, $details);
+            $before = $this->rowSnapshot($row, $row->version, $this->decodeObject($row->details));
+            $this->authority->verify('configuration.update', $actor, $before, $after, $reason);
+            $this->appendHistory($row->id, $next, 'draft_edited', ProviderConfigurationState::Draft->value,
+                $actor, $reason, $after);
+            DB::table('communication_provider_configurations')->where('id', $row->id)->update([
+                'version' => $next,
+                'details' => $this->object($details),
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'updated_at' => now(),
+            ]);
+
+            return $next;
+        }, 3);
+    }
+
+    /** @return array<string,mixed> */
+    private function details(ProviderConfigurationDraft $draft): array
+    {
+        if ($draft->kind !== ProviderConfigurationKind::ProviderDefinition) {
+            return $draft->details;
+        }
+        $identity = $draft->details['adapter_identity'] ?? null;
+        $version = $draft->details['adapter_version'] ?? null;
+        if (! is_string($identity) || ! is_int($version)) {
+            throw new InvalidArgumentException('Registered Provider Definition is unavailable.');
+        }
+        $adapter = $this->adapters->get($identity, $version);
+        if ($draft->semanticKey !== $adapter->identity.'@'.$adapter->version) {
+            throw new InvalidArgumentException('Provider definition identity does not match its registered adapter.');
+        }
+
+        return $adapter->snapshot();
+    }
+
+    private function assertRegisteredAdapter(ProviderConfigurationDraft $draft): ?ProviderAdapterDefinition
+    {
+        if ($draft->kind === ProviderConfigurationKind::ProviderDefinition) {
+            return null;
+        }
+        $definitionId = $draft->providerDefinition?->value;
+        if ($definitionId === null && $draft->connection !== null) {
+            $definitionId = DB::table('communication_provider_configurations')
+                ->where('id', $draft->connection->value)
+                ->where('configuration_type', ProviderConfigurationKind::ProviderConnection->value)
+                ->value('provider_definition_id');
+            if (! is_string($definitionId)) {
+                throw new InvalidArgumentException('Provider connection is unavailable.');
+            }
+        }
+        if ($definitionId === null) {
+            throw new InvalidArgumentException('Registered Provider Definition is required.');
+        }
+        $stored = DB::table('communication_provider_configurations')
+            ->where('id', $definitionId)
+            ->where('configuration_type', ProviderConfigurationKind::ProviderDefinition->value)
+            ->value('details');
+        $registered = $this->decodeObject($stored);
+        $identity = $registered['identity'] ?? null;
+        $version = $registered['version'] ?? null;
+        if (! is_string($identity) || ! is_int($version)) {
+            throw new InvalidArgumentException('Registered Provider Definition is unavailable.');
+        }
+        $adapter = $this->adapters->get($identity, $version);
+        if ($draft->channel !== null) {
+            $this->adapters->requireCapability($identity, $version, $draft->channel, ProviderAdapterCapability::Dispatch);
+        }
+
+        return $adapter;
+    }
+
+    private function assertCompatibleChannelContract(ProviderConfigurationDraft $draft, ?ProviderAdapterDefinition $adapter): void
+    {
+        if ($adapter === null || $draft->channel === null || $draft->channelContractVersion === null
+            || $draft->channelContractRevision === null) {
+            throw new InvalidArgumentException('Exact registered channel contract is required for a provider Route.');
+        }
+        $this->assertCurrentCompatibleChannelContract($draft->channel, $draft->channelContractVersion,
+            $draft->channelContractRevision, $adapter);
+    }
+
+    /** @param object{connection_id:?string,channel:?string,channel_contract_version_id:?string,channel_contract_revision:int|string|null} $row */
+    private function assertStoredRouteContractIsCurrent(object $row): void
+    {
+        if (! is_string($row->connection_id) || ! is_string($row->channel)
+            || ! is_string($row->channel_contract_version_id) || ! is_numeric($row->channel_contract_revision)) {
+            throw new InvalidArgumentException('Provider Route contract reference is unavailable.');
+        }
+        $definitionDetails = DB::table('communication_provider_configurations as connection')
+            ->join('communication_provider_configurations as definition', 'definition.id', '=', 'connection.provider_definition_id')
+            ->where('connection.id', $row->connection_id)
+            ->where('connection.configuration_type', ProviderConfigurationKind::ProviderConnection->value)
+            ->where('definition.configuration_type', ProviderConfigurationKind::ProviderDefinition->value)
+            ->value('definition.details');
+        $definition = $this->decodeObject($definitionDetails);
+        $identity = $definition['identity'] ?? null;
+        $version = $definition['version'] ?? null;
+        if (! is_string($identity) || ! is_int($version)) {
+            throw new InvalidArgumentException('Registered Provider Definition is unavailable.');
+        }
+        $adapter = $this->adapters->get($identity, $version);
+        $channel = ProviderChannel::tryFrom($row->channel)
+            ?? throw new InvalidArgumentException('Provider Route channel is unavailable.');
+        $this->adapters->requireCapability($identity, $version, $channel, ProviderAdapterCapability::Dispatch);
+        $this->assertCurrentCompatibleChannelContract($channel,
+            CanonicalIdentifier::fromString($row->channel_contract_version_id), (int) $row->channel_contract_revision, $adapter);
+    }
+
+    private function assertCurrentCompatibleChannelContract(
+        ProviderChannel $channel,
+        CanonicalIdentifier $channelContractVersion,
+        int $channelContractRevision,
+        ProviderAdapterDefinition $adapter,
+    ): void {
+        /** @var object{version_state:string,current_revision:int|string,contract_snapshot:string,catalogue_state:string,channel:string}|null $row */
+        $row = DB::table('communication_channel_contract_versions as versions')
+            ->join('communication_channel_catalogues as catalogues', 'catalogues.id', '=', 'versions.catalogue_id')
+            ->join('communication_channel_contract_history as history', function ($join) use ($channelContractRevision): void {
+                $join->on('history.contract_version_id', '=', 'versions.id')
+                    ->where('history.revision', '=', $channelContractRevision);
+            })
+            ->where('versions.id', $channelContractVersion->value)
+            ->lockForShare()
+            ->first([
+                'versions.state as version_state', 'versions.revision as current_revision',
+                'history.snapshot as contract_snapshot', 'catalogues.state as catalogue_state',
+                'catalogues.channel as channel',
+            ]);
+        $catalogueState = $row === null ? null : ChannelCatalogueState::tryFrom((string) $row->catalogue_state);
+        $versionState = $row === null ? null : ChannelContractVersionState::tryFrom((string) $row->version_state);
+        if ($row === null || (int) $row->current_revision !== $channelContractRevision
+            || $row->channel !== $channel->value || $catalogueState === null
+            || $catalogueState === ChannelCatalogueState::Archived || $versionState === null
+            || ! $versionState->allowsValidation()) {
+            throw new InvalidArgumentException('Provider Route channel contract is unavailable.');
+        }
+        $snapshot = $this->decodeObject($row->contract_snapshot);
+        $contractDetails = $snapshot['contract'] ?? null;
+        if (! is_array($contractDetails)) {
+            throw new InvalidArgumentException('Provider Route channel contract history is unavailable.');
+        }
+        /** @var array<string,mixed> $contractDetails */
+        $contract = ChannelContractDefinition::fromArray($channel, $contractDetails, $this->adapters);
+        if ($contract->adapterIdentity !== $adapter->identity || $contract->adapterVersion !== $adapter->version
+            || ! in_array(ProviderAdapterCapability::Dispatch, $contract->capabilities, true)) {
+            throw new InvalidArgumentException('Provider Route channel contract does not match its registered adapter.');
+        }
+    }
+
+    /** @param array<string,mixed> $details
+     * @return array<string,mixed>
+     */
+    private function detailsForEdit(string $kind, array $details): array
+    {
+        $this->assertSafeDetails($details);
+        if ($kind === ProviderConfigurationKind::ProviderDefinition->value) {
+            throw new InvalidArgumentException('Registered provider adapter definitions are immutable.');
+        }
+        if (in_array($kind, [ProviderConfigurationKind::ProviderConnection->value,
+            ProviderConfigurationKind::SenderIdentity->value, ProviderConfigurationKind::ExternalRegistration->value], true)) {
+            throw new InvalidArgumentException('Changing provider configuration identity requires a distinct record.');
+        }
+        $keys = array_keys($details);
+        sort($keys);
+        if ($kind === ProviderConfigurationKind::Route->value
+            && ($keys !== ['priority'] || ! is_int($details['priority'] ?? null) || $details['priority'] < 1)) {
+            throw new InvalidArgumentException('Invalid provider route Draft details.');
+        }
+
+        return $details;
+    }
+
+    /** @param array<string,mixed> $details */
+    private function assertSafeDetails(array $details): void
+    {
+        ProviderConfigurationDraft::validateSafeDetails($details);
+    }
+
+    /** @return array<string,mixed> */
+    private function snapshot(string $id, ProviderConfigurationDraft $draft, int $version, string $state, array $details): array
+    {
+        return [
+            'id' => $id,
+            'configuration_type' => $draft->kind->value,
+            'owner_kind' => $draft->owner->type,
+            'owner_id' => $draft->owner->id->value,
+            'context_kind' => $draft->context->type,
+            'context_id' => $draft->context->id->value,
+            'semantic_key' => $draft->semanticKey,
+            'channel' => $draft->channel?->value,
+            'purpose' => $draft->purpose,
+            'provider_definition_id' => $draft->providerDefinition?->value,
+            'connection_id' => $draft->connection?->value,
+            'sender_identity_id' => $draft->senderIdentity?->value,
+            'external_registration_id' => $draft->externalRegistration?->value,
+            'channel_contract_version_id' => $draft->channelContractVersion?->value,
+            'channel_contract_revision' => $draft->channelContractRevision,
+            'state' => $state,
+            'version' => $version,
+            'details' => $details,
+        ];
+    }
+
+    /** @param object $row
+     * @param array<string,mixed> $details
+     * @return array<string,mixed>
+     */
+    private function rowSnapshot(object $row, int $version, array $details): array
+    {
+        return [
+            'id' => (string) $row->id,
+            'configuration_type' => (string) $row->configuration_type,
+            'owner_kind' => (string) $row->owner_kind,
+            'owner_id' => (string) $row->owner_id,
+            'context_kind' => (string) $row->context_kind,
+            'context_id' => (string) $row->context_id,
+            'semantic_key' => (string) $row->semantic_key,
+            'channel' => $row->channel === null ? null : (string) $row->channel,
+            'purpose' => $row->purpose === null ? null : (string) $row->purpose,
+            'provider_definition_id' => $row->provider_definition_id === null ? null : (string) $row->provider_definition_id,
+            'connection_id' => $row->connection_id === null ? null : (string) $row->connection_id,
+            'sender_identity_id' => $row->sender_identity_id === null ? null : (string) $row->sender_identity_id,
+            'external_registration_id' => $row->external_registration_id === null ? null : (string) $row->external_registration_id,
+            'channel_contract_version_id' => $row->channel_contract_version_id === null ? null : (string) $row->channel_contract_version_id,
+            'channel_contract_revision' => $row->channel_contract_revision === null ? null : (int) $row->channel_contract_revision,
+            'state' => (string) $row->state,
+            'version' => $version,
+            'details' => $details,
+        ];
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function appendHistory(
+        string $id,
+        int $version,
+        string $action,
+        ?string $fromState,
+        CanonicalIdentifier $actor,
+        string $reason,
+        array $snapshot,
+    ): void {
+        DB::table('communication_provider_configuration_history')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'configuration_id' => $id,
+            'version' => $version,
+            'action' => $action,
+            'from_state' => $fromState,
+            'to_state' => ProviderConfigurationState::Draft->value,
+            'actor_reference' => $actor->value,
+            'reason' => $reason,
+            'snapshot' => $this->object($snapshot),
+            'recorded_at' => now(),
+        ]);
+    }
+
+    /** @param array<string,mixed> $value */
+    private function object(array $value): string
+    {
+        try {
+            return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Invalid provider configuration metadata.', previous: $exception);
+        }
+    }
+
+    /** @return array<string,mixed> */
+    private function decodeObject(mixed $value): array
+    {
+        try {
+            $decoded = json_decode((string) $value, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Provider configuration record is corrupt.', previous: $exception);
+        }
+        if (! is_array($decoded) || array_is_list($decoded)) {
+            throw new InvalidArgumentException('Provider configuration record is corrupt.');
+        }
+
+        return $decoded;
+    }
+
+    private function requireReason(string $reason): void
+    {
+        if (trim($reason) === '' || $reason !== trim($reason) || mb_strlen($reason) > 500) {
+            throw new InvalidArgumentException('Provider configuration reason is required.');
+        }
+    }
+}

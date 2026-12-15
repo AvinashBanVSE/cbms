@@ -1,0 +1,338 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Authorization\RoleOwner;
+use App\Application\Communication\ChannelCatalogueStore;
+use App\Application\Communication\ProviderAdapterCapability;
+use App\Application\Communication\ProviderAdapterDefinition;
+use App\Application\Communication\ProviderAdapterRegistry;
+use App\Application\Communication\ProviderChannel;
+use App\Application\Communication\ProviderConfigurationDraft;
+use App\Application\Communication\ProviderConfigurationKind;
+use App\Application\Communication\ProviderConfigurationStore;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class ProviderConfigurationPersistenceTest extends TestCase implements AuthorityChangeGuard
+{
+    use DatabaseTransactions;
+
+    /** @var list<string> */
+    private array $operations = [];
+
+    public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+    {
+        SecurityChangeFence::assertHeld();
+        self::assertContains($operation, ['configuration.update', 'channel_contract_versions.create_edit']);
+        self::assertNotNull($actor);
+        self::assertNotSame('', trim($reason));
+        $this->operations[] = $operation;
+    }
+
+    public function test_five_independent_provider_configuration_drafts_use_typed_guarded_history(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $adapters = $this->adapters();
+        $store = new ProviderConfigurationStore($this, $adapters);
+        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register code-owned adapter');
+        $connection = $store->registerDraft($this->connection($owner, $definition), $actor, 'register scoped connection');
+        $sender = $store->registerDraft($this->sender($owner, $connection), $actor, 'register scoped sender');
+        $registration = $store->registerDraft($this->registration($owner, $connection, $sender), $actor, 'register external registration');
+        $contract = $this->channelContract($adapters, $actor);
+        $route = $store->registerDraft($this->route($owner, $connection, $sender, $registration, $contract), $actor, 'register provider route');
+
+        $types = [
+            ProviderConfigurationKind::ProviderDefinition->value,
+            ProviderConfigurationKind::ProviderConnection->value,
+            ProviderConfigurationKind::SenderIdentity->value,
+            ProviderConfigurationKind::ExternalRegistration->value,
+            ProviderConfigurationKind::Route->value,
+        ];
+        sort($types);
+        self::assertSame($types, DB::table('communication_provider_configurations')->orderBy('configuration_type')->pluck('configuration_type')->all());
+        self::assertSame(5, DB::table('communication_provider_configuration_history')->count());
+        self::assertSame(ProviderChannel::Email->value,
+            DB::table('communication_provider_configurations')->where('id', $route->value)->value('channel'));
+        self::assertSame(ProviderConfigurationKind::SenderIdentity->value,
+            DB::table('communication_provider_configurations')->where('id', $sender->value)->value('configuration_type'));
+
+        self::assertSame(2, $store->editDraft($route, 1, ['priority' => 2], $actor, 'revise draft route priority'));
+        self::assertSame(2, (int) DB::table('communication_provider_configurations')->where('id', $route->value)->value('version'));
+        self::assertSame(2, DB::table('communication_provider_configuration_history')->where('configuration_id', $route->value)->count());
+        $this->expectInvalid(fn () => $store->editDraft($connection, 1,
+            ['external_account_reference' => 'account-two'], $actor, 'replace semantic connection identity'));
+        $this->expectInvalid(fn () => $store->editDraft($route, 1, ['priority' => 3], $actor, 'stale route revision'));
+        self::assertSame(7, count($this->operations));
+        self::assertEqualsCanonicalizing(['configuration.update', 'channel_contract_versions.create_edit'], array_values(array_unique($this->operations)));
+
+        $channelContracts = new ChannelCatalogueStore($this, $adapters);
+        $channelContracts->editVersion($contract['id'], 1, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['dispatch'],
+            'destination' => 'revised-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'revise route contract');
+        self::assertSame(1, (int) DB::table('communication_provider_configurations')
+            ->where('id', $route->value)->value('channel_contract_revision'));
+        $this->expectInvalid(fn () => $store->editDraft($route, 2, ['priority' => 3], $actor, 'edit stale contract route'));
+        $this->expectQueryFailure(fn () => DB::table('communication_provider_configurations')
+            ->where('id', $route->value)->update(['updated_at' => now()]));
+    }
+
+    public function test_unregistered_adapters_wrong_relationships_and_unsafe_details_are_denied(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $adapters = $this->adapters();
+        $store = new ProviderConfigurationStore($this, $adapters);
+        $unregistered = new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderDefinition, $owner, $owner,
+            'unknown.adapter@1', null, null, null, null, null, null,
+            ['adapter_identity' => 'unknown.adapter', 'adapter_version' => 1]);
+        $this->expectInvalid(fn () => $store->registerDraft($unregistered, $actor, 'unknown adapter'));
+
+        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register code-owned adapter');
+        $foreignReference = CanonicalIdentifier::generate();
+        $invalidConnection = new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderConnection, $owner, $owner,
+            'mail:connection:foreign', null, null, $foreignReference, null, null, null,
+            ['external_account_reference' => 'external-account-one']);
+        $this->expectInvalid(fn () => $store->registerDraft($invalidConnection, $actor, 'foreign provider definition'));
+
+        $validConnection = $store->registerDraft($this->connection($owner, $definition), $actor, 'register scoped connection');
+        $contract = $this->channelContract($adapters, $actor);
+        $badRoute = new ProviderConfigurationDraft(ProviderConfigurationKind::Route, $owner, $owner,
+            'mail:route:wrong-sender', ProviderChannel::Email, 'credential-proof', null,
+            $validConnection, CanonicalIdentifier::generate(), null, ['priority' => 1], $contract['id'], $contract['revision']);
+        $this->expectQueryFailure(fn () => $store->registerDraft($badRoute, $actor, 'wrong sender relationship'));
+
+        $this->expectQueryFailure(function () use ($owner, $definition): void {
+            $this->insertRaw(ProviderConfigurationKind::ProviderConnection, $owner, $definition,
+                'mail:connection:unsafe', ['external_account_reference' => 'https://provider.invalid'], 'draft', true);
+        });
+        $this->expectQueryFailure(function () use ($owner, $definition): void {
+            $this->insertRaw(ProviderConfigurationKind::ProviderConnection, $owner, $definition,
+                'mail:connection:secret', ['external_account_reference' => 'account-one', 'nested' => ['api_key' => 'protected']], 'draft', true);
+        });
+        self::assertTrue((bool) DB::scalar("SELECT cbms_communication_contains_external_uri(?::jsonb)",
+            [json_encode(['nested' => ['target' => 'custom+transport://provider.invalid']], JSON_THROW_ON_ERROR)]));
+        $this->expectInvalid(fn () => new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderConnection,
+            $owner, $owner, 'mail:connection:secret-key', null, null, $definition, null, null, null,
+            ['external_account_reference' => 'account', 'nested' => ['API_KEY' => 'never persist']]));
+        self::assertSame(2, DB::table('communication_provider_configurations')->count());
+        self::assertSame(2, DB::table('communication_provider_configuration_history')->count());
+    }
+
+    public function test_database_rejects_unrecorded_draft_mutation_active_state_and_history_rewrite(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $store = $this->store();
+        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register code-owned adapter');
+
+        $this->expectQueryFailure(fn () => DB::table('communication_provider_configurations')
+            ->where('id', $definition->value)->update(['version' => 2, 'reason' => 'bypass writer']));
+        $this->expectQueryFailure(fn () => DB::table('communication_provider_configuration_history')
+            ->where('configuration_id', $definition->value)->update(['reason' => 'rewrite history']));
+        $this->expectQueryFailure(fn () => DB::table('communication_provider_configuration_history')
+            ->where('configuration_id', $definition->value)->delete());
+        $this->expectQueryFailure(function () use ($owner, $definition): void {
+            $this->insertRaw(ProviderConfigurationKind::ProviderConnection, $owner, $definition,
+                'mail:connection:active', ['external_account_reference' => 'external-account-one'], 'active');
+        });
+        self::assertSame(1, DB::table('communication_provider_configurations')->count());
+        self::assertSame(1, DB::table('communication_provider_configuration_history')->count());
+    }
+
+    private function store(): ProviderConfigurationStore
+    {
+        return new ProviderConfigurationStore($this, $this->adapters());
+    }
+
+    private function adapters(): ProviderAdapterRegistry
+    {
+        $adapters = new ProviderAdapterRegistry;
+        $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
+            ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch, ProviderAdapterCapability::DeliveryEvidence],
+        ]));
+
+        return $adapters;
+    }
+
+    /** @return array{id:CanonicalIdentifier,revision:int} */
+    private function channelContract(ProviderAdapterRegistry $adapters, CanonicalIdentifier $actor): array
+    {
+        $store = new ChannelCatalogueStore($this, $adapters);
+        $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Email'], $actor, 'register test catalogue');
+
+        $version = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['dispatch'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'create compatible route contract');
+
+        return ['id' => $version, 'revision' => 1];
+    }
+
+    private function providerDefinition(RoleOwner $owner): ProviderConfigurationDraft
+    {
+        return new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderDefinition, $owner, $owner,
+            'development.email@1', null, null, null, null, null, null,
+            ['adapter_identity' => 'development.email', 'adapter_version' => 1]);
+    }
+
+    private function connection(RoleOwner $owner, CanonicalIdentifier $definition): ProviderConfigurationDraft
+    {
+        return new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderConnection, $owner, $owner,
+            'mail:connection:one', null, null, $definition, null, null, null,
+            ['external_account_reference' => 'account-one']);
+    }
+
+    private function sender(RoleOwner $owner, CanonicalIdentifier $connection): ProviderConfigurationDraft
+    {
+        return new ProviderConfigurationDraft(ProviderConfigurationKind::SenderIdentity, $owner, $owner,
+            'mail:sender:one', ProviderChannel::Email, 'credential-proof', null, $connection, null, null,
+            ['external_identity_reference' => 'sender-one']);
+    }
+
+    private function registration(
+        RoleOwner $owner,
+        CanonicalIdentifier $connection,
+        CanonicalIdentifier $sender,
+    ): ProviderConfigurationDraft
+    {
+        return new ProviderConfigurationDraft(ProviderConfigurationKind::ExternalRegistration, $owner, $owner,
+            'mail:registration:one', ProviderChannel::Email, 'credential-proof', null, $connection, $sender, null,
+            ['registration_reference' => 'registration-one']);
+    }
+
+    private function route(
+        RoleOwner $owner,
+        CanonicalIdentifier $connection,
+        CanonicalIdentifier $sender,
+        CanonicalIdentifier $registration,
+        array $channelContract,
+    ): ProviderConfigurationDraft {
+        return new ProviderConfigurationDraft(ProviderConfigurationKind::Route, $owner, $owner,
+            'mail:route:one', ProviderChannel::Email, 'credential-proof', null, $connection, $sender, $registration,
+            ['priority' => 1], $channelContract['id'], $channelContract['revision']);
+    }
+
+    private function mainOwner(): RoleOwner
+    {
+        $target = CanonicalIdentifier::generate();
+        $portal = CanonicalIdentifier::generate();
+        $set = CanonicalIdentifier::generate();
+        DB::table('installation_controls')->insert([
+            'target_id' => $target->value, 'state' => 'uninitialized', 'generation' => 1,
+        ]);
+        DB::table('ownership_sets')->insert([
+            'id' => $set->value, 'business_type' => 'main', 'business_id' => $portal->value,
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('main_portal_identity')->insert([
+            'slot' => 1, 'id' => $portal->value, 'target_id' => $target->value, 'ownership_set_id' => $set->value,
+            'legal_name' => 'Test portal', 'legal_form' => 'Company', 'created_at' => now(),
+        ]);
+
+        return new RoleOwner('main', $portal);
+    }
+
+    /** @param array<string,mixed> $details */
+    private function insertRaw(
+        ProviderConfigurationKind $kind,
+        RoleOwner $owner,
+        CanonicalIdentifier $definition,
+        string $semanticKey,
+        array $details,
+        string $state = 'draft',
+        bool $withRegistrationHistory = false,
+    ): void {
+        $id = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $now = now();
+        if ($withRegistrationHistory) {
+            DB::table('communication_provider_configuration_history')->insert([
+                'id' => CanonicalIdentifier::generate()->value,
+                'configuration_id' => $id->value,
+                'version' => 1,
+                'action' => 'registered',
+                'from_state' => null,
+                'to_state' => $state,
+                'actor_reference' => $actor->value,
+                'reason' => 'database integrity regression',
+                'snapshot' => json_encode([
+                    'id' => $id->value,
+                    'configuration_type' => $kind->value,
+                    'owner_kind' => $owner->type,
+                    'owner_id' => $owner->id->value,
+                    'context_kind' => $owner->type,
+                    'context_id' => $owner->id->value,
+                    'semantic_key' => $semanticKey,
+                    'channel' => null,
+                    'purpose' => null,
+                    'provider_definition_id' => $definition->value,
+                    'connection_id' => null,
+                    'sender_identity_id' => null,
+                    'external_registration_id' => null,
+                    'channel_contract_version_id' => null,
+                    'channel_contract_revision' => null,
+                    'state' => $state,
+                    'version' => 1,
+                    'details' => $details,
+                ], JSON_THROW_ON_ERROR),
+                'recorded_at' => $now,
+            ]);
+        }
+        DB::table('communication_provider_configurations')->insert([
+            'id' => $id->value,
+            'configuration_type' => $kind->value,
+            'owner_kind' => $owner->type,
+            'owner_id' => $owner->id->value,
+            'context_kind' => $owner->type,
+            'context_id' => $owner->id->value,
+            'semantic_key' => $semanticKey,
+            'provider_definition_id' => $kind === ProviderConfigurationKind::ProviderConnection ? $definition->value : null,
+            'channel_contract_version_id' => null,
+            'channel_contract_revision' => null,
+            'state' => $state,
+            'version' => 1,
+            'details' => json_encode($details, JSON_THROW_ON_ERROR),
+            'actor_reference' => $actor->value,
+            'reason' => 'database integrity regression',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }
+
+    private function expectInvalid(callable $operation): void
+    {
+        try {
+            $operation();
+            self::fail('Invalid provider configuration was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+    }
+
+    private function expectQueryFailure(callable $operation): void
+    {
+        try {
+            DB::transaction($operation);
+            self::fail('PostgreSQL accepted an invalid provider configuration mutation.');
+        } catch (QueryException) {
+            self::assertTrue(true);
+        }
+    }
+}
