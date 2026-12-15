@@ -653,6 +653,12 @@ final class FoundationDataElements
                 'adapter_version' => false, 'purpose' => false, 'method' => false, 'actual_result' => false,
                 'checked_at' => false, 'recheck_at' => false, 'evidence_reference' => false,
                 'actor_reference' => false, 'reason' => false, 'recorded_at' => false],
+            'communication_provider_configuration_qualification_evidence' => ['id' => false, 'configuration_id' => false,
+                'configuration_version' => false, 'channel' => false, 'external_environment' => false,
+                'adapter_identity' => false, 'adapter_version' => false, 'purpose' => false, 'method' => false,
+                'actual_result' => false, 'checked_at' => false, 'recheck_at' => false,
+                'provider_rights_reference' => false, 'evidence_reference' => false, 'actor_reference' => false,
+                'reason' => false, 'recorded_at' => false],
         ];
 
         foreach ($definitions as $resource => $fields) {

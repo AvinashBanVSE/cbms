@@ -381,7 +381,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             ['external_account_reference' => 'provider-account-wrong-session-secret'],
         ), $actor->account, 'invalid session secret'));
         self::assertSame(2, DB::table('communication_provider_configurations')->count());
-        self::assertCount(4, $safeguardCalls);
+        self::assertCount(5, $safeguardCalls);
 
         [$unprivileged, $unprivilegedSession] = $this->account($provider);
         $foreignProvider = $this->business('provider');
@@ -406,7 +406,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             ['external_account_reference' => 'provider-account-foreign-scope'],
         ), $unprivileged->account, 'configuration outside current scope'));
         self::assertSame(2, DB::table('communication_provider_configurations')->count());
-        self::assertCount(4, $safeguardCalls);
+        self::assertCount(5, $safeguardCalls);
     }
 
     public function test_channel_catalogue_writer_rechecks_main_session_and_fences_history_access(): void
