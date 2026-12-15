@@ -60,6 +60,11 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
         return $this->intent->operation->conditionParameters();
     }
 
+    public function acquireEffectFence(): void
+    {
+        SecurityChangeFence::acquire();
+    }
+
     public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
     {
         SecurityChangeFence::assertHeld();
@@ -93,6 +98,16 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
     public function validateRequest(ApprovalResolutionContext $context, array $payload): void
     {
         $this->assertCurrentRequest($context, $payload);
+    }
+
+    /** @param array<string,mixed> $payload
+     * @return non-empty-list<string>
+     */
+    public function effectKeys(ApprovalResolutionContext $context, array $payload): array
+    {
+        $this->assertPayloadAndBoundary($context, $payload);
+
+        return SessionAdministrationIntent::fromPayload($this->intent->operation, $payload)->effectKeys();
     }
 
     /** @param array<string,mixed> $payload */

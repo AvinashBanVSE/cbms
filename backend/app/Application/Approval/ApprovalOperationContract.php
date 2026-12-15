@@ -20,6 +20,9 @@ interface ApprovalOperationContract
     /** @return array<string,ApprovalConditionParameter> Exact development-registered condition parameters. */
     public function conditionParameters(): array;
 
+    /** Acquire owning domain fences before the coordinator locks effect keys. Called inside the operation transaction. */
+    public function acquireEffectFence(): void;
+
     /** Current authoritative requester context, or null when it cannot be resolved. */
     public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext;
 
@@ -31,6 +34,15 @@ interface ApprovalOperationContract
 
     /** @param array<string,mixed> $payload */
     public function validateRequest(ApprovalResolutionContext $context, array $payload): void;
+
+    /**
+     * Return the deterministic, complete set of identities for every independently overlapping effect.
+     * The set excludes actors, request keys, and non-effect command fields.
+     *
+     * @param array<string,mixed> $payload
+     * @return non-empty-list<string> SHA-256 effect digests
+     */
+    public function effectKeys(ApprovalResolutionContext $context, array $payload): array;
 
     /** @param array<string,mixed> $payload */
     public function revalidate(ApprovalResolutionContext $context, array $payload): void;

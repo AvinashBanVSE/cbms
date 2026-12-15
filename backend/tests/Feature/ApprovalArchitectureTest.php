@@ -482,6 +482,75 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
+    public function test_uncertain_effects_fence_overlapping_registered_operations(): void
+    {
+        $sharedEffect = hash('sha256', 'same-domain-effect');
+        $first = new ApprovalOperationFake;
+        $first->identityValue = 'configuration.change';
+        $first->effectKeyValues = [$sharedEffect];
+        $first->mode = 'uncertain';
+        $context = ApprovalResolutionContext::fromVerifiedFacts('manager-1', 'account-a', 'business-a',
+            'configuration.change', 'setting-a', governingEntity: 'business-a');
+        $service = $this->service($first);
+
+        try {
+            $service->executeDirect($context, 'uncertain-configuration', ['revision' => 4]);
+            self::fail('Uncertain configuration execution was reported as success.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(1, $first->calls);
+        }
+
+        $attempt = DB::table('execution_attempts')->where('operation', 'configuration.change')
+            ->where('request_key', 'uncertain-configuration')->first();
+        self::assertNotNull($attempt);
+        self::assertSame([$sharedEffect], json_decode((string) $attempt->effect_keys, true, flags: JSON_THROW_ON_ERROR));
+
+        $overlap = new ApprovalOperationFake;
+        $overlap->identityValue = 'roles.revise';
+        $overlap->effectKeyValues = [$sharedEffect];
+        $overlapContext = ApprovalResolutionContext::fromVerifiedFacts('manager-2', 'account-b', 'business-b',
+            'roles.revise', 'role-b', governingEntity: 'business-b');
+        try {
+            $this->service($overlap)->executeDirect($overlapContext, 'different-command', ['version' => 2]);
+            self::fail('A cross-operation overlapping effect escaped the uncertainty fence.');
+        } catch (ApprovalSecureError) {
+            self::assertSame(0, $overlap->calls);
+        }
+
+        $disjoint = new ApprovalOperationFake;
+        $disjoint->identityValue = 'roles.revise';
+        $disjoint->effectKeyValues = [hash('sha256', 'different-domain-effect')];
+        $disjointContext = ApprovalResolutionContext::fromVerifiedFacts('manager-2', 'account-b', 'business-b',
+            'roles.revise', 'role-c', governingEntity: 'business-b');
+        self::assertSame('result', $this->service($disjoint)->executeDirect($disjointContext, 'disjoint-command', ['version' => 2]));
+        self::assertSame(1, $disjoint->calls);
+    }
+
+    public function test_approval_request_freezes_its_registered_effect_keys(): void
+    {
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', ['role-a']);
+        $payload = ['record' => 'record-1', 'change' => 'value'];
+        $submission = $this->submitWithCurrentPolicies($this->service($operation), new ApprovalRequestInput(
+            hash('sha256', 'frozen-effect-keys'), $context, $payload, CarbonImmutable::now(),
+            CarbonImmutable::now()->addHour(), 'requester-1'), $operation,
+            [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('review', 0, 1)])]);
+        $frozen = DB::table('approval_requests')->where('id', $submission->requestId)->value('frozen_contract');
+        self::assertIsString($frozen);
+        $contract = json_decode($frozen, true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame($operation->effectKeys($context, $payload), $contract['effect_keys']);
+
+        try {
+            DB::transaction(fn () => DB::table('approval_requests')->where('id', $submission->requestId)->update([
+                'frozen_contract' => json_encode([...$contract, 'effect_keys' => [str_repeat('0', 64)]], JSON_THROW_ON_ERROR),
+            ]));
+            self::fail('Frozen Approval effect identities were changed.');
+        } catch (QueryException) {
+            self::addToAssertionCount(1);
+        }
+    }
+
     public function test_independent_processes_fence_overlapping_session_effects(): void
     {
         $account = CanonicalIdentifier::generate()->value;
@@ -525,6 +594,51 @@ final class ApprovalArchitectureTest extends TestCase
                 json_decode((string) $attempt->effect_keys, true, 512, JSON_THROW_ON_ERROR));
             self::assertSame('denied', $this->finishConcurrencyWorker($second, $barrier, 'session-second'));
             self::assertSame(0, DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $secondRequestKey)->count());
+        } finally {
+            if (is_dir($barrier)) {
+                $this->removeConcurrencyBarrier($barrier);
+            }
+        }
+    }
+
+    public function test_independent_processes_fence_cross_operation_uncertainty_by_effect_key(): void
+    {
+        $effectKey = hash('sha256', 'shared-role-configuration-effect');
+        $firstRequestKey = 'generic-first-key-'.bin2hex(random_bytes(8));
+        $secondRequestKey = 'generic-second-key-'.bin2hex(random_bytes(8));
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        $requestEventsBefore = DB::table('approval_request_events')->count();
+
+        $barrier = $this->concurrencyBarrier();
+        try {
+            $first = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $barrier, 'generic-first', [
+                'GF04C_OPERATION' => 'configuration.change', 'GF04C_WORKER_LABEL' => 'generic-first',
+                'GF04C_EFFECT_KEY' => $effectKey, 'GF04C_HOLD_EXECUTION' => '1', 'GF04C_EXECUTION_MODE' => 'uncertain',
+                'GF04C_SESSION_REQUEST_KEY' => $firstRequestKey,
+            ]);
+            $this->waitForBarrier($barrier, 'mutation-ready');
+
+            $second = $this->startConcurrencyWorker('direct', CanonicalIdentifier::generate()->value, $barrier, 'generic-second', [
+                'GF04C_OPERATION' => 'roles.revise', 'GF04C_WORKER_LABEL' => 'generic-second',
+                'GF04C_EFFECT_KEY' => $effectKey, 'GF04C_SESSION_REQUEST_KEY' => $secondRequestKey,
+            ]);
+            $this->waitForPostgresLock($barrier, 'generic-second');
+            self::assertNotSame(
+                trim((string) file_get_contents($barrier.'/pid-generic-first')),
+                trim((string) file_get_contents($barrier.'/pid-generic-second')),
+            );
+            file_put_contents($barrier.'/release', 'go', LOCK_EX);
+
+            self::assertSame('denied', $this->finishConcurrencyWorker($first, $barrier, 'generic-first'));
+            $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $firstRequestKey)->first();
+            self::assertNotNull($attempt);
+            self::assertSame('uncertain', $attempt->status);
+            self::assertSame([$effectKey], json_decode((string) $attempt->effect_keys, true, flags: JSON_THROW_ON_ERROR));
+            self::assertSame('denied', $this->finishConcurrencyWorker($second, $barrier, 'generic-second'));
+            self::assertSame(0, DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $secondRequestKey)->count());
+            self::assertSame($requestEventsBefore, DB::table('approval_request_events')->count());
         } finally {
             if (is_dir($barrier)) {
                 $this->removeConcurrencyBarrier($barrier);

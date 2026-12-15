@@ -21,8 +21,10 @@ use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Security\SessionAdministrationIntent;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
@@ -114,6 +116,13 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
         return SessionAdministrationOperation::tryFrom($this->operationIdentity)?->conditionParameters() ?? [];
     }
 
+    public function acquireEffectFence(): void
+    {
+        if (SessionAdministrationOperation::tryFrom($this->operationIdentity) !== null) {
+            SecurityChangeFence::acquire();
+        }
+    }
+
     public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
     {
         return ApprovalResolutionContext::fromVerifiedFacts($requesterReference, $actorContext->accountContext, $actorContext->businessContext,
@@ -140,11 +149,29 @@ $operation = new class($action, $requestId, $operationIdentity, $binding, $signa
         }
     }
 
+    /** @param array<string,mixed> $payload
+     * @return non-empty-list<string>
+     */
+    public function effectKeys(ApprovalResolutionContext $context, array $payload): array
+    {
+        $qualifiedEffectKey = getenv('GF04C_EFFECT_KEY');
+        if (is_string($qualifiedEffectKey) && preg_match('/^[a-f0-9]{64}$/D', $qualifiedEffectKey) === 1) {
+            return [$qualifiedEffectKey];
+        }
+        if (SessionAdministrationOperation::tryFrom($this->operationIdentity) !== null) {
+            return SessionAdministrationIntent::fromPayload(SessionAdministrationOperation::from($this->operationIdentity), $payload)->effectKeys();
+        }
+
+        return [hash('sha256', json_encode([
+            $this->operationIdentity, $context->accountContext, $context->businessContext, $context->targetReference, $payload,
+        ], JSON_THROW_ON_ERROR))];
+    }
+
     public function revalidate(ApprovalResolutionContext $context, array $payload): void {}
 
     public function execute(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionOutcome
     {
-        if (getenv('GF04C_SESSION_EFFECT') !== '1') {
+        if (getenv('GF04C_SESSION_EFFECT') !== '1' && $this->action !== 'direct') {
             DB::table('approval_request_events')->insert([
                 'id' => CanonicalIdentifier::generate()->value, 'request_id' => $this->requestId,
                 'event' => 'concurrency_effect', 'from_state' => null, 'to_state' => null,
@@ -198,7 +225,7 @@ $actor = in_array($action, ['approve', 'reject'], true) ? (getenv('GF04C_REVIEWE
 $context = ApprovalResolutionContext::fromVerifiedFacts($actor, 'account-concurrency', 'business-concurrency', $operationIdentity,
     $targetReference, ['role-a'], governingEntity: 'business-concurrency');
 $registry = new ApprovalOperationRegistry;
-if ($sessionEffect) {
+if ($sessionEffect || (is_string(getenv('GF04C_EFFECT_KEY')) && getenv('GF04C_EFFECT_KEY') !== '')) {
     $registry->register($operation);
 }
 $service = new ApprovalService(new ApprovalPolicyResolver,

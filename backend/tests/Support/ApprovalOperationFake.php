@@ -13,6 +13,9 @@ use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\ReviewerAuthorityBinding;
 use App\Application\Approval\UncertainExecution;
 use App\Application\Execution\ExecutionOutcome;
+use App\Application\Security\SessionAdministrationIntent;
+use App\Application\Security\SessionAdministrationOperation;
+use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 
 final class ApprovalOperationFake implements ApprovalOperationContract
@@ -45,6 +48,9 @@ final class ApprovalOperationFake implements ApprovalOperationContract
 
     /** @var list<string> */
     public array $deniedLifecycleActions = [];
+
+    /** @var non-empty-list<string>|null */
+    public ?array $effectKeyValues = null;
 
     /** @var array<string,list<string>> */
     public array $authorizedLifecycleActorsByAction = [];
@@ -79,6 +85,13 @@ final class ApprovalOperationFake implements ApprovalOperationContract
         return $this->conditionParameterDefinitions;
     }
 
+    public function acquireEffectFence(): void
+    {
+        if (SessionAdministrationOperation::tryFrom($this->identity()) !== null) {
+            SecurityChangeFence::acquire();
+        }
+    }
+
     public function currentRequesterContext(ApprovalResolutionContext $actorContext, string $requesterReference): ?ApprovalResolutionContext
     {
         if (! $this->currentRequesterEvidenceAvailable) {
@@ -108,6 +121,21 @@ final class ApprovalOperationFake implements ApprovalOperationContract
         if ($this->requiredValidationRoles !== null && $context->roleReferences !== $this->requiredValidationRoles) {
             throw new ApprovalSecureError;
         }
+    }
+
+    /** @param array<string,mixed> $payload
+     * @return non-empty-list<string>
+     */
+    public function effectKeys(ApprovalResolutionContext $context, array $payload): array
+    {
+        $session = SessionAdministrationOperation::tryFrom($this->identity());
+        if ($session !== null) {
+            return SessionAdministrationIntent::fromPayload($session, $payload)->effectKeys();
+        }
+
+        return $this->effectKeyValues ?? [hash('sha256', json_encode([
+            $this->identity(), $context->accountContext, $context->businessContext, $context->targetReference, $payload,
+        ], JSON_THROW_ON_ERROR))];
     }
 
     public function revalidate(ApprovalResolutionContext $context, array $payload): void
