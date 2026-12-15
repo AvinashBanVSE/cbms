@@ -286,7 +286,7 @@ final class ProviderConfigurationStore
     }
 
     /**
-     * @param array<string,mixed> $details
+     * @param  array<string,mixed>  $details
      * @return array<string,mixed>
      */
     private function snapshot(string $id, ProviderConfigurationDraft $draft, int $version, string $state, array $details): array
@@ -332,7 +332,7 @@ final class ProviderConfigurationStore
      *     channel_contract_revision:int|string|null,
      *     state:string
      * } $row
-     * @param array<string,mixed> $details
+     * @param  array<string,mixed>  $details
      * @return array<string,mixed>
      */
     private function rowSnapshot(object $row, int $version, array $details): array

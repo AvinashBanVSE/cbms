@@ -123,7 +123,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
             $this->insertRaw(ProviderConfigurationKind::ProviderConnection, $owner, $definition,
                 'mail:connection:secret', ['external_account_reference' => 'account-one', 'nested' => ['api_key' => 'protected']], 'draft', true);
         });
-        self::assertTrue((bool) DB::scalar("SELECT cbms_communication_contains_external_uri(?::jsonb)",
+        self::assertTrue((bool) DB::scalar('SELECT cbms_communication_contains_external_uri(?::jsonb)',
             [json_encode(['nested' => ['target' => 'custom+transport://provider.invalid']], JSON_THROW_ON_ERROR)]));
         $this->expectInvalid(fn () => new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderConnection,
             $owner, $owner, 'mail:connection:secret-key', null, null, $definition, null, null, null,
@@ -210,8 +210,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         RoleOwner $owner,
         CanonicalIdentifier $connection,
         CanonicalIdentifier $sender,
-    ): ProviderConfigurationDraft
-    {
+    ): ProviderConfigurationDraft {
         return new ProviderConfigurationDraft(ProviderConfigurationKind::ExternalRegistration, $owner, $owner,
             'mail:registration:one', ProviderChannel::Email, 'credential-proof', null, $connection, $sender, null,
             ['registration_reference' => 'registration-one']);
