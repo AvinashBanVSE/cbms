@@ -978,10 +978,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($auditCount + 1, DB::table('mandatory_audit')->where('owner', 'security')->count());
         self::assertDatabaseHas('execution_attempts', ['id' => $attempt, 'status' => 'committed']);
 
-        $this->writeSecurityPolicy($this->securityWriter(), $root, $rootSession, $main,
-            SecurityPolicyOperation::Synchronize, $this->initialSecurityPolicy()->values, []);
-        $this->writeSecurityPolicy($this->securityWriter(), $root, $rootSession, $owner,
-            SecurityPolicyOperation::SetOverrideEligibility, ['password.minimum' => true], ['password.minimum' => 0]);
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(),
+            'initialize-security-for-configuration-safeguards', $this->unusedConfigurationProof());
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $owner,
+            new SecurityPolicyChange(SecurityPolicyOperation::SetOverrideEligibility,
+                ['password.minimum' => true], ['password.minimum' => 0]),
+            'security-configuration-override-eligibility', $this->unusedConfigurationProof());
         $this->grant($actor, SecurityPolicyOperation::Configure->value);
         $securityWriter = new SecurityPolicyWriter(app(SecuritySettings::class), $this->evaluator,
             new ExecutionTransaction(new EventRegistry), new InitializationSynchronization, $safeguards,
