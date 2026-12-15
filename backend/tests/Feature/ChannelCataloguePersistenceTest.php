@@ -111,6 +111,98 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
         ], $this->operations);
     }
 
+    public function test_effective_selection_and_catalogue_lifecycle_preserve_exact_history_and_terminal_references(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $qualification = CanonicalIdentifier::generate();
+        $applicability = CanonicalIdentifier::generate();
+        $impact = CanonicalIdentifier::generate();
+        $cutoff = CanonicalIdentifier::generate();
+        $store = $this->store();
+        $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Protected Email'], $actor, 'register email');
+        $contract = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['delivery_evidence'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'create protected email contract');
+        $store->validateVersion($contract, $actor, 'validate registered contract capability');
+        self::assertSame(2, $store->publishVersion($contract, 1, $actor, 'publish immutable contract'));
+
+        self::assertSame(1, $store->selectEffectiveVersion($catalogue, 1, 0, $contract, 2,
+            $qualification, $applicability, $impact, $actor, 'select qualified email contract'));
+        $selection = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogue->value)->first();
+        self::assertNotNull($selection);
+        self::assertSame($contract->value, $selection->contract_version_id);
+        self::assertSame(2, (int) $selection->contract_revision);
+        self::assertSame(1, (int) $selection->generation);
+
+        try {
+            $store->selectEffectiveVersion($catalogue, 1, 0, $contract, 2,
+                $qualification, $applicability, $impact, $actor, 'replay stale selection');
+            self::fail('A stale effective selection generation was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, (int) DB::table('communication_channel_effective_contracts')
+                ->where('catalogue_id', $catalogue->value)->value('generation'));
+        }
+        try {
+            $store->selectEffectiveVersion($catalogue, 1, 1, $contract, 1,
+                $qualification, $applicability, $impact, $actor, 'select stale Published revision');
+            self::fail('A stale Published contract revision was selected.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, (int) DB::table('communication_channel_effective_contracts')
+                ->where('catalogue_id', $catalogue->value)->value('generation'));
+        }
+
+        self::assertSame(2, $store->activate($catalogue, 1, $qualification, $applicability, $actor, 'activate qualified channel'));
+        self::assertSame('active', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
+        self::assertSame(3, $store->deactivate($catalogue, 2, $impact, $cutoff, $actor, 'deactivate channel at cutoff'));
+        self::assertSame('inactive', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
+        self::assertSame(4, $store->activate($catalogue, 3, $qualification, $applicability, $actor, 'reactivate qualified channel'));
+        self::assertSame(5, $store->archive($catalogue, 4, $impact, $actor, 'archive after impact review'));
+        self::assertSame('archived', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
+        self::assertSame($contract->value, DB::table('communication_channel_effective_contracts')
+            ->where('catalogue_id', $catalogue->value)->value('contract_version_id'));
+
+        $history = $store->history($catalogue, $actor);
+        self::assertSame(['registered', 'activated', 'deactivated', 'activated', 'archived'], array_column($history['catalogue'], 'action'));
+        self::assertCount(1, $history['effective_contracts']);
+        self::assertSame('channel_contract_versions.select_effective', $this->operations[3]);
+        self::assertSame('channel_catalogue.activate', $this->operations[4]);
+        self::assertSame('channel_catalogue.deactivate', $this->operations[5]);
+        self::assertSame('channel_catalogue.activate', $this->operations[6]);
+        self::assertSame('channel_catalogue.archive', $this->operations[7]);
+
+        $foreignCatalogue = $store->register(ProviderChannel::Sms, ['label' => 'SMS'], $actor, 'register separate SMS channel');
+        try {
+            $store->activate($foreignCatalogue, 1, $qualification, $applicability, $actor,
+                'attempt activation without an effective version');
+            self::fail('A channel without an effective Published contract was activated.');
+        } catch (InvalidArgumentException) {
+            self::assertSame('draft', DB::table('communication_channel_catalogues')
+                ->where('id', $foreignCatalogue->value)->value('state'));
+        }
+        try {
+            $store->selectEffectiveVersion($foreignCatalogue, 1, 0, $contract, 2,
+                $qualification, $applicability, $impact, $actor, 'select contract from another channel');
+            self::fail('A contract from another catalogue was selected.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('communication_channel_effective_contracts')
+                ->where('catalogue_id', $foreignCatalogue->value)->count());
+        }
+        self::assertSame(2, $store->archive($foreignCatalogue, 1, $impact, $actor, 'archive unused Draft channel'));
+        self::assertSame('archived', DB::table('communication_channel_catalogues')
+            ->where('id', $foreignCatalogue->value)->value('state'));
+
+        try {
+            $store->activate($catalogue, 5, $qualification, $applicability, $actor, 'attempt terminal revival');
+            self::fail('An Archived channel catalogue was revived.');
+        } catch (InvalidArgumentException) {
+            self::assertSame('archived', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
+        }
+    }
+
     public function test_invalid_provider_material_and_draft_mutation_without_history_are_rejected(): void
     {
         $actor = CanonicalIdentifier::generate();
@@ -135,6 +227,19 @@ final class ChannelCataloguePersistenceTest extends TestCase implements Authorit
             self::fail('Direct catalogue mutation bypassed the database history guard.');
         } catch (\Throwable $exception) {
             self::assertStringContainsString('communication catalogue', strtolower($exception->getMessage()));
+        }
+
+        try {
+            DB::transaction(function () use ($catalogue): void {
+                DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->update([
+                    'state' => 'active', 'version' => 2, 'actor_reference' => CanonicalIdentifier::generate()->value,
+                    'reason' => 'bypass lifecycle writer', 'updated_at' => now(),
+                ]);
+            });
+            self::fail('Direct channel activation bypassed the lifecycle writer and evidence.');
+        } catch (\Throwable $exception) {
+            self::assertStringContainsString('communication', strtolower($exception->getMessage()));
+            self::assertSame('draft', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
         }
 
         try {

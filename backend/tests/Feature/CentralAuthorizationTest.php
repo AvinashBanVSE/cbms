@@ -392,6 +392,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $authority = $after['authority'] ?? null;
                 if (! in_array($operation, ['channel_catalogue.metadata_edit', 'channel_contract_versions.create_edit',
                     'channel_contract_versions.validate', 'channel_contract_versions.publish',
+                    'channel_contract_versions.select_effective', 'channel_catalogue.activate',
+                    'channel_catalogue.deactivate', 'channel_catalogue.archive',
                     'channel_catalogue.view_history'], true)
                     || $actor === null || $reason === '' || ! is_array($authority)
                     || ! is_string($authority['source'] ?? null) || ! is_string($authority['reference'] ?? null)) {
@@ -449,6 +451,26 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $foreignContext->editMetadata($catalogue, 2, ['label' => 'Foreign context'],
             $providerActor->account, 'attempt outside Main Portal'));
         self::assertCount(5, $safeguardCalls);
+
+        $qualification = CanonicalIdentifier::generate();
+        $applicability = CanonicalIdentifier::generate();
+        $impact = CanonicalIdentifier::generate();
+        $cutoff = CanonicalIdentifier::generate();
+        self::assertSame(1, $store->selectEffectiveVersion($catalogue, 2, 0, $contract, 2,
+            $qualification, $applicability, $impact, $root->account, 'select qualified Main contract'));
+        self::assertSame(3, $store->activate($catalogue, 2, $qualification, $applicability,
+            $root->account, 'activate qualified Main channel'));
+        self::assertSame(4, $store->deactivate($catalogue, 3, $impact, $cutoff,
+            $root->account, 'deactivate Main channel at cutoff'));
+        self::assertSame(5, $store->archive($catalogue, 4, $impact,
+            $root->account, 'archive Main channel after impact review'));
+        self::assertSame([
+            'channel_contract_versions.select_effective',
+            'channel_catalogue.activate',
+            'channel_catalogue.deactivate',
+            'channel_catalogue.archive',
+        ], array_column(array_slice($safeguardCalls, 5), 'operation'));
+        self::assertSame('archived', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
     }
 
     public function test_session_policy_requires_exact_jurisdiction_scope_and_current_permission(): void

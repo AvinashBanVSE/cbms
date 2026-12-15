@@ -23,6 +23,10 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         'channel_contract_versions.validate',
         'channel_contract_versions.publish',
         'channel_contract_versions.discard',
+        'channel_contract_versions.select_effective',
+        'channel_catalogue.activate',
+        'channel_catalogue.deactivate',
+        'channel_catalogue.archive',
         'channel_catalogue.view_history',
     ];
 
@@ -135,6 +139,44 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
                 && ($after['state'] ?? null) === ChannelContractVersionState::Discarded->value
                 && is_int($before['revision'] ?? null)
                 && ($after['revision'] ?? null) === $before['revision'] + 1,
+            'channel_contract_versions.select_effective' => ($before['catalogue_id'] ?? null) === $catalogueId
+                && ($after['catalogue_id'] ?? null) === $catalogueId
+                && in_array($before['catalogue_state'] ?? null, [ChannelCatalogueState::Draft->value,
+                    ChannelCatalogueState::Active->value, ChannelCatalogueState::Inactive->value], true)
+                && ($after['catalogue_state'] ?? null) === $before['catalogue_state']
+                && is_int($before['catalogue_version'] ?? null)
+                && ($after['catalogue_version'] ?? null) === $before['catalogue_version']
+                && $this->isEffectiveSelectionBefore($before)
+                && ($after['generation'] ?? null) === $before['generation'] + 1
+                && ($after['contract_state'] ?? null) === ChannelContractVersionState::Published->value
+                && is_int($after['contract_revision'] ?? null)
+                && $this->isCanonicalReference($after['contract_version_id'] ?? null)
+                && $this->isCanonicalReference($after['qualification_reference'] ?? null)
+                && $this->isCanonicalReference($after['applicability_reference'] ?? null)
+                && $this->isCanonicalReference($after['impact_review_reference'] ?? null),
+            'channel_catalogue.activate' => $this->sameCatalogueIdentity($before, $after)
+                && in_array($before['state'] ?? null, [ChannelCatalogueState::Draft->value,
+                    ChannelCatalogueState::Inactive->value], true)
+                && ($after['state'] ?? null) === ChannelCatalogueState::Active->value
+                && is_int($before['version'] ?? null)
+                && ($after['version'] ?? null) === $before['version'] + 1
+                && $this->isCanonicalReference($after['qualification_reference'] ?? null)
+                && $this->isCanonicalReference($after['applicability_reference'] ?? null)
+                && $this->isSelectedContract($after['selected_contract'] ?? null),
+            'channel_catalogue.deactivate' => $this->sameCatalogueIdentity($before, $after)
+                && ($before['state'] ?? null) === ChannelCatalogueState::Active->value
+                && ($after['state'] ?? null) === ChannelCatalogueState::Inactive->value
+                && is_int($before['version'] ?? null)
+                && ($after['version'] ?? null) === $before['version'] + 1
+                && $this->isCanonicalReference($after['impact_review_reference'] ?? null)
+                && $this->isCanonicalReference($after['dispatch_cutoff_reference'] ?? null),
+            'channel_catalogue.archive' => $this->sameCatalogueIdentity($before, $after)
+                && in_array($before['state'] ?? null, [ChannelCatalogueState::Draft->value,
+                    ChannelCatalogueState::Active->value, ChannelCatalogueState::Inactive->value], true)
+                && ($after['state'] ?? null) === ChannelCatalogueState::Archived->value
+                && is_int($before['version'] ?? null)
+                && ($after['version'] ?? null) === $before['version'] + 1
+                && $this->isCanonicalReference($after['impact_review_reference'] ?? null),
             'channel_catalogue.view_history' => $before === ['catalogue_id' => $catalogueId]
                 && $after === $before,
             default => false,
@@ -143,5 +185,52 @@ final readonly class AuthenticatedChannelCatalogueChange implements AuthorityCha
         if (! $valid) {
             throw new InvalidArgumentException('Channel catalogue operation snapshot is unavailable.');
         }
+    }
+
+    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    private function sameCatalogueIdentity(array $before, array $after): bool
+    {
+        return ($before['id'] ?? null) === ($after['id'] ?? null)
+            && ($before['channel'] ?? null) === ($after['channel'] ?? null)
+            && ($before['metadata'] ?? null) === ($after['metadata'] ?? null);
+    }
+
+    private function isCanonicalReference(mixed $value): bool
+    {
+        if (! is_string($value)) {
+            return false;
+        }
+        try {
+            CanonicalIdentifier::fromString($value);
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function isSelectedContract(mixed $value): bool
+    {
+        return is_array($value)
+            && array_keys($value) === ['contract_version_id', 'contract_revision', 'generation']
+            && $this->isCanonicalReference($value['contract_version_id'] ?? null)
+            && is_int($value['contract_revision'] ?? null)
+            && is_int($value['generation'] ?? null);
+    }
+
+    /** @param array<string,mixed> $before */
+    private function isEffectiveSelectionBefore(array $before): bool
+    {
+        if (! is_int($before['generation'] ?? null)) {
+            return false;
+        }
+        if ($before['generation'] === 0) {
+            return ($before['contract_version_id'] ?? null) === null
+                && ($before['contract_revision'] ?? null) === null;
+        }
+
+        return $before['generation'] > 0
+            && $this->isCanonicalReference($before['contract_version_id'] ?? null)
+            && is_int($before['contract_revision'] ?? null);
     }
 }

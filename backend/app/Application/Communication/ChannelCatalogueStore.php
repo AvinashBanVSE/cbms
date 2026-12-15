@@ -253,6 +253,230 @@ final class ChannelCatalogueStore
         }, 3);
     }
 
+    /** Select a current Published version; injected safeguards must validate the exact qualification and applicability references. */
+    public function selectEffectiveVersion(
+        CanonicalIdentifier $catalogue,
+        int $expectedCatalogueVersion,
+        int $expectedGeneration,
+        CanonicalIdentifier $contractVersion,
+        int $expectedContractRevision,
+        CanonicalIdentifier $qualification,
+        CanonicalIdentifier $applicability,
+        CanonicalIdentifier $impactReview,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use (
+            $catalogue,
+            $expectedCatalogueVersion,
+            $expectedGeneration,
+            $contractVersion,
+            $expectedContractRevision,
+            $qualification,
+            $applicability,
+            $impactReview,
+            $actor,
+            $reason,
+        ): int {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            ChannelDispatchAdmissionFence::acquire($catalogue);
+            $catalogueRow = $this->lockCatalogue($catalogue);
+            $catalogueState = ChannelCatalogueState::from((string) $catalogueRow->state);
+            if ($catalogueRow->version !== $expectedCatalogueVersion || $catalogueState === ChannelCatalogueState::Archived) {
+                throw new InvalidArgumentException('Channel catalogue is unavailable or stale.');
+            }
+            $contractRow = $this->lockContract($contractVersion);
+            if ($contractRow->catalogue_id !== $catalogueRow->id
+                || $contractRow->revision !== $expectedContractRevision
+                || ChannelContractVersionState::from((string) $contractRow->state) !== ChannelContractVersionState::Published) {
+                throw new InvalidArgumentException('Published communication contract is unavailable or stale.');
+            }
+            $contract = $this->decode((string) $contractRow->contract);
+            ChannelContractDefinition::fromArray(ProviderChannel::from((string) $catalogueRow->channel), $contract, $this->adapters);
+
+            /** @var object{catalogue_id:string,contract_version_id:string,contract_revision:int,generation:int}|null $current */
+            $current = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogue->value)
+                ->lockForUpdate()->first();
+            $currentGeneration = $current === null ? 0 : (int) $current->generation;
+            if ($currentGeneration !== $expectedGeneration) {
+                throw new InvalidArgumentException('Effective communication contract selection is stale.');
+            }
+            $generation = $currentGeneration + 1;
+            $before = [
+                'catalogue_id' => $catalogueRow->id,
+                'catalogue_state' => $catalogueRow->state,
+                'catalogue_version' => (int) $catalogueRow->version,
+                'generation' => $currentGeneration,
+                'contract_version_id' => $current?->contract_version_id,
+                'contract_revision' => $current === null ? null : (int) $current->contract_revision,
+            ];
+            $after = [
+                'catalogue_id' => $catalogueRow->id,
+                'catalogue_state' => $catalogueRow->state,
+                'catalogue_version' => (int) $catalogueRow->version,
+                'generation' => $generation,
+                'contract_version_id' => $contractRow->id,
+                'contract_revision' => (int) $contractRow->revision,
+                'contract_state' => $contractRow->state,
+                'qualification_reference' => $qualification->value,
+                'applicability_reference' => $applicability->value,
+                'impact_review_reference' => $impactReview->value,
+            ];
+            $this->authority->verify('channel_contract_versions.select_effective', $actor, $before, $after, $reason);
+
+            $snapshot = [
+                'catalogue_id' => $catalogueRow->id,
+                'contract_version_id' => $contractRow->id,
+                'contract_revision' => (int) $contractRow->revision,
+                'generation' => $generation,
+            ];
+            DB::table('communication_channel_effective_contract_history')->insert([
+                'id' => CanonicalIdentifier::generate()->value,
+                'catalogue_id' => $catalogueRow->id,
+                'generation' => $generation,
+                'action' => 'selected',
+                'contract_version_id' => $contractRow->id,
+                'contract_revision' => $contractRow->revision,
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+                'recorded_at' => now(),
+            ]);
+            $selection = [
+                'contract_version_id' => $contractRow->id,
+                'contract_revision' => $contractRow->revision,
+                'generation' => $generation,
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'updated_at' => now(),
+            ];
+            if ($current === null) {
+                DB::table('communication_channel_effective_contracts')->insert([
+                    'catalogue_id' => $catalogueRow->id,
+                    ...$selection,
+                ]);
+            } else {
+                DB::table('communication_channel_effective_contracts')->where('catalogue_id', $catalogueRow->id)
+                    ->update($selection);
+            }
+
+            return $generation;
+        }, 3);
+    }
+
+    /** Activate or reactivate only with a current selected Published version and injected qualification evidence. */
+    public function activate(
+        CanonicalIdentifier $catalogue,
+        int $expectedVersion,
+        CanonicalIdentifier $qualification,
+        CanonicalIdentifier $applicability,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return $this->transitionCatalogue($catalogue, $expectedVersion, ChannelCatalogueState::Active,
+            ['qualification_reference' => $qualification->value, 'applicability_reference' => $applicability->value],
+            'channel_catalogue.activate', $actor, $reason);
+    }
+
+    /** Deactivate while fencing new dispatch admission and binding impact/cutoff evidence. */
+    public function deactivate(
+        CanonicalIdentifier $catalogue,
+        int $expectedVersion,
+        CanonicalIdentifier $impactReview,
+        CanonicalIdentifier $cutoff,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return $this->transitionCatalogue($catalogue, $expectedVersion, ChannelCatalogueState::Inactive,
+            ['impact_review_reference' => $impactReview->value, 'dispatch_cutoff_reference' => $cutoff->value],
+            'channel_catalogue.deactivate', $actor, $reason);
+    }
+
+    /** Archive is terminal and preserves all catalogue and effective-version references. */
+    public function archive(
+        CanonicalIdentifier $catalogue,
+        int $expectedVersion,
+        CanonicalIdentifier $impactReview,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return $this->transitionCatalogue($catalogue, $expectedVersion, ChannelCatalogueState::Archived,
+            ['impact_review_reference' => $impactReview->value], 'channel_catalogue.archive', $actor, $reason);
+    }
+
+    /** @param array<string,string> $evidence */
+    private function transitionCatalogue(
+        CanonicalIdentifier $catalogue,
+        int $expectedVersion,
+        ChannelCatalogueState $destination,
+        array $evidence,
+        string $operation,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($catalogue, $expectedVersion, $destination, $evidence, $operation, $actor, $reason): int {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            ChannelDispatchAdmissionFence::acquire($catalogue);
+            $row = $this->lockCatalogue($catalogue);
+            $state = ChannelCatalogueState::from((string) $row->state);
+            if ($row->version !== $expectedVersion || ! $state->allowsTransitionTo($destination)) {
+                throw new InvalidArgumentException('Channel catalogue is unavailable, stale, or not eligible for this transition.');
+            }
+            $activationEvidence = [];
+            if ($destination === ChannelCatalogueState::Active) {
+                /** @var object{contract_version_id:string,contract_revision:int}|null $selection */
+                $selection = DB::table('communication_channel_effective_contracts')->where('catalogue_id', $row->id)
+                    ->lockForUpdate()->first();
+                if ($selection === null) {
+                    throw new InvalidArgumentException('Channel activation requires a selected qualified contract.');
+                }
+                /** @var object{id:string,catalogue_id:string,revision:int,state:string,contract:string}|null $contract */
+                $contract = DB::table('communication_channel_contract_versions')->where('id', $selection->contract_version_id)
+                    ->lockForUpdate()->first();
+                if ($contract === null || $contract->catalogue_id !== $row->id
+                    || $contract->revision !== $selection->contract_revision
+                    || ChannelContractVersionState::from((string) $contract->state) !== ChannelContractVersionState::Published) {
+                    throw new InvalidArgumentException('Channel activation requires a current Published contract.');
+                }
+                $activationEvidence = ['selected_contract' => [
+                    'contract_version_id' => $selection->contract_version_id,
+                    'contract_revision' => (int) $selection->contract_revision,
+                    'generation' => (int) $selection->generation,
+                ]];
+            }
+
+            $next = $expectedVersion + 1;
+            $before = $this->catalogueSnapshot($row);
+            $after = [
+                ...$before,
+                'state' => $destination->value,
+                'version' => $next,
+                ...$evidence,
+                ...$activationEvidence,
+            ];
+            $this->authority->verify($operation, $actor, $before, $after, $reason);
+            $action = match ($destination) {
+                ChannelCatalogueState::Active => 'activated',
+                ChannelCatalogueState::Inactive => 'deactivated',
+                ChannelCatalogueState::Archived => 'archived',
+                ChannelCatalogueState::Draft => throw new InvalidArgumentException('Channel catalogue cannot transition to Draft.'),
+            };
+            $this->appendCatalogueHistory($row->id, $next, $action, $row->state, $destination->value,
+                $actor, $reason, $after);
+            DB::table('communication_channel_catalogues')->where('id', $row->id)->update([
+                'state' => $destination->value,
+                'version' => $next,
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'updated_at' => now(),
+            ]);
+
+            return $next;
+        }, 3);
+    }
+
     /** Discard only a Draft; discarded contracts cannot be edited or revived. */
     public function discardVersion(
         CanonicalIdentifier $contractVersion,
@@ -284,7 +508,7 @@ final class ChannelCatalogueStore
         }, 3);
     }
 
-    /** @return array{catalogue: list<array<string,mixed>>, contracts: list<array<string,mixed>>} */
+    /** @return array{catalogue: list<array<string,mixed>>, contracts: list<array<string,mixed>>, effective_contracts: list<array<string,mixed>>} */
     public function history(CanonicalIdentifier $catalogue, CanonicalIdentifier $actor): array
     {
         return DB::transaction(function () use ($catalogue, $actor): array {
@@ -300,6 +524,9 @@ final class ChannelCatalogueStore
                 ->join('communication_channel_contract_versions as contract', 'contract.id', '=', 'history.contract_version_id')
                 ->where('contract.catalogue_id', $catalogue->value)->orderBy('history.contract_version_id')->orderBy('history.revision')
                 ->get()->all();
+            /** @var list<object> $effectiveRows */
+            $effectiveRows = DB::table('communication_channel_effective_contract_history')
+                ->where('catalogue_id', $catalogue->value)->orderBy('generation')->get()->all();
             $catalogueHistory = [];
             foreach ($catalogueRows as $row) {
                 $catalogueHistory[] = $this->rowValues($row);
@@ -308,8 +535,13 @@ final class ChannelCatalogueStore
             foreach ($contractRows as $row) {
                 $contractHistory[] = $this->rowValues($row);
             }
+            $effectiveHistory = [];
+            foreach ($effectiveRows as $row) {
+                $effectiveHistory[] = $this->rowValues($row);
+            }
 
-            return ['catalogue' => $catalogueHistory, 'contracts' => $contractHistory];
+            return ['catalogue' => $catalogueHistory, 'contracts' => $contractHistory,
+                'effective_contracts' => $effectiveHistory];
         }, 3);
     }
 
