@@ -1176,6 +1176,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(1, DB::table('authorization_roles')->where('owner_id', $owner->id->value)->count());
         $this->deny(fn () => $execute(new RoleCommand('roles.create', $owner, 'Different intent', name: 'Other'), 'create'));
         $grant = new RoleCommand('assignments.grant', $owner, 'Staff access', $role, 1, subject: $subject->account);
+        [$foreign] = $this->account($this->business('organization'));
+        $this->deny(fn () => $execute(new RoleCommand('assignments.grant', $owner, 'Incorrect tenant',
+            $role, 1, subject: $foreign->account), 'wrong-tenant'));
+        self::assertDatabaseMissing('authorization_role_assignments', ['role_id' => $role->value]);
         $assignment = CanonicalIdentifier::fromString($execute($grant, 'assign'));
         self::assertSame($assignment->value, $execute($grant, 'assign'));
         $revision = new RoleCommand('roles.revise', $owner, 'Review dispatch', $role, 1, 'Dispatch II', 'Second version', $permissions);

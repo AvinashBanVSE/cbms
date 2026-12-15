@@ -64,7 +64,7 @@ final readonly class RoleCommand
 
     public function target(): string
     {
-        return $this->record?->value ?? $this->owner->id->value;
+        return ($this->record ?? $this->owner->id)->value;
     }
 
     /** @return array<string,mixed> */
@@ -82,7 +82,15 @@ final readonly class RoleCommand
     {
         SecurityChangeFence::assertHeld();
         if ($this->operation === 'assignments.grant') {
-            return [$this->subject?->value ?? throw new InvalidArgumentException('Missing assignment account.')];
+            $account = $this->subject ?? throw new InvalidArgumentException('Missing assignment account.');
+            $scope = new AuthorityScope;
+            $home = $scope->accountContext($account);
+            if ($home->id->value !== $this->owner->id->value
+                && (! $scope->isDirectChild($home, $this->owner) || ! $scope->associated($account, $this->owner))) {
+                throw new InvalidArgumentException('Assignment account outside the Role owner.');
+            }
+
+            return [$account->value];
         }
         $query = DB::table('authorization_role_assignments')->where('role_id', $this->target());
         if ($this->operation === 'assignments.revoke') {
