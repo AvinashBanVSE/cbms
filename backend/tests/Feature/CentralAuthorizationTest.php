@@ -42,7 +42,9 @@ use App\Application\Authorization\FoundationAuthorization;
 use App\Application\Authorization\RoleChangeAuthority;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
+use App\Application\Communication\AuthenticatedChannelCatalogueChange;
 use App\Application\Communication\AuthenticatedProviderConfigurationChange;
+use App\Application\Communication\ChannelCatalogueStore;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
@@ -365,6 +367,88 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ), $unprivileged->account, 'configuration outside current scope'));
         self::assertSame(2, DB::table('communication_provider_configurations')->count());
         self::assertCount(2, $safeguardCalls);
+    }
+
+    public function test_channel_catalogue_writer_rechecks_main_session_and_fences_history_access(): void
+    {
+        $main = $this->portal();
+        [$root, $session] = $this->account($main, mfa: true);
+        $this->installRoot($main, $root);
+        $safeguardCalls = [];
+        $safeguards = new class($safeguardCalls) implements AuthorityChangeGuard
+        {
+            /** @var list<array{operation:string,actor:string,source:string,reference:string}> */
+            public array $calls;
+
+            /** @param list<array{operation:string,actor:string,source:string,reference:string}> $calls */
+            public function __construct(array &$calls)
+            {
+                $this->calls = &$calls;
+            }
+
+            public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+            {
+                SecurityChangeFence::assertHeld();
+                $authority = $after['authority'] ?? null;
+                if (! in_array($operation, ['channel_catalogue.metadata_edit', 'channel_contract_versions.create_edit',
+                    'channel_contract_versions.validate', 'channel_contract_versions.publish',
+                    'channel_catalogue.view_history'], true)
+                    || $actor === null || $reason === '' || ! is_array($authority)
+                    || ! is_string($authority['source'] ?? null) || ! is_string($authority['reference'] ?? null)) {
+                    throw new InvalidArgumentException('Incomplete authenticated channel safeguards.');
+                }
+                $this->calls[] = ['operation' => $operation, 'actor' => $actor->value,
+                    'source' => $authority['source'], 'reference' => $authority['reference']];
+            }
+        };
+        $adapters = new ProviderAdapterRegistry;
+        $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
+            ProviderChannel::Email->value => [ProviderAdapterCapability::DeliveryEvidence],
+        ]));
+        $store = new ChannelCatalogueStore(
+            new AuthenticatedChannelCatalogueChange($this->evaluator, $root, $session, self::SECRET, $safeguards),
+            $adapters,
+        );
+        $catalogue = $store->register(ProviderChannel::Email, ['label' => 'Email'], $root->account, 'register channel');
+        $store->editMetadata($catalogue, 1, ['label' => 'Transactional email'], $root->account, 'edit Main catalogue');
+        $contract = $store->createVersion($catalogue, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['delivery_evidence'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $root->account, 'create Main contract');
+        $store->validateVersion($contract, $root->account, 'validate Main contract');
+        self::assertSame(2, $store->publishVersion($contract, 1, $root->account, 'publish Main contract'));
+        $history = $store->history($catalogue, $root->account);
+
+        self::assertCount(2, $history['catalogue']);
+        self::assertCount(2, $history['contracts']);
+        self::assertSame(['channel_catalogue.metadata_edit', 'channel_contract_versions.create_edit',
+            'channel_contract_versions.validate', 'channel_contract_versions.publish', 'channel_catalogue.view_history'],
+            array_column($safeguardCalls, 'operation'));
+        self::assertSame(['protected', 'protected', 'protected', 'protected', 'protected'],
+            array_column($safeguardCalls, 'source'));
+        self::assertSame($root->account->value, $safeguardCalls[0]['actor']);
+
+        $wrongSecret = new ChannelCatalogueStore(
+            new AuthenticatedChannelCatalogueChange($this->evaluator, $root, $session, 'invalid-session-secret', $safeguards),
+            $adapters,
+        );
+        $this->deny(fn () => $wrongSecret->editMetadata($catalogue, 2, ['label' => 'Denied edit'],
+            $root->account, 'invalid current session secret'));
+        self::assertSame(2, (int) DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('version'));
+        self::assertCount(5, $safeguardCalls);
+
+        $provider = $this->business('provider');
+        [$providerActor, $providerSession] = $this->account($provider);
+        $foreignContext = new ChannelCatalogueStore(
+            new AuthenticatedChannelCatalogueChange($this->evaluator, $providerActor, $providerSession, self::SECRET, $safeguards),
+            $adapters,
+        );
+        $this->deny(fn () => $foreignContext->editMetadata($catalogue, 2, ['label' => 'Foreign context'],
+            $providerActor->account, 'attempt outside Main Portal'));
+        self::assertCount(5, $safeguardCalls);
     }
 
     public function test_session_policy_requires_exact_jurisdiction_scope_and_current_permission(): void

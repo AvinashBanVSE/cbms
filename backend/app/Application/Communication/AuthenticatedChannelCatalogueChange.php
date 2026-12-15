@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Authorization\CentralAuthorization;
+use App\Application\Execution\TrustedContext;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use SensitiveParameter;
+
+/** Rechecks current Main Portal authority before the owning channel-catalogue safeguards run. */
+final readonly class AuthenticatedChannelCatalogueChange implements AuthorityChangeGuard
+{
+    /** @var list<string> */
+    private const OPERATIONS = [
+        'channel_catalogue.metadata_edit',
+        'channel_contract_versions.create_edit',
+        'channel_contract_versions.validate',
+        'channel_contract_versions.publish',
+        'channel_contract_versions.discard',
+        'channel_catalogue.view_history',
+    ];
+
+    public function __construct(
+        private CentralAuthorization $authorization,
+        private TrustedContext $actor,
+        private CanonicalIdentifier $session,
+        #[SensitiveParameter] private string $secret,
+        private AuthorityChangeGuard $safeguards,
+    ) {}
+
+    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    public function verify(
+        string $operation,
+        ?CanonicalIdentifier $actor,
+        array $before,
+        array $after,
+        string $reason,
+    ): void {
+        SecurityChangeFence::assertHeld();
+        if (! in_array($operation, self::OPERATIONS, true)
+            || $actor?->value !== $this->actor->account->value
+            || $reason === '' || trim($reason) !== $reason || strlen($reason) > 500) {
+            throw new InvalidArgumentException('Channel catalogue operation is unavailable.');
+        }
+
+        $mainId = DB::table('main_portal_identity')->where('slot', 1)->value('id');
+        if (! is_string($mainId) || $this->actor->kind !== 'main' || $this->actor->context->value !== $mainId) {
+            throw new InvalidArgumentException('Main Portal channel authority is unavailable.');
+        }
+        $catalogueId = $this->catalogueId($operation, $before, $after);
+        if (! DB::table('communication_channel_catalogues')->where('id', $catalogueId)->exists()) {
+            throw new InvalidArgumentException('Channel catalogue operation is unavailable.');
+        }
+        $this->assertOperationSnapshot($operation, $before, $after, $catalogueId);
+
+        $grant = $this->authorization->businessGrant(
+            $this->actor,
+            $this->session,
+            $this->secret,
+            $operation,
+            CanonicalIdentifier::fromString($mainId),
+        );
+        $authorizedAfter = [...$after, 'authority' => ['source' => $grant->source, 'reference' => $grant->id]];
+        $this->safeguards->verify($operation, $actor, $before, $authorizedAfter, $reason);
+    }
+
+    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    private function catalogueId(string $operation, array $before, array $after): string
+    {
+        $value = $operation === 'channel_catalogue.view_history'
+            ? ($after['catalogue_id'] ?? null)
+            : ($after['catalogue_id'] ?? $before['catalogue_id'] ?? $after['id'] ?? $before['id'] ?? null);
+        if (! is_string($value)) {
+            throw new InvalidArgumentException('Channel catalogue operation is unavailable.');
+        }
+        try {
+            CanonicalIdentifier::fromString($value);
+        } catch (InvalidArgumentException $exception) {
+            throw new InvalidArgumentException('Channel catalogue operation is unavailable.', previous: $exception);
+        }
+
+        return $value;
+    }
+
+    /** @param array<string,mixed> $before @param array<string,mixed> $after */
+    private function assertOperationSnapshot(string $operation, array $before, array $after, string $catalogueId): void
+    {
+        $valid = match ($operation) {
+            'channel_catalogue.metadata_edit' => ($before['id'] ?? null) === $catalogueId
+                && ($after['id'] ?? null) === $catalogueId
+                && ($before['state'] ?? null) === ChannelCatalogueState::Draft->value
+                && ($after['state'] ?? null) === ChannelCatalogueState::Draft->value
+                && is_int($before['version'] ?? null)
+                && ($after['version'] ?? null) === $before['version'] + 1,
+            'channel_contract_versions.create_edit' => ($after['catalogue_id'] ?? $before['id'] ?? null) === $catalogueId
+                && ($after['state'] ?? null) === ChannelContractVersionState::Draft->value
+                && (($before['catalogue_id'] ?? null) === null
+                    ? (($before['id'] ?? null) === $catalogueId
+                        && ($before['state'] ?? null) === ChannelCatalogueState::Draft->value
+                        && ($after['revision'] ?? null) === 1)
+                    : (($before['id'] ?? null) === ($after['id'] ?? null)
+                        && ($before['state'] ?? null) === ChannelContractVersionState::Draft->value
+                        && is_int($before['revision'] ?? null)
+                        && ($after['revision'] ?? null) === $before['revision'] + 1)),
+            'channel_contract_versions.validate' => ($before['id'] ?? null) === ($after['id'] ?? null)
+                && ($before['catalogue_id'] ?? null) === $catalogueId
+                && ($after['catalogue_id'] ?? null) === $catalogueId
+                && in_array($before['state'] ?? null, [ChannelContractVersionState::Draft->value,
+                    ChannelContractVersionState::Published->value], true)
+                && ($after['state'] ?? null) === $before['state']
+                && ($after['validation'] ?? null) === ['registered_capability' => true, 'external_qualification' => 'not_assessed'],
+            'channel_contract_versions.publish' => ($before['id'] ?? null) === ($after['id'] ?? null)
+                && ($before['catalogue_id'] ?? null) === $catalogueId
+                && ($after['catalogue_id'] ?? null) === $catalogueId
+                && ($before['state'] ?? null) === ChannelContractVersionState::Draft->value
+                && ($after['state'] ?? null) === ChannelContractVersionState::Published->value
+                && is_int($before['revision'] ?? null)
+                && ($after['revision'] ?? null) === $before['revision'] + 1,
+            'channel_contract_versions.discard' => ($before['id'] ?? null) === ($after['id'] ?? null)
+                && ($before['catalogue_id'] ?? null) === $catalogueId
+                && ($after['catalogue_id'] ?? null) === $catalogueId
+                && ($before['state'] ?? null) === ChannelContractVersionState::Draft->value
+                && ($after['state'] ?? null) === ChannelContractVersionState::Discarded->value
+                && is_int($before['revision'] ?? null)
+                && ($after['revision'] ?? null) === $before['revision'] + 1,
+            'channel_catalogue.view_history' => $before === ['catalogue_id' => $catalogueId]
+                && $after === $before,
+            default => false,
+        };
+
+        if (! $valid) {
+            throw new InvalidArgumentException('Channel catalogue operation snapshot is unavailable.');
+        }
+    }
+}

@@ -287,27 +287,30 @@ final class ChannelCatalogueStore
     /** @return array{catalogue: list<array<string,mixed>>, contracts: list<array<string,mixed>>} */
     public function history(CanonicalIdentifier $catalogue, CanonicalIdentifier $actor): array
     {
-        $this->authority->verify('channel_catalogue.view_history', $actor,
-            ['catalogue_id' => $catalogue->value], ['catalogue_id' => $catalogue->value], 'view communication history');
+        return DB::transaction(function () use ($catalogue, $actor): array {
+            SecurityChangeFence::acquire();
+            $this->authority->verify('channel_catalogue.view_history', $actor,
+                ['catalogue_id' => $catalogue->value], ['catalogue_id' => $catalogue->value], 'view communication history');
 
-        /** @var list<object> $catalogueRows */
-        $catalogueRows = DB::table('communication_channel_catalogue_history')->where('catalogue_id', $catalogue->value)
-            ->orderBy('version')->get()->all();
-        /** @var list<object> $contractRows */
-        $contractRows = DB::table('communication_channel_contract_history as history')
-            ->join('communication_channel_contract_versions as contract', 'contract.id', '=', 'history.contract_version_id')
-            ->where('contract.catalogue_id', $catalogue->value)->orderBy('history.contract_version_id')->orderBy('history.revision')
-            ->get()->all();
-        $catalogueHistory = [];
-        foreach ($catalogueRows as $row) {
-            $catalogueHistory[] = $this->rowValues($row);
-        }
-        $contractHistory = [];
-        foreach ($contractRows as $row) {
-            $contractHistory[] = $this->rowValues($row);
-        }
+            /** @var list<object> $catalogueRows */
+            $catalogueRows = DB::table('communication_channel_catalogue_history')->where('catalogue_id', $catalogue->value)
+                ->orderBy('version')->get()->all();
+            /** @var list<object> $contractRows */
+            $contractRows = DB::table('communication_channel_contract_history as history')
+                ->join('communication_channel_contract_versions as contract', 'contract.id', '=', 'history.contract_version_id')
+                ->where('contract.catalogue_id', $catalogue->value)->orderBy('history.contract_version_id')->orderBy('history.revision')
+                ->get()->all();
+            $catalogueHistory = [];
+            foreach ($catalogueRows as $row) {
+                $catalogueHistory[] = $this->rowValues($row);
+            }
+            $contractHistory = [];
+            foreach ($contractRows as $row) {
+                $contractHistory[] = $this->rowValues($row);
+            }
 
-        return ['catalogue' => $catalogueHistory, 'contracts' => $contractHistory];
+            return ['catalogue' => $catalogueHistory, 'contracts' => $contractHistory];
+        }, 3);
     }
 
     /** @return object{id: string, channel: string, state: string, metadata: string, version: int} */
