@@ -128,7 +128,6 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         $registry = new OperationRegistry(new TypedConfiguration);
         $this->catalogue->synchronizeFoundation($registry);
         $bindings = [
-            'channel_catalogue.register' => 'G12.H001',
             'channel_catalogue.metadata_edit' => 'G12.H002',
             'channel_contract_versions.create_edit' => 'G12.H003',
             'channel_contract_versions.validate' => 'G12.H004',
