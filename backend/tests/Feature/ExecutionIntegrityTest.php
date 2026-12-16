@@ -211,7 +211,7 @@ final class ExecutionIntegrityTest extends TestCase
             ]);
         }
 
-        $environment = static function (string $label, string $subject, string $attempt, bool $hold) use ($database, $pool, $barrier): array {
+        $environment = static function (string $label, string $subject, string $attempt, bool $hold, string $action = 'reserve', string $allocation = '') use ($database, $pool, $barrier): array {
             return array_merge(getenv() ?: [], [
                 'APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_HOST' => (string) $database['host'],
                 'DB_PORT' => (string) $database['port'], 'DB_DATABASE' => (string) $database['database'],
@@ -219,14 +219,15 @@ final class ExecutionIntegrityTest extends TestCase
                 'CBMS_TEST_DB_MODE' => 'fixture', 'CBMS_CAPACITY_POOL' => $pool,
                 'CBMS_CAPACITY_SUBJECT' => $subject, 'CBMS_CAPACITY_ATTEMPT' => $attempt,
                 'CBMS_CAPACITY_BARRIER' => $barrier, 'CBMS_CAPACITY_LABEL' => $label,
-                'CBMS_CAPACITY_HOLD' => $hold ? '1' : '0',
+                'CBMS_CAPACITY_HOLD' => $hold ? '1' : '0', 'CBMS_CAPACITY_ACTION' => $action,
+                'CBMS_CAPACITY_ALLOCATION' => $allocation,
             ]);
         };
-        $start = static function (string $label, string $subject, string $attempt, bool $hold) use ($environment): array {
+        $start = static function (string $label, string $subject, string $attempt, bool $hold, string $action = 'reserve', string $allocation = '') use ($environment): array {
             $pipes = [];
             $process = proc_open([PHP_BINARY, __DIR__.'/../Support/capacity-reservation-concurrency-worker.php'],
                 [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes,
-                dirname(__DIR__, 2), $environment($label, $subject, $attempt, $hold));
+                dirname(__DIR__, 2), $environment($label, $subject, $attempt, $hold, $action, $allocation));
             if (! is_resource($process)) {
                 throw new RuntimeException('Independent capacity process failed to start.');
             }
@@ -263,7 +264,7 @@ final class ExecutionIntegrityTest extends TestCase
         $workers = [];
         try {
             $workers['winner'] = $start('winner', 'subject-winner', $winnerAttempt, true);
-            $waitFor($barrier.'/reserved-ready');
+            $waitFor($barrier.'/ready-winner');
             $workers['loser'] = $start('loser', 'subject-loser', $loserAttempt, false);
             $waitFor($barrier.'/pid-loser');
             $deadline = microtime(true) + 10;
@@ -286,6 +287,29 @@ final class ExecutionIntegrityTest extends TestCase
             self::assertDatabaseHas('capacity_allocations', ['pool_key' => $pool, 'subject_key' => 'subject-winner',
                 'attempt_id' => $winnerAttempt, 'state' => 'reserved']);
             self::assertDatabaseMissing('capacity_allocations', ['pool_key' => $pool, 'subject_key' => 'subject-loser']);
+            $allocationId = (string) DB::table('capacity_allocations')->where('pool_key', $pool)->value('id');
+            unlink($barrier.'/release');
+            $workers['convert-first'] = $start('convert-first', 'subject-winner', $winnerAttempt, true, 'convert', $allocationId);
+            $waitFor($barrier.'/ready-convert-first');
+            $workers['convert-second'] = $start('convert-second', 'subject-winner', $winnerAttempt, false, 'convert', $allocationId);
+            $waitFor($barrier.'/pid-convert-second');
+            $deadline = microtime(true) + 10;
+            do {
+                $waiting = DB::table('pg_stat_activity')->where('application_name', 'cbms-capacity-convert-second')
+                    ->where('wait_event_type', 'Lock')->exists();
+                if (! $waiting && microtime(true) >= $deadline) {
+                    throw new RuntimeException('Competing conversion process did not wait on the execution lock.');
+                }
+                if (! $waiting) {
+                    usleep(10_000);
+                }
+            } while (! $waiting);
+            file_put_contents($barrier.'/release', 'go', LOCK_EX);
+            self::assertSame('converted', $finish($workers['convert-first'])['outcome']);
+            self::assertSame('converted', $finish($workers['convert-second'])['outcome']);
+            self::assertSame(1, DB::table('capacity_allocations')->where('pool_key', $pool)
+                ->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
+            self::assertDatabaseHas('capacity_allocations', ['id' => $allocationId, 'state' => 'consumed']);
         } finally {
             file_put_contents($barrier.'/release', 'go', LOCK_EX);
             foreach ($workers as $worker) {

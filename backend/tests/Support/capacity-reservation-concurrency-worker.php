@@ -15,7 +15,10 @@ $subject = getenv('CBMS_CAPACITY_SUBJECT') ?: '';
 $attempt = getenv('CBMS_CAPACITY_ATTEMPT') ?: '';
 $barrier = getenv('CBMS_CAPACITY_BARRIER') ?: '';
 $label = getenv('CBMS_CAPACITY_LABEL') ?: '';
-if ($pool === '' || $subject === '' || $attempt === '' || $barrier === '' || $label === '') {
+$action = getenv('CBMS_CAPACITY_ACTION') ?: 'reserve';
+$allocation = getenv('CBMS_CAPACITY_ALLOCATION') ?: '';
+if ($pool === '' || $subject === '' || $attempt === '' || $barrier === '' || $label === ''
+    || ! in_array($action, ['reserve', 'convert'], true) || ($action === 'convert' && $allocation === '')) {
     fwrite(STDERR, "Invalid capacity worker configuration.\n");
     exit(2);
 }
@@ -26,9 +29,14 @@ try {
     DB::selectOne('SELECT set_config(?, ?, false)', ['application_name', 'cbms-capacity-'.$label]);
     DB::beginTransaction();
     file_put_contents($barrier.'/pid-'.$label, (string) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, LOCK_EX);
-    $allocation = (new CapacityReservation)->reserve($pool, $subject, $attempt, 60);
+    $capacity = new CapacityReservation;
+    if ($action === 'reserve') {
+        $allocation = $capacity->reserve($pool, $subject, $attempt, 60);
+    } else {
+        $capacity->convert($pool, $allocation, $attempt);
+    }
     if (getenv('CBMS_CAPACITY_HOLD') === '1') {
-        file_put_contents($barrier.'/reserved-ready', 'ready', LOCK_EX);
+        file_put_contents($barrier.'/ready-'.$label, 'ready', LOCK_EX);
         $deadline = microtime(true) + 15;
         while (! is_file($barrier.'/release')) {
             if (microtime(true) >= $deadline) {
@@ -38,7 +46,7 @@ try {
         }
     }
     DB::commit();
-    fwrite(STDOUT, json_encode(['outcome' => 'reserved', 'allocation' => $allocation], JSON_THROW_ON_ERROR));
+    fwrite(STDOUT, json_encode(['outcome' => $action === 'reserve' ? 'reserved' : 'converted', 'allocation' => $allocation], JSON_THROW_ON_ERROR));
 } catch (InvalidArgumentException $error) {
     while (DB::transactionLevel() > 0) {
         DB::rollBack();
