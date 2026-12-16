@@ -947,6 +947,7 @@ final class ApprovalArchitectureTest extends TestCase
         $initialRequestCount = DB::table('approval_requests')->count();
         $operation = new ApprovalOperationFake;
         $service = $this->service($operation);
+        $operation->currentProtectedOwner = true;
         $context = ApprovalResolutionContext::fromVerifiedFacts('owner-1', 'account-1', 'business-1', 'orders.change', 'target-1', protectedOwner: true);
         $input = new ApprovalRequestInput(hash('sha256', 'owner'), $context, ['amount' => 1], CarbonImmutable::now(), CarbonImmutable::now()->addMinute(), 'owner-1');
         $submission = $this->submitWithCurrentPolicies($service, $input, $operation, [$this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)])]);
@@ -958,6 +959,35 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertSame('result', $service->executeDirect($context, 'owner-exec', $input->payload));
         $this->assertSame(1, $operation->calls);
         $this->assertSame(1, DB::table('mandatory_audit')->whereJsonContains('facts', ['protected_owner_direct_authority' => true])->count());
+    }
+
+    public function test_current_writer_must_confirm_protected_authority_and_exact_facts_even_without_a_policy(): void
+    {
+        $operation = new ApprovalOperationFake;
+        $operation->conditionParameterDefinitions = ['risk' => new ApprovalConditionParameter(ApprovalConditionType::INTEGER,
+            [ApprovalConditionOperator::EQUALS])];
+        $service = $this->service($operation);
+        foreach ([true, false] as $protected) {
+            $context = ApprovalResolutionContext::fromVerifiedFacts('writer', 'account-1', 'business-1', 'orders.change',
+                'target-1', facts: ['risk' => 2], protectedOwner: $protected, governingEntity: 'business-1');
+            $input = new ApprovalRequestInput(hash('sha256', 'stale-writer'), $context, [], CarbonImmutable::now(),
+                CarbonImmutable::now()->addMinute(), 'writer');
+            foreach ([[! $protected, ['risk' => 2]], [$protected, []], [$protected, ['risk' => 3]]] as [$owner, $facts]) {
+                $operation->currentProtectedOwner = $owner;
+                $operation->currentFacts = $facts;
+                foreach ([fn () => $service->submit($input, $operation, []),
+                    fn () => $service->executeDirect($context, $input->requestKey, [])] as $write) {
+                    try {
+                        $write();
+                        self::fail('Stale authority or condition evidence was accepted.');
+                    } catch (ApprovalSecureError) {
+                        self::assertSame(0, $operation->calls);
+                    }
+                }
+            }
+            self::assertDatabaseMissing('execution_attempts', ['request_key' => $input->requestKey]);
+            self::assertDatabaseMissing('approval_requests', ['request_key' => $input->requestKey]);
+        }
     }
 
     public function test_ordinary_direct_execution_observes_current_policy_without_an_approval_floor(): void
@@ -1010,6 +1040,7 @@ final class ApprovalArchitectureTest extends TestCase
     {
         $operation = new ApprovalOperationFake;
         $service = $this->service($operation);
+        $operation->currentProtectedOwner = true;
         $context = ApprovalResolutionContext::fromVerifiedFacts('owner-1', 'account-1', 'business-1', 'orders.change', 'target-1', protectedOwner: true);
         $otherTarget = ApprovalResolutionContext::fromVerifiedFacts('owner-1', 'account-1', 'business-1', 'orders.change', 'target-2', protectedOwner: true);
         $service->executeDirect($context, 'owner-replay', ['amount' => 1]);

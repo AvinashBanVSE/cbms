@@ -393,6 +393,8 @@ Master §§11.18–11.19 govern the review boundary. `SensitiveClearanceGovernan
 
 ## Audit A-02 mandatory actual condition types
 
+The Approval coordinator refreshes requester evidence under operation and policy locks before submission or direct execution. Protected direct execution requires matching current protected authority. A changed target, beneficiary set or actual fact denies the operation. The reviewed path compares current requester facts with the operation context before evaluating current requirements.
+
 Master §11.9 and BA.R26 govern `ApprovalCondition::matches`. Non-EXISTS actual facts pass the same scalar type validation as configured scalar values before any PHP comparison or membership operation. `ApprovalArchitectureTest::test_invalid_actual_condition_facts_cannot_resolve_to_no_approval` tests wrong-type mandatory facts through `ApprovalPolicyResolver` and requires an exception for each case. `ApprovalOperationContract::conditionParameters()` supplies development-owned parameter types, allowed operators and enum domains; `ApprovalOperationRegistry` snapshots those definitions at exact operation registration, and `ApprovalPolicyResolver` verifies persisted conditions and server facts against that snapshot. `ApprovalArchitectureTest::test_persisted_enum_conditions_require_exact_registered_domains` and `ApprovalParameterRegistrationTest` cover rehydrated definitions, missing/foreign/narrow domains, mismatched type/operator and immutable registration. Production operation-specific bindings and serving qualification remain GF-04D responsibilities.
 
 ## Audit A-05 equivalent approval policies

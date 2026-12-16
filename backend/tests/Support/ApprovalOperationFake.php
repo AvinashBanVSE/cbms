@@ -43,6 +43,11 @@ final class ApprovalOperationFake implements ApprovalOperationContract
 
     public bool $currentRequesterEvidenceAvailable = true;
 
+    public bool $currentProtectedOwner = false;
+
+    /** @var array<string,mixed>|null */
+    public ?array $currentFacts = null;
+
     /** @var list<string>|null */
     public ?array $requiredValidationRoles = null;
 
@@ -102,7 +107,7 @@ final class ApprovalOperationFake implements ApprovalOperationContract
             $requesterReference, $actorContext->accountContext, $actorContext->businessContext,
             $actorContext->operation, $actorContext->targetReference,
             $this->currentRequesterRoles ?? $actorContext->roleReferences,
-            $actorContext->beneficiaryReferences, $actorContext->facts, false,
+            $actorContext->beneficiaryReferences, $this->currentFacts ?? $actorContext->facts, $this->currentProtectedOwner,
             $actorContext->governingEntity !== '' ? $actorContext->governingEntity : $actorContext->businessContext,
         );
     }

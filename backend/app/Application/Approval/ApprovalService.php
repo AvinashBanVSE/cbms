@@ -96,8 +96,12 @@ final class ApprovalService
                 $operation->acquireEffectFence();
                 ApprovalPolicyStore::lockApplicability($input->context->accountContext, $input->context->businessContext, $input->context->operation);
                 $this->lockEffectKeys($effectKeys);
-                $currentPolicies = (new ApprovalPolicyStore)->currentForContext($input->context);
-                $currentResolution = $this->policies->resolve($input->context, $currentPolicies, $parameters);
+                $current = $this->currentWriter($operation, $input->context);
+                if ($current->roleReferences !== $input->context->roleReferences) {
+                    throw new ApprovalSecureError;
+                }
+                $currentPolicies = (new ApprovalPolicyStore)->currentForContext($current);
+                $currentResolution = $this->policies->resolve($current, $currentPolicies, $parameters);
                 if ($this->policySignature($currentResolution) !== $policySignature) {
                     throw new ApprovalSecureError;
                 }
@@ -508,21 +512,14 @@ final class ApprovalService
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             $this->lockEffectKeys($effectKeys);
             $this->assertNoUnresolvedIntent($operation, $context, $payload, null, $effectKeys);
-            if (! $context->protectedOwner) {
-                $current = $operation->currentRequesterContext($context, $context->actorReference);
-                if ($current === null || $current->actorReference !== $context->actorReference
-                    || $current->accountContext !== $context->accountContext || $current->businessContext !== $context->businessContext
-                    || $current->operation !== $context->operation || $current->targetReference !== $context->targetReference
-                    || $current->beneficiaryReferences !== $context->beneficiaryReferences
-                    || $current->governingEntity !== $context->governingEntity || $current->protectedOwner) {
-                    throw new ApprovalSecureError;
-                }
+            $current = $this->currentWriter($operation, $context);
+            if (! $current->protectedOwner) {
                 $currentPolicies = (new ApprovalPolicyStore)->currentForContext($current);
                 if ($this->policies->resolve($current, $currentPolicies, $this->operations->conditionParameters($operation->identity()))->required) {
                     throw new ApprovalSecureError;
                 }
-                $context = $current;
             }
+            $context = $current;
 
             $operation->validateRequest($context, $payload);
 
@@ -795,6 +792,23 @@ final class ApprovalService
         }
     }
 
+    /** Re-read the writer under the effect and policy locks, including protected direct authority. */
+    private function currentWriter(ApprovalOperationContract $operation, ApprovalResolutionContext $context): ApprovalResolutionContext
+    {
+        $current = $operation->currentRequesterContext($context, $context->actorReference);
+        if ($current === null || $current->actorReference !== $context->actorReference
+            || $current->accountContext !== $context->accountContext || $current->businessContext !== $context->businessContext
+            || $current->operation !== $context->operation || $current->targetReference !== $context->targetReference
+            || $current->beneficiaryReferences !== $context->beneficiaryReferences
+            || $current->governingEntity !== ($context->governingEntity !== '' ? $context->governingEntity : $context->businessContext)
+            || $current->protectedOwner !== $context->protectedOwner
+            || $this->canonicalJson($current->facts) !== $this->canonicalJson($context->facts)) {
+            throw new ApprovalSecureError;
+        }
+
+        return $current;
+    }
+
     private function assertRegisteredOperation(ApprovalOperationContract $operation): void
     {
         try {
@@ -897,7 +911,9 @@ final class ApprovalService
             || $currentRequester->businessContext !== $request->business_context
             || $currentRequester->operation !== $request->operation
             || $currentRequester->targetReference !== $request->target_reference
-            || $currentRequester->governingEntity !== $request->governing_entity) {
+            || $currentRequester->governingEntity !== $request->governing_entity
+            || $currentRequester->beneficiaryReferences !== $this->decodeStringList($request->beneficiary_references)
+            || $this->canonicalJson($currentRequester->facts) !== $this->canonicalJson($context->facts)) {
             return false;
         }
         $policyContext = ApprovalResolutionContext::fromVerifiedFacts(
