@@ -4,7 +4,13 @@
 
 This is the sole current implementation, verification and acceptance status register. Record actual greenfield evidence; normative requirements remain independently authoritative.
 
-## Current emergency preservation and incoming-Developer handover
+## GF-04D resumed development — Task 2 in progress
+
+Management authorized serial GF-04D work on `candidate/gf04d-gf05c-continuous` and superseded the emergency stop for this scope. The historical pending results below are resolved. Fresh checkout `/workspace/work/gf` verified the candidate, upstream, clean state, integrity and baseline ancestry. Application `4120bd5a3d03b732ac7b93f663556bbc6e7e0d3f` (Backend 49668778334 / quality 152986973892) and handover `2d2e68fb5fafd5d7f6c74e02e1ec192a0461742f` (49668901246 / 152987419206) share Backend tree `172bdad356c79ec55c736e27b5e4b631cabcd42f`. GitHub confirmed both exact jobs succeeded. Management verified all gates on each, including two PostgreSQL executions of 405 tests / 6,555 assertions each, 9,954/10,945 lines (90.95%) and restricted runtime 2 tests / 60 assertions.
+
+**Master §15.11.5 and Group 04, caller rollback.** Role, Protection and Configuration proof entry points now reject supplied MFA codes before verification inside caller-owned transactions. The committed governance regression in `ZSessionGatewayTransactionIntegrityTest` checks unchanged counters before and after caller rollback alongside the existing independent top-level failure observations. Native locked restore, development health and `bash tools/prepublish.sh --static` passed (platform, locked audit, Pint and PHPStan). This successor requires exact-source CI. Continue with the remaining Task 2 matrix below, including Session and provisioning transaction boundaries. A-01/A-02 remain partial, A-03–A-10 preserved, A-11 unchanged. No serving or acceptance authority.
+
+## Historical emergency preservation and incoming-Developer handover
 
 **Controlling directive.** The Owner ordered immediate functional-development stop because remaining execution resources cannot safely complete GF-04D. This section supersedes all active execution instructions below; lower records remain historical evidence. Only preservation, this handover and bounded evidence verification are authorized now. No new functional batch or correction cycle is started. The existing Persistent Goal has not been cancelled, replaced, restarted or otherwise modified. Further implementation requires separate Owner or Management authorization; this handover grants none.
 

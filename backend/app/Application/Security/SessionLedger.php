@@ -354,6 +354,17 @@ final class SessionLedger
         }
     }
 
+    /** A caller-owned rollback must never erase a challenge or make a consumed step reusable. */
+    public function verifyOwningFactors(CanonicalIdentifier $account, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, #[SensitiveParameter] SessionAdministrationProof $proof): bool
+    {
+        if ($proof->mfaCode !== null && DB::transactionLevel() !== 1) {
+            return false;
+        }
+
+        return $this->verifyCurrentFactors($account, $session, $secret, $proof->password, $proof->mfaCode);
+    }
+
     /** Verify current factors for the exact session in the owning operation's transaction. */
     public function verifyCurrentFactors(
         CanonicalIdentifier $account,

@@ -61,7 +61,7 @@ final class ProtectionApprovalOperation implements ApprovalOperationContract, Da
     {
         SecurityChangeFence::assertHeld();
         $authorization->assertAuthenticated($actor, $session, $secret);
-        if (! $sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
+        if (! $sessions->verifyOwningFactors($actor->account, $session, $secret, $proof)) {
             return null;
         }
 

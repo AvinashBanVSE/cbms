@@ -32,7 +32,7 @@ final readonly class DatabaseConfigurationFreshProof
         #[SensitiveParameter] string $secret, #[SensitiveParameter] SessionAdministrationProof $proof): ?CanonicalIdentifier
     {
         SecurityChangeFence::assertHeld();
-        if (! $this->sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
+        if (! $this->sessions->verifyOwningFactors($actor->account, $session, $secret, $proof)) {
             return null;
         }
 

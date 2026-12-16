@@ -347,6 +347,21 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
                 fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $protection, hash('sha256', 'denied-protection-execution')),
                 fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $role, hash('sha256', 'exhausted-role-execution')),
             ];
+            DB::beginTransaction();
+            try {
+                foreach ([$attempts[0], $attempts[1]] as $nested) {
+                    try {
+                        $nested();
+                        self::fail('Nested governance challenge accepted.');
+                    } catch (InvalidArgumentException) {
+                        self::assertSame(1, DB::transactionLevel());
+                        self::assertFalse(DB::table('totp_challenge_state')->where('user_id', $actor->account->value)->exists());
+                    }
+                }
+            } finally {
+                DB::rollBack();
+            }
+            self::assertFalse($observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->exists());
             foreach ($attempts as $index => $attempt) {
                 try {
                     $attempt();
@@ -397,6 +412,21 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
                 fn () => $configuration->decide($actor, $session, self::SECRET, $proof, $sessionCommand,
                     CanonicalIdentifier::generate()->value, ApprovalDecision::APPROVE),
             ];
+            DB::beginTransaction();
+            try {
+                foreach ($configurationAttempts as $nested) {
+                    try {
+                        $nested();
+                        self::fail('Nested Configuration challenge accepted.');
+                    } catch (InvalidArgumentException) {
+                        self::assertSame(1, DB::transactionLevel());
+                        self::assertSame(5, DB::table('totp_challenge_state')->where('user_id', $actor->account->value)->value('failed_attempts'));
+                    }
+                }
+            } finally {
+                DB::rollBack();
+            }
+            self::assertSame(5, $observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('failed_attempts'));
             foreach ($configurationAttempts as $index => $attempt) {
                 try {
                     $attempt();
