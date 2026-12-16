@@ -1269,6 +1269,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($role->value, $reviewed());
         self::assertSame($role->value, $reviewed());
         self::assertSame(2, DB::table('authorization_role_versions')->where('role_id', $role->value)->count());
+        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', 'roles.revise')
+            ->where('context_key', $owner->id->value)->where('request_key', $key)->value('id');
+        self::assertIsString($attempt);
+        $audit = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'Approval')
+            ->where('event', 'roles.revise')->where('actor_key', $actor->account->value)->first();
+        self::assertNotNull($audit);
+        $conflictingFacts = json_decode($audit->facts, true, flags: JSON_THROW_ON_ERROR);
+        $conflictingFacts['nested_approvals'] = ['roles.create' => CanonicalIdentifier::generate()->value];
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attempt, 'owner' => $audit->owner,
+            'event' => $audit->event, 'actor_key' => $audit->actor_key, 'context_key' => $audit->context_key,
+            'facts' => json_encode((object) $conflictingFacts, JSON_THROW_ON_ERROR), 'occurred_at' => now(),
+        ]);
+        $this->approvalDenied(fn () => $reviewed());
         $this->accountState($reviewer, 'Active', 'Suspended', 3);
         $this->approvalDenied(fn () => $reviewed());
         $this->accountState($reviewer, 'Suspended', 'Active', 4);
