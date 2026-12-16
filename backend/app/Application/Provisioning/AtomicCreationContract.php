@@ -77,18 +77,23 @@ final class AtomicCreationContract
 
                 return $business->value;
             }, $binding, function () use ($actor, $plan): void {
-                $this->prerequisites->assertCurrentCreator($actor, $plan);
-                $target = DB::table('business_entities')->where('id', $plan->business->value)
-                    ->where('kind', $plan->kind->value)->where('parent_organization_id', $plan->parent?->value)
-                    ->sharedLock()->first(['id']);
-                if ($target === null) {
-                    throw new InvalidArgumentException('Provisioning outcome unavailable.');
-                }
+                $this->assertReplay($actor, $plan);
             });
         if ($outcome !== $plan->business->value) {
             throw new InvalidArgumentException('Provisioning outcome mismatch.');
         }
 
         return CanonicalIdentifier::fromString($outcome);
+    }
+
+    public function assertReplay(TrustedContext $actor, CreationPlan $plan): void
+    {
+        $this->prerequisites->assertCurrentCreator($actor, $plan);
+        $target = DB::table('business_entities')->where('id', $plan->business->value)
+            ->where('kind', $plan->kind->value)->where('parent_organization_id', $plan->parent?->value)
+            ->sharedLock()->first(['id']);
+        if ($target === null) {
+            throw new InvalidArgumentException('Provisioning outcome unavailable.');
+        }
     }
 }

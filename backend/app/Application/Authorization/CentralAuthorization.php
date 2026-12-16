@@ -65,7 +65,7 @@ final class CentralAuthorization
             || str_starts_with($operation, 'assignments.review_') || str_starts_with($operation, 'associations.') || SessionPolicyOperation::tryFrom($operation) !== null
             || SecurityPolicyOperation::tryFrom($operation) !== null
             || str_starts_with($operation, 'security_policy.review_') || str_starts_with($operation, 'session_policy.review_')
-            || in_array($operation, [...CreationPlan::OPERATIONS, 'accounts.lifecycle', 'accounts.recover', 'accounts.review_recovery', 'designations.replace'], true)) {
+            || in_array($operation, [...CreationPlan::OPERATIONS, ...CreationPlan::REVIEWS, 'accounts.lifecycle', 'accounts.recover', 'accounts.review_recovery', 'designations.replace'], true)) {
             $this->reject();
         }
         $business = $this->scopes->resolve($target);
@@ -408,6 +408,20 @@ final class CentralAuthorization
         CreationPlan $plan): EffectiveGrant
     {
         [$working, $root] = $this->actor($actor, $session, $secret, 'provisioning');
+
+        return $this->creationGrant($actor->account, $working, $root, $plan, false);
+    }
+
+    public function creationCandidate(CanonicalIdentifier $account, CanonicalIdentifier $context, CreationPlan $plan, bool $review): EffectiveGrant
+    {
+        $working = $this->participantContext($account, $context);
+        $root = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $account) : null;
+
+        return $this->creationGrant($account, $working, $root, $plan, $review);
+    }
+
+    private function creationGrant(CanonicalIdentifier $account, RoleOwner $working, ?ProtectedRoleIdentity $root, CreationPlan $plan, bool $review): EffectiveGrant
+    {
         $parent = $plan->parent === null ? null : $this->scopes->resolve($plan->parent);
         if (($parent !== null && $parent->type !== 'organization')
             || ! $plan->permitsCreator($working->type, $working->id)) {
@@ -421,9 +435,9 @@ final class CentralAuthorization
             && ! $this->scopes->available($working, new RoleOwner($plan->kind->value, $plan->business))) {
             $this->reject();
         }
-        $permission = $this->permission($plan->operation(), $working, $working, $root, null);
+        $permission = $this->permission($review ? CreationPlan::REVIEWS[$plan->kind->value] : $plan->operation(), $working, $working, $root, null);
 
-        return $this->assertPositive($actor->account, $working, $working, $permission, $root);
+        return $this->assertPositive($account, $working, $working, $permission, $root, allowDelegation: ! $review);
     }
 
     /** Validate exact first provisioning inside the creation transaction, before commit. */

@@ -114,6 +114,8 @@ use App\Application\Installation\ProtectedOwnerSessionRevocationEffects;
 use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Application\Provisioning\AtomicCreationContract;
 use App\Application\Provisioning\AuthenticatedCreation;
+use App\Application\Provisioning\CreationApprovalGateway;
+use App\Application\Provisioning\CreationIntent;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\CreationPrerequisites;
 use App\Application\Provisioning\StructuralRecordValidator;
@@ -3330,6 +3332,64 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertNull($recover($central, $centralSession, $subject->account));
     }
 
+    public function test_configured_creation_requires_independent_current_review_and_replays_only_consumed_identity(): void
+    {
+        $provider = $this->business('provider');
+        [$actor, $session] = $this->account($provider);
+        $this->scopeRow($actor, $provider, 'Self');
+        $creator = TrustedContext::fromVerifiedFacts($actor->account, $actor->account, 'provider', $provider->id, 'provisioning');
+        $proof = new SessionAdministrationProof('fixture-provisioning-secret', null);
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+        ]);
+        $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Organization, null, null);
+        DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
+        $participants = new CreationCapacityFixture;
+        $execution = new ExecutionTransaction(new EventRegistry);
+        $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants);
+        $identity = fn (string $attempt) => $this->business('organization', provider: $provider, active: false, id: $plan->business)->id;
+        $account = fn (CanonicalIdentifier $business, string $attempt) => $this->pendingAccount(new RoleOwner('organization', $business));
+        $this->grant($actor, 'organizations.provision');
+        [$reviewer,$reviewSession] = $this->account($provider);
+        $this->scopeRow($reviewer, $provider, 'Self');
+        DB::table('credential_identities')->where('user_id', $reviewer->account->value)->update([
+            'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+        ]);
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $provider->id->value, 'provider',
+            $provider->id->value, ApprovalPolicySource::BUSINESS, null, 'organizations.provision', [],
+            [new ApprovalCondition('reuse_account', ApprovalConditionType::BOOLEAN, ApprovalConditionOperator::EQUALS, false)],
+            [new ApprovalStage('review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        (new ApprovalPolicyStore)->create($policy, $actor->account->value, 'Independent onboarding review required');
+        $gateway = new CreationApprovalGateway($this->evaluator, $creation, $this->sessionLedger, $execution);
+        $command = new CreationIntent($plan, hash('sha256', 'reviewed-identity'));
+        $key = hash('sha256', 'reviewed-organization');
+        $from = CarbonImmutable::now()->subSecond();
+        $submit = fn () => $gateway->submit($creator, $session, self::SECRET, $proof, $command, $key, $from, $from->addHour());
+        $this->deny($submit);
+        $source = $this->grant($reviewer, 'organizations.review_provision');
+        $id = $submit()->requestId;
+        self::assertNotNull($id);
+        $this->approvalDenied(fn () => $gateway->decide($creator, $session, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
+        $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof,
+            new CreationIntent($plan, hash('sha256', 'substitution')), $id, ApprovalDecision::APPROVE));
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
+        $write = fn (string $requestKey) => $gateway->assemble($creator, $session, self::SECRET, $proof, $command, $requestKey, $id, $identity, $account);
+        $this->approvalDenied(fn () => $write(hash('sha256', 'other')));
+        $this->deny(fn () => $write($key));
+        self::assertDatabaseMissing('business_entities', ['id' => $plan->business->value]);
+        self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);
+        self::assertDatabaseMissing('execution_attempts', ['request_key' => $key]);
+        $participants->enableConversion();
+        self::assertSame($plan->business->value, $write($key)->value);
+        self::assertSame($plan->business->value, $write($key)->value);
+        self::assertSame(1, DB::table('capacity_allocations')->where('subject_key', $plan->business->value)->where('state', 'consumed')->count());
+        self::assertSame(2, DB::table('mandatory_audit')->where('event', 'organizations.provision')->count());
+        DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
+        $this->approvalDenied(fn () => $write($key));
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
     public function test_authenticated_creation_requires_current_registered_authority_and_consumed_capacity_even_on_retry(): void
     {
         $provider = $this->business('provider');
@@ -3342,27 +3402,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ]);
         $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Organization, null, null);
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
-        // Exercise real reservation conversion without claiming a qualified Subscription or Route.
-        $participants = new class implements CreationPrerequisites
-        {
-            public bool $convert = false;
-
-            private string $reservation;
-
-            public function assertCurrentCreator(TrustedContext $actor, CreationPlan $plan): void {}
-
-            public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): void
-            {
-                $this->reservation = (new CapacityReservation)->reserve('fixture-first-account', $business->value, $attempt, 60);
-            }
-
-            public function assertCompleteAuthorityAndCapacity(CreationPlan $plan, CanonicalIdentifier $business, CanonicalIdentifier $account, string $attempt): void
-            {
-                if ($this->convert) {
-                    (new CapacityReservation)->convert('fixture-first-account', $this->reservation, $attempt);
-                }
-            }
-        };
+        $participants = new CreationCapacityFixture;
         $execution = new ExecutionTransaction(new EventRegistry);
         $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants);
         $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger, $creation,
@@ -3381,7 +3421,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseMissing('business_entities', ['id' => $plan->business->value]);
         self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);
         self::assertDatabaseMissing('execution_attempts', ['request_key' => 'register-organization']);
-        $participants->convert = true;
+        $participants->enableConversion();
         self::assertSame($plan->business->value, $write($creator, $proof)->value);
         self::assertSame($plan->business->value, $write($creator, $proof)->value);
         self::assertDatabaseHas('capacity_allocations', ['subject_key' => $plan->business->value, 'state' => 'consumed']);
@@ -5500,6 +5540,33 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::fail('An unauthorized operation was admitted.');
         } catch (InvalidArgumentException $exception) {
             self::assertNotSame('', $exception->getMessage());
+        }
+    }
+}
+
+// Exercise real reservation conversion without claiming a qualified Subscription or Route.
+final class CreationCapacityFixture implements CreationPrerequisites
+{
+    private bool $convert = false;
+
+    public function enableConversion(): void
+    {
+        $this->convert = true;
+    }
+
+    private string $reservation;
+
+    public function assertCurrentCreator(TrustedContext $actor, CreationPlan $plan): void {}
+
+    public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): void
+    {
+        $this->reservation = (new CapacityReservation)->reserve('fixture-first-account', $business->value, $attempt, 60);
+    }
+
+    public function assertCompleteAuthorityAndCapacity(CreationPlan $plan, CanonicalIdentifier $business, CanonicalIdentifier $account, string $attempt): void
+    {
+        if ($this->convert) {
+            (new CapacityReservation)->convert('fixture-first-account', $this->reservation, $attempt);
         }
     }
 }

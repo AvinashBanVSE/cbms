@@ -18,6 +18,13 @@ final readonly class CreationPlan
         'shop' => 'shops.provision',
     ];
 
+    public const REVIEWS = [
+        'provider' => 'sub_portals.review_provision',
+        'organization' => 'organizations.review_provision',
+        'distributor' => 'distributors.review_provision',
+        'shop' => 'shops.review_provision',
+    ];
+
     public function __construct(
         public CanonicalIdentifier $business,
         public BusinessKind $kind,
