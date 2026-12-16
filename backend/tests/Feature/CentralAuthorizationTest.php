@@ -747,6 +747,37 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $new['id'])->value('state'));
     }
 
+    public function test_direct_configuration_uncertainty_blocks_overlapping_keys_until_verified_noncommit(): void
+    {
+        [$main, $root, $session] = $this->policyRoot();
+        $proof = $this->unusedConfigurationProof();
+        foreach ([$this->initialSessionPolicy(), $this->initialSecurityPolicy()] as $change) {
+            $command = new ConfigurationCommand($main, $change);
+            $key = hash('sha256', $command->fingerprint);
+            $write = function (string $request, bool $unknown = false) use ($change, $main, $root, $session, $proof): string {
+                $writer = $change instanceof SessionPolicyChange ? $this->policyWriter(uncertain: $unknown) : $this->securityWriter(uncertain: $unknown);
+
+                return $writer->execute($root, $session, self::SECRET, $main, $change, $request, $proof);
+            };
+            $this->deny(fn () => $write($key, true));
+            $attempt = DB::table('execution_attempts')->where('request_key', $key)->sole();
+            self::assertSame('uncertain', $attempt->status);
+            self::assertSame('security', $attempt->owner);
+            self::assertSame($command->fingerprint, $attempt->fingerprint);
+            self::assertEqualsCanonicalizing($command->effects(), json_decode($attempt->effect_keys, true, flags: JSON_THROW_ON_ERROR));
+            $retry = hash('sha256', 'other-'.$key);
+            $this->deny(fn () => $write($retry));
+            self::assertDatabaseMissing('execution_attempts', ['request_key' => $retry]);
+            self::assertDatabaseMissing($command->resource, ['scope_id' => $main->id->value]);
+            self::assertDatabaseMissing('mandatory_audit', ['attempt_id' => $attempt->id]);
+            (new AttemptReconciler)->proveNoncommit($attempt->id,
+                fn () => DB::table($command->resource)->where('scope_id', $main->id->value)->lockForUpdate()->first() !== null,
+                ConfigurationCommand::writerBinding($root, $session));
+            self::assertSame('aborted', DB::table('execution_attempts')->where('id', $attempt->id)->value('status'));
+            self::assertNotEmpty($write($retry));
+        }
+    }
+
     public function test_session_policy_synchronizes_absent_settings_and_audits_actual_authority(): void
     {
         [$main, $actor, $session] = $this->policyRoot();
@@ -1736,11 +1767,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     }
 
     /** Test doubles exercise the owning transaction boundary without providing live proof or approval. */
-    private function policyWriter(?CanonicalIdentifier $proof = null, bool $console = true, bool $qualified = true): SessionPolicyWriter
+    private function policyWriter(?CanonicalIdentifier $proof = null, bool $console = true, bool $qualified = true, bool $uncertain = false): SessionPolicyWriter
     {
-        $safeguards = new class($proof, $qualified, self::SECRET) implements SessionPolicySafeguards
+        $safeguards = new class($proof, $qualified, self::SECRET, $uncertain) implements SessionPolicySafeguards
         {
-            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified, private string $expectedSecret) {}
+            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified, private string $expectedSecret, private bool $uncertain) {}
 
             public function assertFreshProof(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
                 SessionAdministrationProof $freshProof): void
@@ -1756,6 +1787,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             {
                 if (! hash_equals($this->expectedSecret, $secret)) {
                     throw new InvalidArgumentException('Fixture session binding unavailable.');
+                }
+                if ($this->uncertain) {
+                    throw new UncertainExecution;
                 }
                 if (! $this->qualified) {
                     throw new InvalidArgumentException('Fixture safeguard unavailable.');
@@ -1790,11 +1824,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             new InitializationSynchronization, $safeguards, new AdministrativeLockout($this->evaluator, $readiness, $this));
     }
 
-    private function securityWriter(?CanonicalIdentifier $proof = null, bool $console = true, bool $qualified = true): SecurityPolicyWriter
+    private function securityWriter(?CanonicalIdentifier $proof = null, bool $console = true, bool $qualified = true, bool $uncertain = false): SecurityPolicyWriter
     {
-        $safeguards = new class($proof, $qualified, self::SECRET) implements SecurityPolicySafeguards
+        $safeguards = new class($proof, $qualified, self::SECRET, $uncertain) implements SecurityPolicySafeguards
         {
-            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified, private string $expectedSecret) {}
+            public function __construct(private ?CanonicalIdentifier $proof, private bool $qualified, private string $expectedSecret, private bool $uncertain) {}
 
             public function assertFreshProof(TrustedContext $actor, CanonicalIdentifier $session, string $secret,
                 SessionAdministrationProof $freshProof): void
@@ -1810,6 +1844,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             {
                 if (! hash_equals($this->expectedSecret, $secret)) {
                     throw new InvalidArgumentException('Fixture session binding unavailable.');
+                }
+                if ($this->uncertain) {
+                    throw new UncertainExecution;
                 }
                 if (! $this->qualified) {
                     throw new InvalidArgumentException('Fixture safeguard unavailable.');

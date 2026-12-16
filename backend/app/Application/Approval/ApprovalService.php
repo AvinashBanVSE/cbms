@@ -11,6 +11,7 @@ use App\Application\Security\SessionAdministrationIntent;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -722,7 +723,9 @@ final class ApprovalService
                 throw new ApprovalSecureError;
             }
         }
-        $attempts = DB::table('execution_attempts')->where('owner', 'Approval')->where('status', 'uncertain')
+        // Direct domain writers retain their own attempt identity, but share the same effect locks.
+        $attempts = DB::table('execution_attempts')->where('status', 'uncertain')
+            ->where(fn (Builder $query) => $query->where('owner', 'Approval')->orWhereNotNull('effect_keys'))
             ->orderBy('id')->lockForUpdate()->get(['effect_keys']);
         foreach ($attempts as $attempt) {
             try {

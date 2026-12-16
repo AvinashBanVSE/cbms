@@ -50,7 +50,7 @@ final readonly class SecurityPolicyWriter
                 return null;
             }
             try {
-                return $write($requestKey);
+                return (new ConfigurationCommand($target, $change))->executeDirect($actor, $session, $requestKey, $write);
             } catch (Throwable $error) {
                 $failure = $error;
 
@@ -106,7 +106,7 @@ final readonly class SecurityPolicyWriter
                 $actor, $session, $secret, $change->operation, $target,
             );
             $fingerprint = $change->fingerprint($target->id->value);
-            $binding = hash('sha256', json_encode([$actor->account->value, $actor->context->value, $session->value], JSON_THROW_ON_ERROR));
+            $binding = ConfigurationCommand::writerBinding($actor, $session);
 
             return $this->execution->execute('security', $change->operation->value, $target->id->value, $requestKey,
                 $fingerprint, $actor->account->value,

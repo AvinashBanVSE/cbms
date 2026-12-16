@@ -7,7 +7,13 @@ namespace App\Application\Configuration;
 use App\Application\Approval\ApprovalConditionOperator;
 use App\Application\Approval\ApprovalConditionParameter;
 use App\Application\Approval\ApprovalConditionType;
+use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\ApprovalService;
+use App\Application\Approval\UncertainExecution;
 use App\Application\Authorization\RoleOwner;
+use App\Application\Execution\AttemptReconciler;
+use App\Application\Execution\TrustedContext;
+use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -52,6 +58,34 @@ final readonly class ConfigurationCommand
         }
 
         return $keys ?: throw new InvalidArgumentException('Missing configuration effects.');
+    }
+
+    public static function writerBinding(TrustedContext $actor, CanonicalIdentifier $session): string
+    {
+        return hash('sha256', json_encode([$actor->account->value, $actor->context->value, $session->value], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Direct writers roll back their savepoint before recording an unresolved effect.
+     * Reviewed executions use the Approval attempt and coordinator instead.
+     *
+     * @param  callable(string):string  $write
+     */
+    public function executeDirect(TrustedContext $actor, CanonicalIdentifier $session, string $key, callable $write): string
+    {
+        SecurityChangeFence::assertHeld();
+        try {
+            app(ApprovalService::class)->assertEffectsAvailable($this->effects());
+        } catch (ApprovalSecureError) {
+            throw new InvalidArgumentException('Configuration outcome unresolved.');
+        }
+        try {
+            return $write($key);
+        } catch (UncertainExecution) {
+            (new AttemptReconciler)->fence('security', $this->change->operation->value, $this->target->id->value,
+                $key, $this->fingerprint, self::writerBinding($actor, $session), $this->effects());
+            throw new InvalidArgumentException('Configuration outcome unresolved.');
+        }
     }
 
     public function assertCurrent(): void

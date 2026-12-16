@@ -529,6 +529,14 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         $business = CanonicalIdentifier::generate();
         $initial = new InitialAccount('unreachable@example.test');
         $plan = new CreationPlan($business, BusinessKind::Shop, $owner->id, null, accountBinding: $initial->binding($business));
+        [$peer, $peerSession] = $this->account($owner);
+        $this->scopeRow($peer, $owner, 'Self');
+        $this->grant($peer, 'shops.provision');
+        $peerCreator = TrustedContext::fromVerifiedFacts($peer->account, $peer->account, $owner->type, $owner->id, 'provisioning');
+        $peerProof = new SessionAdministrationProof('independent-creation-fixture', null);
+        DB::table('credential_identities')->where('user_id', $peer->account->value)->update([
+            'password_hash' => password_hash($peerProof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+        ]);
         [$step, $code] = $this->enrollAuthenticator($actor);
         $proof = new SessionAdministrationProof('committed-creation-fixture', $code);
         DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
@@ -589,6 +597,27 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
             self::assertSame(1, $participants->calls);
             self::assertSame(1, $observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('failed_attempts'));
             self::assertFalse($observer->table('mandatory_audit')->where('actor_key', $actor->account->value)->exists());
+
+            $unknown = fn (string $request) => $gateway->assemble($peerCreator, $peerSession, self::SECRET, $peerProof,
+                $plan, $request, $key, function (string $attempt) use ($business): never {
+                    DB::table('business_legal_identities')->insert(['id' => $business->value, 'legal_name' => 'Fixture', 'legal_form' => 'Company']);
+                    throw new UncertainExecution;
+                }, $initial);
+            $this->deny(fn () => $unknown($key));
+            $attempt = $observer->table('execution_attempts')->where('request_key', $key)->sole();
+            self::assertSame('business-identity', $attempt->owner);
+            self::assertSame('uncertain', $attempt->status);
+            self::assertSame($plan->binding($peerCreator), $attempt->request_binding);
+            self::assertFalse($observer->table('business_legal_identities')->where('id', $business->value)->exists());
+            self::assertFalse($observer->table('mandatory_audit')->where('attempt_id', $attempt->id)->exists());
+            $retry = hash('sha256', 'different-'.$key);
+            $this->approvalDenied(fn () => $unknown($retry));
+            self::assertSame(2, $participants->calls);
+            self::assertFalse($observer->table('execution_attempts')->where('request_key', $retry)->exists());
+            (new AttemptReconciler)->proveNoncommit($attempt->id,
+                fn () => DB::table('business_entities')->where('id', $business->value)->lockForUpdate()->first() !== null,
+                $plan->binding($peerCreator));
+            self::assertSame('aborted', $observer->table('execution_attempts')->where('id', $attempt->id)->value('status'));
         } finally {
             $observer->disconnect();
         }

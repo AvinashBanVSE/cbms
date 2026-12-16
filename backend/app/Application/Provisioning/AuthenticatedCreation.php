@@ -8,8 +8,10 @@ use App\Application\AccountIdentity\InitialAccount;
 use App\Application\Approval\ApprovalPolicyResolver;
 use App\Application\Approval\ApprovalPolicyStore;
 use App\Application\Approval\ApprovalService;
+use App\Application\Approval\UncertainExecution;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Authorization\RoleOwner;
+use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\SessionAdministrationProof;
 use App\Application\Security\SessionLedger;
@@ -49,14 +51,14 @@ final readonly class AuthenticatedCreation
             if (! $this->sessions->verifyOwningFactors($actor->account, $session, $secret, $proof)) {
                 return null;
             }
+            $binding = hash('sha256', json_encode([$plan->operation(), $session->value, $fingerprint,
+                $plan->business->value, $plan->parent?->value, $plan->reuseAccount?->value], JSON_THROW_ON_ERROR));
+
             // Keep the challenge outside the savepoint for all participant writes and replay checks.
             try {
-                return DB::transaction(function () use ($actor, $session, $secret, $plan, $key, $fingerprint, $identityWrite, $accountWrite, $grant, $intent): CanonicalIdentifier {
+                return DB::transaction(function () use ($actor, $session, $secret, $plan, $key, $binding, $identityWrite, $accountWrite, $grant, $intent): CanonicalIdentifier {
                     $this->assertDirect($actor, $intent, $grant->protected !== null);
                     $accountWrite->assertMatches($plan);
-                    $binding = hash('sha256', json_encode([$plan->operation(), $session->value, $fingerprint,
-                        $plan->business->value, $plan->parent?->value, $plan->reuseAccount?->value], JSON_THROW_ON_ERROR));
-
                     $outcome = $this->creation->assemble($plan, $actor, $plan->operation(), $key, $binding, $identityWrite,
                         function (CanonicalIdentifier $business, string $attempt) use ($actor, $session, $secret, $plan, $accountWrite, $intent): CanonicalIdentifier {
                             $account = $accountWrite->write($actor, $plan, $attempt);
@@ -70,6 +72,11 @@ final readonly class AuthenticatedCreation
 
                     return $outcome;
                 });
+            } catch (UncertainExecution) {
+                (new AttemptReconciler)->fence('business-identity', $plan->operation(), $actor->context->value,
+                    $key, $binding, $plan->binding($actor), $intent->effects());
+
+                return new InvalidArgumentException('Provisioning outcome unresolved.');
             } catch (Throwable $failure) {
                 return $failure;
             }
