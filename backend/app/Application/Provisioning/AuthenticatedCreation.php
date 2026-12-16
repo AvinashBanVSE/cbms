@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Provisioning;
 
+use App\Application\AccountIdentity\InitialAccount;
 use App\Application\Approval\ApprovalPolicyResolver;
 use App\Application\Approval\ApprovalPolicyStore;
 use App\Application\Approval\ApprovalService;
@@ -36,11 +37,10 @@ final readonly class AuthenticatedCreation
      * The identity and account writers are internal, same-connection participants.
      *
      * @param  callable(string): CanonicalIdentifier  $identityWrite
-     * @param  callable(CanonicalIdentifier, string): CanonicalIdentifier  $accountWrite
      */
     public function assemble(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         #[SensitiveParameter] SessionAdministrationProof $proof, CreationPlan $plan, string $key, string $fingerprint,
-        callable $identityWrite, callable $accountWrite): CanonicalIdentifier
+        callable $identityWrite, InitialAccount $accountWrite): CanonicalIdentifier
     {
         $result = DB::transaction(function () use ($actor, $session, $secret, $proof, $plan, $key, $fingerprint, $identityWrite, $accountWrite): CanonicalIdentifier|Throwable|null {
             SecurityChangeFence::acquire();
@@ -53,18 +53,15 @@ final readonly class AuthenticatedCreation
             try {
                 return DB::transaction(function () use ($actor, $session, $secret, $plan, $key, $fingerprint, $identityWrite, $accountWrite, $grant, $intent): CanonicalIdentifier {
                     $this->assertDirect($actor, $intent, $grant->protected !== null);
+                    $accountWrite->assertMatches($plan);
                     $binding = hash('sha256', json_encode([$plan->operation(), $session->value, $fingerprint,
                         $plan->business->value, $plan->parent?->value, $plan->reuseAccount?->value], JSON_THROW_ON_ERROR));
 
                     $outcome = $this->creation->assemble($plan, $actor, $plan->operation(), $key, $binding, $identityWrite,
                         function (CanonicalIdentifier $business, string $attempt) use ($actor, $session, $secret, $plan, $accountWrite, $intent): CanonicalIdentifier {
-                            $account = $accountWrite($business, $attempt);
+                            $account = $accountWrite->write($actor, $plan, $attempt);
                             $root = $this->authorization->provisioning($actor, $session, $secret, $plan, $account);
                             $this->assertDirect($actor, $intent, $root !== null);
-
-                            if ($plan->profile === null) {
-                                throw new InvalidArgumentException('Missing initial profile selection.');
-                            }
 
                             return $account;
                         });

@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Application\AccountIdentity\AccountLifecycle;
 use App\Application\AccountIdentity\AccountStateWriter;
 use App\Application\AccountIdentity\DesignationReplacement;
+use App\Application\AccountIdentity\InitialAccount;
 use App\Application\AccountIdentity\UnitAssociationLifecycle;
 use App\Application\Approval\ApprovalCondition;
 use App\Application\Approval\ApprovalConditionOperator;
@@ -3333,6 +3334,61 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertNull($recover($central, $centralSession, $subject->account));
     }
 
+    public function test_main_creation_writes_exact_provider_designation_and_new_unit_customer_without_activation(): void
+    {
+        [$main] = $this->policyRoot();
+        [$actor, $session] = $this->account($main);
+        $this->scopeRow($actor, $main, 'Self');
+        $creator = TrustedContext::fromVerifiedFacts($actor->account, $actor->account, 'main', $main->id, 'provisioning');
+        $proof = new SessionAdministrationProof('fixture-main-creation', null);
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+        ]);
+        $templates = new RoleTemplates($this->catalogue, $this);
+        $participants = new CreationCapacityFixture;
+        $participants->enableConversion();
+        DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 2, 'version' => 1]);
+        $execution = new ExecutionTransaction(new EventRegistry);
+        $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger,
+            new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants,
+                new EntityRoles($this->catalogue, $templates, $this)),
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler));
+        $this->deny(fn () => new InitialAccount('invalid'));
+        foreach ([BusinessKind::Provider, BusinessKind::Shop] as $kind) {
+            $parent = $kind->isUnit() ? $this->business('organization') : null;
+            $business = CanonicalIdentifier::generate();
+            $email = $business->value.'@example.test';
+            $writer = new InitialAccount(strtoupper($email));
+            $profile = $templates->publishInitialProfile($main, $kind->value);
+            $plan = new CreationPlan($business, $kind, $parent?->id, null, $profile, accountBinding: $writer->binding($business));
+            $this->grant($actor, $plan->operation());
+            $key = hash('sha256', $business->value);
+            $write = fn (InitialAccount $initial) => $gateway->assemble($creator, $session, self::SECRET, $proof, $plan, $key, $key,
+                fn (string $attempt) => $this->business($kind->value, $parent, active: false, id: $business)->id, $initial);
+            self::assertSame($business->value, $write($writer)->value);
+            $this->deny(fn () => $write(new InitialAccount('other@example.test')));
+            self::assertSame($business->value, $write(new InitialAccount($email))->value);
+            $account = DB::table('user_masters')->where('email', $email)->value('id');
+            self::assertIsString($account);
+            self::assertDatabaseHas('user_masters', ['id' => $account, 'state' => 'Pending Verification', 'email_verified' => false]);
+            self::assertDatabaseHas('credential_identities', ['user_id' => $account, 'password_hash' => null]);
+            self::assertDatabaseMissing('account_session_identities', ['user_id' => $account]);
+            self::assertFalse(DB::table('mandatory_audit')->whereRaw('facts::text LIKE ?', ['%'.$email.'%'])->exists());
+            if ($parent === null) {
+                self::assertDatabaseHas('provider_account_bindings', ['provider_id' => $business->value, 'user_id' => $account]);
+                self::assertDatabaseHas('administrative_designations', ['context_kind' => 'provider', 'business_id' => $business->value, 'account_id' => $account]);
+            } else {
+                self::assertDatabaseHas('customer_account_bindings', ['organization_id' => $parent->id->value, 'user_id' => $account]);
+                self::assertDatabaseMissing('administrative_designations', ['account_id' => $account]);
+                $association = DB::table('user_business_associations')->where('unit_id', $business->value)->where('user_id', $account)->value('id');
+                self::assertIsString($association);
+                self::assertDatabaseHas('user_business_association_history', ['association_id' => $association, 'version' => 1,
+                    'actor_id' => $actor->account->value, 'actor_context_id' => $main->id->value, 'action' => 'establish']);
+            }
+        }
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
     public function test_exact_parent_unit_provisioning_separates_local_management_and_reuses_only_its_customer(): void
     {
         $main = $this->portal();
@@ -3364,11 +3420,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $key = hash('sha256', $unit->id->value);
             $write = fn (CreationPlan $candidate) => $gateway->assemble($creator, $session, self::SECRET, $proof, $candidate, $key, $key,
                 fn (string $attempt) => $this->business($kind->value, $parent, active: false, id: $unit->id)->id,
-                function (CanonicalIdentifier $business, string $attempt) use ($actor, $unit): CanonicalIdentifier {
-                    $this->associate($actor, $unit);
-
-                    return $actor->account;
-                });
+                new InitialAccount);
             $this->deny(fn () => $write(new CreationPlan($unit->id, $kind, $parent->id, $foreign->account, $profile, $local)));
             $this->deny(fn () => $write(new CreationPlan($unit->id, $kind, $parent->id, $actor->account, new TemplateSelection($profile->id, 2), $local)));
             self::assertDatabaseMissing('business_entities', ['id' => $unit->id->value]);
@@ -3409,13 +3461,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $templates = new RoleTemplates($this->catalogue, $this);
         $profile = $templates->publishInitialProfile($this->portal(), 'organization');
         $roles = new EntityRoles($this->catalogue, $templates, $this);
-        $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Organization, null, null, $profile);
+        $business = CanonicalIdentifier::generate();
+        $account = new InitialAccount('initial@example.test');
+        $plan = new CreationPlan($business, BusinessKind::Organization, null, null, $profile, accountBinding: $account->binding($business));
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
         $participants = new CreationCapacityFixture;
         $execution = new ExecutionTransaction(new EventRegistry);
         $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants, $roles);
         $identity = fn (string $attempt) => $this->business('organization', provider: $provider, active: false, id: $plan->business)->id;
-        $account = fn (CanonicalIdentifier $business, string $attempt) => $this->pendingAccount(new RoleOwner('organization', $business));
         $this->grant($actor, 'organizations.provision');
         [$reviewer,$reviewSession] = $this->account($provider);
         $this->scopeRow($reviewer, $provider, 'Self');
@@ -3440,12 +3493,15 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->approvalDenied(fn () => $gateway->decide($creator, $session, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
         $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof,
             new CreationIntent($plan, hash('sha256', 'substitution')), $id, ApprovalDecision::APPROVE));
-        $different = new CreationPlan($plan->business, $plan->kind, null, null, new TemplateSelection($profile->id, 2));
+        $different = new CreationPlan($plan->business, $plan->kind, null, null, new TemplateSelection($profile->id, 2), accountBinding: $plan->accountBinding);
         $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof,
             new CreationIntent($different, $command->fingerprint), $id, ApprovalDecision::APPROVE));
         self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
         $write = fn (string $requestKey) => $gateway->assemble($creator, $session, self::SECRET, $proof, $command, $requestKey, $id, $identity, $account);
         $this->approvalDenied(fn () => $write(hash('sha256', 'other')));
+        $this->deny(fn () => $gateway->assemble($creator, $session, self::SECRET, $proof, $command, $key, $id, $identity,
+            new InitialAccount('substitution@example.test')));
+        self::assertDatabaseMissing('user_masters', ['email' => 'substitution@example.test']);
         $this->deny(fn () => $write($key));
         self::assertDatabaseMissing('business_entities', ['id' => $plan->business->value]);
         self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);
@@ -3494,7 +3550,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $templates = new RoleTemplates($this->catalogue, $this);
         $profile = $templates->publishInitialProfile($this->portal(), 'organization');
         $roles = new EntityRoles($this->catalogue, $templates, $this);
-        $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Organization, null, null, $profile);
+        $business = CanonicalIdentifier::generate();
+        $account = new InitialAccount('initial@example.test');
+        $plan = new CreationPlan($business, BusinessKind::Organization, null, null, $profile, accountBinding: $account->binding($business));
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
         $participants = new CreationCapacityFixture;
         $execution = new ExecutionTransaction(new EventRegistry);
@@ -3502,7 +3560,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger, $creation,
             new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler));
         $identity = fn (string $attempt) => $this->business('organization', provider: $provider, active: false, id: $plan->business)->id;
-        $account = fn (CanonicalIdentifier $business, string $attempt) => $this->pendingAccount(new RoleOwner('organization', $business));
         $write = fn (TrustedContext $principal, SessionAdministrationProof $factor) => $gateway->assemble($principal, $session,
             self::SECRET, $factor, $plan, 'register-organization', hash('sha256', 'fixture-identity'), $identity, $account);
         $this->deny(fn () => $write($creator, $proof));
@@ -3510,7 +3567,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $write($actor, $proof));
         $this->deny(fn () => $write($creator, $this->unusedConfigurationProof()));
         $this->deny(fn () => $creation->assemble($plan, $creator, 'shops.provision', 'wrong-action',
-            hash('sha256', 'fixture-identity'), $identity, $account));
+            hash('sha256', 'fixture-identity'), $identity, fn (CanonicalIdentifier $target, string $attempt) => $account->write($creator, $plan, $attempt)));
         $this->deny(fn () => $write($creator, $proof));
         self::assertDatabaseMissing('business_entities', ['id' => $plan->business->value]);
         self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);

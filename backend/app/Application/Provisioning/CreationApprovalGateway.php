@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Provisioning;
 
+use App\Application\AccountIdentity\InitialAccount;
 use App\Application\Approval\ApprovalDecision;
 use App\Application\Approval\ApprovalOperationRegistry;
 use App\Application\Approval\ApprovalPolicyResolver;
@@ -66,22 +67,17 @@ final readonly class CreationApprovalGateway
 
     /**
      * @param  callable(string): CanonicalIdentifier  $identityWrite
-     * @param  callable(CanonicalIdentifier,string): CanonicalIdentifier  $accountWrite
      */
     public function assemble(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         #[SensitiveParameter] SessionAdministrationProof $proof, CreationIntent $command, string $key, string $id,
-        callable $identityWrite, callable $accountWrite): CanonicalIdentifier
+        callable $identityWrite, InitialAccount $accountWrite): CanonicalIdentifier
     {
         $write = function () use ($command, $actor, $id, $identityWrite, $accountWrite, $session, $secret): CanonicalIdentifier {
             $plan = $command->plan;
             $result = $this->creation->assemble($plan, $actor, $command->operation, $command->domainKey($id), $command->domainFingerprint($id),
                 $identityWrite, function (CanonicalIdentifier $business, string $attempt) use ($accountWrite, $plan, $actor, $session, $secret): CanonicalIdentifier {
-                    $account = $accountWrite($business, $attempt);
+                    $account = $accountWrite->write($actor, $plan, $attempt);
                     $this->authorization->provisioning($actor, $session, $secret, $plan, $account);
-
-                    if ($plan->profile === null) {
-                        throw new \InvalidArgumentException('Missing initial profile selection.');
-                    }
 
                     return $account;
                 });
@@ -91,7 +87,8 @@ final readonly class CreationApprovalGateway
         };
 
         return $this->authenticated($actor, $session, $secret, $proof, $command, $id, false,
-            function (CreationApprovalOperation $operation, ApprovalService $service) use ($actor, $command, $key, $id): ?CanonicalIdentifier {
+            function (CreationApprovalOperation $operation, ApprovalService $service) use ($actor, $command, $key, $id, $accountWrite): ?CanonicalIdentifier {
+                $accountWrite->assertMatches($command->plan);
                 $context = $operation->context(false);
                 $state = DB::table('approval_requests')->where('id', $id)->where('request_key', $key)->lockForUpdate()->value('state');
                 if ($state === null) {

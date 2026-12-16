@@ -34,8 +34,10 @@ final readonly class CreationPlan
         public ?CanonicalIdentifier $reuseAccount,
         public ?TemplateSelection $profile = null,
         public bool $localManagement = false,
+        public ?string $accountBinding = null,
     ) {
-        if ($kind->isUnit() !== ($parent !== null) || (! $kind->isUnit() && ($reuseAccount !== null || $localManagement))) {
+        if (($accountBinding !== null && ($reuseAccount !== null || preg_match('/^[a-f0-9]{64}$/D', $accountBinding) !== 1))
+            || $kind->isUnit() !== ($parent !== null) || (! $kind->isUnit() && ($reuseAccount !== null || $localManagement))) {
             throw new InvalidArgumentException('Invalid creation target shape.');
         }
     }
@@ -45,6 +47,7 @@ final readonly class CreationPlan
         return hash('sha256', json_encode([$actor->actor->value, $actor->account->value,
             $actor->kind, $actor->purpose, $actor->context->value,
             $this->business->value, $this->kind->value, $this->parent?->value, $this->reuseAccount?->value, $this->profile?->id->value, $this->profile?->version,
+            ...($this->accountBinding === null ? [] : [$this->accountBinding]),
             ...($this->kind->isUnit() ? [$this->localManagement] : [])], JSON_THROW_ON_ERROR));
     }
 

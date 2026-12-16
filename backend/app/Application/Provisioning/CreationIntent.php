@@ -36,6 +36,7 @@ final readonly class CreationIntent
         return ['operation' => $this->operation, 'business' => $this->target(), 'kind' => $this->plan->kind->value,
             'parent' => $this->plan->parent?->value, 'reuse' => $this->plan->reuseAccount?->value, 'fingerprint' => $this->fingerprint,
             'profile' => $this->plan->profile?->id->value, 'profile_version' => $this->plan->profile?->version,
+            ...($this->plan->accountBinding === null ? [] : ['account_binding' => $this->plan->accountBinding]),
             ...$this->unitFacts()];
     }
 

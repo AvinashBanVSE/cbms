@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\AccountIdentity\InitialAccount;
 use App\Application\Approval\ApprovalDecision;
 use App\Application\Approval\ApprovalOperationRegistry;
 use App\Application\Approval\ApprovalPolicyResolver;
@@ -524,7 +525,9 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         $this->scopeRow($actor, $owner, 'Self');
         $this->grant($actor, 'shops.provision');
         $creator = TrustedContext::fromVerifiedFacts($actor->account, $actor->account, $owner->type, $owner->id, 'provisioning');
-        $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Shop, $owner->id, null);
+        $business = CanonicalIdentifier::generate();
+        $initial = new InitialAccount('unreachable@example.test');
+        $plan = new CreationPlan($business, BusinessKind::Shop, $owner->id, null, accountBinding: $initial->binding($business));
         [$step, $code] = $this->enrollAuthenticator($actor);
         $proof = new SessionAdministrationProof('committed-creation-fixture', $code);
         DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
@@ -559,7 +562,7 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
                 DB::table('business_legal_identities')->insert(['id' => $plan->business->value, 'legal_name' => 'Fixture', 'legal_form' => 'Company']);
 
                 return $plan->business;
-            }, fn () => throw new InvalidArgumentException('Unexpected account creation.'));
+            }, $initial);
         while (DB::transactionLevel() > 0) {
             DB::commit();
         }
