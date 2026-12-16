@@ -1289,6 +1289,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $audit = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'Approval')
             ->where('event', 'roles.revise')->where('actor_key', $actor->account->value)->first();
         self::assertNotNull($audit);
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attempt, 'owner' => $audit->owner,
+            'event' => 'roles.conflicting_audit', 'actor_key' => $audit->actor_key, 'context_key' => $audit->context_key,
+            'facts' => $audit->facts, 'occurred_at' => now(),
+        ]);
+        $this->approvalDenied(fn () => $reviewed());
         $conflictingFacts = json_decode($audit->facts, true, flags: JSON_THROW_ON_ERROR);
         $conflictingFacts['nested_approvals'] = ['roles.create' => CanonicalIdentifier::generate()->value];
         DB::table('mandatory_audit')->insert([

@@ -156,10 +156,13 @@ trait GovernanceBinding
             return ExecutionEvidence::uncertain($now, 'governance-outcome-unresolved');
         }
         $result = $attempt->outcome_key;
+        $audits = DB::table('mandatory_audit')->where('attempt_id', $attemptId)->get();
+        $audit = $audits->count() === 1 ? $audits->first() : null;
+        $facts = $audit !== null && is_string($audit->facts) ? json_decode($audit->facts, true) : null;
         if ($attempt->status !== 'committed' || $attempt->completed_at === null || $result === null
-            || ! DB::table('mandatory_audit')->where('attempt_id', $attemptId)->where('owner', 'Approval')
-                ->where('actor_key', $this->requester->value)->where('event', $this->identity())
-                ->where('facts->command_hash', hash('sha256', json_encode($this->command->payload(), JSON_THROW_ON_ERROR)))->exists()
+            || $audit === null || $audit->owner !== 'Approval' || $audit->actor_key !== $this->requester->value
+            || $audit->event !== $this->identity() || ! is_array($facts)
+            || ($facts['command_hash'] ?? null) !== hash('sha256', json_encode($this->command->payload(), JSON_THROW_ON_ERROR))
             || ! $this->hasHistory($result)) {
             return ExecutionEvidence::unauthorizedMutation($now, 'governance-evidence-mismatch');
         }
