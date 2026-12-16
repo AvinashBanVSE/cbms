@@ -173,7 +173,8 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
         SecurityChangeFence::assertHeld();
         $row = DB::table('session_administration_confirmations')->where('consumed_by_attempt', $attempt->value)
             ->where('proof_id', $evidence['proof']->value)->where('actor_id', $actor->account->value)
-            ->where('account_id', $account->value)->where('operation', $operation->value)->first(['frozen_payload']);
+            ->where('account_id', $account->value)->where('operation', $operation->value)
+            ->where('expires_at', '>', CarbonImmutable::now())->first(['frozen_payload']);
         if ($row === null || ! is_string($row->frozen_payload)) {
             throw new InvalidArgumentException('Session administration proof unavailable.');
         }

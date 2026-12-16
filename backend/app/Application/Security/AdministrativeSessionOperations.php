@@ -12,6 +12,7 @@ use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -62,15 +63,17 @@ final readonly class AdministrativeSessionOperations
             $this->authorization->sessionRecords($actor, $session, $secret, $command->operation->value, $command->account, $ids);
             $this->dataProtection->assertSessionWrite($actor, $session, $secret, $command->operation->value, $command->account, $ids);
             if ($verified !== null) {
-                $verified->consume($this->sessions, $actor, $session, $secret, $command);
+                $verifiedAt = $verified->consume($this->sessions, $actor, $session, $secret, $command);
             } elseif (! $this->sessions->verifyOwningFactors($actor->account, $session, $secret, $command->freshProof)) {
                 return null;
+            } else {
+                $verifiedAt = CarbonImmutable::now();
             }
 
             $attempt = $this->execution->execute(
                 'security', $command->operation->value, $command->account->value, $command->requestKey,
                 $fingerprint, $actor->account->value,
-                function (string $attemptId) use ($actor, $session, $secret, $command, $ids, $fingerprint): ExecutionOutcome {
+                function (string $attemptId) use ($actor, $session, $secret, $command, $ids, $fingerprint, $verifiedAt): ExecutionOutcome {
                     $attempt = CanonicalIdentifier::fromString($attemptId);
                     $this->authorization->sessionRecords($actor, $session, $secret, $command->operation->value, $command->account, $ids);
                     $this->dataProtection->assertSessionWrite($actor, $session, $secret, $command->operation->value, $command->account, $ids);
@@ -108,9 +111,13 @@ final readonly class AdministrativeSessionOperations
 
                     $outcomes = [];
                     foreach ($command->targets as $target) {
+                        $this->assertFresh($verifiedAt);
                         $outcomes[] = $this->sessions->revokeAdministrativeTarget($command->account, $target, trim($command->reason));
                     }
 
+                    $this->assertFresh($verifiedAt);
+                    $this->authorization->sessionRecords($actor, $session, $secret, $command->operation->value, $command->account, $ids);
+                    $this->dataProtection->assertSessionWrite($actor, $session, $secret, $command->operation->value, $command->account, $ids);
                     $this->safeguards->validateOutcomes($actor, $command->account, $command->operation, $attempt, $evidence,
                         array_map(static fn (array $outcome): array => [
                             'session' => $outcome['session']->value,
@@ -172,9 +179,19 @@ final readonly class AdministrativeSessionOperations
                 ];
             }
 
+            $this->assertFresh($verifiedAt);
+
             return new SessionAdministrationResult(CanonicalIdentifier::fromString($attempt), $outcomes);
         }, 3);
 
         return $result ?? throw new InvalidArgumentException('Session administration proof rejected.');
+    }
+
+    private function assertFresh(CarbonImmutable $verifiedAt): void
+    {
+        $now = CarbonImmutable::now();
+        if ($now->lt($verifiedAt) || $now->gt($verifiedAt->addMinutes(5))) {
+            throw new InvalidArgumentException('Session administration proof rejected.');
+        }
     }
 }

@@ -169,6 +169,7 @@ use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Crypt;
@@ -4972,6 +4973,36 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             DB::table('approval_requests')->where('id', $withdrawal->requestId)->value('state'));
         self::assertSame('withdrawn', DB::table('approval_request_terminal_events')->where('request_id', $withdrawal->requestId)->value('candidate_state'));
 
+        // Expire after the real writer has changed the target but before Approval can commit.
+        $deadline = CarbonImmutable::now()->addMinute();
+        $lateKey = hash('sha256', CanonicalIdentifier::generate()->value);
+        $late = $gateway->submit($actor, $session, self::SECRET, $bound, $intent,
+            new ApprovalRequestInput($lateKey, $request, $intent->payload(), CarbonImmutable::now(), $deadline,
+                $actor->account->value), $actorProof);
+        self::assertNotNull($late->requestId);
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession,
+            self::SECRET, $bound, $request, $late->requestId, ApprovalDecision::APPROVE, $reviewProof));
+        $advanced = false;
+        DB::listen(static function (QueryExecuted $query) use (&$advanced, $deadline): void {
+            if (! $advanced && str_starts_with($query->sql, 'insert into "session_security_history"')) {
+                $advanced = true;
+                CarbonImmutable::setTestNow($deadline);
+            }
+        });
+        try {
+            $this->approvalDenied(fn () => $gateway->executeApproved($actor, $session, self::SECRET, $bound, $intent, $request, $late->requestId));
+            self::assertTrue($advanced);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+        self::assertDatabaseHas('approval_requests', ['id' => $late->requestId, 'state' => 'expired']);
+        self::assertDatabaseMissing('execution_attempts', ['request_key' => $lateKey]);
+        self::assertDatabaseHas('normal_sessions', ['id' => $target->value, 'state' => 'Active']);
+        self::assertDatabaseMissing('session_security_history', ['session_id' => $target->value]);
+        self::assertDatabaseHas('session_administration_confirmations', [
+            'confirmation_id' => $prepared->confirmation->value, 'consumed_by_attempt' => null, 'proof_id' => null,
+        ]);
+
         $input = new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $request,
             $intent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value);
         $this->approvalDenied(fn () => $gateway->submit($actor, $session, self::SECRET, $bound, $intent, $input, $reviewProof));
@@ -5081,6 +5112,29 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $gateway = new SessionAdministrationApprovalGateway(
             new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry),
             $this->evaluator, $protection, $this->sessionLedger);
+        // Advance the clock immediately after the first actual target write.
+        $writes = 0;
+        $duringBatch = true;
+        DB::listen(static function (QueryExecuted $query) use (&$writes, &$duringBatch): void {
+            if ($duringBatch && str_starts_with($query->sql, 'update "normal_sessions"')) {
+                $writes++;
+                CarbonImmutable::setTestNow(CarbonImmutable::now()->addMinutes(6));
+            }
+        });
+        $expiredKey = hash('sha256', CanonicalIdentifier::generate()->value);
+        try {
+            $this->deny(fn () => $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request, $expiredKey));
+            self::assertSame(1, $writes);
+        } finally {
+            $duringBatch = false;
+            CarbonImmutable::setTestNow();
+        }
+        self::assertSame(16, DB::table('normal_sessions')->where('identity_id', $identity)->where('state', 'Active')->count());
+        self::assertDatabaseMissing('execution_attempts', ['request_key' => $expiredKey]);
+        self::assertDatabaseMissing('session_security_history', ['account_id' => $subject->account->value]);
+        self::assertDatabaseHas('session_administration_confirmations', [
+            'confirmation_id' => $prepared->confirmation->value, 'consumed_by_attempt' => null, 'proof_id' => null,
+        ]);
         $result = $gateway->executeDirect($actor, $session, self::SECRET, $bound, $intent, $request,
             hash('sha256', CanonicalIdentifier::generate()->value));
         self::assertSame(16, DB::table('session_security_history')->where('attempt_id', $result)->where('outcome', 'revoked')->count());

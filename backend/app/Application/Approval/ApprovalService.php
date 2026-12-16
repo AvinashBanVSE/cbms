@@ -313,7 +313,7 @@ final class ApprovalService
                 // mutation response is uncertain, rollback and fencing stay serialized.
                 DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
                 try {
-                    return $this->execution->execute('Approval', $operation->identity(), $request->business_context, $request->request_key,
+                    $result = $this->execution->execute('Approval', $operation->identity(), $request->business_context, $request->request_key,
                         $request->payload_hash, $context->actorReference, function (string $attemptId) use ($requestId, $operation, $context): ExecutionOutcome {
                             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
                             $this->lockFrozenPolicies($requestId);
@@ -356,6 +356,12 @@ final class ApprovalService
                                 'approval_request' => $requestId, 'attempt_id' => $attemptId,
                             ]);
                         }, $binding, $controlledRetry);
+                    // A long-running writer may cross the deadline while its effects are still reversible.
+                    if (CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $request->valid_until))) {
+                        throw new ApprovalExecutionCutoff;
+                    }
+
+                    return $result;
                 } catch (UncertainExecution) {
                     $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $request->business_context,
                         $request->request_key, $request->payload_hash, $binding, $effectKeys);
