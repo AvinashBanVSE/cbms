@@ -210,6 +210,7 @@ final readonly class ConfigurationApprovalOperation implements ApprovalOperation
         if ($outer->status === 'committed' && is_string($outer->completed_at) && $inner !== null && $inner->status === 'committed'
             && $outer->outcome_key === $inner->id && $inner->outcome_key === $inner->id
             && $inner->fingerprint === $this->command->fingerprint
+            && DB::table('mandatory_audit')->where('attempt_id', $attemptId)->count() === 1
             && DB::table('mandatory_audit')->where('attempt_id', $attemptId)->where('owner', 'Approval')
                 ->where('actor_key', $this->requester->value)->where('event', $this->identity())
                 ->where('facts->approval_request', $this->requestId)->where('facts->attempt_id', $attemptId)->exists()) {

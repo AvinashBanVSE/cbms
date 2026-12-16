@@ -104,6 +104,9 @@ final readonly class ConfigurationCommand
     public function assertCommitted(string $attempt, string $actor, string $working, ?string $approval): void
     {
         SecurityChangeFence::assertHeld();
+        if (DB::table('mandatory_audit')->where('attempt_id', $attempt)->count() !== 1) {
+            throw new InvalidArgumentException('Configuration audit unavailable.');
+        }
         $audits = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'security')
             ->where('event', $this->change->operation->value)->where('actor_key', $actor)
             ->where('context_key', $this->target->id->value)->where('facts->working_context', $working)

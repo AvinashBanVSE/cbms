@@ -167,6 +167,8 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
             ->where('context_key', $this->intent->account->value)->where('request_key', self::securityRequestKey($attemptId))->first(['id', 'status']);
         if ($outer->status === 'committed' && $outer->completed_at !== null && $inner !== null && $inner->status === 'committed'
             && $outer->outcome_key === $inner->id
+            && DB::table('mandatory_audit')->where('attempt_id', $attemptId)->count() === 1
+            && DB::table('mandatory_audit')->where('attempt_id', $inner->id)->count() === 1
             && DB::table('mandatory_audit')->where('attempt_id', $attemptId)->where('owner', 'Approval')
                 ->where('actor_key', $this->requester->value)->where('event', $this->identity())
                 ->where('facts->security_attempt', $inner->id)->exists()

@@ -1169,6 +1169,21 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::assertDatabaseHas($command->resource, ['attempt_id' => $outcome, 'scope_id' => $owner->id->value, 'revision' => 3]);
             self::assertSame($id, DB::table('mandatory_audit')->where('attempt_id', $outcome)->value('facts->configuration_approval'));
             self::assertSame(3, DB::table($command->resource)->where('scope_id', $owner->id->value)->count());
+            $auditAttempt = $outcome;
+            if ($index === 0) {
+                $auditAttempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', $operation->value)
+                    ->where('context_key', $owner->id->value)->where('outcome_key', $outcome)->value('id');
+            }
+            self::assertIsString($auditAttempt);
+            $committedAudit = DB::table('mandatory_audit')->where('attempt_id', $auditAttempt)->first();
+            self::assertNotNull($committedAudit);
+            DB::table('mandatory_audit')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $auditAttempt,
+                'owner' => $committedAudit->owner, 'event' => 'configuration.conflicting_audit',
+                'actor_key' => $committedAudit->actor_key, 'context_key' => $committedAudit->context_key,
+                'facts' => $committedAudit->facts, 'occurred_at' => now(),
+            ]);
+            $this->approvalDenied(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $command, $id));
             $this->deny(fn () => $submit('stale'));
         }
         $overlap = new ConfigurationCommand($owner, new SessionPolicyChange(SessionPolicyOperation::RemoveOverride,
@@ -5453,6 +5468,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $outcome)->where('owner', 'security')->count());
         self::assertSame(1, DB::table('execution_attempts')->where('owner', 'Approval')
             ->where('outcome_key', $outcome)->where('status', 'committed')->count());
+        $innerAudit = DB::table('mandatory_audit')->where('attempt_id', $outcome)->where('owner', 'security')->first();
+        self::assertNotNull($innerAudit);
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $outcome, 'owner' => $innerAudit->owner,
+            'event' => 'sessions.conflicting_audit', 'actor_key' => $innerAudit->actor_key,
+            'context_key' => $innerAudit->context_key, 'facts' => $innerAudit->facts, 'occurred_at' => now(),
+        ]);
+        $this->approvalDenied(fn () => $gateway->executeApproved($actor, $session, self::SECRET, $bound, $intent, $request, $submitted->requestId));
     }
 
     public function test_production_bulk_session_safeguards_bind_preview_and_exact_targets(): void
