@@ -117,6 +117,7 @@ use App\Application\Installation\ProtectedRecoveryAccess;
 use App\Application\Provisioning\AtomicCreationContract;
 use App\Application\Provisioning\AuthenticatedCreation;
 use App\Application\Provisioning\CreationApprovalGateway;
+use App\Application\Provisioning\CreationCapacity;
 use App\Application\Provisioning\CreationIntent;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\CreationPrerequisites;
@@ -3348,6 +3349,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $participants = new CreationCapacityFixture;
         $participants->enableConversion();
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 2, 'version' => 1]);
+        DB::table('capacity_pools')->insert(['pool_key' => 'fixture-combined-units', 'limit_value' => 1, 'version' => 1]);
         $execution = new ExecutionTransaction(new EventRegistry);
         $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger,
             new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants,
@@ -3378,8 +3380,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                     'initialize-security', $this->unusedConfigurationProof());
             }
             self::assertSame($business->value, $write($writer)->value);
+            self::assertDatabaseHas('capacity_allocations', ['pool_key' => 'fixture-first-account',
+                'subject_key' => $plan->accountBinding, 'state' => 'consumed']);
             $this->deny(fn () => $this->scope->resolve($business));
             if ($parent !== null) {
+                self::assertDatabaseHas('capacity_allocations', ['pool_key' => 'fixture-combined-units',
+                    'subject_key' => $business->value, 'state' => 'consumed']);
                 $this->deny(fn () => app(ConfigurationInitialization::class)->assertDraftSetup($business));
                 $this->deny(fn () => app(ConfigurationInitialization::class)->assertDraftSetup($parent->id));
             }
@@ -3424,6 +3430,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $participants = new CreationCapacityFixture;
         $participants->enableConversion();
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 2, 'version' => 1]);
+        DB::table('capacity_pools')->insert(['pool_key' => 'fixture-provider-customer', 'limit_value' => 1, 'version' => 1]);
         $execution = new ExecutionTransaction(new EventRegistry);
         $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger,
             new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants,
@@ -3485,9 +3492,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ]);
         $templates = new RoleTemplates($this->catalogue, $this);
         $roles = new EntityRoles($this->catalogue, $templates, $this);
-        $participants = new CreationCapacityFixture('fixture-combined-units');
+        $participants = new CreationCapacityFixture;
         $participants->enableConversion();
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-combined-units', 'limit_value' => 2, 'version' => 1]);
+        DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
         $execution = new ExecutionTransaction(new EventRegistry);
         $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger,
             new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants, $roles),
@@ -3507,6 +3515,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $this->deny(fn () => $write(new CreationPlan($unit->id, $kind, $parent->id, $actor->account, new TemplateSelection($profile->id, 2), $local)));
             self::assertDatabaseMissing('business_entities', ['id' => $unit->id->value]);
             self::assertDatabaseMissing('capacity_allocations', ['subject_key' => $unit->id->value]);
+            $participants->extraUser = true;
+            $this->deny(fn () => $write($plan));
+            self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);
+            $participants->extraUser = false;
             self::assertSame($unit->id->value, $write($plan)->value);
             self::assertSame($unit->id->value, $write($plan)->value);
             $this->deny(fn () => $write(new CreationPlan($unit->id, $kind, $parent->id, $actor->account, $profile, ! $local)));
@@ -3550,6 +3562,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $account = new InitialAccount('initial@example.test');
         $plan = new CreationPlan($business, BusinessKind::Organization, null, null, $profile, accountBinding: $account->binding($business));
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
+        DB::table('capacity_pools')->insert(['pool_key' => 'fixture-provider-customer', 'limit_value' => 1, 'version' => 1]);
         $participants = new CreationCapacityFixture;
         $execution = new ExecutionTransaction(new EventRegistry);
         $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants, $roles);
@@ -3642,6 +3655,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $account = new InitialAccount('initial@example.test');
         $plan = new CreationPlan($business, BusinessKind::Organization, null, null, $profile, accountBinding: $account->binding($business));
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
+        DB::table('capacity_pools')->insert(['pool_key' => 'fixture-provider-customer', 'limit_value' => 1, 'version' => 1]);
         $participants = new CreationCapacityFixture;
         $execution = new ExecutionTransaction(new EventRegistry);
         $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants, $roles);
@@ -3667,6 +3681,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $participants->omitReservation = true;
         $this->deny(fn () => $write($creator, $proof));
         $participants->omitReservation = false;
+        $participants->omitEntity = true;
+        $this->deny(fn () => $write($creator, $proof));
+        self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);
+        $participants->omitEntity = false;
+        $participants->wrongUser = true;
+        $this->deny(fn () => $write($creator, $proof));
+        self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-provider-customer']);
+        $participants->wrongUser = false;
         $participants->substituteSubject = true;
         $this->deny(fn () => $write($creator, $proof));
         self::assertDatabaseMissing('business_entities', ['id' => $business->value]);
@@ -5806,31 +5828,53 @@ final class CreationCapacityFixture implements CreationPrerequisites
 
     private bool $convert = false;
 
-    public function __construct(private readonly string $pool = 'fixture-first-account') {}
-
     public function enableConversion(): void
     {
         $this->convert = true;
     }
 
-    private string $reservation;
+    public bool $omitEntity = false;
+
+    public bool $extraUser = false;
+
+    public bool $wrongUser = false;
+
+    /** @var array<string,string> */
+    private array $reservations = [];
 
     public function assertCurrentCreator(TrustedContext $actor, CreationPlan $plan): void {}
 
-    public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): void
+    public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): ?CreationCapacity
     {
+        $this->reservations = [];
+        $customer = $plan->kind === BusinessKind::Organization && DB::table('service_provider_relationships')
+            ->where('organization_id', $business->value)->where('provider_kind', 'sub')->exists();
+        $pools = new CreationCapacity($plan->reuseAccount === null ? 'fixture-first-account' : null,
+            $customer ? 'fixture-provider-customer' : null, $plan->kind->isUnit() ? 'fixture-combined-units' : null);
         if ($this->omitReservation) {
-            return;
+            return null;
         }
-        $this->reservation = (new CapacityReservation)->reserve($this->pool, $business->value, $attempt, 60);
+        $ledger = new CapacityReservation;
+        $entity = $pools->businessUnit ?? $pools->providerCustomer;
+        if ($entity !== null && ! $this->omitEntity) {
+            $this->reservations[$entity] = $ledger->reserve($entity, $business->value, $attempt, 60);
+        }
+        if ($pools->user !== null || $this->extraUser) {
+            $this->reservations['fixture-first-account'] = $ledger->reserve('fixture-first-account',
+                $this->wrongUser ? 'unrelated-user' : ($plan->accountBinding ?? $plan->reuseAccount->value), $attempt, 60);
+        }
+
+        return $pools;
     }
 
     public function assertCompleteAuthorityAndCapacity(CreationPlan $plan, CanonicalIdentifier $business, CanonicalIdentifier $account, string $attempt): void
     {
-        if ($this->convert && ! $this->omitReservation) {
-            (new CapacityReservation)->convert($this->pool, $this->reservation, $attempt);
-            if ($this->substituteSubject) {
-                DB::table('capacity_allocations')->where('id', $this->reservation)->update(['subject_key' => 'another-target']);
+        if ($this->convert) {
+            foreach ($this->reservations as $pool => $reservation) {
+                (new CapacityReservation)->convert($pool, $reservation, $attempt);
+                if ($this->substituteSubject) {
+                    DB::table('capacity_allocations')->where('id', $reservation)->update(['subject_key' => 'another-target']);
+                }
             }
         }
     }

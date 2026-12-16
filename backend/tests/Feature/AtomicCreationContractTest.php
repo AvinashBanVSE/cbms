@@ -9,6 +9,7 @@ use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
 use App\Application\Execution\TrustedContext;
 use App\Application\Provisioning\AtomicCreationContract;
+use App\Application\Provisioning\CreationCapacity;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\CreationPrerequisites;
 use App\Application\Provisioning\StructuralRecordValidator;
@@ -390,12 +391,14 @@ final class FixtureCreationPrerequisites implements CreationPrerequisites
         }
     }
 
-    public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): void
+    public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): ?CreationCapacity
     {
         $this->steps[] = 'commercial';
         if ($this->failCommercial) {
             throw new InvalidArgumentException('Missing actual eligible Subscription.');
         }
+
+        return null;
     }
 
     public function assertCompleteAuthorityAndCapacity(CreationPlan $plan, CanonicalIdentifier $business, CanonicalIdentifier $account, string $attempt): void

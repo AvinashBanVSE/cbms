@@ -56,6 +56,7 @@ use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\TrustedContext;
 use App\Application\Provisioning\AtomicCreationContract;
 use App\Application\Provisioning\AuthenticatedCreation;
+use App\Application\Provisioning\CreationCapacity;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\CreationPrerequisites;
 use App\Application\Provisioning\StructuralRecordValidator;
@@ -542,7 +543,7 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
                 $this->calls++;
             }
 
-            public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): void
+            public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): ?CreationCapacity
             {
                 throw new InvalidArgumentException('Fixture capacity unavailable.');
             }

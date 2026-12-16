@@ -62,8 +62,11 @@ final class AtomicCreationContract
                     throw new InvalidArgumentException('Missing exact created identity.');
                 }
                 $this->assertProvider($actor, $plan);
-                $this->prerequisites->assertCommercialBeforeAccount($plan, $business, $attempt);
+                $capacity = $this->prerequisites->assertCommercialBeforeAccount($plan, $business, $attempt);
                 $reserved = $plan->profile === null ? null : $this->allocations($attempt, 'reserved');
+                if ($reserved !== null) {
+                    ($capacity ?? throw new InvalidArgumentException('Missing capacity owner.'))->assertReserved($actor, $plan, $reserved);
+                }
                 $account = $accountWrite($business, $attempt);
                 if ($plan->reuseAccount !== null && $account->value !== $plan->reuseAccount->value) {
                     throw new InvalidArgumentException('Invalid initial account or reuse.');
