@@ -104,11 +104,15 @@ final readonly class ConfigurationCommand
     public function assertCommitted(string $attempt, string $actor, string $working, ?string $approval): void
     {
         SecurityChangeFence::assertHeld();
-        $audit = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'security')
+        $audits = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'security')
             ->where('event', $this->change->operation->value)->where('actor_key', $actor)
             ->where('context_key', $this->target->id->value)->where('facts->working_context', $working)
-            ->whereNotNull('facts->configuration_proof')->value('facts');
-        $facts = is_string($audit) ? json_decode($audit, true, flags: JSON_THROW_ON_ERROR) : null;
+            ->whereNotNull('facts->configuration_proof')->get(['facts']);
+        if ($audits->count() !== 1) {
+            throw new InvalidArgumentException('Configuration audit unavailable.');
+        }
+        $audit = $audits->first();
+        $facts = is_string($audit?->facts) ? json_decode($audit->facts, true, flags: JSON_THROW_ON_ERROR) : null;
         if (! is_array($facts)) {
             throw new InvalidArgumentException('Configuration audit unavailable.');
         }

@@ -786,6 +786,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $request = CanonicalIdentifier::generate()->value;
         $result = $writer->execute($actor, $session, self::SECRET, $main, $change, $request, $this->unusedConfigurationProof());
         self::assertSame($result, $writer->execute($actor, $session, self::SECRET, $main, $change, $request, $this->unusedConfigurationProof()));
+        $audit = DB::table('mandatory_audit')->where('attempt_id', $result)->where('owner', 'security')
+            ->where('event', SessionPolicyOperation::Synchronize->value)->first();
+        self::assertNotNull($audit);
+        $conflictingFacts = json_decode($audit->facts, true, flags: JSON_THROW_ON_ERROR);
+        $conflictingFacts['setting_revisions']['session.absolute_minutes'] = 999999;
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $result, 'owner' => $audit->owner,
+            'event' => $audit->event, 'actor_key' => $audit->actor_key, 'context_key' => $audit->context_key,
+            'facts' => json_encode((object) $conflictingFacts, JSON_THROW_ON_ERROR), 'occurred_at' => now(),
+        ]);
+        $this->deny(fn () => $writer->execute($actor, $session, self::SECRET, $main, $change, $request, $this->unusedConfigurationProof()));
 
         $this->writeSessionPolicy($writer, $actor, $session, $main, SessionPolicyOperation::Configure,
             ['session.absolute_minutes' => 60], ['session.absolute_minutes' => 1]);
