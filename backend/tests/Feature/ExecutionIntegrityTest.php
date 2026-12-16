@@ -98,6 +98,40 @@ final class ExecutionIntegrityTest extends TestCase
         $envelope->execute('Provisioning', 'provisioning.create', 'tenant-1', 'request-1', hash('sha256', 'different'), 'actor-1', $work);
     }
 
+    public function test_committed_replay_requires_audit_for_the_exact_operation(): void
+    {
+        $attempt = CanonicalIdentifier::generate()->value;
+        $context = 'tenant-exact-audit';
+        $request = 'wrong-event-audit';
+        $fingerprint = hash('sha256', 'same input');
+        DB::table('execution_attempts')->insert([
+            'id' => $attempt,
+            'owner' => 'Provisioning',
+            'operation' => 'provisioning.create',
+            'context_key' => $context,
+            'request_key' => $request,
+            'fingerprint' => $fingerprint,
+            'outcome_key' => 'entity-1',
+            'status' => 'committed',
+            'created_at' => now(),
+            'completed_at' => now(),
+        ]);
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'attempt_id' => $attempt,
+            'owner' => 'Provisioning',
+            'event' => 'provisioning.archive',
+            'actor_key' => 'actor-1',
+            'context_key' => $context,
+            'facts' => json_encode((object) [], JSON_THROW_ON_ERROR),
+            'occurred_at' => now(),
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->envelope()->execute('Provisioning', 'provisioning.create', $context, $request, $fingerprint, 'actor-1',
+            static fn (): string => 'must-not-run');
+    }
+
     public function test_callback_failure_rolls_back_attempt_audit_and_event(): void
     {
         $envelope = $this->envelope();
