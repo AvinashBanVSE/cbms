@@ -46,11 +46,12 @@ final class ExecutionTransaction
                     'status' => 'pending', 'retry_count' => 1, 'completed_at' => null, 'outcome_key' => null,
                 ]);
             } elseif ($attempt !== null) {
+                $audits = DB::table('mandatory_audit')->where('attempt_id', $attempt->id)->get();
+                $audit = $audits->count() === 1 ? $audits->first() : null;
                 if ($attempt->fingerprint !== $fingerprint || $attempt->request_binding !== $requestBinding ||
                     $attempt->status !== 'committed' || ! is_string($attempt->outcome_key) ||
-                    ! DB::table('mandatory_audit')->where('attempt_id', $attempt->id)->where('owner', $owner)
-                        ->where('event', $operation)->where('actor_key', $actor)
-                        ->where('context_key', $context)->exists()) {
+                    $audit === null || $audit->owner !== $owner || $audit->event !== $operation
+                    || $audit->actor_key !== $actor || $audit->context_key !== $context) {
                     throw new InvalidArgumentException('Attempt conflict or uncertain outcome.');
                 }
                 if ($onCommittedReplay !== null) {

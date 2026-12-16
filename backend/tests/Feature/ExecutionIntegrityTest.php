@@ -120,6 +120,16 @@ final class ExecutionIntegrityTest extends TestCase
             'id' => CanonicalIdentifier::generate()->value,
             'attempt_id' => $attempt,
             'owner' => 'Provisioning',
+            'event' => 'provisioning.create',
+            'actor_key' => 'actor-1',
+            'context_key' => $context,
+            'facts' => json_encode((object) [], JSON_THROW_ON_ERROR),
+            'occurred_at' => now(),
+        ]);
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'attempt_id' => $attempt,
+            'owner' => 'Provisioning',
             'event' => 'provisioning.archive',
             'actor_key' => 'actor-1',
             'context_key' => $context,
