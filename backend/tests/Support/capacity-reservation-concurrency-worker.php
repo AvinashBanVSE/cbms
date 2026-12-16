@@ -19,7 +19,7 @@ $label = getenv('CBMS_CAPACITY_LABEL') ?: '';
 $action = getenv('CBMS_CAPACITY_ACTION') ?: 'reserve';
 $allocation = getenv('CBMS_CAPACITY_ALLOCATION') ?: '';
 if ($pool === '' || $subject === '' || $attempt === '' || $barrier === '' || $label === ''
-    || ! in_array($action, ['reserve', 'convert', 'release'], true) || ($action === 'convert' && $allocation === '')) {
+    || ! in_array($action, ['reserve', 'convert', 'release', 'commit'], true) || ($action === 'convert' && $allocation === '')) {
     fwrite(STDERR, "Invalid capacity worker configuration.\n");
     exit(2);
 }
@@ -35,8 +35,11 @@ try {
         $allocation = $capacity->reserve($pool, $subject, $attempt, 60);
     } elseif ($action === 'convert') {
         $capacity->convert($pool, $allocation, $attempt);
-    } else {
+    } elseif ($action === 'release') {
         (new AttemptReconciler)->proveNoncommit($attempt, static fn (): bool => false);
+    } else {
+        (new AttemptReconciler)->recordCommitted($attempt, 'Provisioning', 'provisioning.create', 'actor-1', 'tenant-'.$pool,
+            'reconciled-'.$attempt);
     }
     if (getenv('CBMS_CAPACITY_HOLD') === '1') {
         file_put_contents($barrier.'/ready-'.$label, 'ready', LOCK_EX);
@@ -53,6 +56,7 @@ try {
         'reserve' => 'reserved',
         'convert' => 'converted',
         'release' => 'released',
+        'commit' => 'committed',
     };
     fwrite(STDOUT, json_encode(['outcome' => $outcome, 'allocation' => $allocation], JSON_THROW_ON_ERROR));
 } catch (InvalidArgumentException $error) {

@@ -195,6 +195,7 @@ final class ExecutionIntegrityTest extends TestCase
         $pool = 'capacity-race-'.bin2hex(random_bytes(8));
         $winnerAttempt = CanonicalIdentifier::generate()->value;
         $loserAttempt = CanonicalIdentifier::generate()->value;
+        $contenderAttempt = CanonicalIdentifier::generate()->value;
         $barrier = sys_get_temp_dir().'/cbms-capacity-race-'.bin2hex(random_bytes(8));
         self::assertTrue(mkdir($barrier, 0700));
 
@@ -202,7 +203,7 @@ final class ExecutionIntegrityTest extends TestCase
             DB::commit();
         }
         DB::table('capacity_pools')->insert(['pool_key' => $pool, 'limit_value' => 1, 'version' => 1]);
-        foreach ([$winnerAttempt, $loserAttempt] as $attempt) {
+        foreach ([$winnerAttempt, $loserAttempt, $contenderAttempt] as $attempt) {
             DB::table('execution_attempts')->insert([
                 'id' => $attempt, 'owner' => 'Provisioning', 'operation' => 'provisioning.create',
                 'context_key' => 'tenant-'.$pool, 'request_key' => $attempt,
@@ -325,6 +326,23 @@ final class ExecutionIntegrityTest extends TestCase
             self::assertDatabaseHas('capacity_allocations', ['id' => $allocationId, 'state' => 'released']);
             self::assertSame(1, DB::table('capacity_allocations')->where('pool_key', $pool)
                 ->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
+
+            DB::table('execution_attempts')->where('id', $loserAttempt)->update(['status' => 'uncertain']);
+            $reconciledAllocation = DB::table('capacity_allocations')->where('attempt_id', $loserAttempt)->value('id');
+            self::assertIsString($reconciledAllocation);
+            DB::table('capacity_allocations')->where('id', $reconciledAllocation)->update(['state' => 'uncertain']);
+            unlink($barrier.'/release');
+            $workers['commit'] = $start('commit', 'subject-loser', $loserAttempt, true, 'commit');
+            $waitFor($barrier.'/ready-commit');
+            $workers['reserve-during-commit'] = $start('reserve-during-commit', 'subject-contender', $contenderAttempt, false);
+            self::assertSame('denied', $finish($workers['reserve-during-commit'])['outcome']);
+            file_put_contents($barrier.'/release', 'go', LOCK_EX);
+            self::assertSame('committed', $finish($workers['commit'])['outcome']);
+            $workers['reserve-after-commit'] = $start('reserve-after-commit', 'subject-contender', $contenderAttempt, false);
+            self::assertSame('denied', $finish($workers['reserve-after-commit'])['outcome']);
+            self::assertDatabaseHas('capacity_allocations', ['id' => $reconciledAllocation, 'state' => 'consumed']);
+            self::assertSame(1, DB::table('capacity_allocations')->where('pool_key', $pool)
+                ->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
         } finally {
             file_put_contents($barrier.'/release', 'go', LOCK_EX);
             foreach ($workers as $worker) {
@@ -339,7 +357,7 @@ final class ExecutionIntegrityTest extends TestCase
                 }
             }
             DB::table('capacity_allocations')->where('pool_key', $pool)->delete();
-            DB::table('execution_attempts')->whereIn('id', [$winnerAttempt, $loserAttempt])->delete();
+            DB::table('execution_attempts')->whereIn('id', [$winnerAttempt, $loserAttempt, $contenderAttempt])->delete();
             DB::table('capacity_pools')->where('pool_key', $pool)->delete();
             foreach (glob($barrier.'/*') ?: [] as $file) {
                 unlink($file);
