@@ -48,6 +48,7 @@ use App\Application\Authorization\RoleCommand;
 use App\Application\Authorization\RoleGovernance;
 use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
+use App\Application\Authorization\TemplateSelection;
 use App\Application\Communication\AuthenticatedChannelCatalogueChange;
 use App\Application\Communication\AuthenticatedProviderConfigurationChange;
 use App\Application\Communication\ChannelCatalogueStore;
@@ -3342,11 +3343,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
             'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
         ]);
-        $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Organization, null, null);
+        $templates = new RoleTemplates($this->catalogue, $this);
+        $profile = $templates->publishInitialProfile($this->portal(), 'organization');
+        $roles = new EntityRoles($this->catalogue, $templates, $this);
+        $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Organization, null, null, $profile);
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
         $participants = new CreationCapacityFixture;
         $execution = new ExecutionTransaction(new EventRegistry);
-        $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants);
+        $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants, $roles);
         $identity = fn (string $attempt) => $this->business('organization', provider: $provider, active: false, id: $plan->business)->id;
         $account = fn (CanonicalIdentifier $business, string $attempt) => $this->pendingAccount(new RoleOwner('organization', $business));
         $this->grant($actor, 'organizations.provision');
@@ -3373,6 +3377,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->approvalDenied(fn () => $gateway->decide($creator, $session, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
         $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof,
             new CreationIntent($plan, hash('sha256', 'substitution')), $id, ApprovalDecision::APPROVE));
+        $different = new CreationPlan($plan->business, $plan->kind, null, null, new TemplateSelection($profile->id, 2));
+        $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof,
+            new CreationIntent($different, $command->fingerprint), $id, ApprovalDecision::APPROVE));
         self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
         $write = fn (string $requestKey) => $gateway->assemble($creator, $session, self::SECRET, $proof, $command, $requestKey, $id, $identity, $account);
         $this->approvalDenied(fn () => $write(hash('sha256', 'other')));
@@ -3380,10 +3387,31 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseMissing('business_entities', ['id' => $plan->business->value]);
         self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);
         self::assertDatabaseMissing('execution_attempts', ['request_key' => $key]);
+        self::assertDatabaseMissing('authorization_roles', ['owner_id' => $plan->business->value]);
+        self::assertDatabaseMissing('authorization_scope_mappings', ['context_id' => $plan->business->value]);
+        self::assertDatabaseMissing('authorization_direct_grants', ['context_id' => $plan->business->value]);
         $participants->enableConversion();
         self::assertSame($plan->business->value, $write($key)->value);
         self::assertSame($plan->business->value, $write($key)->value);
         self::assertSame(1, DB::table('capacity_allocations')->where('subject_key', $plan->business->value)->where('state', 'consumed')->count());
+        $audit = DB::table('mandatory_audit')->where('owner', 'business-identity')->where('event', 'organizations.provision');
+        $holder = $audit->value('facts->account');
+        self::assertIsString($holder);
+        $initial = CanonicalIdentifier::fromString($holder);
+        $organization = new RoleOwner('organization', $plan->business);
+        self::assertDatabaseHas('user_masters', ['id' => $holder, 'state' => 'Pending Verification']);
+        self::assertDatabaseHas('authorization_role_assignments', ['initial_attempt_id' => $audit->value('attempt_id'),
+            'account_id' => $holder, 'id' => $audit->value('facts->assignment'), 'role_id' => $audit->value('facts->role')]);
+        self::assertSame(1, DB::table('authorization_roles')->where('owner_id', $plan->business->value)->count());
+        self::assertTrue($this->scope->initialOrganizationScope($initial, $organization));
+        self::assertFalse($this->scope->initialOrganizationScope($actor->account, $organization));
+        $expected = $this->catalogue->permissionIds(FoundationAuthorization::profile('organization')['permissions']);
+        self::assertEqualsCanonicalizing($expected, DB::table('authorization_direct_grants')->where('account_id', $holder)
+            ->where('context_id', $plan->business->value)->where('capability', 'manage')->pluck('permission_id')->all());
+        self::assertDatabaseMissing('authorization_direct_grants', ['account_id' => $actor->account->value, 'context_id' => $plan->business->value]);
+        $role = $audit->value('facts->role');
+        self::assertIsString($role);
+        $this->deny(fn () => $roles->assign($organization, CanonicalIdentifier::fromString($role), 1, $initial));
         self::assertSame(2, DB::table('mandatory_audit')->where('event', 'organizations.provision')->count());
         DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
         $this->approvalDenied(fn () => $write($key));
@@ -3400,11 +3428,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
             'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
         ]);
-        $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Organization, null, null);
+        $templates = new RoleTemplates($this->catalogue, $this);
+        $profile = $templates->publishInitialProfile($this->portal(), 'organization');
+        $roles = new EntityRoles($this->catalogue, $templates, $this);
+        $plan = new CreationPlan(CanonicalIdentifier::generate(), BusinessKind::Organization, null, null, $profile);
         DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 1, 'version' => 1]);
         $participants = new CreationCapacityFixture;
         $execution = new ExecutionTransaction(new EventRegistry);
-        $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants);
+        $creation = new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants, $roles);
         $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger, $creation,
             new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler));
         $identity = fn (string $attempt) => $this->business('organization', provider: $provider, active: false, id: $plan->business)->id;
@@ -3421,6 +3452,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseMissing('business_entities', ['id' => $plan->business->value]);
         self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);
         self::assertDatabaseMissing('execution_attempts', ['request_key' => 'register-organization']);
+        self::assertDatabaseMissing('authorization_roles', ['owner_id' => $plan->business->value]);
+        self::assertDatabaseMissing('authorization_scope_mappings', ['context_id' => $plan->business->value]);
+        self::assertDatabaseMissing('authorization_direct_grants', ['context_id' => $plan->business->value]);
         $participants->enableConversion();
         self::assertSame($plan->business->value, $write($creator, $proof)->value);
         self::assertSame($plan->business->value, $write($creator, $proof)->value);

@@ -56,14 +56,22 @@ final readonly class AuthenticatedCreation
                     $binding = hash('sha256', json_encode([$plan->operation(), $session->value, $fingerprint,
                         $plan->business->value, $plan->parent?->value, $plan->reuseAccount?->value], JSON_THROW_ON_ERROR));
 
-                    return $this->creation->assemble($plan, $actor, $plan->operation(), $key, $binding, $identityWrite,
+                    $outcome = $this->creation->assemble($plan, $actor, $plan->operation(), $key, $binding, $identityWrite,
                         function (CanonicalIdentifier $business, string $attempt) use ($actor, $session, $secret, $plan, $accountWrite, $intent): CanonicalIdentifier {
                             $account = $accountWrite($business, $attempt);
                             $root = $this->authorization->provisioning($actor, $session, $secret, $plan, $account);
                             $this->assertDirect($actor, $intent, $root !== null);
 
+                            if ($plan->profile === null) {
+                                throw new InvalidArgumentException('Missing initial profile selection.');
+                            }
+
                             return $account;
                         });
+                    $current = $this->authorization->creationAuthority($actor, $session, $secret, $plan);
+                    $this->assertDirect($actor, $intent, $current->protected !== null);
+
+                    return $outcome;
                 });
             } catch (Throwable $failure) {
                 return $failure;

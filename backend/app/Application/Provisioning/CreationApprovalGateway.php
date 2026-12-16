@@ -79,6 +79,10 @@ final readonly class CreationApprovalGateway
                     $account = $accountWrite($business, $attempt);
                     $this->authorization->provisioning($actor, $session, $secret, $plan, $account);
 
+                    if ($plan->profile === null) {
+                        throw new \InvalidArgumentException('Missing initial profile selection.');
+                    }
+
                     return $account;
                 });
             $this->authorization->creationAuthority($actor, $session, $secret, $plan);

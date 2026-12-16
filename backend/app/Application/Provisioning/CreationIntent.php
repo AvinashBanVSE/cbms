@@ -30,11 +30,12 @@ final readonly class CreationIntent
         return $this->plan->business->value;
     }
 
-    /** @return array<string,?string> */
+    /** @return array<string,string|int|null> */
     public function payload(): array
     {
         return ['operation' => $this->operation, 'business' => $this->target(), 'kind' => $this->plan->kind->value,
-            'parent' => $this->plan->parent?->value, 'reuse' => $this->plan->reuseAccount?->value, 'fingerprint' => $this->fingerprint];
+            'parent' => $this->plan->parent?->value, 'reuse' => $this->plan->reuseAccount?->value, 'fingerprint' => $this->fingerprint,
+            'profile' => $this->plan->profile?->id->value, 'profile_version' => $this->plan->profile?->version];
     }
 
     /** @return non-empty-list<string> */

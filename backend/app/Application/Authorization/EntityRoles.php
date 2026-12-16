@@ -8,6 +8,9 @@ use App\Application\DataProtection\ClearanceDependencyLifecycle;
 use App\Application\DataProtection\ClearanceRoleReviews;
 use App\Application\DataProtection\DataProtectionChange;
 use App\Application\DataProtection\DataProtectionChangeAuthority;
+use App\Application\Execution\TrustedContext;
+use App\Application\Provisioning\CreationPlan;
+use App\Application\Provisioning\StructuralRecordValidator;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
@@ -42,14 +45,68 @@ final class EntityRoles
             $ids = $this->catalogue->validateSelection($requested, $owner->type);
             $name = $this->name($name);
             $this->authority->assertCurrent('roles.create', $owner, $id, [], $ids, []);
-            DB::table('authorization_roles')->insert([
-                'id' => $id->value, 'owner_kind' => $owner->type, 'owner_id' => $owner->id->value,
-                'name' => $name, 'state' => 'Active', 'version' => 1,
-            ]);
-            $this->record($id, 1, $name, $description, 'Active', $ids, $template);
 
-            return $id;
+            return $this->insertRole($owner, $id, $name, $description, $ids, $template);
         }, 3);
+    }
+
+    /**
+     * Exact Draft provisioning only. Ordinary assignment still requires an Active account.
+     *
+     * @return array<string,mixed>
+     */
+    public function establishInitial(TrustedContext $actor, CreationPlan $plan, CanonicalIdentifier $account, string $attempt): array
+    {
+        SecurityChangeFence::assertHeld();
+        $template = $plan->profile ?? throw new InvalidArgumentException('Initial profile unavailable.');
+        $selection = (new InitialRoleSelection(new StructuralRecordValidator, $this->templates, $this->catalogue))
+            ->forCreation($actor, $plan, $account, $template);
+        $owner = $selection['owner'];
+        if ($selection['requires_parent_authority']
+            || ! DB::table('execution_attempts')->where('id', $attempt)->where('owner', 'business-identity')
+                ->where('operation', $plan->operation())->where('context_key', $actor->context->value)
+                ->where('request_binding', $plan->binding($actor))->where('status', 'pending')->exists()
+            || DB::table('authorization_roles')->where('owner_id', $owner->id->value)->exists()) {
+            throw new InvalidArgumentException('Initial authority unavailable.');
+        }
+        $name = FoundationAuthorization::profile($owner->type)['name'];
+        $permissions = $selection['permissions'];
+        $role = $this->insertRole($owner, CanonicalIdentifier::generate(), $name, '', $permissions, $template);
+        $assignment = CanonicalIdentifier::generate();
+        DB::table('authorization_role_assignments')->insert([
+            'id' => $assignment->value, 'role_id' => $role->value, 'account_id' => $account->value,
+            'initial_attempt_id' => $attempt, 'created_at' => now(),
+        ]);
+        $scope = CanonicalIdentifier::generate();
+        $dynamic = $owner->type === 'organization';
+        DB::table('authorization_scope_mappings')->insert([
+            'id' => $scope->value, 'account_id' => $account->value, 'context_id' => $owner->id->value,
+            'target_id' => $owner->id->value, 'selector' => $dynamic ? 'Dynamic' : 'Self',
+            'initial_assignment_id' => $dynamic ? $assignment->value : null, 'created_at' => now(),
+        ]);
+        $grants = [];
+        foreach ($permissions as $permission) {
+            $grants[] = ['id' => CanonicalIdentifier::generate()->value, 'account_id' => $account->value,
+                'context_id' => $owner->id->value, 'permission_id' => $permission, 'capability' => 'manage', 'created_at' => now()];
+        }
+        DB::table('authorization_direct_grants')->insert($grants);
+
+        return ['account' => $account->value, 'role' => $role->value, 'assignment' => $assignment->value,
+            'profile' => $template->id->value, 'profile_version' => $template->version,
+            'scope' => $scope->value, 'management_grants' => array_column($grants, 'id')];
+    }
+
+    /** @param list<string> $ids */
+    private function insertRole(RoleOwner $owner, CanonicalIdentifier $id, string $name, string $description,
+        array $ids, ?TemplateSelection $template): CanonicalIdentifier
+    {
+        DB::table('authorization_roles')->insert([
+            'id' => $id->value, 'owner_kind' => $owner->type, 'owner_id' => $owner->id->value,
+            'name' => $name, 'state' => 'Active', 'version' => 1,
+        ]);
+        $this->record($id, 1, $name, $description, 'Active', $ids, $template);
+
+        return $id;
     }
 
     /** @param list<string> $permissionIds */

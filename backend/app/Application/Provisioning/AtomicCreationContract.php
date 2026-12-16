@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Provisioning;
 
+use App\Application\Authorization\EntityRoles;
 use App\Application\Execution\DomainTransactionBoundary;
+use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +19,7 @@ final class AtomicCreationContract
         private readonly DomainTransactionBoundary $boundary,
         private readonly StructuralRecordValidator $records,
         private readonly CreationPrerequisites $prerequisites,
+        private readonly ?EntityRoles $roles = null,
     ) {}
 
     /**
@@ -40,9 +43,7 @@ final class AtomicCreationContract
             || ! $plan->permitsCreator($actor->kind, $actor->context)) {
             throw new InvalidArgumentException('Invalid provisioning context.');
         }
-        $binding = hash('sha256', json_encode([$actor->actor->value, $actor->account->value,
-            $actor->kind, $actor->purpose, $actor->context->value,
-            $plan->business->value, $plan->kind->value, $plan->parent?->value, $plan->reuseAccount?->value], JSON_THROW_ON_ERROR));
+        $binding = $plan->binding($actor);
         $outcome = $this->boundary->provision('business-identity', $operation, $actor->context->value,
             $key, $fingerprint, $actor->account->value,
             function () use ($actor, $plan): bool {
@@ -53,7 +54,7 @@ final class AtomicCreationContract
 
                 return true;
             },
-            function (string $attempt) use ($plan, $identityWrite, $accountWrite): string {
+            function (string $attempt) use ($actor, $plan, $identityWrite, $accountWrite): ExecutionOutcome {
                 $business = $identityWrite($attempt);
                 if ($business->value !== $plan->business->value) {
                     throw new InvalidArgumentException('Missing exact created identity.');
@@ -69,13 +70,18 @@ final class AtomicCreationContract
                     $snapshot->state->value !== 'Draft' || $snapshot->version !== 1) {
                     throw new InvalidArgumentException('Created structural records do not match the plan.');
                 }
+                $facts = [];
+                if ($plan->profile !== null) {
+                    $roles = $this->roles ?? throw new InvalidArgumentException('Missing initial Role participant.');
+                    $facts = $roles->establishInitial($actor, $plan, $account, $attempt);
+                }
                 $this->prerequisites->assertCompleteAuthorityAndCapacity($plan, $business, $account, $attempt);
                 $this->records->assertCurrent($snapshot);
                 if (DB::table('capacity_allocations')->where('attempt_id', $attempt)->where('state', '<>', 'consumed')->exists()) {
                     throw new InvalidArgumentException('Creation capacity is not committed.');
                 }
 
-                return $business->value;
+                return new ExecutionOutcome($business->value, $facts);
             }, $binding, function () use ($actor, $plan): void {
                 $this->assertReplay($actor, $plan);
             });

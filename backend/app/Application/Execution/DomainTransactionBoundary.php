@@ -17,13 +17,13 @@ final class DomainTransactionBoundary
      * All domain writes, capacity conversion, audit and event capture share this transaction.
      *
      * @param  callable(): bool  $current
-     * @param  callable(string): string  $write
+     * @param  callable(string): (string|ExecutionOutcome)  $write
      * @param  null|callable(): void  $replay
      */
     public function provision(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor, callable $current, callable $write, ?string $requestBinding = null, ?callable $replay = null): string
     {
         return $this->transactions->execute($owner, $operation, $context, $key, $fingerprint, $actor,
-            function (string $attempt) use ($current, $write): string {
+            function (string $attempt) use ($current, $write): string|ExecutionOutcome {
                 if ($current() !== true) {
                     throw new InvalidArgumentException('Stale provisioning prerequisites.');
                 }

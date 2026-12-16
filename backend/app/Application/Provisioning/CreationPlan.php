@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Provisioning;
 
+use App\Application\Authorization\TemplateSelection;
+use App\Application\Execution\TrustedContext;
 use App\Domain\BusinessIdentity\BusinessKind;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
@@ -30,10 +32,18 @@ final readonly class CreationPlan
         public BusinessKind $kind,
         public ?CanonicalIdentifier $parent,
         public ?CanonicalIdentifier $reuseAccount,
+        public ?TemplateSelection $profile = null,
     ) {
         if ($kind->isUnit() !== ($parent !== null) || (! $kind->isUnit() && $reuseAccount !== null)) {
             throw new InvalidArgumentException('Invalid creation target shape.');
         }
+    }
+
+    public function binding(TrustedContext $actor): string
+    {
+        return hash('sha256', json_encode([$actor->actor->value, $actor->account->value,
+            $actor->kind, $actor->purpose, $actor->context->value,
+            $this->business->value, $this->kind->value, $this->parent?->value, $this->reuseAccount?->value, $this->profile?->id->value, $this->profile?->version], JSON_THROW_ON_ERROR));
     }
 
     public function operation(): string
