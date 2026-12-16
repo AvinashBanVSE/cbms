@@ -60,19 +60,40 @@ final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
 
     public function exists(CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose): bool
     {
-        return DB::table('execution_attempts as attempt')
-            ->join('mandatory_audit as audit', 'audit.attempt_id', '=', 'attempt.id')
-            ->join('durable_outbox as event', 'event.attempt_id', '=', 'attempt.id')
-            ->join('execution_attempts as coordinator', 'coordinator.outcome_key', '=', 'attempt.outcome_key')
-            ->whereRaw("coordinator.id::text = audit.facts->>'approval_attempt'")
-            ->where('coordinator.owner', 'Approval')->where('coordinator.status', 'committed')
-            ->where('coordinator.operation', 'accounts.recover')->where('coordinator.outcome_key', $flow->value)
-            ->where('attempt.owner', 'security')->where('attempt.context_key', $account->value)
-            ->where('attempt.operation', self::START)->where('attempt.request_key', $flow->value)
-            ->where('attempt.outcome_key', $flow->value)->where('attempt.status', 'committed')
-            ->where('audit.event', self::START)->where('audit.facts->purpose', $purpose->value)
-            ->where('event.event', self::START)->where('event.payload->flow', $flow->value)
-            ->where('event.payload->account', $account->value)->where('event.payload->purpose', $purpose->value)->exists();
+        $attempts = DB::table('execution_attempts')->where('owner', 'security')->where('context_key', $account->value)
+            ->where('operation', self::START)->where('request_key', $flow->value)->where('outcome_key', $flow->value)
+            ->where('status', 'committed')->get();
+        if ($attempts->count() !== 1) {
+            return false;
+        }
+        $attempt = $attempts->first();
+        if ($attempt === null) {
+            return false;
+        }
+
+        $audits = DB::table('mandatory_audit')->where('attempt_id', $attempt->id)->get();
+        $events = DB::table('durable_outbox')->where('attempt_id', $attempt->id)->get();
+        if ($audits->count() !== 1 || $events->count() !== 1) {
+            return false;
+        }
+        $audit = $audits->first();
+        $event = $events->first();
+        if ($audit === null || $event === null || $audit->owner !== 'security' || $audit->event !== self::START
+            || $audit->context_key !== $account->value || $event->owner !== 'security' || $event->event !== self::START) {
+            return false;
+        }
+        $facts = is_string($audit->facts) ? json_decode($audit->facts, true) : null;
+        $payload = is_string($event->payload) ? json_decode($event->payload, true) : null;
+        if (! is_array($facts) || ! is_array($payload) || ($facts['account'] ?? null) !== $account->value
+            || ($facts['flow'] ?? null) !== $flow->value || ($facts['purpose'] ?? null) !== $purpose->value
+            || ! is_string($facts['approval_attempt'] ?? null) || ($payload['account'] ?? null) !== $account->value
+            || ($payload['flow'] ?? null) !== $flow->value || ($payload['purpose'] ?? null) !== $purpose->value
+            || ($payload['approval_attempt'] ?? null) !== $facts['approval_attempt']) {
+            return false;
+        }
+
+        return DB::table('execution_attempts')->where('id', $facts['approval_attempt'])->where('owner', 'Approval')
+            ->where('status', 'committed')->where('operation', 'accounts.recover')->where('outcome_key', $flow->value)->exists();
     }
 
     private function record(string $event, CanonicalIdentifier $actor, CanonicalIdentifier $account,

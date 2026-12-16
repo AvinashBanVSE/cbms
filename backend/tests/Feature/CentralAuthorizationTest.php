@@ -3177,6 +3177,28 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertIsString($first['temporary']);
         self::assertEquals(['id' => $first['id'], 'temporary' => null], $start());
         $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $direct, hash('sha256', 'stale-recovery')));
+
+        $recoveryFlow = CanonicalIdentifier::fromString($flow);
+        self::assertTrue($events->exists($target, $recoveryFlow, AdministrativeRecoveryPurpose::Password));
+        $startAttempt = DB::table('execution_attempts')->where('owner', 'security')->where('operation', 'security.recovery_initiated')
+            ->where('context_key', $target->value)->where('request_key', $flow)->first();
+        self::assertNotNull($startAttempt);
+        $startAudit = DB::table('mandatory_audit')->where('attempt_id', $startAttempt->id)->first();
+        self::assertNotNull($startAudit);
+        $startAuditFacts = is_string($startAudit->facts) ? json_decode($startAudit->facts, true) : (array) $startAudit->facts;
+        self::assertIsArray($startAuditFacts);
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'attempt_id' => $startAttempt->id,
+            'owner' => $startAudit->owner,
+            'event' => $startAudit->event,
+            'actor_key' => $startAudit->actor_key,
+            'context_key' => $startAudit->context_key,
+            'facts' => json_encode(['account' => $target->value, 'flow' => $flow, 'purpose' => AdministrativeRecoveryPurpose::Combined->value,
+                'approval_attempt' => $startAuditFacts['approval_attempt'] ?? null], JSON_THROW_ON_ERROR),
+            'occurred_at' => now(),
+        ]);
+        self::assertFalse($events->exists($target, $recoveryFlow, AdministrativeRecoveryPurpose::Password));
     }
 
     private function recoveryCredentials(RestrictedProofs $proofs): CredentialService
