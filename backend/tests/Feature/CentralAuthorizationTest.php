@@ -5624,6 +5624,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $invalid[0]['actual_generation'] = 2;
             $this->deny(fn () => $safeguards->validateOutcomes($actor, $subject->account, $operation,
                 CanonicalIdentifier::fromString($result), $evidence, $invalid, 'Explicit bulk risk confirmation'));
+            $invalid = $actualOutcomes;
+            $invalid[0]['outcome'] = 'completed';
+            $this->deny(fn () => $safeguards->validateOutcomes($actor, $subject->account, $operation,
+                CanonicalIdentifier::fromString($result), $evidence, $invalid, 'Explicit bulk risk confirmation'));
         }, 3);
     }
 
