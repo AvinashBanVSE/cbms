@@ -158,7 +158,17 @@ final readonly class AdministrativeSessionOperations
                 },
                 $binding,
             );
-            $outcome = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'security')->value('facts');
+            $audits = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'security')
+                ->where('event', $command->operation->value)->where('actor_key', $actor->account->value)
+                ->where('context_key', $command->account->value)->get(['facts']);
+            if ($audits->count() !== 1) {
+                throw new InvalidArgumentException('Session administration outcome unavailable.');
+            }
+            $audit = $audits->first();
+            if ($audit === null) {
+                throw new InvalidArgumentException('Session administration outcome unavailable.');
+            }
+            $outcome = $audit->facts;
             $decoded = is_string($outcome) ? json_decode($outcome, true) : null;
             if (! is_array($decoded) || ! isset($decoded['targets']) || ! is_array($decoded['targets'])) {
                 throw new InvalidArgumentException('Session administration outcome unavailable.');

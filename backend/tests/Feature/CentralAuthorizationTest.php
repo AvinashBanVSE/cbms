@@ -4942,6 +4942,22 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                     throw new \LogicException('Invalid exact session safeguards fixture.');
                 }
 
+                DB::table('mandatory_audit')->insert([
+                    'id' => CanonicalIdentifier::generate()->value,
+                    'attempt_id' => $attempt->value,
+                    'owner' => 'security',
+                    'event' => 'sessions.bulk_revoke',
+                    'actor_key' => $actor->account->value,
+                    'context_key' => $account->value,
+                    'facts' => json_encode(['targets' => [[
+                        'session' => CanonicalIdentifier::generate()->value,
+                        'outcome' => 'revoked',
+                        'expected_generation' => 999,
+                        'actual_generation' => 999,
+                    ]]], JSON_THROW_ON_ERROR),
+                    'occurred_at' => now(),
+                ]);
+
                 return [
                     'proof' => CanonicalIdentifier::generate(),
                     'approval' => null,
@@ -5020,7 +5036,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'session' => $targetSession->value,
             'operation' => 'sessions.revoke_other',
         ], json_decode($outbox->payload, true, 512, JSON_THROW_ON_ERROR));
-        $auditFacts = DB::table('mandatory_audit')->where('attempt_id', $result->attempt->value)->value('facts');
+        $auditFacts = DB::table('mandatory_audit')->where('attempt_id', $result->attempt->value)->where('owner', 'security')
+            ->where('event', 'sessions.revoke_other')->where('actor_key', $actor->account->value)
+            ->where('context_key', $subject->account->value)->value('facts');
         $auditFacts = is_string($auditFacts) ? json_decode($auditFacts, true, 512, JSON_THROW_ON_ERROR) : null;
         self::assertIsArray($auditFacts);
         self::assertSame('not_applicable', $auditFacts['subscription_entitlement_applicability'] ?? null);
@@ -5059,6 +5077,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(1, DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->count());
         self::assertSame(1, DB::table('durable_outbox')->where('attempt_id', $result->attempt->value)->count());
         self::assertSame('revoked', $result->outcomes[0]['outcome']);
+        self::assertSame($targetSession->value, $result->outcomes[0]['session']->value);
     }
 
     public function test_session_gateway_preserves_durable_uncertainty_after_secure_denial(): void
