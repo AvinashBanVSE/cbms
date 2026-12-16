@@ -281,6 +281,48 @@ final class ExecutionIntegrityTest extends TestCase
         $envelope->execute(...[...$args, 'actor-1', fn (string $attempt): string => 'unexpected']);
     }
 
+    public function test_committed_reconciliation_rejects_audit_with_wrong_operation_or_actor(): void
+    {
+        $reconciler = new AttemptReconciler;
+        $attempt = $reconciler->fence('Provisioning', 'provisioning.create', 'tenant-audit', 'audit-mismatch', hash('sha256', 'request'));
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'attempt_id' => $attempt,
+            'owner' => 'Provisioning',
+            'event' => 'provisioning.archive',
+            'actor_key' => 'different-actor',
+            'context_key' => 'tenant-audit',
+            'facts' => json_encode((object) [], JSON_THROW_ON_ERROR),
+            'occurred_at' => now(),
+        ]);
+
+        try {
+            $reconciler->recordCommitted($attempt, 'Provisioning', 'provisioning.create', 'actor-1', 'tenant-audit', 'entity-1');
+            self::fail('Mismatched audit evidence committed an uncertain attempt.');
+        } catch (InvalidArgumentException $error) {
+            self::assertSame('Committed outcome audit identity is unavailable.', $error->getMessage());
+        }
+
+        self::assertSame('uncertain', DB::table('execution_attempts')->where('id', $attempt)->value('status'));
+        self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $attempt)->count());
+    }
+
+    public function test_committed_reconciliation_records_exact_audit_identity_when_missing(): void
+    {
+        $reconciler = new AttemptReconciler;
+        $attempt = $reconciler->fence('Provisioning', 'provisioning.create', 'tenant-audit', 'audit-missing', hash('sha256', 'request'));
+        $reconciler->recordCommitted($attempt, 'Provisioning', 'provisioning.create', 'actor-1', 'tenant-audit', 'entity-1');
+
+        self::assertSame('committed', DB::table('execution_attempts')->where('id', $attempt)->value('status'));
+        $this->assertDatabaseHas('mandatory_audit', [
+            'attempt_id' => $attempt,
+            'owner' => 'Provisioning',
+            'event' => 'provisioning.create',
+            'actor_key' => 'actor-1',
+            'context_key' => 'tenant-audit',
+        ]);
+    }
+
     public function test_outbox_claim_requires_registered_event_and_receipt(): void
     {
         $envelope = $this->envelope();
