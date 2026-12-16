@@ -85,7 +85,7 @@ readonly class GovernanceGateway
     }
 
     /** A direct request uses its idempotency key. Approved execution uses only the original frozen key.
-     * @param  array<string,string>  $nestedRequests  Exact separately reviewed Clearance request references.
+     * @param  array<string,string>  $nestedRequests  Exact separately reviewed creation or Clearance request references.
      */
     public function execute(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         #[SensitiveParameter] SessionAdministrationProof $proof, RoleCommand|ProtectionCommand $command, string $key, ?string $id = null,
@@ -148,7 +148,7 @@ readonly class GovernanceGateway
         if ($id !== null) {
             $reference = DB::table('approval_requests')->where('id', CanonicalIdentifier::fromString($id)->value)
                 ->where('business_context', $actor->context->value)->where('operation', $nestedOperation ?? $command->operation)
-                ->where('target_reference', $command->target())
+                ->where('target_reference', $command instanceof RoleCommand ? $command->target($nestedOperation) : $command->target())
                 ->whereRaw('frozen_payload = CAST(? AS jsonb)', [json_encode($command->payload(), JSON_THROW_ON_ERROR)])
                 ->value('requester_reference');
             $requester = is_string($reference) ? CanonicalIdentifier::fromString($reference) : throw new ApprovalSecureError;

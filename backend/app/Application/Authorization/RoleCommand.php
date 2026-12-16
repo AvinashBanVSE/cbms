@@ -55,8 +55,22 @@ final readonly class RoleCommand
         $this->permissions = $permissions;
     }
 
-    public function target(): string
+    /** @return list<string> Creation checks in the order of the owning writers. */
+    public function nestedCreations(): array
     {
+        return match ($this->operation) {
+            'roles.create_with_template' => ['templates.create', 'roles.create'],
+            'templates.from_role' => ['templates.create'],
+            default => [],
+        };
+    }
+
+    public function target(?string $operation = null): string
+    {
+        if (in_array($operation, $this->nestedCreations(), true)) {
+            return $this->owner->id->value;
+        }
+
         return ($this->record ?? $this->owner->id)->value;
     }
 

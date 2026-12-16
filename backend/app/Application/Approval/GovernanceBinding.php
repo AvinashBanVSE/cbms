@@ -67,11 +67,16 @@ trait GovernanceBinding
         }
     }
 
+    private function bindingTarget(): string
+    {
+        return $this->command->target();
+    }
+
     private function matches(ApprovalResolutionContext $context): bool
     {
         return $context->operation === $this->identity() && $context->accountContext === $this->working->type
             && $context->businessContext === $this->working->id->value && $context->governingEntity === $context->businessContext
-            && $context->targetReference === $this->command->target();
+            && $context->targetReference === $this->bindingTarget();
     }
 
     public function resolveCandidates(ApprovalStage $stage, ApprovalResolutionContext $context): array

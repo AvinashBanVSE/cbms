@@ -1260,6 +1260,66 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             name: 'Blocked', templateName: 'Rollback template'), 'rollback'));
         self::assertDatabaseMissing('authorization_template_versions', ['name' => 'Rollback template']);
         self::assertDatabaseMissing('authorization_roles', ['name' => 'Blocked']);
+
+        $templatePolicy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'templates.create', ['target' => $owner->id->value],
+            [new ApprovalCondition('permission_count', ApprovalConditionType::INTEGER, ApprovalConditionOperator::EQUALS, 1)],
+            [new ApprovalStage('template-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        (new ApprovalPolicyStore)->create($templatePolicy, $actor->account->value, 'Review creation for the exact template owner');
+        $pair = new RoleCommand('roles.create_with_template', $owner, 'Two independent creation reviews',
+            name: 'Reviewed role', permissions: $permissions, templateName: 'Reviewed template');
+        $pairKey = hash('sha256', 'reviewed-pair');
+        $submitNested = fn (RoleCommand $command, string $key, string $operation) => $gateway->submit(
+            $actor, $session, self::SECRET, $proof, $command, $key, $from, $from->addMinutes(10), $operation);
+        $this->deny(fn () => $submitNested($pair, $pairKey, 'templates.create'));
+        $reviewNested = function (RoleCommand $command, string $key, string $operation) use ($submitNested, $gateway, $actor,
+            $session, $proof, $reviewer, $reviewSession, $reviewProof): string {
+            $id = $submitNested($command, $key, $operation)->requestId;
+            self::assertNotNull($id);
+            $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET, $proof, $command,
+                $id, ApprovalDecision::APPROVE, $operation));
+            self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+                $reviewProof, $command, $id, ApprovalDecision::APPROVE, $operation));
+
+            return $id;
+        };
+        $this->grant($reviewer, 'templates.review_create');
+        $templateReview = $reviewNested($pair, $pairKey, 'templates.create');
+        $createPair = fn (string $key, array $reviews) => $gateway->execute($actor, $session, self::SECRET,
+            $proof, $pair, $key, nestedRequests: $reviews);
+        $this->approvalDenied(fn () => $createPair($pairKey, ['templates.create' => $templateReview]));
+        self::assertDatabaseHas('approval_requests', ['id' => $templateReview, 'state' => 'approved']);
+        self::assertDatabaseMissing('authorization_template_versions', ['name' => 'Reviewed template']);
+        self::assertDatabaseMissing('authorization_roles', ['name' => 'Reviewed role']);
+        $this->grant($reviewer, 'roles.review_create');
+        $roleReview = $reviewNested($pair, $pairKey, 'roles.create');
+        $reviews = ['roles.create' => $roleReview, 'templates.create' => $templateReview];
+        $this->approvalDenied(fn () => $createPair(hash('sha256', 'wrong-pair'), $reviews));
+        $this->approvalDenied(fn () => $createPair($pairKey, ['roles.create' => $templateReview, 'templates.create' => $roleReview]));
+        $pairResult = $createPair($pairKey, $reviews);
+        self::assertSame($pairResult, $createPair($pairKey, $reviews));
+        $this->approvalDenied(fn () => $createPair($pairKey, []));
+        foreach ($reviews as $operation => $id) {
+            self::assertDatabaseHas('approval_requests', ['id' => $id, 'operation' => $operation, 'state' => 'completed']);
+        }
+        self::assertSame(1, DB::table('authorization_template_versions')->where('name', 'Reviewed template')->count());
+        self::assertSame(1, DB::table('authorization_roles')->where('name', 'Reviewed role')->count());
+
+        $derive = new RoleCommand('templates.from_role', $owner, 'Review the copied selection',
+            CanonicalIdentifier::fromString($pairResult), 1, 'Reviewed copy');
+        $deriveKey = hash('sha256', 'reviewed-copy');
+        $this->approvalDenied(fn () => $execute($derive, 'reviewed-copy'));
+        $copyReview = $reviewNested($derive, $deriveKey, 'templates.create');
+        self::assertDatabaseHas('approval_requests', ['id' => $copyReview, 'target_reference' => $owner->id->value]);
+        $copy = fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $derive, $deriveKey,
+            nestedRequests: ['templates.create' => $copyReview]);
+        $copyResult = $copy();
+        self::assertSame($copyResult, $copy());
+        self::assertDatabaseHas('authorization_template_versions', ['template_id' => $copyResult, 'name' => 'Reviewed copy']);
+        $this->accountState($reviewer, 'Active', 'Suspended', 5);
+        $this->approvalDenied(fn () => $copy());
+        $this->approvalDenied(fn () => $createPair($pairKey, $reviews));
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
     }
 
