@@ -3178,7 +3178,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertEquals(['id' => $first['id'], 'temporary' => null], $start());
         $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $direct, hash('sha256', 'stale-recovery')));
 
-        $recoveryFlow = CanonicalIdentifier::fromString($flow);
+        $recoveryFlow = $flow;
         self::assertTrue($events->exists($target, $recoveryFlow, AdministrativeRecoveryPurpose::Password));
         $startAttempt = DB::table('execution_attempts')->where('owner', 'security')->where('operation', 'security.recovery_initiated')
             ->where('context_key', $target->value)->where('request_key', $flow)->first();
