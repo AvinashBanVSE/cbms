@@ -480,6 +480,37 @@ final class AuthenticationSecurityTest extends TestCase
         $this->assertDatabaseHas('totp_challenge_state', ['user_id' => $account->value, 'failed_attempts' => 1]);
     }
 
+    public function test_waiting_recovery_cannot_issue_against_a_superseded_generation(): void
+    {
+        [$account, , , , $organization] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        DB::table('business_entities')->where('id', $organization)->update([
+            'state' => 'Active', 'version' => 2, 'lifecycle_operation_id' => CanonicalIdentifier::generate()->value,
+            'lifecycle_actor' => 'Fixture', 'lifecycle_reason' => 'Fixture activation', 'lifecycle_effective_at' => now(),
+        ]);
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        DB::beginTransaction();
+        SecurityAccounts::lock($account);
+        $barrier = $this->securityFenceBarrier();
+        $worker = $this->startSecurityFenceWorker('recovery', $account, $barrier);
+        $this->waitForSecurityFenceReady($barrier);
+        file_put_contents($barrier.'/attempt', 'go', LOCK_EX);
+        $this->waitForSecurityFenceLock($barrier);
+        $issued = $this->proofs->issueAdministrativeRecovery($account, AdministrativeRecoveryPurpose::Password);
+        file_put_contents($barrier.'/release', 'go', LOCK_EX);
+        DB::commit();
+        DB::beginTransaction();
+        self::assertSame('completed', $this->finishSecurityFenceWorker($worker, $barrier));
+        self::assertFileExists($barrier.'/stale');
+        self::assertDatabaseHas('restricted_security_flows', ['id' => $issued['id']->value,
+            'user_id' => $account->value, 'credential_generation' => 3, 'ended_at' => null]);
+        self::assertSame(1, DB::table('restricted_security_flows')->where('user_id', $account->value)->whereNull('ended_at')->count());
+        $this->removeSecurityFenceBarrier($barrier);
+    }
+
     public function test_independent_postgresql_processes_share_policy_and_account_lock_order(): void
     {
         [$account] = $this->account();

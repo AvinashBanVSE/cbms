@@ -57,7 +57,7 @@ final readonly class AdministrativeRecovery
         SecurityChangeFence::assertHeld();
         $this->authorization->accountRecovery($actor, $session, $secret, $target);
         if ($reason === '' || trim($reason) !== $reason || mb_strlen($reason) > 500
-            || ! $this->sessions->verifyCurrentFactors($actor->account, $session, $secret, $password, $mfaCode)) {
+            || ! $this->sessions->verifyOwningFactors($actor->account, $session, $secret, new SessionAdministrationProof($password, $mfaCode))) {
             return null;
         }
         $transaction = DB::scalar('SELECT txid_current()');

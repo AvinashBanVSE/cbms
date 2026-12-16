@@ -28,6 +28,7 @@ use App\Application\Approval\ApprovalStage;
 use App\Application\Approval\ApprovalSubmission;
 use App\Application\Approval\UncertainExecution;
 use App\Application\Authorization\AdministrativeLockout;
+use App\Application\Authorization\AdministrativePathGuard;
 use App\Application\Authorization\AdministrativePathReadiness;
 use App\Application\Authorization\AuthenticatedAuthorityChange;
 use App\Application\Authorization\AuthorityChangeGuard;
@@ -173,6 +174,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class CentralAuthorizationTest extends TestCase implements AuthorityChangeGuard, RoleChangeAuthority, SessionBindingProvider
@@ -3090,19 +3092,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $restricted = $proofs->proveAdministrativeRecovery($target, $flow, $handover['temporary'], null, null, $totp);
         self::assertIsString($restricted);
         $this->deny(fn () => $proofs->proveAdministrativeRecovery($target, $flow, $handover['temporary'], null, null, $totp));
-        $service = new CredentialService(new class implements BreachChecker
-        {
-            public function isBreached(string $password): bool
-            {
-                return false;
-            }
-        }, $proofs, new class implements PasswordPolicyResolver
-        {
-            public function passwordPolicy(CanonicalIdentifier $scope, bool $protectedOwner = false): PasswordPolicy
-            {
-                return new PasswordPolicy(minimum: 8, protectedOwner: $protectedOwner);
-            }
-        });
+        $service = $this->recoveryCredentials($proofs);
         $service->recoverAdministrativePassword($target, $flow, $restricted, 'Replaced-credential-439', $events);
         self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 3]);
         self::assertSame(1, DB::table('durable_outbox')->where('event', 'security.recovery_completed')->where('payload->flow', $flow->value)->count());
@@ -3116,6 +3106,179 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertIsString($first['temporary']);
         self::assertEquals(['id' => $first['id'], 'temporary' => null], $start());
         $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $direct, hash('sha256', 'stale-recovery')));
+    }
+
+    private function recoveryCredentials(RestrictedProofs $proofs): CredentialService
+    {
+        return new CredentialService(new class implements BreachChecker
+        {
+            public function isBreached(string $password): bool
+            {
+                return false;
+            }
+        }, $proofs, new class implements PasswordPolicyResolver
+        {
+            public function passwordPolicy(CanonicalIdentifier $scope, bool $protectedOwner = false): PasswordPolicy
+            {
+                return new PasswordPolicy(minimum: 8, protectedOwner: $protectedOwner);
+            }
+        });
+    }
+
+    /** @return array<string, array{AdministrativeRecoveryPurpose, string}> */
+    public static function recoveryCases(): array
+    {
+        return [
+            'authenticator alone' => [AdministrativeRecoveryPurpose::Authenticator, 'complete'],
+            'password then authenticator' => [AdministrativeRecoveryPurpose::Combined, 'complete'],
+            'expired independent approval' => [AdministrativeRecoveryPurpose::Authenticator, 'expired'],
+            'policy withdrawn' => [AdministrativeRecoveryPurpose::Combined, 'invalidated'],
+            'unknown outcome' => [AdministrativeRecoveryPurpose::Combined, 'uncertain'],
+        ];
+    }
+
+    #[DataProvider('recoveryCases')]
+    public function test_authenticated_recovery_preserves_purpose_and_terminal_boundaries(AdministrativeRecoveryPurpose $purpose, string $scenario): void
+    {
+        $this->freezeTime();
+        [, $root] = $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$reviewer, $reviewSession] = $this->account($owner);
+        [$subject, $oldSession] = $this->account($owner, mfa: true);
+        $target = $subject->account;
+        $proof = new SessionAdministrationProof('recovery-operator-fixture', null);
+        $reviewProof = new SessionAdministrationProof('recovery-review-fixture', null);
+        $oldPassword = 'original-target-password';
+        foreach ([[$actor, $proof->password], [$reviewer, $reviewProof->password], [$subject, $oldPassword]] as [$user, $password]) {
+            $this->scopeRow($user, $owner, 'Self');
+            DB::table('credential_identities')->where('user_id', $user->account->value)->update([
+                'password_hash' => password_hash($password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+            ]);
+        }
+        $oldSeed = random_bytes(20);
+        DB::table('totp_authenticators')->insert([
+            'user_id' => $target->value, 'encrypted_secret' => Crypt::encryptString($oldSeed), 'enrolled_at' => now(),
+        ]);
+        $this->grant($actor, 'accounts.recover');
+        $this->grant($reviewer, 'accounts.review_recovery');
+        $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
+        $registry = new EventRegistry;
+        $events = new RecoveryEvents($registry);
+        $readiness = new class implements AdministrativePathReadiness
+        {
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return true;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return false;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return true;
+            }
+        };
+        $guard = new AdministrativeLockout($this->evaluator, $readiness, $this);
+        $gateway = new RecoveryGateway($this->evaluator, $proofs, $guard, $events, $this->sessionLedger, new ExecutionTransaction($registry));
+        $command = new RecoveryCommand($target, $owner, 2, 1, $purpose, 'Replace lost authenticator');
+        $key = hash('sha256', $target->value);
+        $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $proof,
+            new RecoveryCommand($root->account, $owner, 2, 1, $purpose, 'Ordinary gateway cannot recover protected account'), $key));
+        $rule = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'accounts.recover', ['target' => $target->value],
+            [new ApprovalCondition('recovery_purpose', ApprovalConditionType::ENUM, ApprovalConditionOperator::EQUALS, $purpose->value)],
+            [new ApprovalStage('recovery-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value);
+        $store = new ApprovalPolicyStore;
+        $store->create($rule, $actor->account->value, 'Review exact purpose');
+        $this->approvalDenied(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $command, $key));
+        $id = $gateway->submit($actor, $session, self::SECRET, $proof, $command, $key,
+            CarbonImmutable::now()->subSecond(), CarbonImmutable::now()->addMinute())->requestId;
+        self::assertNotNull($id);
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $reviewProof, $command, $id, ApprovalDecision::APPROVE));
+        $execute = fn (RecoveryGateway $entry) => $entry->execute($actor, $session, self::SECRET, $proof, $command, $key, $id);
+        if ($scenario !== 'complete') {
+            if ($scenario === 'expired') {
+                $this->travel(61)->seconds();
+            } elseif ($scenario === 'invalidated') {
+                $store->transition($rule->id, ApprovalPolicyState::INACTIVE, $actor->account->value, 'Remove recovery policy');
+            } else {
+                $unknown = new class implements AdministrativePathGuard
+                {
+                    public function assertPreserved(): void
+                    {
+                        throw new UncertainExecution;
+                    }
+                };
+                $uncertain = new RecoveryGateway($this->evaluator, $proofs, $unknown, $events, $this->sessionLedger, new ExecutionTransaction($registry));
+                $this->approvalDenied(fn () => $execute($uncertain));
+                $this->approvalDenied(fn () => $gateway->reconcile($actor, $session, self::SECRET, $reviewProof, $command, $id));
+                self::assertSame('uncertain', $gateway->reconcile($actor, $session, self::SECRET, $proof, $command, $id)->outcome);
+                $other = new RecoveryCommand($target, $owner, 2, 1, AdministrativeRecoveryPurpose::Password, 'Overlapping effects');
+                $this->approvalDenied(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $other, hash('sha256', 'overlap')));
+            }
+            $this->approvalDenied(fn () => $execute($gateway));
+            self::assertDatabaseHas('approval_requests', ['id' => $id, ($scenario === 'uncertain' ? 'execution_control' : 'state') => $scenario]);
+            self::assertDatabaseHas('normal_sessions', ['id' => $oldSession->value, 'state' => 'Active']);
+            self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 1, 'user_activation_generation' => 1]);
+            self::assertDatabaseHas('totp_authenticators', ['user_id' => $target->value]);
+            self::assertDatabaseMissing('restricted_security_flows', ['user_id' => $target->value]);
+
+            return;
+        }
+
+        $handover = $execute($gateway);
+        $flow = $handover['id'];
+        self::assertIsString($handover['temporary']);
+        self::assertEquals(['id' => $flow, 'temporary' => null], $execute($gateway));
+        self::assertDatabaseMissing('totp_authenticators', ['user_id' => $target->value]);
+        self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 2,
+            'user_activation_generation' => 2, 'mfa_reenrollment_required' => true]);
+        self::assertDatabaseHas('normal_sessions', ['id' => $oldSession->value, 'state' => 'Revoked']);
+        $totp = new TotpAuthenticator($proofs, $this->verifier);
+        $prove = fn (?string $password) => $proofs->proveAdministrativeRecovery($target, $flow, $handover['temporary'], $password, null, $totp);
+        if ($purpose === AdministrativeRecoveryPurpose::Authenticator) {
+            self::assertNull($prove('incorrect'));
+        }
+        $restricted = $prove($purpose->resetsPassword() ? null : $oldPassword);
+        self::assertIsString($restricted);
+        $this->deny(fn () => $prove($oldPassword));
+        $prepare = fn () => $totp->prepareRecoveryEnrollment($target, $flow, $restricted);
+        if ($purpose->resetsPassword()) {
+            $this->deny($prepare);
+            $this->recoveryCredentials($proofs)->recoverAdministrativePassword($target, $flow, $restricted, 'Replaced-credential-439', $events);
+            self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 3, 'mfa_reenrollment_required' => true]);
+        } else {
+            $hash = DB::table('credential_identities')->where('user_id', $target->value)->value('password_hash');
+            self::assertIsString($hash);
+            self::assertTrue(password_verify($oldPassword, $hash));
+        }
+        $completed = fn () => DB::table('durable_outbox')->where('event', 'security.recovery_completed')->where('payload->flow', $flow->value)->count();
+        self::assertSame(0, $completed());
+        $seed = $prepare();
+        self::assertNotSame($oldSeed, $seed);
+        $this->deny($prepare);
+        $digest = hash_hmac('sha1', pack('J', intdiv(now()->getTimestamp(), 30)), $seed, true);
+        $parts = unpack('Ncode', substr($digest, ord(substr($digest, -1)) & 15, 4));
+        self::assertIsArray($parts);
+        $code = sprintf('%06d', ($parts['code'] & 0x7FFFFFFF) % 1000000);
+        $totp->enrollRecoveredAuthenticator($target, $flow, $restricted, $seed, $code, $events);
+        self::assertSame(1, $completed());
+        self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'mfa_reenrollment_required' => false]);
+        self::assertDatabaseHas('user_masters', ['id' => $target->value, 'state' => 'Active', 'version' => 2]);
+        self::assertDatabaseHas('authenticator_history', ['flow_id' => $flow->value, 'event' => 'Authenticator recovered']);
+        $this->deny($prepare);
+        foreach (['durable_outbox' => 'payload', 'mandatory_audit' => 'facts', 'approval_requests' => 'frozen_payload'] as $table => $column) {
+            $stored = DB::table($table)->pluck($column)->implode('');
+            foreach ([$handover['temporary'], $restricted, base64_encode($seed), bin2hex($seed)] as $sensitive) {
+                self::assertStringNotContainsString($sensitive, $stored);
+            }
+        }
     }
 
     public function test_recovery_requires_exact_jurisdiction_and_complete_scope(): void

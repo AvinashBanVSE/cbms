@@ -65,7 +65,7 @@ final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, 
         }
         $operation = new self($authorization, $command, $requester, $actor, $session, $requestId, $lockout, $events);
         if ($review) {
-            return $sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)
+            return $sessions->verifyOwningFactors($actor->account, $session, $secret, $proof)
                 ? $operation : null;
         }
         $writer = new AdministrativeRecovery($authorization, $sessions, $proofs, $operation);

@@ -15,6 +15,7 @@ use App\Application\Approval\ApprovalService;
 use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\UncertainExecution;
 use App\Application\Authorization\AdministrativeLockout;
+use App\Application\Authorization\AdministrativePathGuard;
 use App\Application\Authorization\AdministrativePathReadiness;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Authorization\AuthorityScope;
@@ -57,10 +58,14 @@ use App\Application\Provisioning\AuthenticatedCreation;
 use App\Application\Provisioning\CreationPlan;
 use App\Application\Provisioning\CreationPrerequisites;
 use App\Application\Provisioning\StructuralRecordValidator;
+use App\Application\Security\AdministrativeRecoveryPurpose;
 use App\Application\Security\AdministrativeSessionOperations;
 use App\Application\Security\DatabaseSessionAdministrationSafeguards;
 use App\Application\Security\DeliveredOtp;
 use App\Application\Security\MandatoryMfaPolicyResolver;
+use App\Application\Security\RecoveryCommand;
+use App\Application\Security\RecoveryEvents;
+use App\Application\Security\RecoveryGateway;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionAdministrationApprovalContext;
@@ -450,6 +455,65 @@ final class ZSessionGatewayTransactionIntegrityTest extends TestCase implements 
         ]);
 
         return [$step, $code];
+    }
+
+    public function test_recovery_preserves_actor_challenge_when_lockout_guard_rolls_back_issuance(): void
+    {
+        $this->freezeTime();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner, mfa: true);
+        [$subject, $oldSession] = $this->account($owner);
+        $this->scopeRow($actor, $owner, 'Self');
+        $this->grant($actor, 'accounts.recover');
+        [$step, $code] = $this->enrollAuthenticator($actor);
+        $proof = new SessionAdministrationProof('committed-recovery-fixture', $code);
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+        ]);
+        $guard = new class implements AdministrativePathGuard
+        {
+            public int $calls = 0;
+
+            public function assertPreserved(): void
+            {
+                $this->calls++;
+                throw new InvalidArgumentException('Fixture independent path unavailable.');
+            }
+        };
+        $registry = new EventRegistry;
+        $gateway = new RecoveryGateway($this->evaluator, new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier)),
+            $guard, new RecoveryEvents($registry), $this->sessionLedger, new ExecutionTransaction($registry));
+        $command = new RecoveryCommand($subject->account, $owner, 2, 1, AdministrativeRecoveryPurpose::Password, 'Committed recovery control');
+        $key = hash('sha256', $subject->account->value);
+        $issue = fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $command, $key);
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        $connection = DB::connection()->getConfig();
+        $connection['name'] = 'recovery-observer';
+        $observer = DB::build($connection);
+        try {
+            self::assertNotSame(DB::scalar('SELECT pg_backend_pid()'), $observer->scalar('SELECT pg_backend_pid()'));
+            DB::beginTransaction();
+            try {
+                $this->approvalDenied($issue);
+                self::assertDatabaseMissing('totp_challenge_state', ['user_id' => $actor->account->value]);
+            } finally {
+                DB::rollBack();
+            }
+            $this->deny($issue);
+            self::assertSame(1, $guard->calls);
+            self::assertSame($step, $observer->table('totp_authenticators')->where('user_id', $actor->account->value)->value('last_step'));
+            $this->approvalDenied($issue);
+            self::assertSame(1, $guard->calls);
+            self::assertSame(1, $observer->table('totp_challenge_state')->where('user_id', $actor->account->value)->value('failed_attempts'));
+            self::assertSame(1, $observer->table('credential_identities')->where('user_id', $subject->account->value)->value('generation'));
+            self::assertSame('Active', $observer->table('normal_sessions')->where('id', $oldSession->value)->value('state'));
+            self::assertFalse($observer->table('restricted_security_flows')->where('user_id', $subject->account->value)->exists());
+            self::assertFalse($observer->table('execution_attempts')->where('request_key', $key)->exists());
+        } finally {
+            $observer->disconnect();
+        }
     }
 
     public function test_provisioning_preserves_challenge_on_participant_rollback_and_counts_replay(): void
