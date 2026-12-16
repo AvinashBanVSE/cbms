@@ -189,6 +189,126 @@ final class ExecutionIntegrityTest extends TestCase
         $this->assertNotSame('', $attempt);
     }
 
+    public function test_independent_processes_cannot_oversubscribe_a_capacity_pool(): void
+    {
+        $database = config('database.connections.pgsql');
+        $pool = 'capacity-race-'.bin2hex(random_bytes(8));
+        $winnerAttempt = CanonicalIdentifier::generate()->value;
+        $loserAttempt = CanonicalIdentifier::generate()->value;
+        $barrier = sys_get_temp_dir().'/cbms-capacity-race-'.bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($barrier, 0700));
+
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        DB::table('capacity_pools')->insert(['pool_key' => $pool, 'limit_value' => 1, 'version' => 1]);
+        foreach ([$winnerAttempt, $loserAttempt] as $attempt) {
+            DB::table('execution_attempts')->insert([
+                'id' => $attempt, 'owner' => 'Provisioning', 'operation' => 'provisioning.create',
+                'context_key' => 'tenant-'.$pool, 'request_key' => $attempt,
+                'fingerprint' => hash('sha256', $attempt), 'request_binding' => null,
+                'status' => 'pending', 'created_at' => now(),
+            ]);
+        }
+
+        $environment = static function (string $label, string $subject, string $attempt, bool $hold) use ($database, $pool, $barrier): array {
+            return array_merge(getenv() ?: [], [
+                'APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_HOST' => (string) $database['host'],
+                'DB_PORT' => (string) $database['port'], 'DB_DATABASE' => (string) $database['database'],
+                'DB_USERNAME' => (string) $database['username'], 'DB_PASSWORD' => (string) $database['password'],
+                'CBMS_TEST_DB_MODE' => 'fixture', 'CBMS_CAPACITY_POOL' => $pool,
+                'CBMS_CAPACITY_SUBJECT' => $subject, 'CBMS_CAPACITY_ATTEMPT' => $attempt,
+                'CBMS_CAPACITY_BARRIER' => $barrier, 'CBMS_CAPACITY_LABEL' => $label,
+                'CBMS_CAPACITY_HOLD' => $hold ? '1' : '0',
+            ]);
+        };
+        $start = static function (string $label, string $subject, string $attempt, bool $hold) use ($environment): array {
+            $pipes = [];
+            $process = proc_open([PHP_BINARY, __DIR__.'/../Support/capacity-reservation-concurrency-worker.php'],
+                [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes,
+                dirname(__DIR__, 2), $environment($label, $subject, $attempt, $hold));
+            if (! is_resource($process)) {
+                throw new RuntimeException('Independent capacity process failed to start.');
+            }
+            fclose($pipes[0]);
+
+            return [$process, $pipes];
+        };
+        $finish = static function (array $worker): array {
+            [$process, $pipes] = $worker;
+            $output = stream_get_contents($pipes[1]);
+            $error = stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $status = proc_close($process);
+            if ($status !== 0) {
+                throw new RuntimeException('Independent capacity process failed with status '.$status.': '.trim((string) $error));
+            }
+            $result = json_decode((string) $output, true, 512, JSON_THROW_ON_ERROR);
+            if (! is_array($result) || ! is_string($result['outcome'] ?? null)) {
+                throw new RuntimeException('Independent capacity process returned invalid evidence.');
+            }
+
+            return $result;
+        };
+        $waitFor = static function (string $path): void {
+            $deadline = microtime(true) + 15;
+            while (! is_file($path)) {
+                if (microtime(true) >= $deadline) {
+                    throw new RuntimeException('Independent capacity process barrier timed out.');
+                }
+                usleep(10_000);
+            }
+        };
+        $workers = [];
+        try {
+            $workers['winner'] = $start('winner', 'subject-winner', $winnerAttempt, true);
+            $waitFor($barrier.'/reserved-ready');
+            $workers['loser'] = $start('loser', 'subject-loser', $loserAttempt, false);
+            $waitFor($barrier.'/pid-loser');
+            $deadline = microtime(true) + 10;
+            do {
+                $waiting = DB::table('pg_stat_activity')->where('application_name', 'cbms-capacity-loser')
+                    ->where('wait_event_type', 'Lock')->exists();
+                if (! $waiting && microtime(true) >= $deadline) {
+                    throw new RuntimeException('Competing capacity process did not wait on the pool lock.');
+                }
+                if (! $waiting) {
+                    usleep(10_000);
+                }
+            } while (! $waiting);
+
+            file_put_contents($barrier.'/release', 'go', LOCK_EX);
+            self::assertSame('reserved', $finish($workers['winner'])['outcome']);
+            self::assertSame('denied', $finish($workers['loser'])['outcome']);
+            self::assertSame(1, DB::table('capacity_allocations')->where('pool_key', $pool)
+                ->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
+            self::assertDatabaseHas('capacity_allocations', ['pool_key' => $pool, 'subject_key' => 'subject-winner',
+                'attempt_id' => $winnerAttempt, 'state' => 'reserved']);
+            self::assertDatabaseMissing('capacity_allocations', ['pool_key' => $pool, 'subject_key' => 'subject-loser']);
+        } finally {
+            file_put_contents($barrier.'/release', 'go', LOCK_EX);
+            foreach ($workers as $worker) {
+                if (is_resource($worker[0])) {
+                    foreach ([1, 2] as $pipe) {
+                        if (is_resource($worker[1][$pipe])) {
+                            fclose($worker[1][$pipe]);
+                        }
+                    }
+                    proc_terminate($worker[0]);
+                    proc_close($worker[0]);
+                }
+            }
+            DB::table('capacity_allocations')->where('pool_key', $pool)->delete();
+            DB::table('execution_attempts')->whereIn('id', [$winnerAttempt, $loserAttempt])->delete();
+            DB::table('capacity_pools')->where('pool_key', $pool)->delete();
+            foreach (glob($barrier.'/*') ?: [] as $file) {
+                unlink($file);
+            }
+            rmdir($barrier);
+        }
+    }
+
     public function test_released_capacity_history_allows_reallocation_to_a_new_pending_attempt(): void
     {
         DB::table('capacity_pools')->insert(['pool_key' => 'reallocation-pool', 'limit_value' => 1, 'version' => 1]);
