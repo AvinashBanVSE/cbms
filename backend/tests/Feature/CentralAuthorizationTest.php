@@ -5610,6 +5610,21 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(16, DB::table('durable_outbox')->where('attempt_id', $result)->where('owner', 'security')->count());
         self::assertSame($result, DB::table('session_administration_confirmations')
             ->where('confirmation_id', $prepared->confirmation->value)->value('consumed_by_attempt'));
+        $consumedConfirmation = DB::table('session_administration_confirmations')
+            ->where('confirmation_id', $prepared->confirmation->value)->first(['proof_id']);
+        self::assertNotNull($consumedConfirmation);
+        $actualOutcomes = array_map(static fn (CanonicalIdentifier $target): array => [
+            'session' => $target->value, 'outcome' => 'revoked', 'expected_generation' => 1, 'actual_generation' => 1,
+        ], $targetSessions);
+        DB::transaction(function () use ($safeguards, $actor, $subject, $operation, $result, $consumedConfirmation, $actualOutcomes): void {
+            SecurityChangeFence::acquire();
+            $evidence = ['proof' => CanonicalIdentifier::fromString($consumedConfirmation->proof_id), 'approval' => null,
+                'riskConfirmation' => CanonicalIdentifier::generate()];
+            $invalid = $actualOutcomes;
+            $invalid[0]['actual_generation'] = 2;
+            $this->deny(fn () => $safeguards->validateOutcomes($actor, $subject->account, $operation,
+                CanonicalIdentifier::fromString($result), $evidence, $invalid, 'Explicit bulk risk confirmation'));
+        }, 3);
     }
 
     public function test_session_revocation_event_and_attempt_roll_back_together(): void

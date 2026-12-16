@@ -181,8 +181,13 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
             throw new InvalidArgumentException('Session administration outcomes changed.');
         }
         foreach ($intent->targets as $index => $target) {
-            if ($outcomes[$index]['session'] !== $target->session->value
-                || $outcomes[$index]['expected_generation'] !== $target->generation) {
+            $outcome = $outcomes[$index];
+            if ($outcome['session'] !== $target->session->value
+                || $outcome['expected_generation'] !== $target->generation
+                || ! in_array($outcome['outcome'], ['revoked', 'expired', 'already_terminal', 'denied_ineligible'], true)
+                || ($outcome['outcome'] === 'denied_ineligible'
+                    ? $outcome['actual_generation'] <= $target->generation
+                    : $outcome['actual_generation'] !== $target->generation)) {
                 throw new InvalidArgumentException('Session administration outcomes changed.');
             }
         }
