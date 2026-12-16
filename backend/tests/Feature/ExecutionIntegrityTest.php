@@ -357,6 +357,7 @@ final class ExecutionIntegrityTest extends TestCase
                 }
             }
             DB::table('capacity_allocations')->where('pool_key', $pool)->delete();
+            DB::table('mandatory_audit')->whereIn('attempt_id', [$winnerAttempt, $loserAttempt, $contenderAttempt])->delete();
             DB::table('execution_attempts')->whereIn('id', [$winnerAttempt, $loserAttempt, $contenderAttempt])->delete();
             DB::table('capacity_pools')->where('pool_key', $pool)->delete();
             foreach (glob($barrier.'/*') ?: [] as $file) {
