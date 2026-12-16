@@ -796,7 +796,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'event' => $audit->event, 'actor_key' => $audit->actor_key, 'context_key' => $audit->context_key,
             'facts' => json_encode((object) $conflictingFacts, JSON_THROW_ON_ERROR), 'occurred_at' => now(),
         ]);
-        $this->deny(fn () => $writer->execute($actor, $session, self::SECRET, $main, $change, $request, $this->unusedConfigurationProof()));
+        $this->deny(fn () => DB::transaction(function () use ($main, $change, $result, $actor): void {
+            SecurityChangeFence::acquire();
+            (new ConfigurationCommand($main, $change))->assertCommitted($result, $actor->account->value, $actor->context->value, null);
+        }));
 
         $this->writeSessionPolicy($writer, $actor, $session, $main, SessionPolicyOperation::Configure,
             ['session.absolute_minutes' => 60], ['session.absolute_minutes' => 1]);
