@@ -375,6 +375,72 @@ final class ExecutionIntegrityTest extends TestCase
         }
     }
 
+    public function test_capacity_writers_wait_for_attempt_status_and_pool_and_reject_confirmed_abort(): void
+    {
+        config(['database.connections.capacity_peer' => config('database.connections.pgsql')]);
+        $peer = DB::connection('capacity_peer');
+        $attempt = CanonicalIdentifier::generate()->value;
+        $pool = 'race-'.$attempt;
+        $capacity = new CapacityReservation;
+        $peer->table('capacity_pools')->insert(['pool_key' => $pool, 'limit_value' => 1, 'version' => 1]);
+        $peer->table('execution_attempts')->insert([
+            'id' => $attempt, 'owner' => 'Provisioning', 'operation' => 'provisioning.create',
+            'context_key' => $pool, 'request_key' => $attempt, 'fingerprint' => hash('sha256', $attempt),
+            'status' => 'pending', 'created_at' => now(),
+        ]);
+        DB::statement("SET LOCAL lock_timeout = '150ms'");
+        $reserve = fn () => $capacity->reserve($pool, 'target', $attempt, 60);
+        $allocation = CanonicalIdentifier::generate()->value;
+        $convert = fn () => $capacity->convert($pool, $allocation, $attempt);
+        try {
+            $peer->beginTransaction();
+            $peer->table('capacity_pools')->where('pool_key', $pool)->lockForUpdate()->first();
+            $this->expectCapacityWait($reserve);
+            $peer->rollBack();
+
+            // Model a previously reserved slot without retaining a live allocation between suites.
+            DB::beginTransaction();
+            DB::table('capacity_allocations')->insert([
+                'id' => $allocation, 'pool_key' => $pool, 'subject_key' => 'target', 'attempt_id' => $attempt,
+                'state' => 'reserved', 'created_at' => now(), 'expires_at' => now()->addMinute(),
+            ]);
+            $peer->beginTransaction();
+            $peer->statement("SET LOCAL lock_timeout = '2s'");
+            self::assertSame(1, $peer->table('execution_attempts')->where('id', $attempt)->update(['status' => 'aborted']));
+            $this->expectCapacityWait($reserve);
+            $this->expectCapacityWait($convert);
+            $peer->commit();
+            foreach ([$reserve, $convert] as $write) {
+                try {
+                    $write();
+                    self::fail('An aborted attempt admitted a capacity write.');
+                } catch (InvalidArgumentException $error) {
+                    self::assertSame('Allocation requires a pending operation.', $error->getMessage());
+                }
+            }
+            self::assertSame('aborted', DB::table('execution_attempts')->where('id', $attempt)->value('status'));
+            self::assertDatabaseHas('capacity_allocations', ['id' => $allocation, 'state' => 'reserved']);
+            DB::rollBack();
+            self::assertFalse($peer->table('capacity_allocations')->where('attempt_id', $attempt)->exists());
+            self::assertDatabaseMissing('capacity_allocations', ['attempt_id' => $attempt]);
+        } finally {
+            if ($peer->transactionLevel() > 0) {
+                $peer->rollBack();
+            }
+            DB::purge('capacity_peer');
+        }
+    }
+
+    private function expectCapacityWait(callable $write): void
+    {
+        try {
+            $write();
+            self::fail('The competing capacity writer did not wait.');
+        } catch (QueryException $error) {
+            self::assertSame('55P03', $error->getCode());
+        }
+    }
+
     public function test_expired_allocation_cannot_be_converted_inside_atomic_commit(): void
     {
         DB::table('capacity_pools')->insert(['pool_key' => 'expiry-pool', 'limit_value' => 1, 'version' => 1]);

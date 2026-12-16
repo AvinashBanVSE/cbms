@@ -18,9 +18,7 @@ final class CapacityReservation
         }
 
         return DB::transaction(function () use ($pool, $subject, $attempt, $seconds): string {
-            if (DB::table('execution_attempts')->where('id', $attempt)->where('status', 'pending')->exists() === false) {
-                throw new InvalidArgumentException('Allocation requires a pending operation.');
-            }
+            $this->lockPending($attempt);
             $record = DB::table('capacity_pools')->where('pool_key', $pool)->lockForUpdate()->first();
             if ($record === null) {
                 throw new InvalidArgumentException('Unknown capacity pool.');
@@ -50,29 +48,31 @@ final class CapacityReservation
 
     public function convert(string $pool, string $allocation, string $attempt): void
     {
-        if (DB::table('execution_attempts')->where('id', $attempt)->where('status', 'pending')->exists() === false) {
-            throw new InvalidArgumentException('Conversion requires an atomic creation operation.');
-        }
-        $this->transition($pool, $allocation, $attempt, 'consumed');
-    }
-
-    private function transition(string $pool, string $allocation, string $attempt, string $next): void
-    {
-        DB::transaction(function () use ($pool, $allocation, $attempt, $next): void {
+        DB::transaction(function () use ($pool, $allocation, $attempt): void {
+            $this->lockPending($attempt);
             if (DB::table('capacity_pools')->where('pool_key', $pool)->lockForUpdate()->first() === null) {
                 throw new InvalidArgumentException('Unknown capacity pool.');
             }
             $row = DB::table('capacity_allocations')->where('id', $allocation)->where('pool_key', $pool)->lockForUpdate()->first();
-            if ($row === null || $row->attempt_id !== $attempt || ($row->state !== 'reserved' && $row->state !== $next)) {
+            if ($row === null || $row->attempt_id !== $attempt || ! in_array($row->state, ['reserved', 'consumed'], true)) {
                 throw new InvalidArgumentException('Invalid allocation transition.');
             }
             if ($row->state === 'reserved') {
                 $changed = DB::table('capacity_allocations')->where('id', $allocation)
-                    ->where('expires_at', '>', now())->update(['state' => $next]);
+                    ->whereRaw('expires_at > clock_timestamp()')->update(['state' => 'consumed']);
                 if ($changed !== 1) {
                     throw new InvalidArgumentException('Expired allocation cannot be converted.');
                 }
             }
         }, 3);
+    }
+
+    /** Serialize status transitions before waiting on the pool or its allocations. */
+    private function lockPending(string $attempt): void
+    {
+        if (DB::table('execution_attempts')->where('id', $attempt)->where('status', 'pending')
+            ->lockForUpdate()->first(['id']) === null) {
+            throw new InvalidArgumentException('Allocation requires a pending operation.');
+        }
     }
 }
