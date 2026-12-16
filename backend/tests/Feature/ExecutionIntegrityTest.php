@@ -310,6 +310,21 @@ final class ExecutionIntegrityTest extends TestCase
             self::assertSame(1, DB::table('capacity_allocations')->where('pool_key', $pool)
                 ->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
             self::assertDatabaseHas('capacity_allocations', ['id' => $allocationId, 'state' => 'consumed']);
+
+            DB::table('execution_attempts')->where('id', $winnerAttempt)->update(['status' => 'uncertain']);
+            DB::table('capacity_allocations')->where('id', $allocationId)->update(['state' => 'uncertain']);
+            unlink($barrier.'/release');
+            $workers['release'] = $start('release', 'subject-winner', $winnerAttempt, true, 'release');
+            $waitFor($barrier.'/ready-release');
+            $workers['reserve-during-release'] = $start('reserve-during-release', 'subject-loser', $loserAttempt, false);
+            self::assertSame('denied', $finish($workers['reserve-during-release'])['outcome']);
+            file_put_contents($barrier.'/release', 'go', LOCK_EX);
+            self::assertSame('released', $finish($workers['release'])['outcome']);
+            $workers['reserve-after-release'] = $start('reserve-after-release', 'subject-loser', $loserAttempt, false);
+            self::assertSame('reserved', $finish($workers['reserve-after-release'])['outcome']);
+            self::assertDatabaseHas('capacity_allocations', ['id' => $allocationId, 'state' => 'released']);
+            self::assertSame(1, DB::table('capacity_allocations')->where('pool_key', $pool)
+                ->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
         } finally {
             file_put_contents($barrier.'/release', 'go', LOCK_EX);
             foreach ($workers as $worker) {
