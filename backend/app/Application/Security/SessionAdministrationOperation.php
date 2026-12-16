@@ -15,6 +15,8 @@ enum SessionAdministrationOperation: string
     case RevokeSelected = 'sessions.revoke_other';
     case BulkRevoke = 'sessions.bulk_revoke';
 
+    private const MAX_BULK_TARGETS = 16;
+
     public function reviewPermission(): string
     {
         return match ($this) {
@@ -50,7 +52,7 @@ enum SessionAdministrationOperation: string
      */
     public function conditionFacts(int $verifiedTargetCount): array
     {
-        if ($verifiedTargetCount < 1 || (! $this->bulk() && $verifiedTargetCount !== 1)) {
+        if ($verifiedTargetCount < 1 || $verifiedTargetCount > self::MAX_BULK_TARGETS || (! $this->bulk() && $verifiedTargetCount !== 1)) {
             throw new InvalidArgumentException('Session administration facts unavailable.');
         }
 

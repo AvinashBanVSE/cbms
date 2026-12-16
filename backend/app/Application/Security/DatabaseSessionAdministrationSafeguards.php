@@ -24,8 +24,6 @@ use SensitiveParameter;
  */
 final readonly class DatabaseSessionAdministrationSafeguards implements SessionAdministrationSafeguards
 {
-    private const MAX_BULK_TARGETS = 16;
-
     public function __construct(
         private CentralAuthorization $authorization,
         private DataProtectionAccess $protection,
@@ -40,7 +38,6 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
     {
         return DB::transaction(function () use ($actor, $session, $secret, $intent): SessionAdministrationPreparedConfirmation {
             SecurityChangeFence::acquire();
-            $this->assertBounded($intent->operation, count($intent->targets));
             $selection = $this->selection($intent->targets);
             $this->authorization->sessionRecords($actor, $session, $secret, $intent->operation->value, $intent->account, $selection);
             $this->protection->assertSessionWrite($actor, $session, $secret, $intent->operation->value, $intent->account, $selection);
@@ -105,7 +102,6 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
     {
         SecurityChangeFence::assertHeld();
         $intent = new SessionAdministrationIntent($operation, $account, $targets, $reason);
-        $this->assertBounded($operation, count($intent->targets));
         if ($conditionFacts !== $operation->conditionFacts(count($intent->targets))) {
             throw new InvalidArgumentException('Session administration facts changed.');
         }
@@ -189,14 +185,6 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
                 || $outcomes[$index]['expected_generation'] !== $target->generation) {
                 throw new InvalidArgumentException('Session administration outcomes changed.');
             }
-        }
-    }
-
-    private function assertBounded(SessionAdministrationOperation $operation, int $count): void
-    {
-        $operation->conditionFacts($count);
-        if ($operation->bulk() && $count > self::MAX_BULK_TARGETS) {
-            throw new InvalidArgumentException('Session administration batch exceeds its registered bound.');
         }
     }
 

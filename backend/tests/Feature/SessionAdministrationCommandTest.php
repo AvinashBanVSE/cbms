@@ -101,8 +101,9 @@ final class SessionAdministrationCommandTest extends TestCase
 
     public function test_invalid_resolved_target_counts_cannot_supply_approval_facts(): void
     {
+        self::assertSame(['target_count' => 16], SessionAdministrationOperation::BulkRevoke->conditionFacts(16));
         foreach ([[SessionAdministrationOperation::RevokeSelected, 0], [SessionAdministrationOperation::RevokeSelected, 2],
-            [SessionAdministrationOperation::BulkRevoke, 0], [SessionAdministrationOperation::BulkRevoke, -1]] as [$operation, $count]) {
+            [SessionAdministrationOperation::BulkRevoke, 0], [SessionAdministrationOperation::BulkRevoke, -1], [SessionAdministrationOperation::BulkRevoke, 17]] as [$operation, $count]) {
             try {
                 $operation->conditionFacts($count);
                 self::fail('Invalid resolved selection count was accepted.');
