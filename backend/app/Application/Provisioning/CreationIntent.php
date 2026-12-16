@@ -30,12 +30,19 @@ final readonly class CreationIntent
         return $this->plan->business->value;
     }
 
-    /** @return array<string,string|int|null> */
+    /** @return array<string,string|int|bool|null> */
     public function payload(): array
     {
         return ['operation' => $this->operation, 'business' => $this->target(), 'kind' => $this->plan->kind->value,
             'parent' => $this->plan->parent?->value, 'reuse' => $this->plan->reuseAccount?->value, 'fingerprint' => $this->fingerprint,
-            'profile' => $this->plan->profile?->id->value, 'profile_version' => $this->plan->profile?->version];
+            'profile' => $this->plan->profile?->id->value, 'profile_version' => $this->plan->profile?->version,
+            ...$this->unitFacts()];
+    }
+
+    /** @return array<string,bool> */
+    private function unitFacts(): array
+    {
+        return $this->plan->kind->isUnit() ? ['local_management' => $this->plan->localManagement] : [];
     }
 
     /** @return non-empty-list<string> */
@@ -47,8 +54,10 @@ final readonly class CreationIntent
     /** @return array<string,ApprovalConditionParameter> */
     public function parameters(): array
     {
-        return ['reuse_account' => new ApprovalConditionParameter(ApprovalConditionType::BOOLEAN,
-            [ApprovalConditionOperator::EQUALS, ApprovalConditionOperator::NOT_EQUALS])];
+        $boolean = new ApprovalConditionParameter(ApprovalConditionType::BOOLEAN,
+            [ApprovalConditionOperator::EQUALS, ApprovalConditionOperator::NOT_EQUALS]);
+
+        return ['reuse_account' => $boolean, ...array_fill_keys(array_keys($this->unitFacts()), $boolean)];
     }
 
     public function context(CanonicalIdentifier $account, RoleOwner $working, bool $protected): ApprovalResolutionContext
@@ -62,7 +71,7 @@ final readonly class CreationIntent
 
         return ApprovalResolutionContext::fromVerifiedFacts($account->value, $working->type, $working->id->value,
             $this->plan->operation(), $this->plan->business->value, $roles, $this->plan->reuseAccount === null ? [] : [$this->plan->reuseAccount->value],
-            ['reuse_account' => $this->plan->reuseAccount !== null], $protected, $working->id->value);
+            ['reuse_account' => $this->plan->reuseAccount !== null, ...$this->unitFacts()], $protected, $working->id->value);
     }
 
     public function domainKey(string $id): string

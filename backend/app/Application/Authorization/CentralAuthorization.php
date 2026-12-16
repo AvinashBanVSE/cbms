@@ -437,7 +437,7 @@ final class CentralAuthorization
         }
         $permission = $this->permission($review ? CreationPlan::REVIEWS[$plan->kind->value] : $plan->operation(), $working, $working, $root, null);
 
-        return $this->assertPositive($account, $working, $working, $permission, $root, allowDelegation: ! $review);
+        return $this->assertPositive($account, $working, $working, $permission, $root, allowDelegation: ! $review && ! $plan->localManagement);
     }
 
     /** Validate exact first provisioning inside the creation transaction, before commit. */

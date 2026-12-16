@@ -62,7 +62,7 @@ final class EntityRoles
         $selection = (new InitialRoleSelection(new StructuralRecordValidator, $this->templates, $this->catalogue))
             ->forCreation($actor, $plan, $account, $template);
         $owner = $selection['owner'];
-        if ($selection['requires_parent_authority']
+        if (! $plan->permitsCreator($actor->kind, $actor->context)
             || ! DB::table('execution_attempts')->where('id', $attempt)->where('owner', 'business-identity')
                 ->where('operation', $plan->operation())->where('context_key', $actor->context->value)
                 ->where('request_binding', $plan->binding($actor))->where('status', 'pending')->exists()
@@ -70,7 +70,11 @@ final class EntityRoles
             throw new InvalidArgumentException('Initial authority unavailable.');
         }
         $name = FoundationAuthorization::profile($owner->type)['name'];
-        $permissions = $selection['permissions'];
+        $parentManaged = $selection['requires_parent_authority'] && ! $plan->localManagement;
+        $permissions = $parentManaged ? $this->catalogue->permissionIds(['unit_identity.view']) : $selection['permissions'];
+        if (array_diff($permissions, $selection['permissions']) !== []) {
+            throw new InvalidArgumentException('Unit authority exceeds the selected profile.');
+        }
         $role = $this->insertRole($owner, CanonicalIdentifier::generate(), $name, '', $permissions, $template);
         $assignment = CanonicalIdentifier::generate();
         DB::table('authorization_role_assignments')->insert([
@@ -85,15 +89,17 @@ final class EntityRoles
             'initial_assignment_id' => $dynamic ? $assignment->value : null, 'created_at' => now(),
         ]);
         $grants = [];
-        foreach ($permissions as $permission) {
+        foreach ($parentManaged ? [] : $permissions as $permission) {
             $grants[] = ['id' => CanonicalIdentifier::generate()->value, 'account_id' => $account->value,
                 'context_id' => $owner->id->value, 'permission_id' => $permission, 'capability' => 'manage', 'created_at' => now()];
         }
-        DB::table('authorization_direct_grants')->insert($grants);
+        if ($grants !== []) {
+            DB::table('authorization_direct_grants')->insert($grants);
+        }
 
         return ['account' => $account->value, 'role' => $role->value, 'assignment' => $assignment->value,
             'profile' => $template->id->value, 'profile_version' => $template->version,
-            'scope' => $scope->value, 'management_grants' => array_column($grants, 'id')];
+            'scope' => $scope->value, 'parent' => $plan->parent?->value, 'local_management' => $plan->localManagement, 'management_grants' => array_column($grants, 'id')];
     }
 
     /** @param list<string> $ids */

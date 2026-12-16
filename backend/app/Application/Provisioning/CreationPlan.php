@@ -33,8 +33,9 @@ final readonly class CreationPlan
         public ?CanonicalIdentifier $parent,
         public ?CanonicalIdentifier $reuseAccount,
         public ?TemplateSelection $profile = null,
+        public bool $localManagement = false,
     ) {
-        if ($kind->isUnit() !== ($parent !== null) || (! $kind->isUnit() && $reuseAccount !== null)) {
+        if ($kind->isUnit() !== ($parent !== null) || (! $kind->isUnit() && ($reuseAccount !== null || $localManagement))) {
             throw new InvalidArgumentException('Invalid creation target shape.');
         }
     }
@@ -43,7 +44,8 @@ final readonly class CreationPlan
     {
         return hash('sha256', json_encode([$actor->actor->value, $actor->account->value,
             $actor->kind, $actor->purpose, $actor->context->value,
-            $this->business->value, $this->kind->value, $this->parent?->value, $this->reuseAccount?->value, $this->profile?->id->value, $this->profile?->version], JSON_THROW_ON_ERROR));
+            $this->business->value, $this->kind->value, $this->parent?->value, $this->reuseAccount?->value, $this->profile?->id->value, $this->profile?->version,
+            ...($this->kind->isUnit() ? [$this->localManagement] : [])], JSON_THROW_ON_ERROR));
     }
 
     public function operation(): string
@@ -54,7 +56,7 @@ final readonly class CreationPlan
     public function permitsCreator(string $kind, CanonicalIdentifier $context): bool
     {
         return match ($kind) {
-            'main' => true,
+            'main' => ! $this->localManagement,
             'provider' => $this->kind === BusinessKind::Organization,
             'organization' => $this->kind->isUnit() && $this->parent?->value === $context->value,
             default => false,
