@@ -411,7 +411,7 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
             foreach ($audits as $audit) {
                 $decoded = is_string($audit->facts) ? json_decode($audit->facts, true) : null;
                 $stored = is_array($decoded) ? ($decoded['nested_approvals'] ?? null) : null;
-                if (! is_string($stored) || json_decode($stored, true, flags: JSON_THROW_ON_ERROR) != $this->nestedRequests) {
+                if (! is_array($stored) || $stored != $this->nestedRequests) {
                     return false;
                 }
             }
