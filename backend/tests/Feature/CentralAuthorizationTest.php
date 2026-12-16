@@ -3576,6 +3576,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseMissing('authorization_scope_mappings', ['context_id' => $plan->business->value]);
         self::assertDatabaseMissing('authorization_direct_grants', ['context_id' => $plan->business->value]);
         $participants->enableConversion();
+        $participants->omitReservation = true;
+        $this->deny(fn () => $write($creator, $proof));
+        $participants->omitReservation = false;
+        $participants->substituteSubject = true;
+        $this->deny(fn () => $write($creator, $proof));
+        self::assertDatabaseMissing('business_entities', ['id' => $business->value]);
+        self::assertDatabaseMissing('user_masters', ['email' => 'initial@example.test']);
+        self::assertDatabaseMissing('capacity_allocations', ['pool_key' => 'fixture-first-account']);
+        self::assertDatabaseMissing('authorization_roles', ['owner_id' => $business->value]);
+        self::assertDatabaseMissing('execution_attempts', ['request_key' => 'register-organization']);
+        $participants->substituteSubject = false;
         self::assertSame($plan->business->value, $write($creator, $proof)->value);
         self::assertSame($plan->business->value, $write($creator, $proof)->value);
         self::assertDatabaseHas('capacity_allocations', ['subject_key' => $plan->business->value, 'state' => 'consumed']);
@@ -5701,6 +5712,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 // Exercise real reservation conversion without claiming a qualified Subscription or Route.
 final class CreationCapacityFixture implements CreationPrerequisites
 {
+    public bool $omitReservation = false;
+
+    public bool $substituteSubject = false;
+
     private bool $convert = false;
 
     public function __construct(private readonly string $pool = 'fixture-first-account') {}
@@ -5716,13 +5731,19 @@ final class CreationCapacityFixture implements CreationPrerequisites
 
     public function assertCommercialBeforeAccount(CreationPlan $plan, CanonicalIdentifier $business, string $attempt): void
     {
+        if ($this->omitReservation) {
+            return;
+        }
         $this->reservation = (new CapacityReservation)->reserve($this->pool, $business->value, $attempt, 60);
     }
 
     public function assertCompleteAuthorityAndCapacity(CreationPlan $plan, CanonicalIdentifier $business, CanonicalIdentifier $account, string $attempt): void
     {
-        if ($this->convert) {
+        if ($this->convert && ! $this->omitReservation) {
             (new CapacityReservation)->convert($this->pool, $this->reservation, $attempt);
+            if ($this->substituteSubject) {
+                DB::table('capacity_allocations')->where('id', $this->reservation)->update(['subject_key' => 'another-target']);
+            }
         }
     }
 }

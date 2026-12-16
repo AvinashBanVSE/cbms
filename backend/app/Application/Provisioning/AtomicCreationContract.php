@@ -60,6 +60,7 @@ final class AtomicCreationContract
                     throw new InvalidArgumentException('Missing exact created identity.');
                 }
                 $this->prerequisites->assertCommercialBeforeAccount($plan, $business, $attempt);
+                $reserved = $plan->profile === null ? null : $this->allocations($attempt, 'reserved');
                 $account = $accountWrite($business, $attempt);
                 if ($plan->reuseAccount !== null && $account->value !== $plan->reuseAccount->value) {
                     throw new InvalidArgumentException('Invalid initial account or reuse.');
@@ -77,7 +78,10 @@ final class AtomicCreationContract
                 }
                 $this->prerequisites->assertCompleteAuthorityAndCapacity($plan, $business, $account, $attempt);
                 $this->records->assertCurrent($snapshot);
-                if (DB::table('capacity_allocations')->where('attempt_id', $attempt)->where('state', '<>', 'consumed')->exists()) {
+                if ($reserved !== null && $reserved !== $this->allocations($attempt, 'consumed')) {
+                    throw new InvalidArgumentException('Creation allocations changed.');
+                }
+                if ($reserved === null && DB::table('capacity_allocations')->where('attempt_id', $attempt)->where('state', '<>', 'consumed')->exists()) {
                     throw new InvalidArgumentException('Creation capacity is not committed.');
                 }
 
@@ -90,6 +94,29 @@ final class AtomicCreationContract
         }
 
         return CanonicalIdentifier::fromString($outcome);
+    }
+
+    /**
+     * The commercial owner selects applicable pools. Authenticated creation must
+     * convert that same nonempty set, including for a unit reusing an account.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function allocations(string $attempt, string $state): array
+    {
+        $allocations = [];
+        foreach (DB::table('capacity_allocations')->where('attempt_id', $attempt)->orderBy('id')->lockForUpdate()
+            ->get(['id', 'pool_key', 'subject_key', 'expires_at', 'state', DB::raw('expires_at > clock_timestamp() as valid')]) as $row) {
+            if ($row->state !== $state || $row->valid !== true) {
+                throw new InvalidArgumentException('Creation capacity unavailable.');
+            }
+            $allocations[] = ['id' => $row->id, 'pool' => $row->pool_key, 'subject' => $row->subject_key, 'expiry' => $row->expires_at];
+        }
+        if ($allocations === []) {
+            throw new InvalidArgumentException('Missing creation capacity.');
+        }
+
+        return $allocations;
     }
 
     public function assertReplay(TrustedContext $actor, CreationPlan $plan): void
