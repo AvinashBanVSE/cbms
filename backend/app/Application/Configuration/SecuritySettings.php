@@ -33,6 +33,27 @@ final readonly class SecuritySettings implements MandatoryMfaPolicyResolver, Pas
         });
     }
 
+    /**
+     * Read only setup keys for the first account, without admitting Drafts to ordinary authority resolution.
+     *
+     * @return array<string, EffectiveSetting>
+     */
+    public function draftSetup(CanonicalIdentifier $business): array
+    {
+        SessionSettings::serializePolicy();
+        $kind = DB::table('business_entities')->where('id', $business->value)->where('state', 'Draft')
+            ->where('version', 1)->sharedLock()->value('kind');
+        if (! in_array($kind, ['provider', 'organization'], true)) {
+            throw new InvalidArgumentException('Initial setup scope unavailable.');
+        }
+        $chain = [$this->sessions->governanceRoot(), new RoleOwner($kind, $business)];
+
+        return [
+            'credential.setup_mode' => $this->resolve('credential.setup_mode', $chain)['setting'],
+            'credential.setup_channel' => $this->resolve('credential.setup_channel', $chain)['setting'],
+        ];
+    }
+
     /** @return array<string, bool|int|string> */
     public function readPolicy(CanonicalIdentifier $scope): array
     {

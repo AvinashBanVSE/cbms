@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Provisioning;
 
 use App\Application\Authorization\EntityRoles;
+use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\TrustedContext;
@@ -77,6 +78,14 @@ final class AtomicCreationContract
                     $facts = $roles->establishInitial($actor, $plan, $account, $attempt);
                 }
                 $this->prerequisites->assertCompleteAuthorityAndCapacity($plan, $business, $account, $attempt);
+                if ($plan->profile !== null && $plan->reuseAccount === null) {
+                    $setup = app(ConfigurationInitialization::class);
+                    if ($plan->parent === null) {
+                        $setup->assertDraftSetup($business);
+                    } else {
+                        $setup->resolveOrdinarySetup($plan->parent);
+                    }
+                }
                 $this->records->assertCurrent($snapshot);
                 if ($reserved !== null && $reserved !== $this->allocations($attempt, 'consumed')) {
                     throw new InvalidArgumentException('Creation allocations changed.');

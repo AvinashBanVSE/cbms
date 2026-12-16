@@ -3336,7 +3336,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     public function test_main_creation_writes_exact_provider_designation_and_new_unit_customer_without_activation(): void
     {
-        [$main] = $this->policyRoot();
+        [$main, $root, $rootSession] = $this->policyRoot();
         [$actor, $session] = $this->account($main);
         $this->scopeRow($actor, $main, 'Self');
         $creator = TrustedContext::fromVerifiedFacts($actor->account, $actor->account, 'main', $main->id, 'provisioning');
@@ -3365,7 +3365,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $key = hash('sha256', $business->value);
             $write = fn (InitialAccount $initial) => $gateway->assemble($creator, $session, self::SECRET, $proof, $plan, $key, $key,
                 fn (string $attempt) => $this->business($kind->value, $parent, active: false, id: $business)->id, $initial);
+            if ($kind === BusinessKind::Provider) {
+                $this->deny(fn () => $write($writer));
+                self::assertDatabaseMissing('business_entities', ['id' => $business->value]);
+                self::assertDatabaseMissing('user_masters', ['email' => $email]);
+                self::assertDatabaseMissing('capacity_allocations', ['subject_key' => $business->value]);
+                $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(),
+                    'initialize-security', $this->unusedConfigurationProof());
+            }
             self::assertSame($business->value, $write($writer)->value);
+            $this->deny(fn () => $this->scope->resolve($business));
+            if ($parent !== null) {
+                $this->deny(fn () => app(ConfigurationInitialization::class)->assertDraftSetup($business));
+                $this->deny(fn () => app(ConfigurationInitialization::class)->assertDraftSetup($parent->id));
+            }
             $this->deny(fn () => $write(new InitialAccount('other@example.test')));
             self::assertSame($business->value, $write(new InitialAccount($email))->value);
             $account = DB::table('user_masters')->where('email', $email)->value('id');
@@ -3459,7 +3472,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
         ]);
         $templates = new RoleTemplates($this->catalogue, $this);
-        $profile = $templates->publishInitialProfile($this->portal(), 'organization');
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(),
+            'initialize-security', $this->unusedConfigurationProof());
+        $profile = $templates->publishInitialProfile($main, 'organization');
         $roles = new EntityRoles($this->catalogue, $templates, $this);
         $business = CanonicalIdentifier::generate();
         $account = new InitialAccount('initial@example.test');
@@ -3548,7 +3564,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
         ]);
         $templates = new RoleTemplates($this->catalogue, $this);
-        $profile = $templates->publishInitialProfile($this->portal(), 'organization');
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(),
+            'initialize-security', $this->unusedConfigurationProof());
+        $profile = $templates->publishInitialProfile($main, 'organization');
         $roles = new EntityRoles($this->catalogue, $templates, $this);
         $business = CanonicalIdentifier::generate();
         $account = new InitialAccount('initial@example.test');

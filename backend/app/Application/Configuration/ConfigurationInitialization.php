@@ -132,6 +132,11 @@ final readonly class ConfigurationInitialization implements CredentialSetupPolic
             'otp_channel' => $otpChannel];
     }
 
+    public function assertDraftSetup(CanonicalIdentifier $business): void
+    {
+        $this->ordinarySetup($this->security->draftSetup($business));
+    }
+
     /**
      * Resolve and validate the current effective mode/channel for one exact setup subject.
      *

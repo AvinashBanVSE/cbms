@@ -183,6 +183,18 @@ final readonly class SessionSettings
         return $next;
     }
 
+    public function governanceRoot(): RoleOwner
+    {
+        $main = DB::table('main_portal_identity as portal')
+            ->join('installation_controls as control', 'control.target_id', '=', 'portal.target_id')
+            ->where('control.state', 'installed')->sharedLock()->value('portal.id');
+        if (! is_string($main)) {
+            throw new InvalidArgumentException('Configuration governance unavailable.');
+        }
+
+        return new RoleOwner('main', CanonicalIdentifier::fromString($main));
+    }
+
     /** @return non-empty-list<RoleOwner> */
     public function chain(CanonicalIdentifier $scope): array
     {
@@ -191,13 +203,7 @@ final readonly class SessionSettings
             return [$target];
         }
 
-        $main = DB::table('main_portal_identity as portal')
-            ->join('installation_controls as control', 'control.target_id', '=', 'portal.target_id')
-            ->where('control.state', 'installed')->sharedLock()->value('portal.id');
-        if (! is_string($main)) {
-            throw new InvalidArgumentException('Configuration governance unavailable.');
-        }
-        $root = new RoleOwner('main', CanonicalIdentifier::fromString($main));
+        $root = $this->governanceRoot();
         if ($this->context($target) !== 'unit') {
             return [$root, $target];
         }
