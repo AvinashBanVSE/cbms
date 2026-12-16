@@ -87,8 +87,7 @@ final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
         if (! is_array($facts) || ! is_array($payload) || ($facts['account'] ?? null) !== $account->value
             || ($facts['flow'] ?? null) !== $flow->value || ($facts['purpose'] ?? null) !== $purpose->value
             || ! is_string($facts['approval_attempt'] ?? null) || ($payload['account'] ?? null) !== $account->value
-            || ($payload['flow'] ?? null) !== $flow->value || ($payload['purpose'] ?? null) !== $purpose->value
-            || ($payload['approval_attempt'] ?? null) !== $facts['approval_attempt']) {
+            || ($payload['flow'] ?? null) !== $flow->value || ($payload['purpose'] ?? null) !== $purpose->value) {
             return false;
         }
 
