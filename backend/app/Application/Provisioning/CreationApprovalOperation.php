@@ -116,7 +116,7 @@ final class CreationApprovalOperation implements ApprovalOperationContract, Revi
                 ->where('a.event', $this->identity())->where('a.actor_key', $this->requester->value)
                 ->where('e.operation', $this->identity())->where('e.context_key', $this->working->id->value)
                 ->where('e.request_key', $this->command->domainKey($this->requestId))
-                ->where('e.fingerprint',$this->command->domainFingerprint($this->requestId))
-                ->where('e.status','committed')->where('e.outcome_key',$result)->exists();
+                ->where('e.fingerprint', $this->command->domainFingerprint($this->requestId))
+                ->where('e.status', 'committed')->where('e.outcome_key', $result)->exists();
     }
 }
