@@ -3181,7 +3181,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $recoveryFlow = $flow;
         self::assertTrue($events->exists($target, $recoveryFlow, AdministrativeRecoveryPurpose::Password));
         $startAttempt = DB::table('execution_attempts')->where('owner', 'security')->where('operation', 'security.recovery_initiated')
-            ->where('context_key', $target->value)->where('request_key', $flow)->first();
+            ->where('context_key', $target->value)->where('request_key', $flow->value)->first();
         self::assertNotNull($startAttempt);
         $startAudit = DB::table('mandatory_audit')->where('attempt_id', $startAttempt->id)->first();
         self::assertNotNull($startAudit);
@@ -3194,7 +3194,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'event' => $startAudit->event,
             'actor_key' => $startAudit->actor_key,
             'context_key' => $startAudit->context_key,
-            'facts' => json_encode(['account' => $target->value, 'flow' => $flow, 'purpose' => AdministrativeRecoveryPurpose::Combined->value,
+            'facts' => json_encode(['account' => $target->value, 'flow' => $flow->value, 'purpose' => AdministrativeRecoveryPurpose::Combined->value,
                 'approval_attempt' => $startAuditFacts['approval_attempt'] ?? null], JSON_THROW_ON_ERROR),
             'occurred_at' => now(),
         ]);
