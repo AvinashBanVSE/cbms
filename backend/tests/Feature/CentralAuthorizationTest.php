@@ -1261,6 +1261,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseMissing('authorization_template_versions', ['name' => 'Rollback template']);
         self::assertDatabaseMissing('authorization_roles', ['name' => 'Blocked']);
 
+        // Reactivating the reviewer cannot restore the Session revoked by suspension.
+        self::assertDatabaseHas('normal_sessions', ['id' => $reviewSession->value, 'state' => 'Revoked']);
+        $identity = DB::table('normal_sessions')->where('id', $reviewSession->value)->value('identity_id');
+        $reviewSession = CanonicalIdentifier::generate();
+        DB::table('normal_sessions')->insert([
+            'id' => $reviewSession->value, 'identity_id' => $identity, 'client' => 'web', 'host_key' => 'fixture.example.test',
+            'host_generation' => 1, 'secret_verifier' => $this->verifier->digest($reviewSession->value, self::SECRET),
+            'state' => 'Active', 'mfa_proved' => false, 'credential_generation' => 1, 'authenticated_at' => now(),
+            'last_activity_at' => now(), 'idle_deadline' => now()->addMinutes(30), 'absolute_deadline' => now()->addHours(12),
+        ]);
         $templatePolicy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
             $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'templates.create', ['target' => $owner->id->value],
             [new ApprovalCondition('permission_count', ApprovalConditionType::INTEGER, ApprovalConditionOperator::EQUALS, 1)],
