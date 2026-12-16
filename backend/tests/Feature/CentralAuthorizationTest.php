@@ -3738,6 +3738,25 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertIsString($role);
         $this->deny(fn () => $roles->assign($organization, CanonicalIdentifier::fromString($role), 1, $initial));
         self::assertSame(2, DB::table('mandatory_audit')->where('event', 'organizations.provision')->count());
+
+        $domainAudit = DB::table('mandatory_audit')->where('attempt_id', $audit->value('attempt_id'))
+            ->where('owner', 'business-identity')->where('event', 'organizations.provision')
+            ->where('actor_key', $actor->account->value)->first();
+        self::assertNotNull($domainAudit);
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'attempt_id' => $domainAudit->attempt_id,
+            'owner' => $domainAudit->owner,
+            'event' => $domainAudit->event,
+            'actor_key' => $domainAudit->actor_key,
+            'context_key' => $domainAudit->context_key,
+            'facts' => $domainAudit->facts,
+            'occurred_at' => now(),
+        ]);
+        $this->approvalDenied(fn () => $write($key));
+        self::assertSame(1, DB::table('business_entities')->where('id', $plan->business->value)->count());
+        self::assertSame(1, DB::table('authorization_role_assignments')->where('initial_attempt_id', $domainAudit->attempt_id)->count());
+
         DB::table('authorization_direct_grants')->where('id', $source)->update(['ended_at' => now()]);
         $this->approvalDenied(fn () => $write($key));
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');

@@ -114,9 +114,10 @@ final class CreationApprovalOperation implements ApprovalOperationContract, Revi
             && DB::table('execution_attempts as e')->join('mandatory_audit as a', 'a.attempt_id', '=', 'e.id')
                 ->where('e.owner', 'business-identity')->where('a.owner', 'business-identity')
                 ->where('a.event', $this->identity())->where('a.actor_key', $this->requester->value)
+                ->where('a.context_key', $this->working->id->value)
                 ->where('e.operation', $this->identity())->where('e.context_key', $this->working->id->value)
                 ->where('e.request_key', $this->command->domainKey($this->requestId))
                 ->where('e.fingerprint', $this->command->domainFingerprint($this->requestId))
-                ->where('e.status', 'committed')->where('e.outcome_key', $result)->exists();
+                ->where('e.status', 'committed')->where('e.outcome_key', $result)->count() === 1;
     }
 }
