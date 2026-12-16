@@ -1150,6 +1150,22 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::assertSame(ApprovalRequestState::REJECTED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
                 $reviewProof, $command, $rejected, ApprovalDecision::REJECT));
             $this->approvalDenied(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $command, $rejected));
+            $uncertainId = $submit('uncertain')->requestId;
+            self::assertNotNull($uncertainId);
+            self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+                $reviewProof, $command, $uncertainId, ApprovalDecision::APPROVE));
+            $uncertainGateway = new ConfigurationApprovalGateway($this->evaluator, $access, new DatabaseConfigurationFreshProof($this->sessionLedger),
+                $this->policyWriter(uncertain: true), $this->securityWriter(uncertain: true), new ExecutionTransaction(new EventRegistry));
+            $this->approvalDenied(fn () => $uncertainGateway->execute($actor, $session, self::SECRET, $proof, $command, $uncertainId));
+            self::assertDatabaseHas('approval_requests', ['id' => $uncertainId, 'execution_control' => 'uncertain']);
+            $this->approvalDenied(fn () => $submit('overlapping'));
+            $this->approvalDenied(fn () => $gateway->reconcile($reviewer, $reviewSession, self::SECRET, $reviewProof, $command, $uncertainId));
+            $this->deny(fn () => $gateway->reconcile($actor, $session, self::SECRET, $reviewProof, $command, $uncertainId));
+            self::assertSame('no_success', $gateway->reconcile($actor, $session, self::SECRET, $proof, $command, $uncertainId)->outcome);
+            self::assertDatabaseHas('approval_requests', ['id' => $uncertainId, 'execution_control' => 'reconciled']);
+            $this->approvalDenied(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $command, $uncertainId, controlledRetry: true));
+            self::assertSame(2, DB::table($command->resource)->where('scope_id', $owner->id->value)->count());
+
             $id = $submit('approve')->requestId;
             self::assertNotNull($id);
             $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET,
