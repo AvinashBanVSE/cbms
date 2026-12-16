@@ -568,6 +568,36 @@ final class ExecutionIntegrityTest extends TestCase
         $this->assertSame(0, DB::table('capacity_allocations')->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
     }
 
+    public function test_committed_reconciliation_consumes_uncertain_capacity_and_keeps_it_counted(): void
+    {
+        DB::table('capacity_pools')->insert(['pool_key' => 'pool-committed-recovery', 'limit_value' => 1, 'version' => 1]);
+        $reconciler = new AttemptReconciler;
+        $attempt = $reconciler->fence('Provisioning', 'provisioning.create', 'tenant-1', 'committed-recovery', hash('sha256', 'committed-recovery'));
+        $allocation = CanonicalIdentifier::generate()->value;
+        DB::table('capacity_allocations')->insert([
+            'id' => $allocation, 'pool_key' => 'pool-committed-recovery', 'subject_key' => 'subject-1',
+            'attempt_id' => $attempt, 'state' => 'uncertain', 'expires_at' => now()->addMinute(), 'created_at' => now(),
+        ]);
+
+        $reconciler->recordCommitted($attempt, 'Provisioning', 'provisioning.create', 'actor-1', 'tenant-1', 'entity-1');
+
+        $this->assertDatabaseHas('capacity_allocations', ['id' => $allocation, 'state' => 'consumed']);
+        $this->assertSame('committed', DB::table('execution_attempts')->where('id', $attempt)->value('status'));
+        $this->assertSame(1, DB::table('capacity_allocations')->where('pool_key', 'pool-committed-recovery')
+            ->whereIn('state', ['reserved', 'consumed', 'uncertain'])->count());
+        $this->envelope()->execute('Provisioning', 'provisioning.create', 'tenant-1', 'committed-recovery-contender',
+            hash('sha256', 'committed-recovery-contender'), 'actor-1', function (string $pending): string {
+                try {
+                    (new CapacityReservation)->reserve('pool-committed-recovery', 'subject-2', $pending, 60);
+                    $this->fail('Committed capacity was made available after reconciliation.');
+                } catch (InvalidArgumentException $error) {
+                    $this->assertSame('Capacity unavailable.', $error->getMessage());
+                }
+
+                return 'capacity-remains-consumed';
+            });
+    }
+
     public function test_domain_boundary_revalidates_under_lock_and_keeps_ownership_separate(): void
     {
         $boundary = new DomainTransactionBoundary($this->envelope());

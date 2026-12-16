@@ -103,6 +103,10 @@ final class AttemptReconciler
                     'facts' => json_encode(['reconciled' => true], JSON_THROW_ON_ERROR), 'occurred_at' => now(),
                 ]);
             }
+            // A verified committed business outcome consumes every allocation
+            // retained as reserved/uncertain by this exact operation attempt.
+            DB::table('capacity_allocations')->where('attempt_id', $attemptId)
+                ->whereIn('state', ['reserved', 'uncertain'])->update(['state' => 'consumed']);
             DB::table('execution_attempts')->where('id', $attemptId)->update(['status' => 'committed', 'outcome_key' => $outcome, 'completed_at' => now()]);
         }, 3);
     }
