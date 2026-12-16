@@ -87,7 +87,11 @@ final class AttemptReconciler
             if ($row === null || $row->status !== 'uncertain' || $row->owner !== $owner || $row->operation !== $operation || $row->context_key !== $context) {
                 throw new InvalidArgumentException('Committed outcome evidence is unavailable.');
             }
-            $audit = DB::table('mandatory_audit')->where('attempt_id', $attemptId)->lockForUpdate()->first();
+            $audits = DB::table('mandatory_audit')->where('attempt_id', $attemptId)->lockForUpdate()->get();
+            if ($audits->count() > 1) {
+                throw new InvalidArgumentException('Committed outcome audit identity is unavailable.');
+            }
+            $audit = $audits->first();
             if ($audit !== null && ($audit->owner !== $owner || $audit->event !== $operation
                 || $audit->actor_key !== $actor || $audit->context_key !== $context)) {
                 throw new InvalidArgumentException('Committed outcome audit identity is unavailable.');

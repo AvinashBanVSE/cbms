@@ -307,6 +307,29 @@ final class ExecutionIntegrityTest extends TestCase
         self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $attempt)->count());
     }
 
+    public function test_committed_reconciliation_rejects_duplicate_audit_identity(): void
+    {
+        $reconciler = new AttemptReconciler;
+        $attempt = $reconciler->fence('Provisioning', 'provisioning.create', 'tenant-audit', 'duplicate-audit', hash('sha256', 'request'));
+        foreach ([['Provisioning', 'provisioning.create', 'actor-1'], ['Provisioning', 'provisioning.archive', 'actor-1']] as [$owner, $event, $actor]) {
+            DB::table('mandatory_audit')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attempt,
+                'owner' => $owner, 'event' => $event, 'actor_key' => $actor, 'context_key' => 'tenant-audit',
+                'facts' => json_encode((object) [], JSON_THROW_ON_ERROR), 'occurred_at' => now(),
+            ]);
+        }
+
+        try {
+            $reconciler->recordCommitted($attempt, 'Provisioning', 'provisioning.create', 'actor-1', 'tenant-audit', 'entity-1');
+            self::fail('Duplicate audit evidence committed an uncertain attempt.');
+        } catch (InvalidArgumentException $error) {
+            self::assertSame('Committed outcome audit identity is unavailable.', $error->getMessage());
+        }
+
+        self::assertSame('uncertain', DB::table('execution_attempts')->where('id', $attempt)->value('status'));
+        self::assertSame(2, DB::table('mandatory_audit')->where('attempt_id', $attempt)->count());
+    }
+
     public function test_committed_reconciliation_records_exact_audit_identity_when_missing(): void
     {
         $reconciler = new AttemptReconciler;
