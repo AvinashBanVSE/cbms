@@ -766,6 +766,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     public function test_session_policy_rolls_back_stale_incompatible_and_lockout_changes(): void
     {
+        $initialSecurityAttempts = DB::table('execution_attempts')->where('owner', 'security')->count();
         [$main, $root, $rootSession] = $this->policyRoot();
         $org = $this->business('organization');
         $unit = $this->business('shop', $org);
@@ -794,7 +795,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $this->writeSessionPolicy($this->policyWriter($unsafeProof, console: false), $root, $rootSession,
             $main, SessionPolicyOperation::Configure, ['session.web_limit' => 2], ['session.web_limit' => 1]));
         self::assertFalse(DB::table('cache')->where('key', $unsafeProof->value)->exists());
-        self::assertSame(5, DB::table('execution_attempts')->where('owner', 'security')->count());
+        self::assertSame($initialSecurityAttempts + 5, DB::table('execution_attempts')->where('owner', 'security')->count());
         self::assertSame(11, DB::table('session_setting_revisions')->count());
         self::assertSame(10, app(SessionSettings::class)->readPolicy($unit->id)[$idle]);
 
@@ -1581,6 +1582,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     public function test_session_policy_rejects_unavailable_safeguards_and_replayed_proof(): void
     {
+        $initialSecurityAudits = DB::table('mandatory_audit')->where('owner', 'security')->count();
         [$main, $root, $session] = $this->policyRoot();
         $writer = $this->policyWriter();
         $writer->execute($root, $session, self::SECRET, $main, $this->initialSessionPolicy(), 'initialize', $this->unusedConfigurationProof());
@@ -1592,7 +1594,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->writeSessionPolicy($writes, $root, $session, $main, SessionPolicyOperation::Configure, [$web => 2], [$web => 1]);
         $this->deny(fn () => $this->writeSessionPolicy($writes, $root, $session, $main, SessionPolicyOperation::Configure, [$web => 1], [$web => 2]));
         self::assertSame(2, app(SessionSettings::class)->readPolicy($main->id)[$web]);
-        self::assertSame(2, DB::table('mandatory_audit')->where('owner', 'security')->count());
+        self::assertSame($initialSecurityAudits + 2, DB::table('mandatory_audit')->where('owner', 'security')->count());
         self::assertTrue(app()->bound(SessionPolicySafeguards::class));
         self::assertTrue(app()->bound(SecurityPolicySafeguards::class));
         app()->instance(SessionBindingProvider::class, $this);
@@ -3197,6 +3199,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     public function test_protected_owner_emergency_session_revocation_is_console_only_idempotent_and_audited(): void
     {
+        $initialRevocationEvents = DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count();
         $main = $this->portal();
         [$owner, $session] = $this->account($main, mfa: true);
         $this->installRoot($main, $owner);
@@ -3240,7 +3243,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('Protected owner emergency revocation', DB::table('normal_sessions')->where('id', $session->value)->value('end_reason'));
         self::assertSame(1, $effects->confirmations);
         self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $attempt)->count());
-        self::assertSame(1, DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count());
+        self::assertSame($initialRevocationEvents + 1, DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count());
+        self::assertSame(1, DB::table('durable_outbox')->where('attempt_id', $attempt)
+            ->where('event', SessionAdministrationEventCapture::EVENT)->count());
         $facts = DB::table('mandatory_audit')->where('attempt_id', $attempt)->value('facts');
         self::assertIsString($facts);
         $decoded = json_decode($facts, true, flags: JSON_THROW_ON_ERROR);
@@ -3248,7 +3253,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(1, $decoded['revoked_session_count'] ?? null);
         self::assertSame($attempt, $revocation->revoke($targetId, 'protected-revoke-fixture', 'Fixture emergency revocation'));
         self::assertSame(2, $effects->confirmations);
-        self::assertSame(1, DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count());
+        self::assertSame($initialRevocationEvents + 1, DB::table('durable_outbox')->where('event', SessionAdministrationEventCapture::EVENT)->count());
     }
 
     public function test_protected_recovery_rechecks_console_and_only_restores_when_explicitly_selected(): void

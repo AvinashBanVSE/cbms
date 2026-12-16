@@ -123,6 +123,7 @@ final class SessionSettingsTest extends TestCase
 
     public function test_write_validation_rejects_stale_ineligible_and_out_of_bound_values(): void
     {
+        $initialSecurityAudits = DB::table('mandatory_audit')->where('owner', 'security')->count();
         $main = $this->portal();
         $organization = $this->business('organization')->id;
         $store = app(SessionSettings::class);
@@ -137,7 +138,7 @@ final class SessionSettingsTest extends TestCase
         $this->rejected(fn () => $this->append($store, $organization, 0, 4, false), 'Invalid local override.');
         $this->rejected(fn () => $this->append($store, $organization, 0, 6, true), 'Invalid security policy bound.');
         $this->assertSame(1, DB::table('session_setting_revisions')->count());
-        $this->assertSame(1, DB::table('mandatory_audit')->where('owner', 'security')->count());
+        $this->assertSame($initialSecurityAudits + 1, DB::table('mandatory_audit')->where('owner', 'security')->count());
     }
 
     public function test_history_is_append_only_and_has_row_level_security(): void
@@ -224,6 +225,7 @@ final class SessionSettingsTest extends TestCase
 
     public function test_policy_fence_blocks_a_write_to_another_setting_on_a_second_connection(): void
     {
+        $initialSecurityAttempts = DB::table('execution_attempts')->where('owner', 'security')->count();
         $main = $this->portal();
         $store = app(SessionSettings::class);
         config(['database.connections.gf04a_second' => config('database.connections.pgsql')]);
@@ -245,7 +247,7 @@ final class SessionSettingsTest extends TestCase
             $second->rollBack();
             DB::purge('gf04a_second');
         }
-        $this->assertSame(0, DB::table('execution_attempts')->where('owner', 'security')->count());
+        $this->assertSame($initialSecurityAttempts, DB::table('execution_attempts')->where('owner', 'security')->count());
         $this->assertSame(0, DB::table('session_setting_revisions')->count());
         $this->append($store, $main, 0, 20, false, 30, 'session.idle_minutes');
         $this->assertSame(20, $store->read('session.idle_minutes', $main)['setting']->value);

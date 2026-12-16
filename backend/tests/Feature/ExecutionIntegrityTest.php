@@ -267,10 +267,10 @@ final class ExecutionIntegrityTest extends TestCase
             $delivery->acknowledge($claim['id'], CanonicalIdentifier::generate()->value, 'receipt');
             $this->fail('Stale worker acknowledged delivery.');
         } catch (InvalidArgumentException) {
-            $this->assertSame('claimed', DB::table('durable_outbox')->value('delivery_state'));
+            $this->assertSame('claimed', DB::table('durable_outbox')->where('id', $claim['id'])->value('delivery_state'));
         }
         $delivery->acknowledge($claim['id'], $claim['token'], 'receipt');
-        $this->assertSame('delivered', DB::table('durable_outbox')->value('delivery_state'));
+        $this->assertSame('delivered', DB::table('durable_outbox')->where('id', $claim['id'])->value('delivery_state'));
         $this->assertNull($delivery->claim('Provisioning', 60));
     }
 
@@ -295,7 +295,7 @@ final class ExecutionIntegrityTest extends TestCase
             $delivery->proveNotDelivered($claim['id'], fn (): bool => false);
             $this->fail('Unproven non-delivery was accepted.');
         } catch (InvalidArgumentException) {
-            $this->assertSame('uncertain', DB::table('durable_outbox')->value('delivery_state'));
+            $this->assertSame('uncertain', DB::table('durable_outbox')->where('id', $claim['id'])->value('delivery_state'));
         }
         $delivery->proveNotDelivered($claim['id'], fn (): bool => true);
         $this->assertNotNull($delivery->claim('Provisioning', 30));
