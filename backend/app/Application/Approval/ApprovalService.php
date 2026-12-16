@@ -412,7 +412,7 @@ final class ApprovalService
     {
         $this->assertRegisteredOperation($operation);
 
-        return DB::transaction(function () use ($requestId, $operation, $context): ExecutionEvidence {
+        return DB::transaction(function () use ($requestId, $operation, $context, $retryPermitted): ExecutionEvidence {
             $operation->acquireEffectFence();
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
@@ -427,7 +427,12 @@ final class ApprovalService
             $requirementsChanged = ! $this->currentRequirementsMatch($request, $operation, $context)
                 || ! $this->recordedReviewersRemainEligible($request, $operation, $context);
             $evidence = $operation->authoritativeOutcome($context, $payload, $attemptId);
-            $this->recordExecutionEvidence($request, $evidence);
+            $retryAuthorized = $retryPermitted && $evidence->outcome === 'no_success'
+                && $request->state === ApprovalRequestState::APPROVED->value
+                && ! $requirementsChanged
+                && $this->withinValidity($request, CarbonImmutable::now())
+                && ! DB::table('approval_request_terminal_events')->where('request_id', $request->id)->exists();
+            $this->recordExecutionEvidence($request, $evidence, $retryAuthorized);
             if ($evidence->outcome === 'uncertain') {
                 return $evidence;
             }
@@ -963,7 +968,8 @@ final class ApprovalService
     private function retryIsAuthorisedByEvidence(object $request): bool
     {
         return DB::table('approval_execution_evidence')->where('request_id', $request->id)
-            ->where('attempt_id', $request->execution_attempt_id)->where('outcome', 'no_success')->exists()
+            ->where('attempt_id', $request->execution_attempt_id)->where('outcome', 'no_success')
+            ->whereRaw("facts->>'retry_authorized' = 'true'")->exists()
             && DB::table('execution_attempts')->where('id', $request->execution_attempt_id)->where('status', 'aborted')->exists();
     }
 
@@ -1056,7 +1062,7 @@ final class ApprovalService
     }
 
     /** @param RequestRow $request */
-    private function recordExecutionEvidence(object $request, ExecutionEvidence $evidence): void
+    private function recordExecutionEvidence(object $request, ExecutionEvidence $evidence, bool $retryAuthorized): void
     {
         $attemptId = $request->execution_attempt_id;
         if (! is_string($attemptId) || $attemptId === '') {
@@ -1066,7 +1072,8 @@ final class ApprovalService
             'id' => CanonicalIdentifier::generate()->value, 'request_id' => $request->id, 'attempt_id' => $attemptId,
             'outcome' => $evidence->outcome, 'reference' => $evidence->reference, 'effective_at' => $evidence->effectiveAt,
             'committed_at' => $evidence->committedAt, 'recorded_at' => now(),
-            'facts' => json_encode(['request_state' => $request->state, 'execution_control' => $request->execution_control], JSON_THROW_ON_ERROR),
+            'facts' => json_encode(['request_state' => $request->state, 'execution_control' => $request->execution_control,
+                'retry_authorized' => $retryAuthorized], JSON_THROW_ON_ERROR),
         ]);
     }
 

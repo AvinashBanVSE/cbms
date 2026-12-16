@@ -1144,6 +1144,31 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertSame('completed', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
     }
 
+    public function test_nonretry_reconciliation_does_not_authorize_a_controlled_retry(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $submission = $this->submitWithCurrentPolicies($service,
+            new ApprovalRequestInput(hash('sha256', 'nonretry-reconcile'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'),
+            $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])]);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext);
+        $operation->mode = 'uncertain';
+        try {
+            $service->execute($submission->requestId, $operation, $reviewContext);
+            $this->fail('Uncertain execution was claimed.');
+        } catch (ApprovalSecureError) {
+            $this->assertSame('uncertain', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
+        }
+        $operation->evidence = ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'verified-noncommit');
+        $evidence = $service->reconcile($submission->requestId, $operation, $reviewContext, false);
+        $this->assertSame('no_success', $evidence->outcome);
+        $this->assertSame('reconciled', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
+        $this->expectException(ApprovalSecureError::class);
+        $service->execute($submission->requestId, $operation, $reviewContext, true);
+    }
+
     public function test_projection_and_secure_error_do_not_disclose_frozen_material(): void
     {
         $projection = new ApprovalProjection;
