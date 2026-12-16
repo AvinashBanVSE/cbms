@@ -39,8 +39,11 @@ final readonly class SessionAdministrationApprovalGateway
         $result = DB::transaction(function () use ($actor, $session, $secret, $operation, $intent, $input, $proof): ?ApprovalSubmission {
             SecurityChangeFence::acquire();
             $this->assertIntentBoundary($actor, $operation, $intent, $input->creatorReference);
+            $this->assertLifecycleBoundary($actor, $operation, $input->context);
             $this->authorizeSelection($actor, $session, $secret, $intent);
+            $operation->validateRequest($input->context, $intent->payload());
             $operation->validateRequest($input->context, $input->payload);
+            $operation->assertActive($this->sessions);
 
             if (! $this->sessions->verifyOwningFactors($actor->account, $session, $secret, $proof)) {
                 return null;
@@ -78,6 +81,7 @@ final readonly class SessionAdministrationApprovalGateway
                 throw new ApprovalSecureError;
             }
             $binding->authorizeDecision($reviewer, $session, $secret, $context);
+            $operation->assertActive($this->sessions);
             if (! $this->sessions->verifyOwningFactors($reviewer->account, $session, $secret, $proof)) {
                 return null;
             }
@@ -98,6 +102,7 @@ final readonly class SessionAdministrationApprovalGateway
     {
         return $this->executeWithFence(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestKey): string {
             $this->assertIntentBoundary($actor, $operation, $intent, $context->actorReference);
+            $this->assertLifecycleBoundary($actor, $operation, $context);
             $this->authorizeSelection($actor, $session, $secret, $intent);
             $operation->validateRequest($context, $intent->payload());
 
@@ -117,17 +122,18 @@ final readonly class SessionAdministrationApprovalGateway
 
     public function executeApproved(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         SessionAdministrationApprovalOperation $operation, SessionAdministrationIntent $intent,
-        ApprovalResolutionContext $context, string $requestId): string
+        ApprovalResolutionContext $context, string $requestId, bool $controlledRetry = false): string
     {
-        return $this->executeWithFence(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestId): string {
+        return $this->executeWithFence(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestId, $controlledRetry): string {
             $this->assertIntentBoundary($actor, $operation, $intent, $context->actorReference);
+            $this->assertLifecycleBoundary($actor, $operation, $context);
             $this->authorizeSelection($actor, $session, $secret, $intent);
             $operation->validateRequest($context, $intent->payload());
 
             return $operation->authenticated($actor, $session, $secret,
                 fn (): string => DB::table('approval_requests')->where('id', $requestId)->value('state') === ApprovalRequestState::COMPLETED->value
                     ? $this->approvals->replayCompleted($requestId, $operation, $context)
-                    : $this->approvals->execute($requestId, $operation, $context));
+                    : $this->approvals->execute($requestId, $operation, $context, $controlledRetry));
         });
     }
 
@@ -137,6 +143,7 @@ final readonly class SessionAdministrationApprovalGateway
     {
         DB::transaction(function () use ($actor, $session, $secret, $operation, $requestContext, $requestId): void {
             SecurityChangeFence::acquire();
+            $this->assertRequester($requestId, $actor);
             $context = $this->currentRequesterContext($actor, $session, $secret, $operation, $requestContext, requiresCurrentAuthority: true);
             $this->approvals->withdraw($requestId, $operation, $context);
         }, 3);
@@ -149,6 +156,7 @@ final readonly class SessionAdministrationApprovalGateway
     {
         DB::transaction(function () use ($actor, $session, $secret, $operation, $requestContext, $requestId, $at): void {
             SecurityChangeFence::acquire();
+            $this->assertRequester($requestId, $actor);
             $context = $this->authenticatedLifecycleContext($actor, $session, $secret, $operation, $requestContext);
             $this->approvals->expire($requestId, $operation, $context, $at);
         }, 3);
@@ -161,6 +169,7 @@ final readonly class SessionAdministrationApprovalGateway
     {
         DB::transaction(function () use ($actor, $session, $secret, $operation, $requestContext, $requestId, $reason): void {
             SecurityChangeFence::acquire();
+            $this->assertRequester($requestId, $actor);
             $context = $this->authenticatedLifecycleContext($actor, $session, $secret, $operation, $requestContext);
             $this->approvals->invalidate($requestId, $operation, $context, $reason);
         }, 3);
@@ -173,6 +182,7 @@ final readonly class SessionAdministrationApprovalGateway
     {
         return DB::transaction(function () use ($actor, $session, $secret, $operation, $requestContext, $requestId, $retryPermitted): ExecutionEvidence {
             SecurityChangeFence::acquire();
+            $this->assertRequester($requestId, $actor);
             $context = $this->currentRequesterContext($actor, $session, $secret, $operation, $requestContext, requiresCurrentAuthority: true);
 
             return $this->approvals->reconcile($requestId, $operation, $context, $retryPermitted);
@@ -237,10 +247,18 @@ final readonly class SessionAdministrationApprovalGateway
         return $this->currentRequesterContext($actor, $session, $secret, $operation, $requestContext, requiresCurrentAuthority: false);
     }
 
+    private function assertRequester(string $id, TrustedContext $actor): void
+    {
+        if (! DB::table('approval_requests')->where('id', $id)->where('requester_reference', $actor->account->value)
+            ->where('business_context', $actor->context->value)->exists()) {
+            throw new ApprovalSecureError;
+        }
+    }
+
     private function assertLifecycleBoundary(TrustedContext $actor, SessionAdministrationApprovalOperation $operation,
         ApprovalResolutionContext $context): void
     {
-        if ($actor->account->value !== $context->actorReference || $operation->identity() !== $context->operation) {
+        if ($actor->context->value !== $context->businessContext || $actor->account->value !== $context->actorReference || $operation->identity() !== $context->operation) {
             throw new ApprovalSecureError;
         }
     }

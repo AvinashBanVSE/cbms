@@ -1144,6 +1144,35 @@ final class ApprovalArchitectureTest extends TestCase
         $this->assertSame('completed', DB::table('approval_requests')->where('id', $submission->requestId)->value('state'));
     }
 
+    public function test_an_uncertain_controlled_retry_stays_fenced_and_cannot_retry_again(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $id = $this->submitWithCurrentPolicies($service,
+            new ApprovalRequestInput(hash('sha256', 'second-unknown'), $context, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'),
+            $operation, [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('one', 0, 1)])])->requestId;
+        self::assertNotNull($id);
+        $review = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $service->decide($id, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $review);
+        $operation->mode = 'uncertain';
+        foreach ([false, true] as $retry) {
+            try {
+                $service->execute($id, $operation, $review, $retry);
+                self::fail('Unknown outcome reported success.');
+            } catch (ApprovalSecureError) {
+                $attempt = DB::table('approval_requests')->where('id', $id)->value('execution_attempt_id');
+                self::assertDatabaseHas('execution_attempts', ['id' => $attempt, 'status' => 'uncertain', 'retry_count' => (int) $retry]);
+            }
+            $operation->evidence = ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'atomic-noncommit');
+            self::assertSame('no_success', $service->reconcile($id, $operation, $review, true)->outcome);
+        }
+        self::assertSame(4, DB::table('approval_execution_evidence')->where('request_id', $id)->count());
+        $operation->mode = 'success';
+        $this->expectException(ApprovalSecureError::class);
+        $service->execute($id, $operation, $review, true);
+    }
+
     public function test_nonretry_reconciliation_does_not_authorize_a_controlled_retry(): void
     {
         $service = $this->service();

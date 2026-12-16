@@ -52,6 +52,25 @@ final readonly class SessionAdministrationReviewerBinding implements ReviewerAut
         }
     }
 
+    public function assertSelection(CanonicalIdentifier $requester, RoleOwner $working, SessionAdministrationIntent $intent): void
+    {
+        $generations = [];
+        foreach ($intent->targets as $target) {
+            $generations[$target->session->value] = $target->generation;
+        }
+        if ($this->reviewContext != $working || $this->request->actorReference !== $requester->value
+            || $this->request->businessContext !== $working->id->value || $this->request->accountContext !== $working->type
+            || $this->operation !== $intent->operation || $this->account != $intent->account
+            || $this->generations !== $generations || $this->request->beneficiaryReferences !== [$intent->account->value]) {
+            throw new ApprovalSecureError;
+        }
+    }
+
+    public function assertRequesterClearance(CanonicalIdentifier $requester): void
+    {
+        $this->protection->assertSessionCandidateClearance($requester, $this->reviewContext, $this->operation, $this->account, $this->selection());
+    }
+
     public function resolveCandidates(ApprovalStage $stage, ApprovalResolutionContext $context): array
     {
         SecurityChangeFence::assertHeld();
@@ -99,7 +118,7 @@ final readonly class SessionAdministrationReviewerBinding implements ReviewerAut
         #[SensitiveParameter] string $secret, ApprovalResolutionContext $context): void
     {
         SecurityChangeFence::assertHeld();
-        if ($reviewer->account->value !== $context->actorReference || ! $this->isEligible($reviewer->account->value,
+        if ($reviewer->context != $this->reviewContext->id || $reviewer->account->value !== $context->actorReference || ! $this->isEligible($reviewer->account->value,
             $context, $context->targetReference, $context->operation)) {
             throw new ApprovalSecureError;
         }

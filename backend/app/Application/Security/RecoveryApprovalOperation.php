@@ -10,6 +10,7 @@ use App\Application\Approval\ApprovalConditionType;
 use App\Application\Approval\ApprovalOperationContract;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\AtomicNoncommitProbe;
 use App\Application\Approval\GovernanceBinding;
 use App\Application\Approval\ReviewerAuthorityBinding;
 use App\Application\Authorization\AdministrativePathGuard;
@@ -24,7 +25,7 @@ use Closure;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
 
-final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, ApprovalOperationContract, ReviewerAuthorityBinding
+final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, ApprovalOperationContract, AtomicNoncommitProbe, ReviewerAuthorityBinding
 {
     use GovernanceBinding;
 
@@ -151,6 +152,17 @@ final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, 
     public function completed(CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose): void
     {
         $this->events->completed($account, $flow, $purpose);
+    }
+
+    public function provesNoncommit(string $attemptId): bool
+    {
+        SecurityChangeFence::assertHeld();
+        $this->command->assertTarget(true);
+
+        // Issuance necessarily advances the locked credential generation and writes the start event.
+        return ! DB::table('mandatory_audit')->where('facts->approval_attempt', $attemptId)->exists()
+            && ! DB::table('restricted_security_flows')->where('user_id', $this->command->target())
+                ->where('purpose', 'credential-recovery')->where('credential_generation', '>', $this->command->generation)->exists();
     }
 
     private function hasHistory(string $result): bool

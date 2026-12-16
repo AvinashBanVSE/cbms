@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Security;
 
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /** Business payload only. Password/MFA, confirmation, preview and request keys are independent execution evidence. */
@@ -29,6 +31,37 @@ final readonly class SessionAdministrationIntent
         /** @var non-empty-list<SessionAdministrationTarget> $targets */
         $this->targets = $targets;
         $this->reason = trim($reason);
+    }
+
+    public function activeUntil(SessionLedger $sessions): CarbonImmutable
+    {
+        $expected = [];
+        foreach ($this->targets as $target) {
+            $expected[$target->session->value] = $target->generation;
+        }
+        /** @var list<object{id:string,generation:int|string,state:string,idle_deadline:string,absolute_deadline:string,policy_absolute_deadline:?string,authenticated_at:string,last_activity_at:string}> $rows */
+        $rows = DB::table('normal_sessions as session')
+            ->join('account_session_identities as identity', 'identity.id', '=', 'session.identity_id')
+            ->where('identity.user_id', $this->account->value)->whereIn('session.id', array_keys($expected))
+            ->orderBy('session.id')->sharedLock()->get([
+                'session.id', 'session.generation', 'session.state', 'session.idle_deadline',
+                'session.absolute_deadline', 'session.policy_absolute_deadline', 'session.authenticated_at',
+                'session.last_activity_at',
+            ])->all();
+        if (count($rows) !== count($expected)) {
+            throw new InvalidArgumentException('Session administration selection unavailable.');
+        }
+        $now = CarbonImmutable::now();
+        $effectiveExpiry = null;
+        foreach ($rows as $row) {
+            $deadline = $sessions->administrativeEffectiveDeadline($this->account, $row);
+            if ((int) $row->generation !== $expected[$row->id] || $row->state !== 'Active' || $now->greaterThanOrEqualTo($deadline)) {
+                throw new InvalidArgumentException('Session administration selection unavailable.');
+            }
+            $effectiveExpiry = $effectiveExpiry === null || $deadline->lessThan($effectiveExpiry) ? $deadline : $effectiveExpiry;
+        }
+
+        return $effectiveExpiry;
     }
 
     /** @param array<string,mixed> $payload */

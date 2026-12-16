@@ -7,6 +7,7 @@ namespace App\Application\Provisioning;
 use App\Application\Approval\ApprovalOperationContract;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\AtomicNoncommitProbe;
 use App\Application\Approval\GovernanceBinding;
 use App\Application\Approval\ReviewerAuthorityBinding;
 use App\Application\Authorization\AuthorityScope;
@@ -22,7 +23,7 @@ use Closure;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
 
-final class CreationApprovalOperation implements ApprovalOperationContract, ReviewerAuthorityBinding
+final class CreationApprovalOperation implements ApprovalOperationContract, AtomicNoncommitProbe, ReviewerAuthorityBinding
 {
     use GovernanceBinding;
 
@@ -102,6 +103,19 @@ final class CreationApprovalOperation implements ApprovalOperationContract, Revi
         }
 
         return new ExecutionOutcome($result->value, ['command_hash' => hash('sha256', json_encode($this->command->payload(), JSON_THROW_ON_ERROR))]);
+    }
+
+    public function provesNoncommit(string $attemptId): bool
+    {
+        SecurityChangeFence::assertHeld();
+
+        // The domain ledger, business and allocations share the Approval savepoint.
+        return $this->requestId !== null
+            && ! DB::table('business_entities')->where('id', $this->command->target())->exists()
+            && ! DB::table('execution_attempts')->where('owner', 'business-identity')
+                ->where('request_key', $this->command->domainKey($this->requestId))->exists()
+            && ! DB::table('capacity_allocations')->where('subject_key', $this->command->target())
+                ->where('state', '<>', 'released')->exists();
     }
 
     private function hasHistory(string $result): bool

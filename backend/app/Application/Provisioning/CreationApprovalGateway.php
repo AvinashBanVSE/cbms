@@ -70,7 +70,7 @@ final readonly class CreationApprovalGateway
      */
     public function assemble(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         #[SensitiveParameter] SessionAdministrationProof $proof, CreationIntent $command, string $key, string $id,
-        callable $identityWrite, InitialAccount $accountWrite): CanonicalIdentifier
+        callable $identityWrite, InitialAccount $accountWrite, bool $controlledRetry = false): CanonicalIdentifier
     {
         $write = function () use ($command, $actor, $id, $identityWrite, $accountWrite, $session, $secret): CanonicalIdentifier {
             $plan = $command->plan;
@@ -87,7 +87,7 @@ final readonly class CreationApprovalGateway
         };
 
         return $this->authenticated($actor, $session, $secret, $proof, $command, $id, false,
-            function (CreationApprovalOperation $operation, ApprovalService $service) use ($actor, $command, $key, $id, $accountWrite): ?CanonicalIdentifier {
+            function (CreationApprovalOperation $operation, ApprovalService $service) use ($actor, $command, $key, $id, $accountWrite, $controlledRetry): ?CanonicalIdentifier {
                 $accountWrite->assertMatches($command->plan);
                 $context = $operation->context(false);
                 $state = DB::table('approval_requests')->where('id', $id)->where('request_key', $key)->lockForUpdate()->value('state');
@@ -96,7 +96,7 @@ final readonly class CreationApprovalGateway
                 }
                 $replay = $state === ApprovalRequestState::COMPLETED->value;
                 try {
-                    $outcome = $replay ? $service->replayCompleted($id, $operation, $context) : $service->execute($id, $operation, $context);
+                    $outcome = $replay ? $service->replayCompleted($id, $operation, $context) : $service->execute($id, $operation, $context, $controlledRetry);
                 } catch (ApprovalSecureError) {
                     return null;
                 }
@@ -109,10 +109,10 @@ final readonly class CreationApprovalGateway
     }
 
     public function reconcile(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
-        #[SensitiveParameter] SessionAdministrationProof $proof, CreationIntent $command, string $id): ExecutionEvidence
+        #[SensitiveParameter] SessionAdministrationProof $proof, CreationIntent $command, string $id, bool $retryPermitted = false): ExecutionEvidence
     {
         return $this->authenticated($actor, $session, $secret, $proof, $command, $id, false,
-            fn (CreationApprovalOperation $operation, ApprovalService $service): ExecutionEvidence => $service->reconcile($id, $operation, $operation->context(false)));
+            fn (CreationApprovalOperation $operation, ApprovalService $service): ExecutionEvidence => $service->reconcile($id, $operation, $operation->context(false), $retryPermitted));
     }
 
     /**

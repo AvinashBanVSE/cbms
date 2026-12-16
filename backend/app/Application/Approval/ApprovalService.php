@@ -377,6 +377,12 @@ final class ApprovalService
 
                     return $result;
                 } catch (UncertainExecution) {
+                    // A retry savepoint rollback restores the aborted row. Preserve the
+                    // second unknown result on that same attempt and exhaust its retry.
+                    if ($locked->execution_control === ApprovalExecutionControl::RECONCILED->value) {
+                        DB::table('execution_attempts')->where('id', $locked->execution_attempt_id)
+                            ->where('status', 'aborted')->update(['status' => 'uncertain', 'retry_count' => 1]);
+                    }
                     $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $request->business_context,
                         $request->request_key, $request->payload_hash, $binding, $effectKeys);
                     DB::table('approval_requests')->where('id', $requestId)->update([
@@ -385,7 +391,8 @@ final class ApprovalService
                     ]);
                     DB::table('approval_execution_evidence')->insertOrIgnore([
                         'id' => CanonicalIdentifier::generate()->value, 'request_id' => $requestId, 'attempt_id' => $attemptId,
-                        'outcome' => 'uncertain', 'reference' => 'execution-response-uncertain', 'effective_at' => now(),
+                        'outcome' => 'uncertain', 'reference' => $locked->execution_control === ApprovalExecutionControl::RECONCILED->value
+                            ? 'retry-response-uncertain' : 'execution-response-uncertain', 'effective_at' => now(),
                         'committed_at' => null, 'recorded_at' => now(),
                         'facts' => json_encode(['operation' => $operation->identity()], JSON_THROW_ON_ERROR),
                     ]);
@@ -427,11 +434,20 @@ final class ApprovalService
             $requirementsChanged = ! $this->currentRequirementsMatch($request, $operation, $context)
                 || ! $this->recordedReviewersRemainEligible($request, $operation, $context);
             $evidence = $operation->authoritativeOutcome($context, $payload, $attemptId);
+            if ($retryPermitted && $evidence->outcome === 'uncertain' && $operation instanceof AtomicNoncommitProbe
+                && DB::table('execution_attempts')->where('id', $attemptId)->where('status', 'uncertain')
+                    ->whereNull('outcome_key')->whereNull('completed_at')->lockForUpdate()->first() !== null
+                && ! DB::table('mandatory_audit')->where('attempt_id', $attemptId)->exists()
+                && ! DB::table('durable_outbox')->where('attempt_id', $attemptId)->exists()
+                && $operation->provesNoncommit($attemptId)) {
+                $evidence = ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'atomic-domain-noncommit');
+            }
             $retryAuthorized = $retryPermitted && $evidence->outcome === 'no_success'
                 && $request->state === ApprovalRequestState::APPROVED->value
                 && ! $requirementsChanged
                 && $this->withinValidity($request, CarbonImmutable::now())
                 && ! DB::table('approval_request_terminal_events')->where('request_id', $request->id)->exists();
+            $retryAuthorized = $retryAuthorized && DB::table('execution_attempts')->where('id', $attemptId)->where('retry_count', 0)->exists();
             $this->recordExecutionEvidence($request, $evidence, $retryAuthorized);
             if ($evidence->outcome === 'uncertain') {
                 return $evidence;
@@ -969,8 +985,8 @@ final class ApprovalService
     {
         return DB::table('approval_execution_evidence')->where('request_id', $request->id)
             ->where('attempt_id', $request->execution_attempt_id)->where('outcome', 'no_success')
-            ->whereRaw("facts->>'retry_authorized' = 'true'")->exists()
-            && DB::table('execution_attempts')->where('id', $request->execution_attempt_id)->where('status', 'aborted')->exists();
+            ->whereRaw("facts->'retry_authorized' = 'true'::jsonb")->exists()
+            && DB::table('execution_attempts')->where('id', $request->execution_attempt_id)->where('status', 'aborted')->where('retry_count', 0)->exists();
     }
 
     private function canonicalJson(mixed $value): string
@@ -1068,9 +1084,10 @@ final class ApprovalService
         if (! is_string($attemptId) || $attemptId === '') {
             throw new ApprovalSecureError;
         }
+        $retry = DB::table('execution_attempts')->where('id', $attemptId)->where('retry_count', 1)->exists();
         DB::table('approval_execution_evidence')->insertOrIgnore([
             'id' => CanonicalIdentifier::generate()->value, 'request_id' => $request->id, 'attempt_id' => $attemptId,
-            'outcome' => $evidence->outcome, 'reference' => $evidence->reference, 'effective_at' => $evidence->effectiveAt,
+            'outcome' => $evidence->outcome, 'reference' => $retry ? 'retry:'.$evidence->reference : $evidence->reference, 'effective_at' => $evidence->effectiveAt,
             'committed_at' => $evidence->committedAt, 'recorded_at' => now(),
             'facts' => json_encode(['request_state' => $request->state, 'execution_control' => $request->execution_control,
                 'retry_authorized' => $retryAuthorized], JSON_THROW_ON_ERROR),

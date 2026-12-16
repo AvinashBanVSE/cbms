@@ -97,6 +97,21 @@ final class DataProtectionAccess
         }
     }
 
+    /** @param list<CanonicalIdentifier> $selection */
+    public function assertSessionCandidateClearance(CanonicalIdentifier $requester, RoleOwner $working,
+        SessionAdministrationOperation $operation, CanonicalIdentifier $account, array $selection): void
+    {
+        SecurityChangeFence::assertHeld();
+        $business = (new AuthorityScope)->accountContext($account);
+        ClearanceTarget::sessionAccount($business, $account->value);
+        $protected = $working->type === 'main' ? ProtectedRoleIdentity::current($working->id, $requester) : null;
+        foreach ($selection as $record) {
+            if (! $this->sessionFieldAllowed($requester, $working->id, $business, $protected, $operation->value, $record, 'state')) {
+                throw new InvalidArgumentException('Authorization unavailable.');
+            }
+        }
+    }
+
     /**
      * Require current exact field Clearance for a policy mutation while retaining the writer's security fence.
      * The operation schema selects only the columns that its registered mutation can change.

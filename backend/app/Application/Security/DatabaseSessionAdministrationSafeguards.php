@@ -42,7 +42,7 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
             $this->authorization->sessionRecords($actor, $session, $secret, $intent->operation->value, $intent->account, $selection);
             $this->protection->assertSessionWrite($actor, $session, $secret, $intent->operation->value, $intent->account, $selection);
             $this->contexts->current($actor->account, $this->scopes->resolve($actor->context), $intent->operation, $intent->account, $intent->targets);
-            $effectiveExpiry = $this->assertActiveSelection($intent);
+            $effectiveExpiry = $intent->activeUntil($this->sessions ?? app(SessionLedger::class));
             $binding = $this->sessionBinding($actor, $session);
             $id = CanonicalIdentifier::generate();
             $confirmation = CanonicalIdentifier::generate();
@@ -90,7 +90,7 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
             $this->authorization->sessionRecords($actor, $session, $secret, $operation->value, $intent->account, $selection);
             $this->protection->assertSessionWrite($actor, $session, $secret, $operation->value, $intent->account, $selection);
             $this->contexts->current($actor->account, $this->scopes->resolve($actor->context), $operation, $intent->account, $intent->targets);
-            $this->assertActiveSelection($intent);
+            $intent->activeUntil($this->sessions ?? app(SessionLedger::class));
             DB::table('session_administration_confirmations')->where('id', $row->id)->update(['confirmed_at' => now()]);
         }, 3);
     }
@@ -117,7 +117,7 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
         CanonicalIdentifier::fromString($outerId);
         $outer = DB::table('execution_attempts')->where('id', $outerId)->where('owner', 'Approval')
             ->where('operation', $operation->value)->where('context_key', $current->businessContext)
-            ->where('status', 'pending')->first(['request_key']);
+            ->where('status', 'pending')->first(['request_key', 'request_binding', 'retry_count', 'fingerprint']);
         if ($outer === null || ! is_string($outer->request_key)) {
             throw new InvalidArgumentException('Session administration Approval envelope unavailable.');
         }
@@ -129,8 +129,15 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
         if ($resolution->required && ! $current->protectedOwner) {
             if ($request === null || $request->state !== 'approved' || $request->requester_reference !== $actor->account->value
                 || $request->target_reference !== $account->value || $request->business_context !== $current->businessContext
-                || $request->account_context !== $current->accountContext || $request->execution_control !== 'ready'
-                || ! is_string($request->id) || ! is_string($request->frozen_payload)
+                || $request->account_context !== $current->accountContext || $outer->fingerprint !== $request->payload_hash
+                || ! is_string($request->id) || $outer->request_binding !== hash('sha256', 'approval-request:'.$request->id)
+                || ! (($request->execution_control === 'ready' && $outer->retry_count === 0)
+                    || ($request->execution_control === 'reconciled' && $outer->retry_count === 1
+                        && $request->execution_attempt_id === $outerId
+                        && DB::table('approval_execution_evidence')->where('request_id', $request->id)
+                            ->where('attempt_id', $outerId)->where('outcome', 'no_success')
+                            ->whereRaw("facts->'retry_authorized' = 'true'::jsonb")->exists()))
+                || ! is_string($request->frozen_payload)
                 || ! is_string($request->valid_from) || ! is_string($request->valid_until)
                 || CarbonImmutable::now()->lessThan(CarbonImmutable::parse($request->valid_from))
                 || CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse($request->valid_until))) {
@@ -220,37 +227,6 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
 
         return hash('sha256', json_encode([$row->client, $row->host_key, $row->host_generation,
             $row->instance_key, $row->instance_generation, $row->generation], JSON_THROW_ON_ERROR));
-    }
-
-    private function assertActiveSelection(SessionAdministrationIntent $intent): CarbonImmutable
-    {
-        $expected = [];
-        foreach ($intent->targets as $target) {
-            $expected[$target->session->value] = $target->generation;
-        }
-        /** @var list<object{id:string,generation:int|string,state:string,idle_deadline:string,absolute_deadline:string,policy_absolute_deadline:?string,authenticated_at:string,last_activity_at:string}> $rows */
-        $rows = DB::table('normal_sessions as session')
-            ->join('account_session_identities as identity', 'identity.id', '=', 'session.identity_id')
-            ->where('identity.user_id', $intent->account->value)->whereIn('session.id', array_keys($expected))
-            ->orderBy('session.id')->sharedLock()->get([
-                'session.id', 'session.generation', 'session.state', 'session.idle_deadline',
-                'session.absolute_deadline', 'session.policy_absolute_deadline', 'session.authenticated_at',
-                'session.last_activity_at',
-            ])->all();
-        if (count($rows) !== count($expected)) {
-            throw new InvalidArgumentException('Session administration selection unavailable.');
-        }
-        $now = CarbonImmutable::now();
-        $effectiveExpiry = null;
-        foreach ($rows as $row) {
-            $deadline = ($this->sessions ?? app(SessionLedger::class))->administrativeEffectiveDeadline($intent->account, $row);
-            if ((int) $row->generation !== $expected[$row->id] || $row->state !== 'Active' || $now->greaterThanOrEqualTo($deadline)) {
-                throw new InvalidArgumentException('Session administration selection unavailable.');
-            }
-            $effectiveExpiry = $effectiveExpiry === null || $deadline->lessThan($effectiveExpiry) ? $deadline : $effectiveExpiry;
-        }
-
-        return $effectiveExpiry;
     }
 
     /** @param ConfirmationRow|null $row

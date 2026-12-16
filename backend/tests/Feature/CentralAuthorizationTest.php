@@ -141,6 +141,7 @@ use App\Application\Security\SecretVerifier;
 use App\Application\Security\SessionAdministrationApprovalContext;
 use App\Application\Security\SessionAdministrationApprovalGateway;
 use App\Application\Security\SessionAdministrationApprovalOperation;
+use App\Application\Security\SessionAdministrationApprovals;
 use App\Application\Security\SessionAdministrationCommand;
 use App\Application\Security\SessionAdministrationEventCapture;
 use App\Application\Security\SessionAdministrationExecutionBinding;
@@ -3365,6 +3366,15 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::assertDatabaseHas('totp_authenticators', ['user_id' => $target->value]);
             self::assertDatabaseMissing('restricted_security_flows', ['user_id' => $target->value]);
 
+            if ($scenario === 'uncertain') {
+                self::assertSame('no_success', $gateway->reconcile($actor, $session, self::SECRET, $proof, $command, $id, true)->outcome);
+                $this->approvalDenied(fn () => $execute($gateway));
+                $retried = $gateway->execute($actor, $session, self::SECRET, $proof, $command, $key, $id, true);
+                self::assertIsString($retried['temporary']);
+                self::assertNull($execute($gateway)['temporary']);
+                self::assertDatabaseHas('execution_attempts', ['request_key' => $key, 'status' => 'committed', 'retry_count' => 1]);
+            }
+
             return;
         }
 
@@ -3738,6 +3748,15 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseMissing('authorization_scope_mappings', ['context_id' => $plan->business->value]);
         self::assertDatabaseMissing('authorization_direct_grants', ['context_id' => $plan->business->value]);
         $participants->enableConversion();
+        $this->approvalDenied(fn () => $gateway->assemble($creator, $session, self::SECRET, $proof, $command,
+            $key, $id, static fn (string $attempt) => throw new UncertainExecution, $account));
+        self::assertSame('uncertain', $gateway->reconcile($creator, $session, self::SECRET, $proof, $command, $id)->outcome);
+        $this->approvalDenied(fn () => $write($key));
+        self::assertSame('no_success', $gateway->reconcile($creator, $session, self::SECRET, $proof, $command, $id, true)->outcome);
+        $this->approvalDenied(fn () => $write($key));
+        self::assertEquals($plan->business, $gateway->assemble($creator, $session, self::SECRET, $proof, $command,
+            $key, $id, $identity, $account, true));
+        self::assertDatabaseHas('execution_attempts', ['request_key' => $key, 'status' => 'committed', 'retry_count' => 1]);
         self::assertSame($plan->business->value, $write($key)->value);
         self::assertSame($plan->business->value, $write($key)->value);
         self::assertSame(1, DB::table('capacity_allocations')->where('subject_key', $plan->business->value)->where('state', 'consumed')->count());
@@ -5318,14 +5337,18 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $reviewers = new SessionAdministrationReviewerBinding(
             new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator),
             $protection, $this->evaluator, $owner, $request, $operation, $subject->account, $intent->targets);
-        $bound = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $writer,
+        $factory = new SessionAdministrationApprovals($this->evaluator, $protection, $this->sessionLedger, $contexts,
+            new SessionAdministrationReviewerCandidates(new ApprovalReviewerSelectors, $this->evaluator), $writer, $execution);
+        [$gateway, $bound, $resolved] = $factory->bind($actor->account, $owner, $intent,
             new SessionAdministrationExecutionBinding($actor, $session, self::SECRET,
                 new SessionAdministrationProof($password, null), $prepared->confirmation, $prepared->preview));
-        $registry = new ApprovalOperationRegistry;
-        $registry->register($bound);
-        $gateway = new SessionAdministrationApprovalGateway(
-            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler, $registry),
-            $this->evaluator, $protection, $this->sessionLedger);
+        self::assertEquals($request, $resolved);
+        foreach ([$session, $target] as $substitute) {
+            $changed = new SessionAdministrationIntent($operation, $subject->account,
+                [new SessionAdministrationTarget($substitute, $substitute == $target ? $generation + 1 : $generation)], $intent->reason);
+            $this->approvalDenied(fn () => new SessionAdministrationApprovalOperation($changed, $actor->account,
+                $owner, $contexts, $reviewers, $writer));
+        }
         [$reviewer, $reviewSession] = $this->account($owner);
         $actorProof = new SessionAdministrationProof($password, null);
         $reviewProof = new SessionAdministrationProof('session-review-fixture', null);
@@ -5498,7 +5521,22 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession,
             self::SECRET, $bound, $request, $submitted->requestId, ApprovalDecision::APPROVE, $reviewProof));
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $target->value)->value('state'));
-        $outcome = $gateway->executeApproved($actor, $session, self::SECRET, $bound, $intent, $request, $submitted->requestId);
+        $interrupt = true;
+        DB::listen(static function (QueryExecuted $query) use (&$interrupt): void {
+            if ($interrupt && str_starts_with($query->sql, 'insert into "session_security_history"')) {
+                $interrupt = false;
+                throw new UncertainExecution;
+            }
+        });
+        $execute = fn (bool $retry) => $gateway->executeApproved($actor, $session, self::SECRET, $bound, $intent, $request,
+            $submitted->requestId, $retry);
+        $this->approvalDenied(fn () => $execute(false));
+        self::assertFalse($interrupt);
+        self::assertDatabaseMissing('session_security_history', ['session_id' => $target->value]);
+        self::assertSame('no_success', $gateway->reconcile($actor, $session, self::SECRET, $bound, $request,
+            $submitted->requestId, true)->outcome);
+        $this->approvalDenied(fn () => $execute(false));
+        $outcome = $execute(true);
         self::assertSame($outcome, $gateway->executeApproved($actor, $session, self::SECRET, $bound, $intent, $request, $submitted->requestId));
         self::assertDatabaseHas('approval_requests', ['id' => $submitted->requestId, 'state' => 'completed']);
         self::assertDatabaseHas('normal_sessions', ['id' => $target->value, 'state' => 'Revoked']);
@@ -5509,6 +5547,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $outcome)->where('owner', 'security')->count());
         self::assertSame(1, DB::table('execution_attempts')->where('owner', 'Approval')
             ->where('outcome_key', $outcome)->where('status', 'committed')->count());
+        DB::beginTransaction();
+        try {
+            self::assertSame(1, DB::table('durable_outbox')->where('attempt_id', $outcome)->update([
+                'payload' => json_encode(['session' => $session->value, 'account' => $subject->account->value,
+                    'operation' => $operation->value], JSON_THROW_ON_ERROR),
+            ]));
+            $this->approvalDenied(fn () => $execute(false));
+        } finally {
+            DB::rollBack();
+        }
         $innerAudit = DB::table('mandatory_audit')->where('attempt_id', $outcome)->where('owner', 'security')->first();
         self::assertNotNull($innerAudit);
         DB::table('mandatory_audit')->insert([

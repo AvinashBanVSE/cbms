@@ -68,10 +68,13 @@ final readonly class RecoveryGateway
 
     /** @return array{id:CanonicalIdentifier,temporary:?string} Replay returns only the non-secret reference. */
     public function execute(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
-        #[SensitiveParameter] SessionAdministrationProof $proof, RecoveryCommand $command, string $key, ?string $id = null): array
+        #[SensitiveParameter] SessionAdministrationProof $proof, RecoveryCommand $command, string $key, ?string $id = null, bool $controlledRetry = false): array
     {
         return $this->authenticated($actor, $session, $secret, $proof, $command, $id, false,
-            function (RecoveryApprovalOperation $operation, ApprovalService $service) use ($command, $key, $id): ?array {
+            function (RecoveryApprovalOperation $operation, ApprovalService $service) use ($command, $key, $id, $controlledRetry): ?array {
+                if ($controlledRetry && $id === null) {
+                    throw new ApprovalSecureError;
+                }
                 $context = $operation->context(false);
                 if ($id !== null && ! DB::table('approval_requests')->where('id', $id)->where('request_key', $key)->exists()) {
                     throw new ApprovalSecureError;
@@ -82,7 +85,7 @@ final readonly class RecoveryGateway
                     } else {
                         $outcome = DB::table('approval_requests')->where('id', $id)->value('state') === ApprovalRequestState::COMPLETED->value
                             ? $service->replayCompleted($id, $operation, $context)
-                            : $service->execute($id, $operation, $context);
+                            : $service->execute($id, $operation, $context, $controlledRetry);
                     }
                 } catch (ApprovalSecureError) {
                     // Commit coordinator-owned terminal or uncertainty evidence after its mutation savepoint rolled back.
@@ -98,12 +101,12 @@ final readonly class RecoveryGateway
             });
     }
 
-    /** Observe the exact uncertain request without issuing another credential or permitting a retry. */
+    /** Observe the exact uncertain request without issuing another credential. Retry requires independent noncommit evidence. */
     public function reconcile(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
-        #[SensitiveParameter] SessionAdministrationProof $proof, RecoveryCommand $command, string $id): ExecutionEvidence
+        #[SensitiveParameter] SessionAdministrationProof $proof, RecoveryCommand $command, string $id, bool $retryPermitted = false): ExecutionEvidence
     {
         return $this->authenticated($actor, $session, $secret, $proof, $command, $id, false,
-            fn (RecoveryApprovalOperation $operation, ApprovalService $service): ExecutionEvidence => $service->reconcile($id, $operation, $operation->context(false)));
+            fn (RecoveryApprovalOperation $operation, ApprovalService $service): ExecutionEvidence => $service->reconcile($id, $operation, $operation->context(false), $retryPermitted));
     }
 
     /**

@@ -33,7 +33,14 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
         private SessionAdministrationReviewerBinding $reviewers,
         private AdministrativeSessionOperations $writer,
         private ?SessionAdministrationExecutionBinding $execution = null,
-    ) {}
+    ) {
+        $reviewers->assertSelection($requester, $workingContext, $intent);
+    }
+
+    public function assertActive(SessionLedger $sessions): void
+    {
+        $this->intent->activeUntil($sessions);
+    }
 
     public function identity(): string
     {
@@ -73,6 +80,8 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
             return null;
         }
         try {
+            $this->reviewers->assertRequesterClearance($this->requester);
+
             return $this->contexts->current($this->requester, $this->workingContext, $this->intent->operation,
                 $this->intent->account, $this->intent->targets);
         } catch (InvalidArgumentException) {
@@ -171,16 +180,20 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
             && DB::table('mandatory_audit')->where('attempt_id', $inner->id)->count() === 1
             && DB::table('mandatory_audit')->where('attempt_id', $attemptId)->where('owner', 'Approval')
                 ->where('actor_key', $this->requester->value)->where('event', $this->identity())
+                ->where('context_key', $context->businessContext)->where('facts->target_count', count($this->intent->targets))
                 ->where('facts->security_attempt', $inner->id)->exists()
             && DB::table('mandatory_audit')->where('attempt_id', $inner->id)->where('owner', 'security')
                 ->where('actor_key', $this->requester->value)->where('event', $this->identity())
+                ->where('context_key', $this->intent->account->value)
                 ->where('facts->account', $this->intent->account->value)->where('facts->reason', $this->intent->reason)->exists()
             && $this->exactHistoryExists($inner->id)) {
             $committed = CarbonImmutable::parse($outer->completed_at);
 
             return ExecutionEvidence::success($committed, $committed, $inner->id);
         }
-        if ($outer->status === 'uncertain' && $inner === null) {
+        if ($outer->status === 'uncertain' && $inner === null
+            && ! DB::table('mandatory_audit')->where('attempt_id', $attemptId)->exists()
+            && ! DB::table('durable_outbox')->where('attempt_id', $attemptId)->exists()) {
             return ExecutionEvidence::noSuccess($now, 'atomic-security-attempt-absent');
         }
         if ($outer->status === 'committed' || $inner?->status === 'committed') {
@@ -235,20 +248,34 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
 
     private function exactHistoryExists(string $securityAttempt): bool
     {
-        /** @var list<object{session_id:string,expected_generation:int|string}> $history */
-        $history = DB::table('session_security_history')->where('attempt_id', $securityAttempt)
-            ->where('account_id', $this->intent->account->value)->where('operation', $this->identity())
-            ->orderBy('session_id')->get(['session_id', 'expected_generation'])->all();
-        if (count($history) !== count($this->intent->targets)) {
+        $history = DB::table('session_security_history')->where('attempt_id', $securityAttempt)->orderBy('session_id')->get();
+        if ($history->count() !== count($this->intent->targets)) {
             return false;
         }
+        $targets = [];
+        $revoked = [];
         foreach ($this->intent->targets as $index => $target) {
-            if ($history[$index]->session_id !== $target->session->value
-                || (int) $history[$index]->expected_generation !== $target->generation) {
+            $row = $history->get($index);
+            if ($row === null || $row->session_id !== $target->session->value || $row->account_id !== $this->intent->account->value
+                || $row->operation !== $this->identity() || $row->reason !== $this->intent->reason
+                || ! is_int($row->actual_generation) || $row->expected_generation !== $target->generation) {
                 return false;
             }
+            $targets[] = ['session' => $row->session_id, 'outcome' => $row->outcome,
+                'expected_generation' => $target->generation, 'actual_generation' => $row->actual_generation];
+            if ($row->outcome === 'revoked') {
+                $revoked[] = $row->session_id;
+            }
         }
+        $events = DB::table('durable_outbox')->where('attempt_id', $securityAttempt);
+        if ($events->count() !== count($revoked)) {
+            return false;
+        }
+        $actual = $events->where('owner', 'security')->where('event', SessionAdministrationEventCapture::EVENT)
+            ->where('payload->operation', $this->identity())->where('payload->account', $this->intent->account->value)
+            ->selectRaw("payload->>'session' AS session_id")->orderBy('session_id')->pluck('session_id')->all();
 
-        return true;
+        return $actual === $revoked && DB::table('mandatory_audit')->where('attempt_id', $securityAttempt)
+            ->whereRaw("facts->'targets' = CAST(? AS jsonb)", [json_encode($targets, JSON_THROW_ON_ERROR)])->exists();
     }
 }
