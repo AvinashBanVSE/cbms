@@ -3365,6 +3365,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $key = hash('sha256', $business->value);
             $write = fn (InitialAccount $initial) => $gateway->assemble($creator, $session, self::SECRET, $proof, $plan, $key, $key,
                 fn (string $attempt) => $this->business($kind->value, $parent, active: false, id: $business)->id, $initial);
+            if ($parent !== null) {
+                $this->deny(fn () => $write($writer));
+                $this->scopeRow($actor, $parent, 'Selected');
+            }
             if ($kind === BusinessKind::Provider) {
                 $this->deny(fn () => $write($writer));
                 self::assertDatabaseMissing('business_entities', ['id' => $business->value]);
@@ -3398,6 +3402,71 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 self::assertDatabaseHas('user_business_association_history', ['association_id' => $association, 'version' => 1,
                     'actor_id' => $actor->account->value, 'actor_context_id' => $main->id->value, 'action' => 'establish']);
             }
+        }
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+    }
+
+    public function test_main_organization_creation_binds_direct_or_selected_provider_to_scope_review_and_replay(): void
+    {
+        [$main, $root, $rootSession] = $this->policyRoot();
+        $this->securityWriter()->execute($root, $rootSession, self::SECRET, $main, $this->initialSecurityPolicy(),
+            'initialize-security', $this->unusedConfigurationProof());
+        [$actor, $session] = $this->account($main);
+        $creator = TrustedContext::fromVerifiedFacts($actor->account, $actor->account, 'main', $main->id, 'provisioning');
+        $proof = new SessionAdministrationProof('fixture-main-organization', null);
+        DB::table('credential_identities')->where('user_id', $actor->account->value)->update([
+            'password_hash' => password_hash($proof->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+        ]);
+        $this->scopeRow($actor, $main, 'Self');
+        $this->grant($actor, 'organizations.provision');
+        $templates = new RoleTemplates($this->catalogue, $this);
+        $profile = $templates->publishInitialProfile($main, 'organization');
+        $participants = new CreationCapacityFixture;
+        $participants->enableConversion();
+        DB::table('capacity_pools')->insert(['pool_key' => 'fixture-first-account', 'limit_value' => 2, 'version' => 1]);
+        $execution = new ExecutionTransaction(new EventRegistry);
+        $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger,
+            new AtomicCreationContract(new DomainTransactionBoundary($execution), new StructuralRecordValidator, $participants,
+                new EntityRoles($this->catalogue, $templates, $this)),
+            new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler));
+        $provider = $this->business('provider');
+        foreach ([null, $provider] as $selected) {
+            $business = CanonicalIdentifier::generate();
+            $email = $business->value.'@example.test';
+            $writer = new InitialAccount($email);
+            $key = hash('sha256', $business->value);
+            $planFor = fn (?RoleOwner $owner) => new CreationPlan($business, BusinessKind::Organization, null, null,
+                $profile, accountBinding: $writer->binding($business), selectedProvider: $owner?->id);
+            $plan = $planFor($selected);
+            $other = $selected === null ? $provider : null;
+            $write = fn (CreationPlan $intent, ?RoleOwner $actual) => $gateway->assemble($creator, $session, self::SECRET,
+                $proof, $intent, $key, $key,
+                fn (string $attempt) => $this->business('organization', provider: $actual, active: false, id: $business)->id, $writer);
+            if ($selected !== null) {
+                $this->deny(fn () => $write($plan, $selected));
+                $this->scopeRow($actor, $selected, 'Selected');
+                self::assertFalse($plan->permitsCreator('provider', $selected->id));
+                self::assertSame($selected->id->value, (new CreationIntent($plan, $key))->payload()['selected_provider']);
+                $wrong = $this->business('organization');
+                $this->deny(fn () => $write($planFor($wrong), $wrong));
+            }
+            self::assertNotSame($plan->binding($creator), $planFor($other)->binding($creator));
+            self::assertNotSame((new CreationIntent($plan, $key))->payload(), (new CreationIntent($planFor($other), $key))->payload());
+            $this->deny(fn () => $write($plan, $other));
+            self::assertDatabaseMissing('business_entities', ['id' => $business->value]);
+            self::assertDatabaseMissing('user_masters', ['email' => $email]);
+            self::assertSame($business->value, $write($plan, $selected)->value);
+            self::assertSame($business->value, $write($plan, $selected)->value);
+            $this->deny(fn () => $write($planFor($other), $other));
+            if ($selected !== null) {
+                self::assertSame(1, DB::table('authorization_scope_mappings')->where('account_id', $actor->account->value)
+                    ->where('target_id', $selected->id->value)->update(['ended_at' => now()]));
+                $this->deny(fn () => $write($plan, $selected));
+            }
+            self::assertDatabaseHas('service_provider_relationships', ['organization_id' => $business->value,
+                'provider_kind' => $selected === null ? 'main' : 'sub', 'sub_portal_id' => $selected?->id->value]);
+            self::assertDatabaseHas('administrative_designations', ['business_id' => $business->value,
+                'account_id' => DB::table('user_masters')->where('email', $email)->sole()->id, 'context_kind' => 'customer']);
         }
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
     }

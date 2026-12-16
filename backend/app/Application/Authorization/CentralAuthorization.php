@@ -435,9 +435,21 @@ final class CentralAuthorization
             && ! $this->scopes->available($working, new RoleOwner($plan->kind->value, $plan->business))) {
             $this->reject();
         }
+        $jurisdiction = $parent ?? $working;
+        if ($plan->selectedProvider !== null) {
+            $jurisdiction = $this->scopes->resolve($plan->selectedProvider);
+            if ($jurisdiction->type !== 'provider') {
+                $this->reject();
+            }
+        }
         $permission = $this->permission($review ? CreationPlan::REVIEWS[$plan->kind->value] : $plan->operation(), $working, $working, $root, null);
 
-        return $this->assertPositive($account, $working, $working, $permission, $root, allowDelegation: ! $review && ! $plan->localManagement);
+        $allowDelegation = ! $review && ! $plan->localManagement;
+        if ($jurisdiction->id != $working->id) {
+            $this->assertPositive($account, $working, $working, $permission, $root, allowDelegation: $allowDelegation);
+        }
+
+        return $this->assertPositive($account, $working, $jurisdiction, $permission, $root, allowDelegation: $allowDelegation);
     }
 
     /** Validate exact first provisioning inside the creation transaction, before commit. */

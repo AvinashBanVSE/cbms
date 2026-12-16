@@ -9,6 +9,7 @@ use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\TrustedContext;
+use App\Domain\BusinessIdentity\BusinessKind;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -60,6 +61,7 @@ final class AtomicCreationContract
                 if ($business->value !== $plan->business->value) {
                     throw new InvalidArgumentException('Missing exact created identity.');
                 }
+                $this->assertProvider($actor, $plan);
                 $this->prerequisites->assertCommercialBeforeAccount($plan, $business, $attempt);
                 $reserved = $plan->profile === null ? null : $this->allocations($attempt, 'reserved');
                 $account = $accountWrite($business, $attempt);
@@ -128,9 +130,24 @@ final class AtomicCreationContract
         return $allocations;
     }
 
+    /** Provider actors are bound by their context. Main selects either direct or an exact Sub-Portal. */
+    private function assertProvider(TrustedContext $actor, CreationPlan $plan): void
+    {
+        if ($plan->profile === null || $plan->kind !== BusinessKind::Organization) {
+            return;
+        }
+        $provider = $actor->kind === 'provider' ? $actor->context : $plan->selectedProvider;
+        if (DB::table('service_provider_relationships')->where('organization_id', $plan->business->value)
+            ->where('provider_kind', $provider === null ? 'main' : 'sub')->where('sub_portal_id', $provider?->value)
+            ->where('version', 1)->whereRaw('effective_at <= clock_timestamp()')->sharedLock()->first(['organization_id']) === null) {
+            throw new InvalidArgumentException('Initial Provider relationship unavailable.');
+        }
+    }
+
     public function assertReplay(TrustedContext $actor, CreationPlan $plan): void
     {
         $this->prerequisites->assertCurrentCreator($actor, $plan);
+        $this->assertProvider($actor, $plan);
         $target = DB::table('business_entities')->where('id', $plan->business->value)
             ->where('kind', $plan->kind->value)->where('parent_organization_id', $plan->parent?->value)
             ->sharedLock()->first(['id']);
