@@ -402,8 +402,7 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
             $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', $this->identity())
                 ->where('context_key', $this->working->id->value)->where('request_key', $this->executionKey)->value('id');
             $audits = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'Approval')
-                ->where('event', $this->identity())->where('actor_key', $this->requester->value)
-                ->where('context_key', $this->working->id->value)->get(['facts']);
+                ->where('event', $this->identity())->get(['facts']);
             if ($audits->count() !== 1) {
                 return false;
             }
