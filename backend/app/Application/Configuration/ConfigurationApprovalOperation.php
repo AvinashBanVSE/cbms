@@ -214,7 +214,11 @@ final readonly class ConfigurationApprovalOperation implements ApprovalOperation
             && DB::table('mandatory_audit')->where('attempt_id', $attemptId)->where('owner', 'Approval')
                 ->where('actor_key', $this->requester->value)->where('event', $this->identity())
                 ->where('facts->approval_request', $this->requestId)->where('facts->attempt_id', $attemptId)->exists()) {
-            $this->command->assertCommitted($inner->id, $this->requester->value, $this->working->id->value, $this->requestId);
+            try {
+                $this->command->assertCommitted($inner->id, $this->requester->value, $this->working->id->value, $this->requestId);
+            } catch (InvalidArgumentException) {
+                return ExecutionEvidence::unauthorizedMutation($now, 'configuration-audit-evidence-mismatch');
+            }
             $at = CarbonImmutable::parse($outer->completed_at);
 
             return ExecutionEvidence::success($at, $at, $inner->id);
