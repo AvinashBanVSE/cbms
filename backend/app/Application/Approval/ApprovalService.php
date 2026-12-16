@@ -311,7 +311,16 @@ final class ApprovalService
                 $this->assertNoUnresolvedIntent($operation, $context, $frozenPayload, $request->requester_reference, $effectKeys);
                 // Hold the lifecycle row lock outside the execution savepoint. If the
                 // mutation response is uncertain, rollback and fencing stay serialized.
-                DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
+                /** @var RequestRow|null $locked */
+                $locked = DB::table('approval_requests')->where('id', $requestId)->lockForUpdate()->first();
+                if ($locked === null || $locked->state !== ApprovalRequestState::APPROVED->value
+                    || $locked->execution_control !== $request->execution_control
+                    || $locked->execution_attempt_id !== $request->execution_attempt_id) {
+                    throw new ApprovalSecureError;
+                }
+                if ($locked->execution_control === ApprovalExecutionControl::RECONCILED->value) {
+                    $this->boundAttempt($locked, ['aborted']);
+                }
                 try {
                     $result = $this->execution->execute('Approval', $operation->identity(), $request->business_context, $request->request_key,
                         $request->payload_hash, $context->actorReference, function (string $attemptId) use ($requestId, $operation, $context): ExecutionOutcome {
@@ -398,7 +407,7 @@ final class ApprovalService
     {
         $this->assertRegisteredOperation($operation);
 
-        return DB::transaction(function () use ($requestId, $operation, $context, $retryPermitted): ExecutionEvidence {
+        return DB::transaction(function () use ($requestId, $operation, $context): ExecutionEvidence {
             $operation->acquireEffectFence();
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             /** @var RequestRow|null $request */
@@ -408,14 +417,8 @@ final class ApprovalService
             }
             $this->assertRequestBinding($request, $operation, $context);
             $operation->authorizeLifecycle('reconciliation', $context, ApprovalRequestState::from((string) $request->state));
-            if (! $retryPermitted && $request->execution_control === ApprovalExecutionControl::RECONCILED->value) {
-                throw new ApprovalSecureError;
-            }
+            $attemptId = $this->boundAttempt($request, ['uncertain', 'committed']);
             $payload = $this->decodePayload($request->frozen_payload);
-            $attemptId = $request->execution_attempt_id;
-            if (! is_string($attemptId) || $attemptId === '') {
-                throw new ApprovalSecureError;
-            }
             $requirementsChanged = ! $this->currentRequirementsMatch($request, $operation, $context)
                 || ! $this->recordedReviewersRemainEligible($request, $operation, $context);
             $evidence = $operation->authoritativeOutcome($context, $payload, $attemptId);
@@ -656,19 +659,32 @@ final class ApprovalService
             || ! $this->recordedReviewersRemainEligible($request, $operation, $context)) {
             throw new ApprovalSecureError;
         }
-        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', $request->operation)
-            ->where('context_key', $request->business_context)->where('request_key', $request->request_key)
-            ->where('fingerprint', $request->payload_hash)->where('request_binding', hash('sha256', 'approval-request:'.$id))
-            ->where('status', 'committed')->value('id');
-        if (! is_string($attempt)) {
-            throw new ApprovalSecureError;
-        }
+        $attempt = $this->boundAttempt($request, ['committed']);
         $evidence = $operation->authoritativeOutcome($context, $this->decodePayload($request->frozen_payload), $attempt);
         if ($evidence->outcome !== 'success') {
             throw new ApprovalSecureError;
         }
 
         return $evidence->reference;
+    }
+
+    /**
+     * Resolve by the frozen request identity before trusting any mutable attempt link.
+     *
+     * @param  RequestRow  $request
+     * @param  non-empty-list<string>  $states
+     */
+    private function boundAttempt(object $request, array $states): string
+    {
+        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', $request->operation)
+            ->where('context_key', $request->business_context)->where('request_key', $request->request_key)
+            ->where('fingerprint', $request->payload_hash)->where('request_binding', hash('sha256', 'approval-request:'.$request->id))
+            ->whereIn('status', $states)->lockForUpdate()->value('id');
+        if (! is_string($attempt) || ($request->execution_attempt_id !== null && $attempt !== $request->execution_attempt_id)) {
+            throw new ApprovalSecureError;
+        }
+
+        return $attempt;
     }
 
     /** @param non-empty-list<string> $effectKeys */

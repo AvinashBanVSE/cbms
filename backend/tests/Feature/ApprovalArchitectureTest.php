@@ -1090,6 +1090,23 @@ final class ApprovalArchitectureTest extends TestCase
             $this->assertSame('uncertain', DB::table('approval_requests')->where('id', $submission->requestId)->value('execution_control'));
         }
         $operation->evidence = ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'no-success');
+        $request = fn () => DB::table('approval_requests')->where('id', $submission->requestId);
+        $original = $request()->value('execution_attempt_id');
+        self::assertIsString($original);
+        $other = (new AttemptReconciler)->fence('Approval', 'orders.change', 'business-1', hash('sha256', 'another-key'),
+            $request()->value('payload_hash'), hash('sha256', 'approval-request:'.$submission->requestId));
+        self::assertNotSame($original, $other);
+        $request()->update(['execution_attempt_id' => $other]);
+        try {
+            $service->reconcile($submission->requestId, $operation, $reviewContext, true);
+            self::fail('Substituted execution attempt was reconciled.');
+        } catch (ApprovalSecureError) {
+            self::assertSame('uncertain', $request()->value('execution_control'));
+            self::assertSame(2, DB::table('execution_attempts')->whereIn('id', [$original, $other])->where('status', 'uncertain')->count());
+            self::assertDatabaseMissing('approval_execution_evidence', ['request_id' => $submission->requestId, 'attempt_id' => $other]);
+        }
+        $request()->update(['execution_attempt_id' => $original]);
+        (new AttemptReconciler)->proveNoncommit($other, static fn (): bool => false, hash('sha256', 'approval-request:'.$submission->requestId));
         $service->reconcile($submission->requestId, $operation, $reviewContext, true);
         $operation->mode = 'success';
         $this->assertSame('result', $service->execute($submission->requestId, $operation, $reviewContext, true));
