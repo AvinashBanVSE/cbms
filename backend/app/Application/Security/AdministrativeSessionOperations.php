@@ -63,9 +63,7 @@ final readonly class AdministrativeSessionOperations
             $this->dataProtection->assertSessionWrite($actor, $session, $secret, $command->operation->value, $command->account, $ids);
             if ($verified !== null) {
                 $verified->consume($this->sessions, $actor, $session, $secret, $command);
-            } elseif (! $this->sessions->verifyCurrentFactors(
-                $actor->account, $session, $secret, $command->freshProof->password, $command->freshProof->mfaCode,
-            )) {
+            } elseif (! $this->sessions->verifyOwningFactors($actor->account, $session, $secret, $command->freshProof)) {
                 return null;
             }
 

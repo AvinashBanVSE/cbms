@@ -42,13 +42,17 @@ final readonly class SessionAdministrationApprovalGateway
             $this->authorizeSelection($actor, $session, $secret, $intent);
             $operation->validateRequest($input->context, $input->payload);
 
-            if (! $this->sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
+            if (! $this->sessions->verifyOwningFactors($actor->account, $session, $secret, $proof)) {
                 return null;
             }
             $context = $input->context;
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
 
-            return $this->approvals->submit($input, $operation, (new ApprovalPolicyStore)->currentForContext($context));
+            try {
+                return DB::transaction(fn () => $this->approvals->submit($input, $operation, (new ApprovalPolicyStore)->currentForContext($context)));
+            } catch (ApprovalSecureError) {
+                return null;
+            }
         }, 3);
 
         return $result ?? throw new ApprovalSecureError;
@@ -74,11 +78,15 @@ final readonly class SessionAdministrationApprovalGateway
                 throw new ApprovalSecureError;
             }
             $binding->authorizeDecision($reviewer, $session, $secret, $context);
-            if (! $this->sessions->verifyCurrentFactors($reviewer->account, $session, $secret, $proof->password, $proof->mfaCode)) {
+            if (! $this->sessions->verifyOwningFactors($reviewer->account, $session, $secret, $proof)) {
                 return null;
             }
 
-            return $this->approvals->decide($requestId, $reviewer->account->value, $decision, $operation, $context);
+            try {
+                return DB::transaction(fn () => $this->approvals->decide($requestId, $reviewer->account->value, $decision, $operation, $context));
+            } catch (ApprovalSecureError) {
+                return null;
+            }
         }, 3);
 
         return $result ?? throw new ApprovalSecureError;
@@ -177,6 +185,7 @@ final readonly class SessionAdministrationApprovalGateway
         /** @var ApprovalSecureError|null $failure */
         $failure = null;
         $outcome = DB::transaction(function () use ($callback, &$failure): ?string {
+            $failure = null;
             SecurityChangeFence::acquire();
             try {
                 $outcome = $callback();

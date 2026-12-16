@@ -20,6 +20,7 @@ use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
+use Throwable;
 
 /**
  * Authenticated internal composition for creation. The domain participants own commercial, route,
@@ -44,28 +45,40 @@ final readonly class AuthenticatedCreation
         #[SensitiveParameter] SessionAdministrationProof $proof, CreationPlan $plan, string $key, string $fingerprint,
         callable $identityWrite, callable $accountWrite): CanonicalIdentifier
     {
-        return DB::transaction(function () use ($actor, $session, $secret, $proof, $plan, $key, $fingerprint, $identityWrite, $accountWrite): CanonicalIdentifier {
+        $result = DB::transaction(function () use ($actor, $session, $secret, $proof, $plan, $key, $fingerprint, $identityWrite, $accountWrite): CanonicalIdentifier|Throwable|null {
             SecurityChangeFence::acquire();
             if (preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1) {
                 throw new InvalidArgumentException('Invalid creation fingerprint.');
             }
             $grant = $this->authorization->creationAuthority($actor, $session, $secret, $plan);
-            if (! $this->sessions->verifyCurrentFactors($actor->account, $session, $secret, $proof->password, $proof->mfaCode)) {
-                throw new InvalidArgumentException('Provisioning proof unavailable.');
+            if (! $this->sessions->verifyOwningFactors($actor->account, $session, $secret, $proof)) {
+                return null;
             }
-            $this->assertDirect($actor, $plan, $grant->protected !== null);
-            $binding = hash('sha256', json_encode([$plan->operation(), $session->value, $fingerprint,
-                $plan->business->value, $plan->parent?->value, $plan->reuseAccount?->value], JSON_THROW_ON_ERROR));
+            // Keep the challenge outside the savepoint for all participant writes and replay checks.
+            try {
+                return DB::transaction(function () use ($actor, $session, $secret, $plan, $key, $fingerprint, $identityWrite, $accountWrite, $grant): CanonicalIdentifier {
+                    $this->assertDirect($actor, $plan, $grant->protected !== null);
+                    $binding = hash('sha256', json_encode([$plan->operation(), $session->value, $fingerprint,
+                        $plan->business->value, $plan->parent?->value, $plan->reuseAccount?->value], JSON_THROW_ON_ERROR));
 
-            return $this->creation->assemble($plan, $actor, $plan->operation(), $key, $binding, $identityWrite,
-                function (CanonicalIdentifier $business, string $attempt) use ($actor, $session, $secret, $plan, $accountWrite): CanonicalIdentifier {
-                    $account = $accountWrite($business, $attempt);
-                    $root = $this->authorization->provisioning($actor, $session, $secret, $plan, $account);
-                    $this->assertDirect($actor, $plan, $root !== null);
+                    return $this->creation->assemble($plan, $actor, $plan->operation(), $key, $binding, $identityWrite,
+                        function (CanonicalIdentifier $business, string $attempt) use ($actor, $session, $secret, $plan, $accountWrite): CanonicalIdentifier {
+                            $account = $accountWrite($business, $attempt);
+                            $root = $this->authorization->provisioning($actor, $session, $secret, $plan, $account);
+                            $this->assertDirect($actor, $plan, $root !== null);
 
-                    return $account;
+                            return $account;
+                        });
                 });
+            } catch (Throwable $failure) {
+                return $failure;
+            }
         }, 3);
+        if ($result instanceof Throwable) {
+            throw $result;
+        }
+
+        return $result ?? throw new InvalidArgumentException('Provisioning proof unavailable.');
     }
 
     /** A required review without an approved provisioning participant cannot become a direct grant. */

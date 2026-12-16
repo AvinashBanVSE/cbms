@@ -36,8 +36,8 @@ final class SessionAdministrationExecutionBinding
     public function authenticated(SessionLedger $sessions, SessionAdministrationIntent $intent, Closure $work): string
     {
         SecurityChangeFence::assertHeld();
-        if ($this->verified !== null || ! $sessions->verifyCurrentFactors($this->actor->account, $this->session,
-            $this->secret, $this->freshProof->password, $this->freshProof->mfaCode)) {
+        if ($this->verified !== null || ! $sessions->verifyOwningFactors($this->actor->account, $this->session,
+            $this->secret, $this->freshProof)) {
             throw new ApprovalSecureError;
         }
         $transaction = DB::scalar('SELECT txid_current()');
