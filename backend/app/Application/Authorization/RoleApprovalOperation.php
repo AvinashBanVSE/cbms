@@ -405,14 +405,15 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
             $audits = DB::table('mandatory_audit')->where('attempt_id', $attempt)->where('owner', 'Approval')
                 ->where('event', $this->identity())->where('actor_key', $this->requester->value)
                 ->where('facts->command_hash', $commandHash)->get(['facts']);
-            if ($audits->count() !== 1) {
+            if ($audits->isEmpty()) {
                 return false;
             }
-            $audit = $audits->first();
-            $decoded = is_string($audit?->facts) ? json_decode($audit->facts, true) : null;
-            $stored = is_array($decoded) ? ($decoded['nested_approvals'] ?? null) : null;
-            if (! is_string($stored) || json_decode($stored, true, flags: JSON_THROW_ON_ERROR) != $this->nestedRequests) {
-                return false;
+            foreach ($audits as $audit) {
+                $decoded = is_string($audit->facts) ? json_decode($audit->facts, true) : null;
+                $stored = is_array($decoded) ? ($decoded['nested_approvals'] ?? null) : null;
+                if (! is_string($stored) || json_decode($stored, true, flags: JSON_THROW_ON_ERROR) != $this->nestedRequests) {
+                    return false;
+                }
             }
             $context = $this->context(false);
             foreach ($this->nestedContexts($context) as $nestedContext) {
