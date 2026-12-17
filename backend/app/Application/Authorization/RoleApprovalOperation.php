@@ -317,7 +317,7 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
         $nested = clone $this;
         $nested->bindingOperation = $operation;
         $nested->requestId = $id;
-        $registry = new ApprovalOperationRegistry;
+        $registry = new ApprovalOperationRegistry($this->authorization->operationRegistry());
         $registry->register($nested);
 
         return [$nested, new ApprovalService(new ApprovalPolicyResolver, $this->execution, new AttemptReconciler, $registry)];

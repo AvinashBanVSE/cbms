@@ -42,7 +42,7 @@ final readonly class SessionAdministrationApprovals
             $operation = new SessionAdministrationApprovalOperation($intent, $requester, $working, $this->contexts,
                 $review, $this->writer, $execution);
             $operation->validateRequest($context, $intent->payload());
-            $registry = new ApprovalOperationRegistry;
+            $registry = new ApprovalOperationRegistry($this->authorization->operationRegistry());
             $registry->register($operation);
             $service = new ApprovalService(new ApprovalPolicyResolver, $this->execution, new AttemptReconciler, $registry);
 

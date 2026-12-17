@@ -16,6 +16,7 @@ use App\Application\Approval\ApprovalStage;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Execution\OperationRegistry;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
@@ -140,17 +141,18 @@ if ($mode === 'populate') {
 } elseif ($mode === 'populate-approval') {
     // Reuse the existing non-serving operation fixture; do not duplicate the business writer.
     DB::transaction(static function (): void {
-        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'business-1', 'account-1', 'business-1',
-            ApprovalPolicySource::BUSINESS, null, 'orders.change', [], [],
+        $policy = new ApprovalPolicy(CanonicalIdentifier::generate()->value, 'main', 'main', 'main',
+            ApprovalPolicySource::BUSINESS, null, 'roles.create', [], [],
             [new ApprovalStage('review', 0, 1, [['kind' => 'role', 'reference' => 'role-a']])], 1,
             ApprovalPolicyState::ACTIVE, 'fixture-admin', ['fixture' => 'canonical-preservation']);
         (new ApprovalPolicyStore)->create($policy, 'fixture-admin', 'Canonical preservation fixture');
         $operation = new ApprovalOperationFake;
-        $operations = new ApprovalOperationRegistry;
+        $operation->identityValue = 'roles.create';
+        $operations = new ApprovalOperationRegistry(app(OperationRegistry::class));
         $operations->register($operation);
         $service = new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry), new AttemptReconciler, $operations);
-        $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
-        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'main', 'main', 'roles.create', 'target-1', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'main', 'main', 'roles.create', 'target-1', ['role-a']);
         $submission = $service->submit(new ApprovalRequestInput(hash('sha256', 'canonical-approval-request'), $requester, ['amount' => 1],
             CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);

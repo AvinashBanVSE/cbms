@@ -37,6 +37,11 @@ final class CentralAuthorization
         private readonly AuthorityDelegations $delegations = new AuthorityDelegations,
     ) {}
 
+    public function operationRegistry(): OperationRegistry
+    {
+        return $this->operations;
+    }
+
     /**
      * Evaluate the exact business target of an owning operation. Domain-owned records are resolved
      * by the owning operation before use. Selectively bound operations have a dedicated entry path.

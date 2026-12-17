@@ -31,6 +31,7 @@ use App\Application\Approval\ExecutionEvidence;
 use App\Application\Execution\AttemptReconciler;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Execution\OperationRegistry;
 use App\Application\Security\SessionAdministrationOperation;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -1058,6 +1059,19 @@ final class ApprovalArchitectureTest extends TestCase
         $service->executeDirect($context, 'exact-command', [
             'amount' => 1, 'details' => ['first' => true, 'second' => false],
         ]);
+    }
+
+    public function test_registered_approval_operation_requires_canonical_operation_catalogue(): void
+    {
+        $operation = new ApprovalOperationFake;
+        $operation->identityValue = 'orders.change';
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'main', 'main',
+            'orders.change', 'target-1', governingEntity: 'main');
+        $registry = new ApprovalOperationRegistry(app(OperationRegistry::class));
+        $registry->register($operation);
+        $this->expectException(ApprovalSecureError::class);
+        (new ApprovalService(new ApprovalPolicyResolver, new ExecutionTransaction(new EventRegistry),
+            new AttemptReconciler, $registry))->executeDirect($context, 'canonical-binding', []);
     }
 
     public function test_protected_owner_cannot_replay_an_attempt_with_a_different_target_or_payload(): void

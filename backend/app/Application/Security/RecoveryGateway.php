@@ -169,7 +169,7 @@ final readonly class RecoveryGateway
         if ($operation === null) {
             return null;
         }
-        $registry = new ApprovalOperationRegistry;
+        $registry = new ApprovalOperationRegistry($this->authorization->operationRegistry());
         $registry->register($operation);
 
         return [$operation, new ApprovalService(new ApprovalPolicyResolver, $this->execution, new AttemptReconciler, $registry)];

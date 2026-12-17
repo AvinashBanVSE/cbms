@@ -37,13 +37,13 @@ final class ApprovalService
     /** @param iterable<ApprovalPolicy> $policies */
     public function submit(ApprovalRequestInput $input, ApprovalOperationContract $operation, iterable $policies): ApprovalSubmission
     {
-        $this->assertRegisteredOperation($operation);
         if ($input->context->operation !== $operation->identity()) {
             throw new InvalidArgumentException('Approval operation binding is unavailable.');
         }
         if ($input->creatorReference !== $input->context->actorReference) {
             throw new ApprovalSecureError;
         }
+        $this->assertRegisteredOperation($operation, $input->context);
         $this->assertValidityWindow($input->validFrom, $input->validUntil, CarbonImmutable::now());
         /** @var list<ApprovalPolicy> $suppliedPolicies */
         $suppliedPolicies = array_values(is_array($policies) ? $policies : iterator_to_array($policies));
@@ -164,7 +164,7 @@ final class ApprovalService
 
     public function decide(string $requestId, string $reviewerReference, ApprovalDecision $decision, ApprovalOperationContract $operation, ApprovalResolutionContext $context): ApprovalRequestState
     {
-        $this->assertRegisteredOperation($operation);
+        $this->assertRegisteredOperation($operation, $context);
 
         return DB::transaction(function () use ($requestId, $reviewerReference, $decision, $operation, $context): ApprovalRequestState {
             $operation->acquireEffectFence();
@@ -269,26 +269,26 @@ final class ApprovalService
 
     public function withdraw(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context): void
     {
-        $this->assertRegisteredOperation($operation);
+        $this->assertRegisteredOperation($operation, $context);
         $this->transitionById($requestId, $operation, $context, ApprovalRequestState::WITHDRAWN, 'withdrawn');
     }
 
     public function expire(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, ?CarbonImmutable $at = null): void
     {
-        $this->assertRegisteredOperation($operation);
+        $this->assertRegisteredOperation($operation, $context);
         $this->transitionById($requestId, $operation, $context, ApprovalRequestState::EXPIRED, 'expired', $at ?? CarbonImmutable::now());
     }
 
     public function invalidate(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, string $reason = 'current_requirements_failed'): void
     {
-        $this->assertRegisteredOperation($operation);
+        $this->assertRegisteredOperation($operation, $context);
         $this->transitionById($requestId, $operation, $context, ApprovalRequestState::INVALIDATED, $reason);
     }
 
     /** Execute only an Approved request through the existing idempotency and audit envelope. */
     public function execute(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, bool $controlledRetry = false): string
     {
-        $this->assertRegisteredOperation($operation);
+        $this->assertRegisteredOperation($operation, $context);
         /** @var RequestRow|null $request */
         $request = DB::table('approval_requests')->where('id', $requestId)->first();
         if ($request === null || $request->state !== ApprovalRequestState::APPROVED->value
@@ -417,7 +417,7 @@ final class ApprovalService
     /** Reconcile without performing a new mutation. Safe retry remains bound to this request. */
     public function reconcile(string $requestId, ApprovalOperationContract $operation, ApprovalResolutionContext $context, bool $retryPermitted = false): ExecutionEvidence
     {
-        $this->assertRegisteredOperation($operation);
+        $this->assertRegisteredOperation($operation, $context);
 
         return DB::transaction(function () use ($requestId, $operation, $context, $retryPermitted): ExecutionEvidence {
             $operation->acquireEffectFence();
@@ -525,6 +525,7 @@ final class ApprovalService
         if ($context->operation !== $operation->identity()) {
             throw new ApprovalSecureError;
         }
+        $this->assertRegisteredOperation($operation, $context);
 
         $effectKeys = $this->effectKeys($operation, $context, $payload);
         $fingerprint = $this->directIntentFingerprint($operation, $context, $payload);
@@ -586,7 +587,7 @@ final class ApprovalService
         array $payload, bool $retryPermitted = false): ExecutionEvidence
     {
         return DB::transaction(function () use ($key, $operation, $context, $payload, $retryPermitted): ExecutionEvidence {
-            $this->assertRegisteredOperation($operation);
+            $this->assertRegisteredOperation($operation, $context);
             $operation->acquireEffectFence();
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             $effectKeys = $this->effectKeys($operation, $context, $payload);
@@ -717,7 +718,7 @@ final class ApprovalService
     /** The owner has authenticated the requester and checked current disclosure authority. */
     public function replayCompleted(string $id, ApprovalOperationContract $operation, ApprovalResolutionContext $context): string
     {
-        $this->assertRegisteredOperation($operation);
+        $this->assertRegisteredOperation($operation, $context);
         $operation->acquireEffectFence();
         ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
         /** @var RequestRow|null $request */
@@ -887,10 +888,10 @@ final class ApprovalService
         return $current;
     }
 
-    private function assertRegisteredOperation(ApprovalOperationContract $operation): void
+    private function assertRegisteredOperation(ApprovalOperationContract $operation, ?ApprovalResolutionContext $context = null): void
     {
         try {
-            $this->operations->assertRegistered($operation);
+            $this->operations->assertRegistered($operation, $context);
         } catch (InvalidArgumentException) {
             throw new ApprovalSecureError;
         }

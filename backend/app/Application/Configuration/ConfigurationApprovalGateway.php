@@ -163,7 +163,7 @@ final readonly class ConfigurationApprovalGateway
 
     private function coordinator(ConfigurationApprovalOperation $operation): ApprovalService
     {
-        $registry = new ApprovalOperationRegistry;
+        $registry = new ApprovalOperationRegistry($this->authorization->operationRegistry());
         $registry->register($operation);
 
         return new ApprovalService(new ApprovalPolicyResolver, $this->execution, new AttemptReconciler, $registry);
