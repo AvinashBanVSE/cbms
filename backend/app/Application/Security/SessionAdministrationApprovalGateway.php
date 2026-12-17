@@ -189,6 +189,22 @@ final readonly class SessionAdministrationApprovalGateway
         }, 3);
     }
 
+    /** Reconcile a direct uncertain attempt without creating an Approval request. */
+    public function reconcileDirect(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        SessionAdministrationApprovalOperation $operation, SessionAdministrationIntent $intent,
+        ApprovalResolutionContext $context, string $requestKey, bool $retryPermitted = false): ExecutionEvidence
+    {
+        return DB::transaction(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestKey, $retryPermitted): ExecutionEvidence {
+            SecurityChangeFence::acquire();
+            $this->assertIntentBoundary($actor, $operation, $intent, $context->actorReference);
+            $this->assertLifecycleBoundary($actor, $operation, $context);
+            $this->authorizeSelection($actor, $session, $secret, $intent);
+            $operation->validateRequest($context, $intent->payload());
+
+            return $this->approvals->reconcileDirect($requestKey, $operation, $context, $intent->payload(), $retryPermitted);
+        }, 3);
+    }
+
     /** Preserve durable uncertainty/cutoff evidence before surfacing a secure execution failure. */
     private function executeWithFence(\Closure $callback): string
     {

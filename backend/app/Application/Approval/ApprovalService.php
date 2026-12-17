@@ -515,7 +515,7 @@ final class ApprovalService
      *
      * @param  array<string,mixed>  $payload
      */
-    public function executeDirect(ApprovalResolutionContext $context, string $key, array $payload): string
+    public function executeDirect(ApprovalResolutionContext $context, string $key, array $payload, bool $controlledRetry = false): string
     {
         try {
             $operation = $this->operations->get($context->operation);
@@ -528,8 +528,9 @@ final class ApprovalService
 
         $effectKeys = $this->effectKeys($operation, $context, $payload);
         $fingerprint = $this->directIntentFingerprint($operation, $context, $payload);
+        $requestBinding = hash('sha256', 'direct-attempt:'.$fingerprint);
 
-        $outcome = DB::transaction(function () use ($operation, $context, $key, $payload, $fingerprint, $effectKeys): ?string {
+        $outcome = DB::transaction(function () use ($operation, $context, $key, $payload, $fingerprint, $requestBinding, $effectKeys, $controlledRetry): ?string {
             $operation->acquireEffectFence();
             ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
             $this->lockEffectKeys($effectKeys);
@@ -556,9 +557,14 @@ final class ApprovalService
                             'protected_owner_direct_authority' => $context->protectedOwner,
                             'attempt_id' => $attemptId,
                         ]);
-                    });
+                    }, $requestBinding, controlledRetry: $controlledRetry);
             } catch (UncertainExecution) {
-                $this->reconciler->fence('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint, effectKeys: $effectKeys);
+                $attemptId = $this->reconciler->fence('Approval', $operation->identity(), $context->businessContext, $key,
+                    $fingerprint, $requestBinding, $effectKeys);
+                if ($controlledRetry) {
+                    DB::table('execution_attempts')->where('id', $attemptId)->where('status', 'aborted')
+                        ->update(['status' => 'uncertain', 'retry_count' => 1]);
+                }
 
                 return null;
             }
@@ -568,6 +574,54 @@ final class ApprovalService
         }
 
         return $outcome;
+    }
+
+    /**
+     * Reconcile an uncertain direct attempt using the operation's authoritative domain evidence.
+     * A successful result is recorded as committed; only proven noncommit permits controlled retry.
+     *
+     * @param  array<string,mixed>  $payload
+     */
+    public function reconcileDirect(string $key, ApprovalOperationContract $operation, ApprovalResolutionContext $context,
+        array $payload, bool $retryPermitted = false): ExecutionEvidence
+    {
+        return DB::transaction(function () use ($key, $operation, $context, $payload, $retryPermitted): ExecutionEvidence {
+            $this->assertRegisteredOperation($operation);
+            $operation->acquireEffectFence();
+            ApprovalPolicyStore::lockApplicability($context->accountContext, $context->businessContext, $context->operation);
+            $effectKeys = $this->effectKeys($operation, $context, $payload);
+            $fingerprint = $this->directIntentFingerprint($operation, $context, $payload);
+            $requestBinding = hash('sha256', 'direct-attempt:'.$fingerprint);
+            $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', $operation->identity())
+                ->where('context_key', $context->businessContext)->where('request_key', $key)
+                ->where('fingerprint', $fingerprint)->where('status', 'uncertain')->lockForUpdate()->first();
+            if ($attempt === null || ! is_string($attempt->id) || $attempt->request_binding !== $requestBinding
+                || ! $operation instanceof DirectExecutionOutcome) {
+                throw new ApprovalSecureError;
+            }
+            $current = $this->currentWriter($operation, $context);
+            $operation->validateRequest($current, $payload);
+            $evidence = $operation->directOutcome($current, $payload, CanonicalIdentifier::fromString($attempt->id));
+            if ($evidence->outcome === 'uncertain') {
+                return $evidence;
+            }
+            if ($evidence->outcome === 'success') {
+                if ($evidence->committedAt === null) {
+                    throw new ApprovalSecureError;
+                }
+                $this->reconciler->recordCommitted($attempt->id, 'Approval', $operation->identity(),
+                    $current->actorReference, $context->businessContext, 'reconciled:'.$evidence->reference);
+
+                return $evidence;
+            }
+            if ($evidence->outcome === 'no_success' && $retryPermitted && $operation instanceof AtomicNoncommitProbe
+                && $operation->provesNoncommit($attempt->id)) {
+                $this->reconciler->proveNoncommit($attempt->id, static fn (): bool => false, $requestBinding);
+                $this->lockEffectKeys($effectKeys);
+            }
+
+            return $evidence;
+        }, 3);
     }
 
     /** @return array<string,mixed> */

@@ -9,6 +9,8 @@ use App\Application\Approval\ApprovalOperationContract;
 use App\Application\Approval\ApprovalRequestState;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\AtomicNoncommitProbe;
+use App\Application\Approval\DirectExecutionOutcome;
 use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\ReviewerAuthorityBinding;
 use App\Application\Authorization\RoleOwner;
@@ -23,7 +25,7 @@ use InvalidArgumentException;
 use SensitiveParameter;
 
 /** One exact Session intent bound to current requester authority and the existing security writer. */
-final readonly class SessionAdministrationApprovalOperation implements ApprovalOperationContract
+final readonly class SessionAdministrationApprovalOperation implements ApprovalOperationContract, AtomicNoncommitProbe, DirectExecutionOutcome
 {
     public function __construct(
         private SessionAdministrationIntent $intent,
@@ -201,6 +203,48 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
         }
 
         return ExecutionEvidence::uncertain($now, 'session-effect-unresolved');
+    }
+
+    public function provesNoncommit(string $attemptId): bool
+    {
+        SecurityChangeFence::assertHeld();
+
+        return ! DB::table('session_security_history')->where('attempt_id', $attemptId)->exists()
+            && ! DB::table('mandatory_audit')->where('attempt_id', $attemptId)->exists()
+            && ! DB::table('durable_outbox')->where('attempt_id', $attemptId)->exists();
+    }
+
+    /** @param array<string,mixed> $payload */
+    public function directOutcome(ApprovalResolutionContext $context, array $payload, CanonicalIdentifier $attempt): ExecutionEvidence
+    {
+        SecurityChangeFence::assertHeld();
+        $this->assertPayloadAndBoundary($context, $payload);
+        $now = CarbonImmutable::now();
+        $outer = DB::table('execution_attempts')->where('id', $attempt->value)->where('owner', 'Approval')
+            ->where('operation', $this->identity())->where('context_key', $context->businessContext)
+            ->where('status', 'uncertain')->first(['id']);
+        if ($outer === null) {
+            return ExecutionEvidence::uncertain($now, 'session-direct-attempt-unavailable');
+        }
+        $inner = DB::table('execution_attempts')->where('owner', 'security')->where('operation', $this->identity())
+            ->where('context_key', $this->intent->account->value)->where('request_key', 'approval:'.$attempt->value)
+            ->first(['id', 'status', 'completed_at', 'outcome_key']);
+        if ($inner?->status === 'uncertain') {
+            return ExecutionEvidence::uncertain($now, 'session-direct-inner-unresolved');
+        }
+        if ($inner?->status === 'committed' && is_string($inner->id) && is_string($inner->completed_at)
+            && is_string($inner->outcome_key) && $inner->outcome_key === $inner->id
+            && $this->exactHistoryExists($inner->id)) {
+            $at = CarbonImmutable::parse($inner->completed_at);
+
+            return ExecutionEvidence::success($at, $at, $inner->id);
+        }
+        if ($inner !== null || DB::table('mandatory_audit')->where('attempt_id', $attempt->value)->exists()
+            || DB::table('durable_outbox')->where('attempt_id', $attempt->value)->exists()) {
+            return ExecutionEvidence::unauthorizedMutation($now, 'session-direct-evidence-mismatch');
+        }
+
+        return ExecutionEvidence::noSuccess($now, 'session-direct-no-commit');
     }
 
     /** @param array<string,mixed> $payload */

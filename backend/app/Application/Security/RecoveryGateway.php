@@ -109,6 +109,15 @@ final readonly class RecoveryGateway
             fn (RecoveryApprovalOperation $operation, ApprovalService $service): ExecutionEvidence => $service->reconcile($id, $operation, $operation->context(false), $retryPermitted));
     }
 
+    /** Reconcile a direct uncertain recovery attempt without issuing another credential. */
+    public function reconcileDirect(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] SessionAdministrationProof $proof, RecoveryCommand $command, string $requestKey,
+        bool $retryPermitted = false): ExecutionEvidence
+    {
+        return $this->authenticated($actor, $session, $secret, $proof, $command, null, false,
+            fn (RecoveryApprovalOperation $operation, ApprovalService $service): ExecutionEvidence => $service->reconcileDirect($requestKey, $operation, $operation->context(false), $command->payload(), $retryPermitted));
+    }
+
     /**
      * The security transaction owns the challenge. Domain failure rolls back only the savepoint.
      * A null execution outcome retains the coordinator's terminal or uncertainty evidence.

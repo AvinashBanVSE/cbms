@@ -9,16 +9,20 @@ use App\Application\Approval\ApprovalOperationContract;
 use App\Application\Approval\ApprovalRequestState;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
+use App\Application\Approval\AtomicNoncommitProbe;
+use App\Application\Approval\DirectExecutionOutcome;
 use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\ReviewerAuthorityBinding;
 use App\Application\Approval\UncertainExecution;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Security\SessionAdministrationIntent;
 use App\Application\Security\SessionAdministrationOperation;
+use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
-final class ApprovalOperationFake implements ApprovalOperationContract
+final class ApprovalOperationFake implements ApprovalOperationContract, AtomicNoncommitProbe, DirectExecutionOutcome
 {
     public string $mode = 'success';
 
@@ -164,5 +168,16 @@ final class ApprovalOperationFake implements ApprovalOperationContract
     public function authoritativeOutcome(ApprovalResolutionContext $context, array $payload, string $attemptId): ExecutionEvidence
     {
         return $this->evidence ?? ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'no-success');
+    }
+
+    public function provesNoncommit(string $attemptId): bool
+    {
+        return ! DB::table('mandatory_audit')->where('attempt_id', $attemptId)->exists()
+            && ! DB::table('durable_outbox')->where('attempt_id', $attemptId)->exists();
+    }
+
+    public function directOutcome(ApprovalResolutionContext $context, array $payload, CanonicalIdentifier $attempt): ExecutionEvidence
+    {
+        return $this->evidence ?? ExecutionEvidence::noSuccess(CarbonImmutable::now(), 'direct-no-success');
     }
 }

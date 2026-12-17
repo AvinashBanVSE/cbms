@@ -372,6 +372,30 @@ final class ApprovalArchitectureTest extends TestCase
         self::assertSame(2, $operation->calls);
     }
 
+    public function test_uncertain_direct_attempt_can_reconcile_authoritative_noncommit(): void
+    {
+        $operation = new ApprovalOperationFake;
+        $context = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', governingEntity: 'business-1');
+        $service = $this->service($operation);
+        $payload = ['amount' => 31];
+        $operation->mode = 'uncertain';
+        try {
+            $service->executeDirect($context, 'direct-reconcile', $payload);
+            self::fail('Uncertain direct execution was reported as committed.');
+        } catch (ApprovalSecureError) {
+            self::addToAssertionCount(1);
+        }
+
+        $operation->mode = 'success';
+        $evidence = $service->reconcileDirect('direct-reconcile', $operation, $context, $payload, retryPermitted: true);
+        self::assertSame('no_success', $evidence->outcome);
+        self::assertDatabaseHas('execution_attempts', [
+            'owner' => 'Approval', 'operation' => 'orders.change', 'request_key' => 'direct-reconcile', 'status' => 'aborted',
+        ]);
+        self::assertSame('result', $service->executeDirect($context, 'direct-reconcile', $payload, controlledRetry: true));
+    }
+
     public function test_session_uncertainty_fences_same_effect_across_reason_requester_and_request_key(): void
     {
         $account = CanonicalIdentifier::generate()->value;

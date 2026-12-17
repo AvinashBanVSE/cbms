@@ -11,6 +11,8 @@ use App\Application\Approval\ApprovalOperationContract;
 use App\Application\Approval\ApprovalResolutionContext;
 use App\Application\Approval\ApprovalSecureError;
 use App\Application\Approval\AtomicNoncommitProbe;
+use App\Application\Approval\DirectExecutionOutcome;
+use App\Application\Approval\ExecutionEvidence;
 use App\Application\Approval\GovernanceBinding;
 use App\Application\Approval\ReviewerAuthorityBinding;
 use App\Application\Authorization\AdministrativePathGuard;
@@ -21,11 +23,12 @@ use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use SensitiveParameter;
 
-final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, ApprovalOperationContract, AtomicNoncommitProbe, ReviewerAuthorityBinding
+final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, ApprovalOperationContract, AtomicNoncommitProbe, DirectExecutionOutcome, ReviewerAuthorityBinding
 {
     use GovernanceBinding;
 
@@ -163,6 +166,39 @@ final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, 
         return ! DB::table('mandatory_audit')->where('facts->approval_attempt', $attemptId)->exists()
             && ! DB::table('restricted_security_flows')->where('user_id', $this->command->target())
                 ->where('purpose', 'credential-recovery')->where('credential_generation', '>', $this->command->generation)->exists();
+    }
+
+    public function directOutcome(ApprovalResolutionContext $context, array $payload, CanonicalIdentifier $attempt): ExecutionEvidence
+    {
+        SecurityChangeFence::assertHeld();
+        $this->validateRequest($context, $payload);
+        $now = CarbonImmutable::now();
+        $audit = DB::table('mandatory_audit')->where('owner', 'security')->where('event', 'security.recovery_initiated')
+            ->where('facts->approval_attempt', $attempt->value)->get(['facts']);
+        foreach ($audit as $row) {
+            $facts = is_string($row->facts) ? json_decode($row->facts, true) : null;
+            $flow = is_array($facts) && is_string($facts['flow'] ?? null) ? CanonicalIdentifier::fromString($facts['flow']) : null;
+            if ($flow === null || ($facts['account'] ?? null) !== $this->command->subject->value
+                || ($facts['purpose'] ?? null) !== $this->command->purpose->value) {
+                return ExecutionEvidence::unauthorizedMutation($now, 'recovery-direct-evidence-mismatch');
+            }
+            $committed = DB::table('execution_attempts')->where('owner', 'security')->where('operation', 'security.recovery_initiated')
+                ->where('context_key', $this->command->subject->value)->where('request_key', $flow->value)
+                ->where('status', 'committed')->where('outcome_key', $flow->value)->first(['completed_at']);
+            if ($committed !== null && is_string($committed->completed_at) && $this->events->exists($this->command->subject, $flow, $this->command->purpose)) {
+                $at = CarbonImmutable::parse($committed->completed_at);
+
+                return ExecutionEvidence::success($at, $at, $flow->value);
+            }
+        }
+        if (DB::table('restricted_security_flows')->where('user_id', $this->command->target())
+            ->where('purpose', 'credential-recovery')->where('credential_generation', '>', $this->command->generation)->exists()
+            || DB::table('mandatory_audit')->where('attempt_id', $attempt->value)->exists()
+            || DB::table('durable_outbox')->where('attempt_id', $attempt->value)->exists()) {
+            return ExecutionEvidence::unauthorizedMutation($now, 'recovery-direct-evidence-mismatch');
+        }
+
+        return ExecutionEvidence::noSuccess($now, 'recovery-direct-no-commit');
     }
 
     private function hasHistory(string $result): bool
