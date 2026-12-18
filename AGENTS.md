@@ -9,3 +9,15 @@ This repository is the current greenfield documentation baseline. Start with [Do
 - Maintain one current status register and source-derived API/Agent Contracts. Use the logical operation-family map to allocate current requirements; resolve individual clause, operation, scenario and evidence bindings before serving. Verify applicable requirements against actual execution evidence and independently review each authorized stage before advancement. Do not weaken coverage, security, protected core or acceptance gates.
 - Apply [Master §15.13](Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) for the sole protected Super Administrator and the four initial administrative role profiles; implement only at their authorized Roadmap packages. Do not infer supreme authority from a role label or use a generic bypass.
 - Use the approved stack and terminology, English-only UI, and the current normative documents. Do not duplicate business rules in agent instructions. No authority is granted by this routing file.
+- ## Codex Cloud Backend startup
+
+For an authorized CBMS Backend task in Codex Cloud, run the published preparation helper before changing application files. This section applies only to authorized Codex Cloud Backend tasks. Continue to use the existing documentation-only, OpenHands, and VS Code workflows.
+
+Use the explicitly Owner-authorized Backend scope and full source commit. Resolve an authorized ref to its exact commit before invoking the helper. Set `backend_checkout` to a clean separate checkout at that commit or an unused path below `/workspace`. Preserve the initial documentation checkout at `/workspace/cbms` and any existing work. Run in Bash:
+
+```bash
+CBMS_AUTHORIZED_SCOPE="$owner_authorized_scope" \
+  /workspace/.cbms-backend-qualification/backend prepare "$owner_authorized_commit" "$backend_checkout"
+```
+
+Proceed with application work only after the helper exits successfully. If scope or source authorization is missing, the helper is unavailable, or preparation fails, stop Backend work and immediately report the missing prerequisite or the actual command, exit status, and first relevant error.
