@@ -3216,8 +3216,27 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$ordinary] = $this->account($owner);
         $direct = new RecoveryCommand($ordinary->account, $owner, 2, 1, AdministrativeRecoveryPurpose::Password, 'New target');
         $directKey = hash('sha256', 'direct-recovery');
-        $start = fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $direct, $directKey);
-        $first = $start();
+        $start = fn (bool $retry = false) => $gateway->execute($actor, $session, self::SECRET, $proof, $direct, $directKey, controlledRetry: $retry);
+        $this->approvalDenied(fn () => $start(true));
+        $unknown = new class implements AdministrativePathGuard
+        {
+            public function assertPreserved(): void
+            {
+                throw new UncertainExecution;
+            }
+        };
+        $uncertain = new RecoveryGateway($this->evaluator, $proofs, $unknown, $events, $this->sessionLedger, new ExecutionTransaction($registry));
+        $this->approvalDenied(fn () => $uncertain->execute($actor, $session, self::SECRET, $proof, $direct, $directKey));
+        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $directKey)->sole();
+        self::assertSame('uncertain', $attempt->status);
+        $this->approvalDenied(fn () => $start(true));
+        self::assertSame('no_success', $gateway->reconcileDirect($actor, $session, self::SECRET, $proof, $direct, $directKey)->outcome);
+        self::assertDatabaseHas('execution_attempts', ['id' => $attempt->id, 'status' => 'uncertain', 'retry_count' => 0]);
+        self::assertSame('no_success', $gateway->reconcileDirect($actor, $session, self::SECRET, $proof, $direct, $directKey, true)->outcome);
+        self::assertDatabaseHas('execution_attempts', ['id' => $attempt->id, 'status' => 'aborted', 'retry_count' => 0]);
+        $this->deny(fn () => $start());
+        $first = $start(true);
+        self::assertDatabaseHas('execution_attempts', ['id' => $attempt->id, 'status' => 'committed', 'retry_count' => 1]);
         self::assertIsString($first['temporary']);
         self::assertEquals(['id' => $first['id'], 'temporary' => null], $start());
         $this->deny(fn () => $gateway->execute($actor, $session, self::SECRET, $proof, $direct, hash('sha256', 'stale-recovery')));

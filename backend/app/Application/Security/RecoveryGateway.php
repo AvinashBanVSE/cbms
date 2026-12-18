@@ -72,16 +72,19 @@ final readonly class RecoveryGateway
     {
         return $this->authenticated($actor, $session, $secret, $proof, $command, $id, false,
             function (RecoveryApprovalOperation $operation, ApprovalService $service) use ($command, $key, $id, $controlledRetry): ?array {
-                if ($controlledRetry && $id === null) {
+                $context = $operation->context(false);
+                if ($controlledRetry && $id === null && ! DB::table('execution_attempts')
+                    ->where('owner', 'Approval')->where('operation', $command->operation)
+                    ->where('context_key', $context->businessContext)->where('request_key', $key)
+                    ->where('status', 'aborted')->exists()) {
                     throw new ApprovalSecureError;
                 }
-                $context = $operation->context(false);
                 if ($id !== null && ! DB::table('approval_requests')->where('id', $id)->where('request_key', $key)->exists()) {
                     throw new ApprovalSecureError;
                 }
                 try {
                     if ($id === null) {
-                        $outcome = $service->executeDirect($context, $key, $command->payload());
+                        $outcome = $service->executeDirect($context, $key, $command->payload(), $controlledRetry);
                     } else {
                         $outcome = DB::table('approval_requests')->where('id', $id)->value('state') === ApprovalRequestState::COMPLETED->value
                             ? $service->replayCompleted($id, $operation, $context)
