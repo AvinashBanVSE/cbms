@@ -7,6 +7,10 @@ namespace Tests\Feature;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Communication\LogicalMessageTemplateState;
 use App\Application\Communication\MessageTemplateCatalogueStore;
+use App\Application\Communication\MessageTemplateContract;
+use App\Application\Communication\MessageTemplateContractRegistry;
+use App\Application\Communication\MessageTemplateField;
+use App\Application\Communication\MessageTemplateVariantCatalogueStore;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Database\QueryException;
@@ -119,5 +123,119 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         $this->expectException(InvalidArgumentException::class);
         $store->register('auth', 'otp', 'Duplicate OTP', 'Duplicate identity', ['purpose' => 'login.otp'],
             $actor, 'duplicate identity');
+    }
+
+    public function test_variant_version_draft_edit_and_discard_are_revisioned_and_audited(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $template = $this->registerTemplate($actor, 'variant lifecycle parent');
+        $store = $this->variantStore();
+        $version = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+            'account.security', 1, 'Hello {{account.name}}', $actor, 'create English security variant');
+
+        self::assertSame('draft', DB::table('communication_message_template_variant_versions')
+            ->where('id', $version->value)->value('state'));
+        self::assertSame(2, $store->editDraft($version, 1, 'account.security', 1,
+            'Welcome {{account.name}}', $actor, 'clarify account greeting'));
+        self::assertSame(3, $store->discardDraft($version, 2, $actor, 'discard obsolete draft'));
+        $history = $store->history($version, $actor, 'review variant version history');
+        self::assertCount(3, $history);
+        self::assertSame(['created', 'edited', 'discarded'], array_column($history, 'action'));
+        self::assertSame('discarded', DB::table('communication_message_template_variant_versions')
+            ->where('id', $version->value)->value('state'));
+
+        $this->expectException(InvalidArgumentException::class);
+        $store->editDraft($version, 3, 'account.security', 1, 'Late edit {{account.name}}',
+            $actor, 'edit terminal version');
+    }
+
+    public function test_variant_drafts_require_exact_contract_and_safe_source_and_have_stable_identity(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $template = $this->registerTemplate($actor, 'safe variant parent');
+        $store = $this->variantStore();
+        try {
+            $store->createDraft($template, 'sms', 'en', ['scope' => 'account.security'],
+                'account.security', 1, 'Hello {{account.name}}', $actor, 'wrong channel contract');
+            self::fail('A mismatched channel contract was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Message template variant contract is incompatible.', $exception->getMessage());
+        }
+        foreach (['Visit https://example.test', 'Hello {{unregistered.field}}', 'Hello {{account.name'] as $unsafe) {
+            try {
+                $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+                    'account.security', 1, $unsafe, $actor, 'reject invalid source');
+                self::fail('Unsafe or invalid message source was accepted.');
+            } catch (InvalidArgumentException) {
+                self::assertSame(0, DB::table('communication_message_template_variants')->count());
+            }
+        }
+        try {
+            $store->createDraft($template, 'email', 'en', ['nested' => ['password' => 'secret']],
+                'account.security', 1, 'Hello {{account.name}}', $actor, 'reject protected context');
+            self::fail('Protected context metadata was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(0, DB::table('communication_message_template_variants')->count());
+        }
+        $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+            'account.security', 1, 'Hello {{account.name}}', $actor, 'create valid variant');
+        $this->expectException(InvalidArgumentException::class);
+        $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+            'account.security', 1, 'Hello {{account.name}}', $actor, 'duplicate stable variant');
+    }
+
+    public function test_variant_database_guards_reject_unrecorded_mutation_and_archived_parent_writes(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $template = $this->registerTemplate($actor, 'guarded variant parent');
+        $store = $this->variantStore();
+        $version = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+            'account.security', 1, 'Hello {{account.name}}', $actor, 'create guarded variant');
+        try {
+            DB::table('communication_message_template_variant_versions')->where('id', $version->value)
+                ->update(['source' => 'Direct unrecorded change']);
+            self::fail('Unrecorded variant content mutation was accepted.');
+        } catch (QueryException) {
+            self::assertSame('Hello {{account.name}}', DB::table('communication_message_template_variant_versions')
+                ->where('id', $version->value)->value('source'));
+        }
+        $templateStore = new MessageTemplateCatalogueStore($this);
+        $templateStore->transition($template, 1, LogicalMessageTemplateState::Archived, $actor,
+            'archive parent for boundary test', impactReviewReference: CanonicalIdentifier::generate());
+        $this->expectException(InvalidArgumentException::class);
+        $store->editDraft($version, 1, 'account.security', 1, 'After archive {{account.name}}',
+            $actor, 'attempt edit under archived parent');
+    }
+
+    public function test_variant_authority_denial_leaves_no_variant_or_version_records(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $template = $this->registerTemplate($actor, 'denied variant parent');
+        $store = $this->variantStore();
+        $this->denyWrites = true;
+        try {
+            $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+                'account.security', 1, 'Hello {{account.name}}', $actor, 'denied variant create');
+            self::fail('Unauthorized variant creation was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Fixture authority denied.', $exception->getMessage());
+        }
+        self::assertSame(0, DB::table('communication_message_template_variants')->count());
+        self::assertSame(0, DB::table('communication_message_template_variant_versions')->count());
+    }
+
+    private function registerTemplate(CanonicalIdentifier $actor, string $reason): CanonicalIdentifier
+    {
+        return (new MessageTemplateCatalogueStore($this))->register('security', 'account.notice',
+            'Account notice', 'Security account notice', ['purpose' => 'account.security'], $actor, $reason);
+    }
+
+    private function variantStore(): MessageTemplateVariantCatalogueStore
+    {
+        $contracts = new MessageTemplateContractRegistry;
+        $contracts->register(new MessageTemplateContract('account.security', 1, 'account.security', 'email', 'en',
+            false, 'plain_text', [new MessageTemplateField('account.name', 'string', true)], 4096));
+
+        return new MessageTemplateVariantCatalogueStore($this, $contracts);
     }
 }

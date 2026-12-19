@@ -94,6 +94,10 @@ final class FoundationAuthorization
             'message_templates.deactivate' => 'Group 12 §9.4, G12.V004–V008',
             'message_templates.archive' => 'Group 12 §9.4, G12.V004–V008',
             'message_templates.view_history' => 'Group 12 §9.4, G12.V004–V008',
+            'message_template_variants.create_draft' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
+            'message_template_variants.edit_draft' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
+            'message_template_variants.discard_draft' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
+            'message_template_variants.view_history' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
             'channel_catalogue.metadata_edit' => 'G12.H002',
             'channel_contract_versions.create_edit' => 'G12.H003',
             'channel_contract_versions.validate' => 'G12.H004',
@@ -105,7 +109,7 @@ final class FoundationAuthorization
             'channel_catalogue.archive' => 'G12.H010',
             'channel_catalogue.view_history' => 'G12.H011',
         ] as $key => $requirement) {
-            $source = str_starts_with($key, 'message_templates.')
+            $source = str_starts_with($key, 'message_templates.') || str_starts_with($key, 'message_template_variants.')
                 ? $requirement.'; Group 06 §§1–2'
                 : 'Group 12 §16.6 '.$requirement.'; Group 06 §§1–2';
             $permissions[] = self::permission($operations, $key, 'Sensitive', ['main'], $source, 'Communication');

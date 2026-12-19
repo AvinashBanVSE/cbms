@@ -20,6 +20,8 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
     private const OPERATIONS = [
         'message_templates.register', 'message_templates.edit_draft', 'message_templates.activate',
         'message_templates.deactivate', 'message_templates.archive', 'message_templates.view_history',
+        'message_template_variants.create_draft', 'message_template_variants.edit_draft',
+        'message_template_variants.discard_draft', 'message_template_variants.view_history',
     ];
 
     public function __construct(
@@ -46,11 +48,14 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
         if (! is_string($mainId) || $this->actor->kind !== 'main' || $this->actor->context->value !== $mainId) {
             throw new InvalidArgumentException('Main Portal message template authority is unavailable.');
         }
-        $templateId = $operation === 'message_templates.register'
-            ? ($after['id'] ?? null)
-            : ($operation === 'message_templates.view_history'
-                ? ($after['template_id'] ?? null)
-                : ($after['id'] ?? $before['id'] ?? null));
+        $variantOperation = str_starts_with($operation, 'message_template_variants.');
+        $templateId = match ($operation) {
+            'message_templates.register' => $after['id'] ?? null,
+            'message_templates.view_history' => $after['template_id'] ?? null,
+            'message_template_variants.create_draft' => $after['template_id'] ?? null,
+            'message_template_variants.view_history' => $this->variantTemplate($after['version_id'] ?? null),
+            default => $variantOperation ? ($before['template_id'] ?? null) : ($after['id'] ?? $before['id'] ?? null),
+        };
         if (! is_string($templateId)) {
             throw new InvalidArgumentException('Message template operation is unavailable.');
         }
@@ -59,7 +64,7 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
         } catch (InvalidArgumentException $exception) {
             throw new InvalidArgumentException('Message template operation is unavailable.', previous: $exception);
         }
-        if ($operation !== 'message_templates.register'
+        if ($operation !== 'message_templates.register' && $operation !== 'message_template_variants.create_draft'
             && ! DB::table('communication_message_templates')->where('id', $templateId)->exists()) {
             throw new InvalidArgumentException('Message template operation is unavailable.');
         }
@@ -99,6 +104,25 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
                     LogicalMessageTemplateState::Inactive->value], LogicalMessageTemplateState::Archived->value)
                 && $this->reference($after['impact_review_reference'] ?? null),
             'message_templates.view_history' => $before === [] && $after === ['template_id' => $id],
+            'message_template_variants.create_draft' => $before === [] && ($after['template_id'] ?? null) === $id
+                && ($after['version'] ?? null) === 1 && ($after['revision'] ?? null) === 1
+                && ($after['state'] ?? null) === MessageTemplateVariantVersionState::Draft->value
+                && $this->reference($after['variant_id'] ?? null) && $this->reference($after['version_id'] ?? null),
+            'message_template_variants.edit_draft' => ($before['template_id'] ?? null) === $id
+                && ($after['template_id'] ?? null) === $id && ($before['variant_id'] ?? null) === ($after['variant_id'] ?? null)
+                && ($before['version_id'] ?? null) === ($after['version_id'] ?? null)
+                && ($before['state'] ?? null) === MessageTemplateVariantVersionState::Draft->value
+                && ($after['state'] ?? null) === MessageTemplateVariantVersionState::Draft->value
+                && is_int($before['revision'] ?? null) && ($after['revision'] ?? null) === $before['revision'] + 1,
+            'message_template_variants.discard_draft' => ($before['template_id'] ?? null) === $id
+                && ($after['template_id'] ?? null) === $id && ($before['variant_id'] ?? null) === ($after['variant_id'] ?? null)
+                && ($before['version_id'] ?? null) === ($after['version_id'] ?? null)
+                && ($before['state'] ?? null) === MessageTemplateVariantVersionState::Draft->value
+                && ($after['state'] ?? null) === MessageTemplateVariantVersionState::Discarded->value
+                && is_int($before['revision'] ?? null) && ($after['revision'] ?? null) === $before['revision'] + 1,
+            'message_template_variants.view_history' => $before === []
+                && ($after['version_id'] ?? null) !== null && ($after['template_id'] ?? null) === $id
+                && $this->reference($after['version_id']),
             default => false,
         };
         if (! $valid) {
@@ -129,5 +153,22 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
         } catch (InvalidArgumentException) {
             return false;
         }
+    }
+
+    private function variantTemplate(mixed $versionId): ?string
+    {
+        if (! is_string($versionId)) {
+            return null;
+        }
+        try {
+            CanonicalIdentifier::fromString($versionId);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+        $templateId = DB::table('communication_message_template_variant_versions as v')
+            ->join('communication_message_template_variants as x', 'x.id', '=', 'v.variant_id')
+            ->where('v.id', $versionId)->value('x.template_id');
+
+        return is_string($templateId) ? $templateId : null;
     }
 }

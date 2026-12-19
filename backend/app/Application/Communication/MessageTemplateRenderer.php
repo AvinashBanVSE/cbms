@@ -91,6 +91,34 @@ final readonly class MessageTemplateRenderer
             $contract->language, $contract->contentFormat, $content);
     }
 
+    public function validateSource(string $identity, int $version, string $source): void
+    {
+        $contract = $this->contracts->require($identity, $version);
+        if ($source === '' || strlen($source) > $contract->maximumBytes) {
+            throw new InvalidArgumentException('Message template source is unavailable.');
+        }
+        self::assertHumanContentSafe($source);
+        if (preg_match_all('/\{\{([a-z][a-z0-9_.]{0,99})\}\}/', $source, $matches) === false) {
+            throw new InvalidArgumentException('Message template expression is invalid.');
+        }
+        $withoutPlaceholders = preg_replace('/\{\{([a-z][a-z0-9_.]{0,99})\}\}/', '', $source);
+        if (! is_string($withoutPlaceholders) || str_contains($withoutPlaceholders, '{{')
+            || str_contains($withoutPlaceholders, '}}')) {
+            throw new InvalidArgumentException('Message template expression is invalid.');
+        }
+        $used = array_values(array_unique($matches[1]));
+        foreach ($used as $fieldName) {
+            if (! isset($contract->fields[$fieldName])) {
+                throw new InvalidArgumentException('Message template expression is invalid.');
+            }
+        }
+        foreach ($contract->fields as $fieldName => $field) {
+            if ($field->required && ! in_array($fieldName, $used, true)) {
+                throw new InvalidArgumentException('Required message content is unavailable.');
+            }
+        }
+    }
+
     private static function assertHumanContentSafe(string $content): void
     {
         if (preg_match('//u', $content) !== 1) {

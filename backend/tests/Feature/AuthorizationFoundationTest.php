@@ -183,6 +183,8 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         $keys = [
             'message_templates.register', 'message_templates.edit_draft', 'message_templates.activate',
             'message_templates.deactivate', 'message_templates.archive', 'message_templates.view_history',
+            'message_template_variants.create_draft', 'message_template_variants.edit_draft',
+            'message_template_variants.discard_draft', 'message_template_variants.view_history',
         ];
         $permissions = $this->catalogue->permissionIds($keys);
         self::assertCount(count($keys), $permissions);

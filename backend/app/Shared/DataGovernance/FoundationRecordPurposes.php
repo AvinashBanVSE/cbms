@@ -240,6 +240,9 @@ final class FoundationRecordPurposes
             ['communication.provider_configuration_history', 4, 'communication_provider_configuration_history', 'immutable provider configuration change provenance', 'created'],
             ['communication.message_template', 6, 'communication_message_templates', 'current provider-neutral Logical Message Template metadata and applicability', 'effective_end'],
             ['communication.message_template_history', 4, 'communication_message_template_history', 'immutable Logical Message Template lifecycle and metadata provenance', 'created'],
+            ['communication.message_template_variant', 6, 'communication_message_template_variants', 'stable provider-neutral channel/language/context variant identity', 'created'],
+            ['communication.message_template_variant_version', 6, 'communication_message_template_variant_versions', 'Draft message content bound to one registered development contract', 'effective_end'],
+            ['communication.message_template_variant_history', 4, 'communication_message_template_variant_history', 'immutable variant-version draft and terminal-state provenance', 'created'],
             ['communication.channel_qualification_evidence', 4, 'communication_channel_qualification_evidence', 'independent version and generation bound provider qualification evidence', 'created'],
             ['communication.provider_configuration_qualification', 4, 'communication_provider_configuration_qualification_evidence', 'independent exact provider configuration version and external rights qualification evidence', 'created'],
         ] as [$code, $category, $table, $purpose, $anchor]) {
