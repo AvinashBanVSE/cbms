@@ -4,14 +4,27 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
+use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionOutcome;
+use App\Application\Execution\ExecutionTransaction;
 use App\Application\Security\SecurityAccounts;
+use App\Application\Security\SecurityEventContracts;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /** Resolves only the exact persisted intent and verified Email destination; it never dispatches. */
-final readonly class RecoveryNoticeIntentResolver
+final class RecoveryNoticeIntentResolver
 {
+    private readonly ExecutionTransaction $execution;
+
+    public function __construct()
+    {
+        $events = new EventRegistry;
+        SecurityEventContracts::register($events);
+        $this->execution = new ExecutionTransaction($events);
+    }
+
     public function resolve(CanonicalIdentifier $intentId, CanonicalIdentifier $expectedAccount): RecoveryNoticeIntent
     {
         $rows = DB::table('required_recovery_communication_intents as i')
@@ -36,8 +49,7 @@ final readonly class RecoveryNoticeIntentResolver
             || ! is_string($row->recovery_flow_id ?? null) || ! is_string($row->recovery_purpose ?? null)
             || ! is_string($row->message_purpose ?? null) || ! is_string($row->payload ?? null)
             || ! is_string($row->facts ?? null) || ! is_string($row->request_key ?? null)
-            || ! is_string($row->outcome_key ?? null) || ! is_string($row->attempt_id ?? null)
-            || ! RecoveryNoticeEmailEligibility::accepts($row->email_verified ?? null, $row->email ?? null)) {
+            || ! is_string($row->outcome_key ?? null) || ! is_string($row->attempt_id ?? null)) {
             throw new InvalidArgumentException('Recovery notice intent or verified destination is unavailable.');
         }
         $payload = json_decode($row->payload, true);
@@ -52,6 +64,15 @@ final readonly class RecoveryNoticeIntentResolver
             || $row->request_key !== $row->recovery_flow_id || $row->outcome_key !== $row->recovery_flow_id
             || $row->message_purpose !== RecoveryNoticePurposeContract::PURPOSE) {
             throw new InvalidArgumentException('Recovery notice event binding is unavailable.');
+        }
+
+        $destinationUnavailable = ! RecoveryNoticeEmailEligibility::accepts($row->email_verified ?? null, $row->email ?? null);
+        if ($destinationUnavailable) {
+            $this->recordDestinationUnavailable($intentId, $expectedAccount);
+            throw new InvalidArgumentException('Recovery notice intent or verified destination is unavailable.');
+        }
+        if ($this->destinationFailureRecorded($intentId, $expectedAccount)) {
+            throw new InvalidArgumentException('Recovery notice intent or verified destination is unavailable.');
         }
 
         $contracts = new MessageTemplateContractRegistry;
@@ -77,5 +98,47 @@ final readonly class RecoveryNoticeIntentResolver
         );
 
         return new RecoveryNoticeIntent($row->id, $row->account_id, $row->id, $message, $principal);
+    }
+
+    private function destinationFailureRecorded(CanonicalIdentifier $intent, CanonicalIdentifier $account): bool
+    {
+        return DB::table('execution_attempts')
+            ->where('owner', 'security')
+            ->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)
+            ->where('context_key', $account->value)
+            ->where('request_key', $intent->value)
+            ->where('status', 'committed')
+            ->exists();
+    }
+
+    private function recordDestinationUnavailable(CanonicalIdentifier $intent, CanonicalIdentifier $account): void
+    {
+        $event = RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT;
+        $facts = ['account' => $account->value, 'intent' => $intent->value];
+        $fingerprint = hash('sha256', json_encode([
+            $event,
+            $facts,
+            'result' => 'not_dispatched',
+            'reason' => 'eligible_email_unavailable',
+        ], JSON_THROW_ON_ERROR));
+
+        $this->execution->execute(
+            'security',
+            $event,
+            $account->value,
+            $intent->value,
+            $fingerprint,
+            RecoveryNoticeSystemPrincipal::IDENTITY,
+            function (string $attemptId) use ($event, $facts, $intent): ExecutionOutcome {
+                $this->execution->recordEvent($attemptId, $event, 'security', $facts);
+
+                return new ExecutionOutcome($intent->value, [
+                    ...$facts,
+                    'purpose' => RecoveryNoticePurposeContract::PURPOSE,
+                    'result' => 'not_dispatched',
+                    'reason' => 'eligible_email_unavailable',
+                ]);
+            },
+        );
     }
 }

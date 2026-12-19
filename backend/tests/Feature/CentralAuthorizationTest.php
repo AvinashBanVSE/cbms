@@ -75,6 +75,7 @@ use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Application\Communication\RecoveryNoticeIntentResolver;
+use App\Application\Communication\RecoveryNoticePurposeContract;
 use App\Application\Communication\RecoveryNoticeSystemPrincipal;
 use App\Application\Configuration\ConfigurationApprovalGateway;
 use App\Application\Configuration\ConfigurationCommand;
@@ -3354,6 +3355,53 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertFalse($notice->principal->allowsDispatch());
         self::assertFalse(property_exists($notice->principal, 'destination'));
         $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $actor->account));
+        self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
+        DB::table('user_masters')->where('id', $target->value)->update(['email_verified' => false]);
+        try {
+            (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target);
+            self::fail('A Recovery Notice candidate was resolved without an eligible Email destination.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Recovery notice intent or verified destination is unavailable.', $exception->getMessage());
+        }
+        $failureAttempt = DB::table('execution_attempts')
+            ->where('owner', 'security')->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)
+            ->where('context_key', $target->value)->where('request_key', $intent->id)->sole();
+        self::assertSame('committed', $failureAttempt->status);
+        self::assertSame($intent->id, $failureAttempt->outcome_key);
+        $failureAudit = DB::table('mandatory_audit')->where('attempt_id', $failureAttempt->id)->sole();
+        self::assertSame(RecoveryNoticeSystemPrincipal::IDENTITY, $failureAudit->actor_key);
+        self::assertSame([
+            'account' => $target->value,
+            'intent' => $intent->id,
+            'purpose' => RecoveryNoticePurposeContract::PURPOSE,
+            'result' => 'not_dispatched',
+            'reason' => 'eligible_email_unavailable',
+        ], json_decode($failureAudit->facts, true));
+        $this->assertDatabaseHas('durable_outbox', [
+            'attempt_id' => $failureAttempt->id,
+            'owner' => 'security',
+            'event' => RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT,
+        ]);
+        $recipientEmail = (string) DB::table('user_masters')->where('id', $target->value)->value('email');
+        self::assertNotSame('', $recipientEmail);
+        $this->assertStringNotContainsString($recipientEmail, (string) $failureAudit->facts);
+        try {
+            (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target);
+            self::fail('An ineligible Recovery Notice candidate was resolved on replay.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, DB::table('execution_attempts')
+                ->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
+            self::assertSame(1, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
+            self::assertSame(1, DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
+        }
+        DB::table('user_masters')->where('id', $target->value)->update(['email_verified' => true]);
+        try {
+            (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target);
+            self::fail('A past ineligible notice was automatically re-admitted after destination verification.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, DB::table('execution_attempts')
+                ->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
+        }
         DB::transaction(function () use ($events, $target, $flow): void {
             SecurityChangeFence::acquire();
             $events->completed($target, $flow, AdministrativeRecoveryPurpose::Password);

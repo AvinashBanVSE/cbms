@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Communication\RecoveryNoticePurposeContract;
 use App\Application\Execution\EventRegistry;
 
 /** Exact payload boundaries for the currently registered security events; these grants no disclosure or dispatch authority. */
@@ -63,5 +64,9 @@ final class SecurityEventContracts
         ];
         $events->register(self::RECOVERY_INITIATED, 'security', $recoveryPayload);
         $events->register(self::RECOVERY_COMPLETED, 'security', $recoveryPayload);
+        $events->register(RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT, 'security', [
+            'account' => 'uuidv7',
+            'intent' => 'uuidv7',
+        ]);
     }
 }
