@@ -13,6 +13,8 @@ final class SecurityEventContracts
 
     public const TOKEN_REPLAY = 'security.token_replay';
 
+    public const SESSIONS_LOGGED_OUT_ALL = 'security.sessions_logged_out_all';
+
     public const SESSION_REVOKED = 'security.session_revoked';
 
     public const RECOVERY_INITIATED = 'security.recovery_initiated';
@@ -34,7 +36,11 @@ final class SecurityEventContracts
             'account' => 'uuidv7',
             'session' => 'uuidv7',
             'operation' => [...array_column(SessionAdministrationOperation::cases(), 'value'),
-                'sessions.protected_emergency_revoke'],
+                'sessions.protected_emergency_revoke', 'sessions.revoke_own'],
+        ]);
+        $events->register(self::SESSIONS_LOGGED_OUT_ALL, 'security', [
+            'account' => 'uuidv7',
+            'session' => 'uuidv7',
         ]);
         $recoveryPayload = [
             'account' => 'uuidv7',

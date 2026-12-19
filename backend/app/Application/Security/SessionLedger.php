@@ -370,6 +370,50 @@ final class SessionLedger
             });
     }
 
+    private function recordSessionRevocation(CanonicalIdentifier $account, CanonicalIdentifier $session, string $operation): void
+    {
+        $events = app(EventRegistry::class);
+        SecurityEventContracts::register($events);
+        $execution = new ExecutionTransaction($events);
+        $fingerprint = hash('sha256', json_encode([
+            'account' => $account->value,
+            'session' => $session->value,
+            'operation' => $operation,
+        ], JSON_THROW_ON_ERROR));
+        $execution->execute('security', SecurityEventContracts::SESSION_REVOKED, $account->value,
+            $session->value.':'.$operation, $fingerprint, $account->value,
+            function (string $attempt) use ($execution, $account, $session, $operation): string {
+                $execution->recordEvent($attempt, SecurityEventContracts::SESSION_REVOKED, 'security', [
+                    'account' => $account->value,
+                    'session' => $session->value,
+                    'operation' => $operation,
+                ]);
+
+                return $session->value;
+            });
+    }
+
+    private function recordAllSessionsLogout(CanonicalIdentifier $account, CanonicalIdentifier $session): void
+    {
+        $events = app(EventRegistry::class);
+        SecurityEventContracts::register($events);
+        $execution = new ExecutionTransaction($events);
+        $fingerprint = hash('sha256', json_encode([
+            'account' => $account->value,
+            'session' => $session->value,
+        ], JSON_THROW_ON_ERROR));
+        $execution->execute('security', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, $account->value,
+            $session->value, $fingerprint, $account->value,
+            function (string $attempt) use ($execution, $account, $session): string {
+                $execution->recordEvent($attempt, SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, 'security', [
+                    'account' => $account->value,
+                    'session' => $session->value,
+                ]);
+
+                return $session->value;
+            });
+    }
+
     public function logout(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): void
     {
         DB::transaction(function () use ($account, $id, $secret): void {
@@ -542,6 +586,7 @@ final class SessionLedger
                 ->where('purpose', 'session-admission')->whereNull('ended_at')->update([
                     'ended_at' => $at, 'secret_verifier' => str_repeat('0', 64),
                 ]);
+            $this->recordAllSessionsLogout($account, $current);
 
             return true;
         }, 3);
@@ -580,6 +625,7 @@ final class SessionLedger
                 $id = CanonicalIdentifier::fromString($session->id);
                 if ($session->state === 'Active' && ! $this->expire($id, $session, $this->limits($account))) {
                     $this->end($id, 'Revoked', 'Holder selected revocation');
+                    $this->recordSessionRevocation($account, $id, 'sessions.revoke_own');
                 }
             }
 

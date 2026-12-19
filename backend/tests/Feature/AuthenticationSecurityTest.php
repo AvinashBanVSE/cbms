@@ -1378,13 +1378,24 @@ final class AuthenticationSecurityTest extends TestCase
         $current = CanonicalIdentifier::fromString($holder['id']);
         $targetId = CanonicalIdentifier::fromString($target['id']);
         $outsideId = CanonicalIdentifier::fromString($outside['id']);
+        $revocationEvents = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSION_REVOKED)->count();
         $this->denied(fn () => $ledger->revokeOwn($account, $current, $holder['secret'], 'wrong', null, [$targetId]), 'Session revocation rejected.');
         $this->denied(fn () => $ledger->revokeOwn($account, $current, $holder['secret'], self::PASSWORD, null, [$targetId, $outsideId]), 'Session revocation rejected.');
+        self::assertSame($revocationEvents, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSION_REVOKED)->count());
         $this->assertDatabaseHas('normal_sessions', ['id' => $targetId->value, 'state' => 'Active']);
 
         $ledger->revokeOwn($account, $current, $holder['secret'], self::PASSWORD, null, [$targetId]);
 
         $this->assertDatabaseHas('normal_sessions', ['id' => $targetId->value, 'state' => 'Revoked']);
+        self::assertSame($revocationEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSION_REVOKED)->count());
+        $remoteRevoke = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSION_REVOKED)
+            ->where('payload->session', $targetId->value)->first();
+        self::assertNotNull($remoteRevoke);
+        $remoteRevokePayload = json_decode((string) $remoteRevoke->payload, true, 512, JSON_THROW_ON_ERROR);
+        ksort($remoteRevokePayload);
+        self::assertSame(['account' => $account->value, 'operation' => 'sessions.revoke_own', 'session' => $targetId->value],
+            $remoteRevokePayload);
+        self::assertStringNotContainsString($holder['secret'], (string) $remoteRevoke->payload);
         $this->assertDatabaseHas('normal_sessions', ['id' => $outsideId->value, 'state' => 'Active']);
         $this->assertDatabaseHas('normal_sessions', ['id' => $current->value, 'state' => 'Active']);
     }
@@ -1463,10 +1474,20 @@ final class AuthenticationSecurityTest extends TestCase
         $enrollment = $this->proofs->beginEnrollment($account, self::PASSWORD);
         $current = CanonicalIdentifier::fromString($holder['id']);
         $this->assertSame([['id' => $current->value, 'client' => 'web', 'current' => true]], $ledger->ownActive($account, $current, $holder['secret']));
+        $allLogoutEvents = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL)->count();
         $this->denied(fn () => $ledger->logoutAll($account, $current, $holder['secret'], 'wrong', null), 'Session revocation rejected.');
+        self::assertSame($allLogoutEvents, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL)->count());
 
         $ledger->logoutAll($account, $current, $holder['secret'], self::PASSWORD, null);
+        self::assertSame($allLogoutEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL)->count());
+        $allLogout = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL)
+            ->where('payload->session', $current->value)->first();
+        self::assertNotNull($allLogout);
+        self::assertSame(['account' => $account->value, 'session' => $current->value],
+            json_decode((string) $allLogout->payload, true, 512, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString($holder['secret'], (string) $allLogout->payload);
         $ledger->logoutAll($account, $current, $holder['secret'], self::PASSWORD, null);
+        self::assertSame($allLogoutEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL)->count());
         $next = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $nextId = CanonicalIdentifier::fromString($next['id']);
         $ledger->logout($account, $nextId, $next['secret']);

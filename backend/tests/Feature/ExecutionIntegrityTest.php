@@ -43,7 +43,8 @@ final class ExecutionIntegrityTest extends TestCase
         $events = app(EventRegistry::class);
 
         self::assertSame($events, app(EventRegistry::class));
-        foreach ([SecurityEventContracts::LOGIN_SUCCEEDED, SecurityEventContracts::TOKEN_REPLAY, SecurityEventContracts::SESSION_REVOKED, SecurityEventContracts::RECOVERY_INITIATED,
+        foreach ([SecurityEventContracts::LOGIN_SUCCEEDED, SecurityEventContracts::TOKEN_REPLAY, SecurityEventContracts::SESSION_REVOKED,
+            SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, SecurityEventContracts::RECOVERY_INITIATED,
             SecurityEventContracts::RECOVERY_COMPLETED] as $event) {
             self::assertSame('security', $events->owner($event));
         }
@@ -80,6 +81,7 @@ final class ExecutionIntegrityTest extends TestCase
             'account' => $account, 'flow' => $session, 'purpose' => 'admin-password',
         ]);
         $events->assertPayload(SecurityEventContracts::TOKEN_REPLAY, ['account' => $account, 'session' => $session]);
+        $events->assertPayload(SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, ['account' => $account, 'session' => $session]);
         try {
             $execution->execute('security', SecurityEventContracts::TOKEN_REPLAY, 'fixture-context',
                 'replay-secret-in-payload', hash('sha256', 'replay-secret-in-payload'), 'fixture-actor',
