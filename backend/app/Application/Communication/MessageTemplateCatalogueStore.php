@@ -90,12 +90,8 @@ final class MessageTemplateCatalogueStore
         LogicalMessageTemplateState $next,
         CanonicalIdentifier $actor,
         string $reason,
-        ?CanonicalIdentifier $applicabilityReference = null,
-        ?CanonicalIdentifier $validationReference = null,
-        ?CanonicalIdentifier $impactReviewReference = null,
     ): int {
-        return DB::transaction(function () use ($template, $expectedRevision, $next, $actor, $reason,
-            $applicabilityReference, $validationReference, $impactReviewReference): int {
+        return DB::transaction(function () use ($template, $expectedRevision, $next, $actor, $reason): int {
             $this->requireReason($reason);
             SecurityChangeFence::acquire();
             $row = $this->lock($template);
@@ -103,19 +99,13 @@ final class MessageTemplateCatalogueStore
             if ($row['revision'] !== $expectedRevision || ! $current->allowsTransitionTo($next)) {
                 throw new InvalidArgumentException('Message template transition is unavailable or stale.');
             }
-            if (in_array($next, [LogicalMessageTemplateState::Active], true)
-                && ($applicabilityReference === null || $validationReference === null || $impactReviewReference === null)) {
-                throw new InvalidArgumentException('Message template activation evidence is unavailable.');
-            }
-            if (in_array($next, [LogicalMessageTemplateState::Inactive, LogicalMessageTemplateState::Archived], true)
-                && $impactReviewReference === null) {
-                throw new InvalidArgumentException('Message template lifecycle impact evidence is unavailable.');
-            }
+            $evidence = $this->evidence->forTemplate($row, $next === LogicalMessageTemplateState::Active);
             $revision = $expectedRevision + 1;
             $after = [...$this->snapshot($row), 'state' => $next->value, 'revision' => $revision,
-                'applicability_reference' => $applicabilityReference?->value,
-                'validation_reference' => $validationReference?->value,
-                'impact_review_reference' => $impactReviewReference?->value];
+                'applicability_reference' => $evidence['applicability']['reference'] ?? null,
+                'validation_reference' => $evidence['validation']['reference'] ?? null,
+                'impact_review_reference' => $evidence['impact_review']['reference'],
+                'lifecycle_evidence' => $evidence];
             $operation = match ($next) {
                 LogicalMessageTemplateState::Active => 'message_templates.activate',
                 LogicalMessageTemplateState::Inactive => 'message_templates.deactivate',
@@ -125,9 +115,10 @@ final class MessageTemplateCatalogueStore
             $this->authority->verify($operation, $actor, $this->snapshot($row), $after, $reason);
             $action = self::TRANSITION_ACTIONS[$next->value];
             $historySnapshot = [...$this->snapshotWithState($row, $next, $revision),
-                'applicability_reference' => $applicabilityReference?->value,
-                'validation_reference' => $validationReference?->value,
-                'impact_review_reference' => $impactReviewReference->value];
+                'applicability_reference' => $evidence['applicability']['reference'] ?? null,
+                'validation_reference' => $evidence['validation']['reference'] ?? null,
+                'impact_review_reference' => $evidence['impact_review']['reference'],
+                'lifecycle_evidence' => $evidence];
             $this->appendHistory($row['id'], $revision, $action, $current->value, $next->value, $actor, $reason,
                 $historySnapshot);
             DB::table('communication_message_templates')->where('id', $row['id'])->update([
@@ -177,7 +168,10 @@ final class MessageTemplateCatalogueStore
         }, 3);
     }
 
-    public function __construct(private readonly AuthorityChangeGuard $authority) {}
+    public function __construct(
+        private readonly AuthorityChangeGuard $authority,
+        private readonly MessageTemplateLifecycleEvidenceResolver $evidence,
+    ) {}
 
     /** @return array{id:string,namespace:string,code:string,friendly_name:string,description:string,applicability:string,state:string,revision:int} */
     private function lock(CanonicalIdentifier $template): array

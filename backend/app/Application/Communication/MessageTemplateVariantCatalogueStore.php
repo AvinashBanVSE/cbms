@@ -14,10 +14,14 @@ use JsonException;
 /** Persists non-serving Draft/Discarded variant versions under a stable channel/language identity. */
 final readonly class MessageTemplateVariantCatalogueStore
 {
+    private MessageTemplateLifecycleEvidenceResolver $evidence;
+
     public function __construct(
         private AuthorityChangeGuard $authority,
         private MessageTemplateContractRegistry $contracts,
-    ) {}
+    ) {
+        $this->evidence = new MessageTemplateLifecycleEvidenceResolver($contracts);
+    }
 
     /** @param array<string,mixed> $applicability */
     public function createDraft(
@@ -161,14 +165,10 @@ final readonly class MessageTemplateVariantCatalogueStore
     public function publishDraft(
         CanonicalIdentifier $version,
         int $expectedRevision,
-        CanonicalIdentifier $applicability,
-        CanonicalIdentifier $validation,
-        CanonicalIdentifier $impactReview,
         CanonicalIdentifier $actor,
         string $reason,
     ): int {
-        return DB::transaction(function () use ($version, $expectedRevision, $applicability, $validation,
-            $impactReview, $actor, $reason): int {
+        return DB::transaction(function () use ($version, $expectedRevision, $actor, $reason): int {
             $this->requireReason($reason);
             $initial = $this->identity($version);
             SecurityChangeFence::acquire();
@@ -184,9 +184,11 @@ final readonly class MessageTemplateVariantCatalogueStore
                 $row['contract_version'], $row['source']);
             $revision = $expectedRevision + 1;
             $before = $this->snapshot($variant, $row);
+            $evidence = $this->evidence->forVariant($parent, $variant, $row);
             $after = [...$before, 'revision' => $revision, 'state' => MessageTemplateVariantVersionState::Published->value,
-                'applicability_reference' => $applicability->value, 'validation_reference' => $validation->value,
-                'impact_review_reference' => $impactReview->value];
+                'applicability_reference' => $evidence['applicability']['reference'],
+                'validation_reference' => $evidence['validation']['reference'],
+                'impact_review_reference' => $evidence['impact_review']['reference'], 'lifecycle_evidence' => $evidence];
             $this->authority->verify('message_template_variants.publish', $actor, $before, $after, $reason);
             $this->appendHistory($row['id'], $revision, 'published', $row['state'],
                 MessageTemplateVariantVersionState::Published->value, $actor, $reason, $after);
@@ -203,14 +205,10 @@ final readonly class MessageTemplateVariantCatalogueStore
         CanonicalIdentifier $version,
         int $expectedRevision,
         int $expectedGeneration,
-        CanonicalIdentifier $applicability,
-        CanonicalIdentifier $validation,
-        CanonicalIdentifier $impactReview,
         CanonicalIdentifier $actor,
         string $reason,
     ): int {
-        return DB::transaction(function () use ($version, $expectedRevision, $expectedGeneration, $applicability,
-            $validation, $impactReview, $actor, $reason): int {
+        return DB::transaction(function () use ($version, $expectedRevision, $expectedGeneration, $actor, $reason): int {
             $this->requireReason($reason);
             $initial = $this->identity($version);
             SecurityChangeFence::acquire();
@@ -234,19 +232,22 @@ final readonly class MessageTemplateVariantCatalogueStore
                 throw new InvalidArgumentException('Effective message template version selection is stale.');
             }
             $nextGeneration = $generation + 1;
+            $evidence = $this->evidence->forVariant($parent, $variant, $row, $nextGeneration);
             $before = ['template_id' => $variant['template_id'], 'variant_id' => $variant['id'],
                 'generation' => $generation, 'version_id' => $current?->version_id];
             $after = ['template_id' => $variant['template_id'], 'variant_id' => $variant['id'],
                 'generation' => $nextGeneration, 'version_id' => $row['id'], 'version_revision' => $row['revision'],
-                'version_state' => $row['state'], 'applicability_reference' => $applicability->value,
-                'validation_reference' => $validation->value, 'impact_review_reference' => $impactReview->value];
+                'version_state' => $row['state'], 'applicability_reference' => $evidence['applicability']['reference'],
+                'validation_reference' => $evidence['validation']['reference'],
+                'impact_review_reference' => $evidence['impact_review']['reference'], 'lifecycle_evidence' => $evidence];
             $this->authority->verify('message_template_variants.select_effective', $actor, $before, $after, $reason);
             $snapshot = [...$after, 'previous_version_id' => $current?->version_id];
             DB::table('communication_message_template_effective_version_history')->insert([
                 'id' => CanonicalIdentifier::generate()->value, 'variant_id' => $variant['id'],
                 'generation' => $nextGeneration, 'previous_version_id' => $current?->version_id,
-                'version_id' => $row['id'], 'applicability_reference' => $applicability->value,
-                'validation_reference' => $validation->value, 'impact_review_reference' => $impactReview->value,
+                'version_id' => $row['id'], 'applicability_reference' => $evidence['applicability']['reference'],
+                'validation_reference' => $evidence['validation']['reference'],
+                'impact_review_reference' => $evidence['impact_review']['reference'],
                 'actor_reference' => $actor->value, 'reason' => $reason,
                 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'recorded_at' => now(),
             ]);
@@ -335,16 +336,18 @@ final readonly class MessageTemplateVariantCatalogueStore
         return ['template_id' => $row->template_id, 'variant_id' => $row->variant_id];
     }
 
-    /** @return array{id:string,state:string} */
+    /** @return array{id:string,state:string,applicability:string} */
     private function lockParent(CanonicalIdentifier $template, bool $allowArchived = false): array
     {
-        $row = DB::table('communication_message_templates')->where('id', $template->value)->lockForUpdate()->first(['id', 'state']);
+        $row = DB::table('communication_message_templates')->where('id', $template->value)
+            ->lockForUpdate()->first(['id', 'state', 'applicability']);
         if ($row === null || ! is_string($row->id ?? null) || ! is_string($row->state ?? null)
+            || ! is_string($row->applicability ?? null)
             || (! $allowArchived && LogicalMessageTemplateState::from($row->state) === LogicalMessageTemplateState::Archived)) {
             throw new InvalidArgumentException('Message template is unavailable for variant changes.');
         }
 
-        return ['id' => $row->id, 'state' => $row->state];
+        return ['id' => $row->id, 'state' => $row->state, 'applicability' => $row->applicability];
     }
 
     /** @return array{id:string,template_id:string,channel:string,language:string,applicability:string} */

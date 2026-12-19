@@ -62,6 +62,7 @@ use App\Application\Communication\MessageTemplateCatalogueStore;
 use App\Application\Communication\MessageTemplateContract;
 use App\Application\Communication\MessageTemplateContractRegistry;
 use App\Application\Communication\MessageTemplateField;
+use App\Application\Communication\MessageTemplateLifecycleEvidenceResolver;
 use App\Application\Communication\MessageTemplateVariantCatalogueStore;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
@@ -598,14 +599,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->grant($root, 'message_templates.register');
         $this->grant($root, 'message_template_variants.create_draft');
         $this->grant($root, 'message_template_variants.discard_draft');
+        $this->grant($root, 'message_template_variants.publish');
 
-        $guard = new AuthenticatedMessageTemplateChange($this->evaluator, $root, $session, self::SECRET, $this);
-        $template = (new MessageTemplateCatalogueStore($guard))->register('security', 'variant.notice',
-            'Variant notice', 'Authenticated variant draft regression', ['purpose' => 'account.security'],
-            $root->account, 'register authenticated variant template');
         $contracts = new MessageTemplateContractRegistry;
         $contracts->register(new MessageTemplateContract('account.security', 1, 'account.security', 'email', 'en',
             false, 'plain_text', [new MessageTemplateField('account.name', 'string', true)], 4096));
+        $evidenceResolver = new MessageTemplateLifecycleEvidenceResolver($contracts);
+        $guard = new AuthenticatedMessageTemplateChange($this->evaluator, $root, $session, self::SECRET, $this,
+            $evidenceResolver);
+        $template = (new MessageTemplateCatalogueStore($guard, $evidenceResolver))->register('security', 'variant.notice',
+            'Variant notice', 'Authenticated variant draft regression', ['purpose' => 'account.security'],
+            $root->account, 'register authenticated variant template');
         $store = new MessageTemplateVariantCatalogueStore($guard, $contracts);
         $create = fn (CanonicalIdentifier $actor, string $reason) => $store->createDraft($template, 'email', 'en',
             ['purpose' => 'account.security'], 'account.security', 1, 'Hello {{account.name}}', $actor, $reason);
@@ -634,14 +638,55 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($variantId, DB::table('communication_message_template_variant_versions')
             ->where('id', $second->value)->value('variant_id'));
 
+        $templateRow = DB::table('communication_message_templates')->where('id', $template->value)->first();
+        $variantRow = DB::table('communication_message_template_variants')->where('id', $variantId)->first();
+        $versionRow = DB::table('communication_message_template_variant_versions')->where('id', $second->value)->first();
+        $evidence = $evidenceResolver->forVariant(
+            ['id' => $templateRow->id, 'applicability' => $templateRow->applicability],
+            ['id' => $variantRow->id, 'template_id' => $variantRow->template_id, 'channel' => $variantRow->channel,
+                'language' => $variantRow->language, 'applicability' => $variantRow->applicability],
+            ['id' => $versionRow->id, 'version' => (int) $versionRow->version, 'revision' => (int) $versionRow->revision,
+                'contract_identity' => $versionRow->contract_identity, 'contract_version' => (int) $versionRow->contract_version,
+                'source' => $versionRow->source]);
+        $before = ['template_id' => $template->value, 'variant_id' => $variantId, 'version_id' => $second->value,
+            'version' => 2, 'revision' => 1, 'channel' => 'email', 'language' => 'en',
+            'applicability' => ['purpose' => 'account.security'], 'state' => 'draft',
+            'contract_identity' => 'account.security', 'contract_version' => 1, 'source' => 'Hello {{account.name}}'];
+        $after = [...$before, 'revision' => 2, 'state' => 'published',
+            'applicability_reference' => $evidence['applicability']['reference'],
+            'validation_reference' => $evidence['validation']['reference'],
+            'impact_review_reference' => $evidence['impact_review']['reference'], 'lifecycle_evidence' => $evidence];
+        $mismatched = $after;
+        $mismatched['lifecycle_evidence']['validation']['source_sha256'] = hash('sha256', 'different source');
+        $this->deny(fn () => DB::transaction(function () use ($guard, $root, $before, $mismatched): void {
+            SecurityChangeFence::acquire();
+            $guard->verify('message_template_variants.publish', $root->account, $before, $mismatched,
+                'reject mismatched validation evidence');
+        }));
+        self::assertSame(2, $store->publishDraft($second, 1, $root->account, 'publish authenticated version'));
+        $publishedHistory = DB::table('communication_message_template_variant_history')
+            ->where('version_id', $second->value)->where('action', 'published')->value('snapshot');
+        self::assertIsString($publishedHistory);
+        self::assertSame($second->value, json_decode($publishedHistory, true, flags: JSON_THROW_ON_ERROR)
+            ['lifecycle_evidence']['validation']['version_id']);
+        $this->deny(fn () => DB::transaction(function () use ($guard, $root, $before, $after): void {
+            SecurityChangeFence::acquire();
+            $guard->verify('message_template_variants.publish', $root->account, $before, $after,
+                'reject stale pre-publication evidence');
+        }));
+
         $provider = $this->business('provider');
         [$providerActor, $providerSession] = $this->account($provider);
         $foreignGuard = new AuthenticatedMessageTemplateChange($this->evaluator, $providerActor, $providerSession,
-            self::SECRET, $this);
+            self::SECRET, $this, new MessageTemplateLifecycleEvidenceResolver($contracts));
         $foreignStore = new MessageTemplateVariantCatalogueStore($foreignGuard, $contracts);
         $this->deny(fn () => $foreignStore->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
             'account.security', 1, 'Hello {{account.name}}', $providerActor->account, 'foreign actor attempt'));
-        self::assertSame(2, DB::table('communication_message_template_variant_versions')->count());
+        $third = $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
+            'account.security', 1, 'Welcome {{account.name}}', $root->account, 'create unauthorized publish fixture');
+        $this->deny(fn () => $foreignStore->publishDraft($third, 1, $providerActor->account,
+            'foreign actor cannot publish'));
+        self::assertSame(3, DB::table('communication_message_template_variant_versions')->count());
     }
 
     public function test_session_policy_requires_exact_jurisdiction_scope_and_current_permission(): void

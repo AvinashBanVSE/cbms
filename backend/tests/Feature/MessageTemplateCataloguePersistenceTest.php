@@ -10,6 +10,7 @@ use App\Application\Communication\MessageTemplateCatalogueStore;
 use App\Application\Communication\MessageTemplateContract;
 use App\Application\Communication\MessageTemplateContractRegistry;
 use App\Application\Communication\MessageTemplateField;
+use App\Application\Communication\MessageTemplateLifecycleEvidenceResolver;
 use App\Application\Communication\MessageTemplateVariantCatalogueStore;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
@@ -41,7 +42,7 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
 
     public function test_template_metadata_uses_stable_identity_draft_only_edits_and_append_only_history(): void
     {
-        $store = new MessageTemplateCatalogueStore($this);
+        $store = new MessageTemplateCatalogueStore($this, $this->evidenceResolver());
         $actor = CanonicalIdentifier::generate();
         $template = $store->register('auth', 'credential.setup', 'Credential setup', 'Initial setup message',
             ['purpose' => 'credential.setup', 'module' => 'accounts'], $actor, 'register protected-purpose template');
@@ -60,36 +61,34 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
 
     public function test_activation_requires_current_evidence_and_lifecycle_is_terminal_after_archive(): void
     {
-        $store = new MessageTemplateCatalogueStore($this);
+        $store = new MessageTemplateCatalogueStore($this, $this->evidenceResolver());
         $actor = CanonicalIdentifier::generate();
         $template = $store->register('security', 'login.notice', 'Login notice', 'A sign-in notification',
             ['purpose' => 'session.security'], $actor, 'register login notice');
-        try {
-            $store->transition($template, 1, LogicalMessageTemplateState::Active, $actor, 'activate without evidence');
-            self::fail('Activation without applicability, validation and impact evidence was accepted.');
-        } catch (InvalidArgumentException $exception) {
-            self::assertSame('Message template activation evidence is unavailable.', $exception->getMessage());
-        }
-        $evidence = CanonicalIdentifier::generate();
         self::assertSame(2, $store->transition($template, 1, LogicalMessageTemplateState::Active, $actor,
-            'activate reviewed template', $evidence, CanonicalIdentifier::generate(), CanonicalIdentifier::generate()));
+            'activate reviewed template'));
         self::assertSame(LogicalMessageTemplateState::Active->value,
             DB::table('communication_message_templates')->where('id', $template->value)->value('state'));
+        $activation = json_decode((string) DB::table('communication_message_template_history')->where('template_id', $template->value)
+            ->where('action', 'activated')->value('snapshot'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame($activation['lifecycle_evidence']['applicability']['reference'], $activation['applicability_reference']);
+        self::assertSame('valid', $activation['lifecycle_evidence']['validation']['result']);
+        self::assertContains('message and pending-delivery records are not implemented',
+            $activation['lifecycle_evidence']['impact_review']['limitations']);
         self::assertSame(3, $store->transition($template, 2, LogicalMessageTemplateState::Inactive, $actor,
-            'stop new selection', impactReviewReference: CanonicalIdentifier::generate()));
+            'stop new selection'));
         self::assertSame(4, $store->transition($template, 3, LogicalMessageTemplateState::Archived, $actor,
-            'archive after impact review', impactReviewReference: CanonicalIdentifier::generate()));
+            'archive after impact review'));
         self::assertSame(LogicalMessageTemplateState::Archived->value,
             DB::table('communication_message_templates')->where('id', $template->value)->value('state'));
         self::assertSame(4, DB::table('communication_message_template_history')->where('template_id', $template->value)->count());
         $this->expectException(InvalidArgumentException::class);
-        $store->transition($template, 4, LogicalMessageTemplateState::Active, $actor, 'attempt resurrection',
-            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), CanonicalIdentifier::generate());
+        $store->transition($template, 4, LogicalMessageTemplateState::Active, $actor, 'attempt resurrection');
     }
 
     public function test_authorization_denial_rolls_back_template_write_and_database_rejects_bypass(): void
     {
-        $store = new MessageTemplateCatalogueStore($this);
+        $store = new MessageTemplateCatalogueStore($this, $this->evidenceResolver());
         $actor = CanonicalIdentifier::generate();
         $this->denyWrites = true;
         try {
@@ -110,7 +109,7 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
 
     public function test_nested_secret_metadata_and_duplicate_identity_are_rejected(): void
     {
-        $store = new MessageTemplateCatalogueStore($this);
+        $store = new MessageTemplateCatalogueStore($this, $this->evidenceResolver());
         $actor = CanonicalIdentifier::generate();
         try {
             $store->register('auth', 'otp', 'OTP', 'Authentication code',
@@ -130,7 +129,7 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         $actor = CanonicalIdentifier::generate();
         $template = $this->registerTemplate($actor, 'variant lifecycle parent');
         $store = $this->variantStore();
-        $version = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+        $version = $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
             'account.security', 1, 'Hello {{account.name}}', $actor, 'create English security variant');
 
         self::assertSame('draft', DB::table('communication_message_template_variant_versions')
@@ -155,7 +154,7 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         $template = $this->registerTemplate($actor, 'safe variant parent');
         $store = $this->variantStore();
         try {
-            $store->createDraft($template, 'sms', 'en', ['scope' => 'account.security'],
+            $store->createDraft($template, 'sms', 'en', ['purpose' => 'account.security'],
                 'account.security', 1, 'Hello {{account.name}}', $actor, 'wrong channel contract');
             self::fail('A mismatched channel contract was accepted.');
         } catch (InvalidArgumentException $exception) {
@@ -163,7 +162,7 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         }
         foreach (['Visit https://example.test', 'Hello {{unregistered.field}}', 'Hello {{account.name'] as $unsafe) {
             try {
-                $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+                $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
                     'account.security', 1, $unsafe, $actor, 'reject invalid source');
                 self::fail('Unsafe or invalid message source was accepted.');
             } catch (InvalidArgumentException) {
@@ -177,10 +176,10 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         } catch (InvalidArgumentException) {
             self::assertSame(0, DB::table('communication_message_template_variants')->count());
         }
-        $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+        $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
             'account.security', 1, 'Hello {{account.name}}', $actor, 'create valid variant');
         $this->expectException(InvalidArgumentException::class);
-        $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+        $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
             'account.security', 1, 'Hello {{account.name}}', $actor, 'duplicate stable variant');
     }
 
@@ -189,35 +188,28 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         $actor = CanonicalIdentifier::generate();
         $template = $this->registerTemplate($actor, 'publishable variant parent');
         $store = $this->variantStore();
-        $applicability = CanonicalIdentifier::generate();
-        $validation = CanonicalIdentifier::generate();
-        $impact = CanonicalIdentifier::generate();
-        $first = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+        $first = $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
             'account.security', 1, 'Hello {{account.name}}', $actor, 'create first version');
         try {
-            $store->publishDraft($first, 2, $applicability, $validation, $impact, $actor, 'stale publication');
+            $store->publishDraft($first, 2, $actor, 'stale publication');
             self::fail('A stale variant revision was published.');
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Message template variant transition is unavailable or stale.', $exception->getMessage());
         }
-        self::assertSame(2, $store->publishDraft($first, 1, $applicability, $validation, $impact,
-            $actor, 'publish reviewed first version'));
+        self::assertSame(2, $store->publishDraft($first, 1, $actor, 'publish reviewed first version'));
         self::assertSame('published', DB::table('communication_message_template_variant_versions')
             ->where('id', $first->value)->value('state'));
-        self::assertSame(1, $store->selectEffectiveVersion($first, 2, 0, $applicability, $validation,
-            $impact, $actor, 'select first effective version'));
+        self::assertSame(1, $store->selectEffectiveVersion($first, 2, 0, $actor, 'select first effective version'));
         self::assertSame($first->value, DB::table('communication_message_template_effective_versions')
             ->where('variant_id', DB::table('communication_message_template_variant_versions')
                 ->where('id', $first->value)->value('variant_id'))->value('version_id'));
 
-        $second = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+        $second = $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
             'account.security', 1, 'Welcome {{account.name}}', $actor, 'create replacement version');
         self::assertSame(2, (int) DB::table('communication_message_template_variant_versions')
             ->where('id', $second->value)->value('version'));
-        self::assertSame(2, $store->publishDraft($second, 1, CanonicalIdentifier::generate(),
-            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), $actor, 'publish replacement version'));
-        self::assertSame(2, $store->selectEffectiveVersion($second, 2, 1, CanonicalIdentifier::generate(),
-            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), $actor, 'select replacement version'));
+        self::assertSame(2, $store->publishDraft($second, 1, $actor, 'publish replacement version'));
+        self::assertSame(2, $store->selectEffectiveVersion($second, 2, 1, $actor, 'select replacement version'));
         self::assertSame('published', DB::table('communication_message_template_variant_versions')
             ->where('id', $first->value)->value('state'));
         self::assertSame($second->value, DB::table('communication_message_template_effective_versions')
@@ -235,19 +227,16 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         $actor = CanonicalIdentifier::generate();
         $template = $this->registerTemplate($actor, 'guarded effective parent');
         $store = $this->variantStore();
-        $version = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+        $version = $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
             'account.security', 1, 'Hello {{account.name}}', $actor, 'create guarded effective draft');
-        $evidence = [CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), CanonicalIdentifier::generate()];
-        $store->publishDraft($version, 1, $evidence[0], $evidence[1], $evidence[2], $actor, 'publish guarded draft');
+        $store->publishDraft($version, 1, $actor, 'publish guarded draft');
         try {
-            $store->selectEffectiveVersion($version, 2, 1, $evidence[0], $evidence[1], $evidence[2],
-                $actor, 'stale first selection');
+            $store->selectEffectiveVersion($version, 2, 1, $actor, 'stale first selection');
             self::fail('A selection with a stale generation was accepted.');
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Effective message template version selection is stale.', $exception->getMessage());
         }
-        $store->selectEffectiveVersion($version, 2, 0, $evidence[0], $evidence[1], $evidence[2],
-            $actor, 'select guarded draft');
+        $store->selectEffectiveVersion($version, 2, 0, $actor, 'select guarded draft');
         try {
             DB::transaction(fn () => DB::table('communication_message_template_effective_versions')
                 ->where('version_id', $version->value)->update(['generation' => 9]), attempts: 1);
@@ -263,7 +252,7 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         $actor = CanonicalIdentifier::generate();
         $template = $this->registerTemplate($actor, 'guarded variant parent');
         $store = $this->variantStore();
-        $version = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+        $version = $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
             'account.security', 1, 'Hello {{account.name}}', $actor, 'create guarded variant');
         try {
             DB::transaction(fn () => DB::table('communication_message_template_variant_versions')
@@ -273,9 +262,9 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
             self::assertSame('Hello {{account.name}}', DB::table('communication_message_template_variant_versions')
                 ->where('id', $version->value)->value('source'));
         }
-        $templateStore = new MessageTemplateCatalogueStore($this);
+        $templateStore = new MessageTemplateCatalogueStore($this, $this->evidenceResolver());
         $templateStore->transition($template, 1, LogicalMessageTemplateState::Archived, $actor,
-            'archive parent for boundary test', impactReviewReference: CanonicalIdentifier::generate());
+            'archive parent for boundary test');
         $this->expectException(InvalidArgumentException::class);
         $store->editDraft($version, 1, 'account.security', 1, 'After archive {{account.name}}',
             $actor, 'attempt edit under archived parent');
@@ -288,7 +277,7 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         $store = $this->variantStore();
         $this->denyWrites = true;
         try {
-            $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+            $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
                 'account.security', 1, 'Hello {{account.name}}', $actor, 'denied variant create');
             self::fail('Unauthorized variant creation was accepted.');
         } catch (InvalidArgumentException $exception) {
@@ -300,16 +289,31 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
 
     private function registerTemplate(CanonicalIdentifier $actor, string $reason): CanonicalIdentifier
     {
-        return (new MessageTemplateCatalogueStore($this))->register('security', 'account.notice',
+        return (new MessageTemplateCatalogueStore($this, $this->evidenceResolver()))->register('security', 'account.notice',
             'Account notice', 'Security account notice', ['purpose' => 'account.security'], $actor, $reason);
     }
 
     private function variantStore(): MessageTemplateVariantCatalogueStore
     {
-        $contracts = new MessageTemplateContractRegistry;
-        $contracts->register(new MessageTemplateContract('account.security', 1, 'account.security', 'email', 'en',
-            false, 'plain_text', [new MessageTemplateField('account.name', 'string', true)], 4096));
+        $contracts = $this->contracts();
 
         return new MessageTemplateVariantCatalogueStore($this, $contracts);
+    }
+
+    private function evidenceResolver(): MessageTemplateLifecycleEvidenceResolver
+    {
+        return new MessageTemplateLifecycleEvidenceResolver($this->contracts());
+    }
+
+    private function contracts(): MessageTemplateContractRegistry
+    {
+        $contracts = new MessageTemplateContractRegistry;
+        foreach (['account.security', 'session.security', 'credential.setup'] as $purpose) {
+            $identity = $purpose;
+            $contracts->register(new MessageTemplateContract($identity, 1, $purpose, 'email', 'en',
+                false, 'plain_text', [new MessageTemplateField('account.name', 'string', true)], 4096));
+        }
+
+        return $contracts;
     }
 }

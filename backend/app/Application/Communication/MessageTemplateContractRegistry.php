@@ -26,4 +26,15 @@ final class MessageTemplateContractRegistry
         return $this->contracts[$identity.':'.$version]
             ?? throw new InvalidArgumentException('Message template contract is unavailable.');
     }
+
+    public function supportsPurpose(string $purpose): bool
+    {
+        foreach ($this->contracts as $contract) {
+            if ($contract->purpose === $purpose) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
