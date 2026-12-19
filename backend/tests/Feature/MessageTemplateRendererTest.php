@@ -11,6 +11,7 @@ use App\Application\Communication\MessageTemplateRenderer;
 use App\Application\Communication\MessageTemplateRenderMode;
 use App\Application\Communication\RecoveryNoticeEmailEligibility;
 use App\Application\Communication\RecoveryNoticePurposeContract;
+use App\Application\Communication\RecoveryNoticeSystemPrincipal;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
