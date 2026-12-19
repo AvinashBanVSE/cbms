@@ -91,6 +91,7 @@ final readonly class MessageTemplateRenderer
     public function validateSource(string $identity, int $version, string $source): void
     {
         $contract = $this->contracts->require($identity, $version);
+        RecoveryNoticePurposeContract::assertSource($identity, $source);
         if ($source === '' || strlen($source) > $contract->maximumBytes) {
             throw new InvalidArgumentException('Message template source is unavailable.');
         }

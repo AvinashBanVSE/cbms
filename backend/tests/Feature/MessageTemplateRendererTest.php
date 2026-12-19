@@ -9,11 +9,32 @@ use App\Application\Communication\MessageTemplateContractRegistry;
 use App\Application\Communication\MessageTemplateField;
 use App\Application\Communication\MessageTemplateRenderer;
 use App\Application\Communication\MessageTemplateRenderMode;
+use App\Application\Communication\RecoveryNoticePurposeContract;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 final class MessageTemplateRendererTest extends TestCase
 {
+    public function test_recovery_notice_uses_fixed_secret_free_email_only_purpose_content(): void
+    {
+        $registry = new MessageTemplateContractRegistry;
+        RecoveryNoticePurposeContract::register($registry);
+        $renderer = new MessageTemplateRenderer($registry);
+        $message = $renderer->render(RecoveryNoticePurposeContract::IDENTITY,
+            RecoveryNoticePurposeContract::VERSION, RecoveryNoticePurposeContract::CONTENT, [], [], MessageTemplateRenderMode::Live);
+
+        self::assertSame('security.recovery_notice', $message->purpose);
+        self::assertSame('email', $message->channel);
+        self::assertSame('en', $message->language);
+        self::assertSame('Administrative recovery was completed for your account.', $message->content);
+        foreach (['OTP', 'password', 'temporary credential', 'recovery proof', 'http://', 'https://'] as $forbidden) {
+            self::assertStringNotContainsString($forbidden, $message->content);
+        }
+        $this->expectException(InvalidArgumentException::class);
+        $renderer->validateSource(RecoveryNoticePurposeContract::IDENTITY,
+            RecoveryNoticePurposeContract::VERSION, 'Recovery completed. Your temporary password is secret.');
+    }
+
     public function test_registered_fields_render_without_evaluating_or_disclosing_unused_values(): void
     {
         $renderer = new MessageTemplateRenderer($this->registry());

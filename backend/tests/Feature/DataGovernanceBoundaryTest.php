@@ -108,7 +108,7 @@ final class DataGovernanceBoundaryTest extends TestCase
         $this->assertFalse($purpose->disposalEligible);
 
         $registry = FoundationDataElements::registry();
-        foreach (['id', 'outbox_event_id', 'account_id', 'recovery_flow_id', 'recovery_purpose', 'recorded_at'] as $field) {
+        foreach (['id', 'outbox_event_id', 'account_id', 'recovery_flow_id', 'recovery_purpose', 'message_purpose', 'recorded_at'] as $field) {
             $element = $registry->get('required_recovery_communication_intents', $field);
             $this->assertSame('sensitive', $element->baseline, $field);
             $this->assertSame('foundation.required-recovery-communication-intents.'.str_replace('_', '-', $field),

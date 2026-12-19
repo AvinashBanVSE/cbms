@@ -7,6 +7,7 @@ namespace App\Application\Security;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Communication\RecoveryNoticePurposeContract;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
@@ -110,6 +111,7 @@ final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
                         'account_id' => $account->value,
                         'recovery_flow_id' => $flow->value,
                         'recovery_purpose' => $purpose->value,
+                        'message_purpose' => RecoveryNoticePurposeContract::PURPOSE,
                         'recorded_at' => now(),
                     ]);
                 }
@@ -129,7 +131,8 @@ final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
             ->join('durable_outbox as o', 'o.id', '=', 'i.outbox_event_id')
             ->where('o.owner', 'security')->where('o.event', self::END)
             ->where('i.account_id', $account->value)->where('i.recovery_flow_id', $flow->value)
-            ->where('i.recovery_purpose', $purpose->value)->count();
+            ->where('i.recovery_purpose', $purpose->value)
+            ->where('i.message_purpose', RecoveryNoticePurposeContract::PURPOSE)->count();
         if ($count !== 1) {
             throw new InvalidArgumentException('Required recovery communication intent unavailable.');
         }

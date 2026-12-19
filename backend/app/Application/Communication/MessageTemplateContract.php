@@ -31,7 +31,7 @@ final readonly class MessageTemplateContract
             || preg_match('/^[a-z][a-z0-9_.-]{0,49}$/D', $channel) !== 1
             || preg_match('/^[a-z]{2,3}(?:-[A-Z]{2})?$/D', $language) !== 1
             || $contentFormat !== 'plain_text'
-            || $maximumBytes < 1 || $maximumBytes > 100_000 || $fields === [] || ! array_is_list($fields)) {
+            || $maximumBytes < 1 || $maximumBytes > 100_000 || ! array_is_list($fields)) {
             throw new InvalidArgumentException('Message template contract is unavailable.');
         }
         $indexed = [];

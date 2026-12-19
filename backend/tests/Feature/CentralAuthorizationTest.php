@@ -73,6 +73,7 @@ use App\Application\Communication\ProviderConfigurationKind;
 use App\Application\Communication\ProviderConfigurationQualificationProbe;
 use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationState;
+use App\Application\Communication\RecoveryNoticeIntentResolver;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Application\Configuration\ConfigurationApprovalGateway;
 use App\Application\Configuration\ConfigurationCommand;
@@ -3333,6 +3334,19 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $intent = DB::table('required_recovery_communication_intents')->where('recovery_flow_id', $flow->value)->sole();
         self::assertSame($target->value, $intent->account_id);
         self::assertSame(AdministrativeRecoveryPurpose::Password->value, $intent->recovery_purpose);
+        self::assertSame('security.recovery_notice', $intent->message_purpose);
+        $notice = (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target);
+        self::assertSame($intent->id, $notice->idempotencyKey);
+        self::assertSame($target->value, $notice->accountId);
+        self::assertSame('security.recovery_notice', $notice->message->purpose);
+        $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $actor->account));
+        DB::table('user_masters')->where('id', $target->value)->update([
+            'email_verified' => false, 'state' => 'Pending Verification', 'version' => 4,
+        ]);
+        $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target));
+        DB::table('user_masters')->where('id', $target->value)->update([
+            'email_verified' => true, 'state' => 'Suspended', 'version' => 5,
+        ]);
         DB::transaction(function () use ($events, $target, $flow): void {
             SecurityChangeFence::acquire();
             $events->completed($target, $flow, AdministrativeRecoveryPurpose::Password);
