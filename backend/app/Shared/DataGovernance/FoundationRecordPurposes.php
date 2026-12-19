@@ -238,6 +238,8 @@ final class FoundationRecordPurposes
             ['communication.channel_effective_contract_history', 4, 'communication_channel_effective_contract_history', 'immutable channel contract selection provenance', 'created'],
             ['communication.provider_configuration', 6, 'communication_provider_configurations', 'current non-serving provider configuration metadata', 'created'],
             ['communication.provider_configuration_history', 4, 'communication_provider_configuration_history', 'immutable provider configuration change provenance', 'created'],
+            ['communication.message_template', 6, 'communication_message_templates', 'current provider-neutral Logical Message Template metadata and applicability', 'effective_end'],
+            ['communication.message_template_history', 4, 'communication_message_template_history', 'immutable Logical Message Template lifecycle and metadata provenance', 'created'],
             ['communication.channel_qualification_evidence', 4, 'communication_channel_qualification_evidence', 'independent version and generation bound provider qualification evidence', 'created'],
             ['communication.provider_configuration_qualification', 4, 'communication_provider_configuration_qualification_evidence', 'independent exact provider configuration version and external rights qualification evidence', 'created'],
         ] as [$code, $category, $table, $purpose, $anchor]) {

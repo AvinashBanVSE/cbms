@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Authorization\CentralAuthorization;
+use App\Application\Execution\TrustedContext;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use SensitiveParameter;
+
+/** Authenticates Main Portal governance before delegating mandatory safeguards. */
+final readonly class AuthenticatedMessageTemplateChange implements AuthorityChangeGuard
+{
+    /** @var list<string> */
+    private const OPERATIONS = [
+        'message_templates.register', 'message_templates.edit_draft', 'message_templates.activate',
+        'message_templates.deactivate', 'message_templates.archive', 'message_templates.view_history',
+    ];
+
+    public function __construct(
+        private CentralAuthorization $authorization,
+        private TrustedContext $actor,
+        private CanonicalIdentifier $session,
+        #[SensitiveParameter] private string $secret,
+        private AuthorityChangeGuard $safeguards,
+    ) {}
+
+    /** @param array<string,mixed> $before
+     * @param  array<string,mixed>  $after
+     */
+    public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+    {
+        if (! in_array($operation, self::OPERATIONS, true) || $actor?->value !== $this->actor->account->value
+            || $reason === '' || trim($reason) !== $reason || strlen($reason) > 500) {
+            throw new InvalidArgumentException('Message template operation is unavailable.');
+        }
+        if ($operation !== 'message_templates.view_history') {
+            SecurityChangeFence::assertHeld();
+        }
+        $mainId = DB::table('main_portal_identity')->where('slot', 1)->value('id');
+        if (! is_string($mainId) || $this->actor->kind !== 'main' || $this->actor->context->value !== $mainId) {
+            throw new InvalidArgumentException('Main Portal message template authority is unavailable.');
+        }
+        $templateId = $operation === 'message_templates.register'
+            ? ($after['id'] ?? null)
+            : ($operation === 'message_templates.view_history'
+                ? ($after['template_id'] ?? null)
+                : ($after['id'] ?? $before['id'] ?? null));
+        if (! is_string($templateId)) {
+            throw new InvalidArgumentException('Message template operation is unavailable.');
+        }
+        try {
+            CanonicalIdentifier::fromString($templateId);
+        } catch (InvalidArgumentException $exception) {
+            throw new InvalidArgumentException('Message template operation is unavailable.', previous: $exception);
+        }
+        if ($operation !== 'message_templates.register'
+            && ! DB::table('communication_message_templates')->where('id', $templateId)->exists()) {
+            throw new InvalidArgumentException('Message template operation is unavailable.');
+        }
+        $this->assertSnapshot($operation, $before, $after, $templateId);
+        $this->authorization->businessGrant($this->actor, $this->session, $this->secret, $operation,
+            CanonicalIdentifier::fromString($mainId));
+        $this->safeguards->verify($operation, $actor, $before, $after, $reason);
+    }
+
+    /**
+     * @param  array<string,mixed>  $before
+     * @param  array<string,mixed>  $after
+     */
+    private function assertSnapshot(string $operation, array $before, array $after, string $id): void
+    {
+        $valid = match ($operation) {
+            'message_templates.register' => $before === [] && ($after['id'] ?? null) === $id
+                && ($after['state'] ?? null) === LogicalMessageTemplateState::Draft->value
+                && ($after['revision'] ?? null) === 1,
+            'message_templates.edit_draft' => ($before['id'] ?? null) === $id && ($after['id'] ?? null) === $id
+                && ($before['namespace'] ?? null) === ($after['namespace'] ?? null)
+                && ($before['code'] ?? null) === ($after['code'] ?? null)
+                && ($before['state'] ?? null) === LogicalMessageTemplateState::Draft->value
+                && ($after['state'] ?? null) === LogicalMessageTemplateState::Draft->value
+                && is_int($before['revision'] ?? null) && ($after['revision'] ?? null) === $before['revision'] + 1,
+            'message_templates.activate' => $this->transition($before, $after, $id,
+                [LogicalMessageTemplateState::Draft->value, LogicalMessageTemplateState::Inactive->value],
+                LogicalMessageTemplateState::Active->value)
+                && $this->reference($after['applicability_reference'] ?? null)
+                && $this->reference($after['validation_reference'] ?? null)
+                && $this->reference($after['impact_review_reference'] ?? null),
+            'message_templates.deactivate' => $this->transition($before, $after, $id,
+                [LogicalMessageTemplateState::Active->value], LogicalMessageTemplateState::Inactive->value)
+                && $this->reference($after['impact_review_reference'] ?? null),
+            'message_templates.archive' => $this->transition($before, $after, $id,
+                [LogicalMessageTemplateState::Draft->value, LogicalMessageTemplateState::Active->value,
+                    LogicalMessageTemplateState::Inactive->value], LogicalMessageTemplateState::Archived->value)
+                && $this->reference($after['impact_review_reference'] ?? null),
+            'message_templates.view_history' => $before === [] && $after === ['template_id' => $id],
+            default => false,
+        };
+        if (! $valid) {
+            throw new InvalidArgumentException('Message template operation evidence is unavailable.');
+        }
+    }
+
+    /** @param array<string,mixed> $before
+     * @param  array<string,mixed>  $after
+     * @param  list<string>  $from
+     */
+    private function transition(array $before, array $after, string $id, array $from, string $to): bool
+    {
+        return ($before['id'] ?? null) === $id && ($after['id'] ?? null) === $id
+            && in_array($before['state'] ?? null, $from, true) && ($after['state'] ?? null) === $to
+            && is_int($before['revision'] ?? null) && ($after['revision'] ?? null) === $before['revision'] + 1;
+    }
+
+    private function reference(mixed $value): bool
+    {
+        if (! is_string($value)) {
+            return false;
+        }
+        try {
+            CanonicalIdentifier::fromString($value);
+
+            return true;
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+    }
+}

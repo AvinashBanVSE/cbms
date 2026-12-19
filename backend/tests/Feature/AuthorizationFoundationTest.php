@@ -176,6 +176,36 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
         $this->rejected(fn () => $registry->get('channel_callbacks.reconcile', 'main'));
     }
 
+    public function test_group_twelve_message_template_operations_are_main_only_sensitive_and_not_auto_granted(): void
+    {
+        $registry = new OperationRegistry(new TypedConfiguration);
+        $this->catalogue->synchronizeFoundation($registry);
+        $keys = [
+            'message_templates.register', 'message_templates.edit_draft', 'message_templates.activate',
+            'message_templates.deactivate', 'message_templates.archive', 'message_templates.view_history',
+        ];
+        $permissions = $this->catalogue->permissionIds($keys);
+        self::assertCount(count($keys), $permissions);
+        foreach ($keys as $key) {
+            $operation = $registry->get($key, 'main');
+            self::assertSame('Communication', $operation->owner);
+            self::assertSame(['main'], $operation->contexts);
+            self::assertNull($operation->recordFamily);
+            self::assertStringContainsString('Group 12', $operation->source);
+            $category = DB::table('authorization_permissions as permission')
+                ->join('authorization_categories as category', 'category.id', '=', 'permission.category_id')
+                ->where('permission.operation_key', $key)->value('category.code');
+            self::assertSame('Sensitive', $category);
+            foreach (['provider', 'organization', 'unit'] as $context) {
+                $this->rejected(fn () => $registry->get($key, $context));
+            }
+        }
+        self::assertSame(0, DB::table('authorization_direct_grants')->whereIn('permission_id', $permissions)->count());
+        foreach (['provider', 'organization', 'distributor', 'shop'] as $type) {
+            self::assertSame([], array_values(array_intersect($keys, FoundationAuthorization::profile($type)['permissions'])));
+        }
+    }
+
     public function test_provider_configuration_lifecycle_operations_are_registered_without_default_grants(): void
     {
         $registry = new OperationRegistry(new TypedConfiguration);
@@ -236,6 +266,7 @@ final class AuthorizationFoundationTest extends TestCase implements DataProtecti
             'session_policy.configure', 'security_policy.configure',
             'channel_catalogue.activate', 'channel_catalogue.deactivate',
             'provider_configuration.configure_draft', 'provider_configuration.activate',
+            'message_templates.activate',
         ];
         $permissions = $this->catalogue->permissionIds($keys);
         $existingGrants = DB::table('authorization_direct_grants')->whereIn('permission_id', $permissions)->count();

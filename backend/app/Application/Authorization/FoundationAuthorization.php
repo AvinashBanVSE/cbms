@@ -88,6 +88,12 @@ final class FoundationAuthorization
                 'Master §11.10; Group 09 §3; Group 06 §§1–2', 'Security');
         }
         foreach ([
+            'message_templates.register' => 'Group 12 §§9.1,9.4, G12.V004–V008',
+            'message_templates.edit_draft' => 'Group 12 §§9.1,9.4, G12.V004–V008',
+            'message_templates.activate' => 'Group 12 §9.4, G12.V004–V008',
+            'message_templates.deactivate' => 'Group 12 §9.4, G12.V004–V008',
+            'message_templates.archive' => 'Group 12 §9.4, G12.V004–V008',
+            'message_templates.view_history' => 'Group 12 §9.4, G12.V004–V008',
             'channel_catalogue.metadata_edit' => 'G12.H002',
             'channel_contract_versions.create_edit' => 'G12.H003',
             'channel_contract_versions.validate' => 'G12.H004',
@@ -99,8 +105,10 @@ final class FoundationAuthorization
             'channel_catalogue.archive' => 'G12.H010',
             'channel_catalogue.view_history' => 'G12.H011',
         ] as $key => $requirement) {
-            $permissions[] = self::permission($operations, $key, 'Sensitive', ['main'],
-                'Group 12 §16.6 '.$requirement.'; Group 06 §§1–2', 'Communication');
+            $source = str_starts_with($key, 'message_templates.')
+                ? $requirement.'; Group 06 §§1–2'
+                : 'Group 12 §16.6 '.$requirement.'; Group 06 §§1–2';
+            $permissions[] = self::permission($operations, $key, 'Sensitive', ['main'], $source, 'Communication');
         }
         foreach ([
             'provider_configuration.configure_draft' => 'Group 12 §8.2 CPR.R002,R008–R012',
