@@ -97,6 +97,8 @@ final class FoundationAuthorization
             'message_template_variants.create_draft' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
             'message_template_variants.edit_draft' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
             'message_template_variants.discard_draft' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
+            'message_template_variants.publish' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
+            'message_template_variants.select_effective' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
             'message_template_variants.view_history' => 'Group 12 §§9.4,12.9, Variant Version lifecycle',
             'channel_catalogue.metadata_edit' => 'G12.H002',
             'channel_contract_versions.create_edit' => 'G12.H003',

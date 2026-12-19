@@ -21,7 +21,8 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
         'message_templates.register', 'message_templates.edit_draft', 'message_templates.activate',
         'message_templates.deactivate', 'message_templates.archive', 'message_templates.view_history',
         'message_template_variants.create_draft', 'message_template_variants.edit_draft',
-        'message_template_variants.discard_draft', 'message_template_variants.view_history',
+        'message_template_variants.discard_draft', 'message_template_variants.publish',
+        'message_template_variants.select_effective', 'message_template_variants.view_history',
     ];
 
     public function __construct(
@@ -120,6 +121,23 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
                 && ($before['state'] ?? null) === MessageTemplateVariantVersionState::Draft->value
                 && ($after['state'] ?? null) === MessageTemplateVariantVersionState::Discarded->value
                 && is_int($before['revision'] ?? null) && ($after['revision'] ?? null) === $before['revision'] + 1,
+            'message_template_variants.publish' => ($before['template_id'] ?? null) === $id
+                && ($after['template_id'] ?? null) === $id && ($before['variant_id'] ?? null) === ($after['variant_id'] ?? null)
+                && ($before['version_id'] ?? null) === ($after['version_id'] ?? null)
+                && ($before['state'] ?? null) === MessageTemplateVariantVersionState::Draft->value
+                && ($after['state'] ?? null) === MessageTemplateVariantVersionState::Published->value
+                && is_int($before['revision'] ?? null) && ($after['revision'] ?? null) === $before['revision'] + 1
+                && $this->reference($after['applicability_reference'] ?? null)
+                && $this->reference($after['validation_reference'] ?? null)
+                && $this->reference($after['impact_review_reference'] ?? null),
+            'message_template_variants.select_effective' => ($before['template_id'] ?? null) === $id
+                && ($after['template_id'] ?? null) === $id && ($before['variant_id'] ?? null) === ($after['variant_id'] ?? null)
+                && is_int($before['generation'] ?? null) && ($after['generation'] ?? null) === $before['generation'] + 1
+                && $this->reference($after['version_id'] ?? null)
+                && ($after['version_state'] ?? null) === MessageTemplateVariantVersionState::Published->value
+                && $this->reference($after['applicability_reference'] ?? null)
+                && $this->reference($after['validation_reference'] ?? null)
+                && $this->reference($after['impact_review_reference'] ?? null),
             'message_template_variants.view_history' => $before === []
                 && ($after['version_id'] ?? null) !== null && ($after['template_id'] ?? null) === $id
                 && $this->reference($after['version_id']),

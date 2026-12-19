@@ -243,12 +243,18 @@ final class FoundationRecordPurposes
             ['communication.message_template_variant', 6, 'communication_message_template_variants', 'stable provider-neutral channel/language/context variant identity', 'created'],
             ['communication.message_template_variant_version', 6, 'communication_message_template_variant_versions', 'Draft message content bound to one registered development contract', 'effective_end'],
             ['communication.message_template_variant_history', 4, 'communication_message_template_variant_history', 'immutable variant-version draft and terminal-state provenance', 'created'],
+            ['communication.message_template_effective_version', 6, 'communication_message_template_effective_versions', 'current effective Published message template version per stable variant', 'effective_end'],
+            ['communication.message_template_effective_version_history', 4, 'communication_message_template_effective_version_history', 'immutable message template effective-version selection provenance', 'created'],
             ['communication.channel_qualification_evidence', 4, 'communication_channel_qualification_evidence', 'independent version and generation bound provider qualification evidence', 'created'],
             ['communication.provider_configuration_qualification', 4, 'communication_provider_configuration_qualification_evidence', 'independent exact provider configuration version and external rights qualification evidence', 'created'],
         ] as [$code, $category, $table, $purpose, $anchor]) {
-            $source = in_array($code, ['communication.channel_qualification_evidence', 'communication.provider_configuration_qualification'], true)
-                ? 'GF-05A '.$table.' / Group 12 CPR.R014'
-                : 'GF-05A '.$table.' / Group 12 §§8, 16.7';
+            if (in_array($code, ['communication.channel_qualification_evidence', 'communication.provider_configuration_qualification'], true)) {
+                $source = 'GF-05A '.$table.' / Group 12 CPR.R014';
+            } elseif (str_starts_with($code, 'communication.message_template_effective_version')) {
+                $source = 'GF-05A '.$table.' / Group 12 §9.4, G12.V004–V013';
+            } else {
+                $source = 'GF-05A '.$table.' / Group 12 §§8, 16.7';
+            }
             $registry->register(new RecordPurpose($code, $category, 'Communication',
                 $source, $purpose, 'sensitive', false, ['main'], $anchor,
                 storage: 'PostgreSQL', access: 'exact governed communication operation',

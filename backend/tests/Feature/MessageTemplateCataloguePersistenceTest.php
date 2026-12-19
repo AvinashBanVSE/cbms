@@ -184,6 +184,80 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
             'account.security', 1, 'Hello {{account.name}}', $actor, 'duplicate stable variant');
     }
 
+    public function test_variant_publication_and_effective_selection_require_fresh_evidence_and_preserve_versions(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $template = $this->registerTemplate($actor, 'publishable variant parent');
+        $store = $this->variantStore();
+        $applicability = CanonicalIdentifier::generate();
+        $validation = CanonicalIdentifier::generate();
+        $impact = CanonicalIdentifier::generate();
+        $first = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+            'account.security', 1, 'Hello {{account.name}}', $actor, 'create first version');
+        try {
+            $store->publishDraft($first, 2, $applicability, $validation, $impact, $actor, 'stale publication');
+            self::fail('A stale variant revision was published.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Message template variant transition is unavailable or stale.', $exception->getMessage());
+        }
+        self::assertSame(2, $store->publishDraft($first, 1, $applicability, $validation, $impact,
+            $actor, 'publish reviewed first version'));
+        self::assertSame('published', DB::table('communication_message_template_variant_versions')
+            ->where('id', $first->value)->value('state'));
+        self::assertSame(1, $store->selectEffectiveVersion($first, 2, 0, $applicability, $validation,
+            $impact, $actor, 'select first effective version'));
+        self::assertSame($first->value, DB::table('communication_message_template_effective_versions')
+            ->where('variant_id', DB::table('communication_message_template_variant_versions')
+                ->where('id', $first->value)->value('variant_id'))->value('version_id'));
+
+        $second = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+            'account.security', 1, 'Welcome {{account.name}}', $actor, 'create replacement version');
+        self::assertSame(2, (int) DB::table('communication_message_template_variant_versions')
+            ->where('id', $second->value)->value('version'));
+        self::assertSame(2, $store->publishDraft($second, 1, CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), $actor, 'publish replacement version'));
+        self::assertSame(2, $store->selectEffectiveVersion($second, 2, 1, CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), $actor, 'select replacement version'));
+        self::assertSame('published', DB::table('communication_message_template_variant_versions')
+            ->where('id', $first->value)->value('state'));
+        self::assertSame($second->value, DB::table('communication_message_template_effective_versions')
+            ->where('variant_id', DB::table('communication_message_template_variant_versions')
+                ->where('id', $second->value)->value('variant_id'))->value('version_id'));
+        self::assertSame(2, DB::table('communication_message_template_effective_version_history')->count());
+        self::assertSame(['created', 'published', 'selected', 'replaced'], array_column($store->history($first, $actor,
+            'review first version history'), 'action'));
+        self::assertSame(['created', 'published', 'selected'], array_column($store->history($second, $actor,
+            'review replacement version history'), 'action'));
+    }
+
+    public function test_effective_variant_selection_rejects_stale_or_direct_database_updates(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $template = $this->registerTemplate($actor, 'guarded effective parent');
+        $store = $this->variantStore();
+        $version = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
+            'account.security', 1, 'Hello {{account.name}}', $actor, 'create guarded effective draft');
+        $evidence = [CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), CanonicalIdentifier::generate()];
+        $store->publishDraft($version, 1, $evidence[0], $evidence[1], $evidence[2], $actor, 'publish guarded draft');
+        try {
+            $store->selectEffectiveVersion($version, 2, 1, $evidence[0], $evidence[1], $evidence[2],
+                $actor, 'stale first selection');
+            self::fail('A selection with a stale generation was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Effective message template version selection is stale.', $exception->getMessage());
+        }
+        $store->selectEffectiveVersion($version, 2, 0, $evidence[0], $evidence[1], $evidence[2],
+            $actor, 'select guarded draft');
+        try {
+            DB::transaction(fn () => DB::table('communication_message_template_effective_versions')
+                ->where('version_id', $version->value)->update(['generation' => 9]), attempts: 1);
+            self::fail('An unrecorded effective selection update was accepted.');
+        } catch (QueryException) {
+            self::assertSame(1, (int) DB::table('communication_message_template_effective_versions')
+                ->where('version_id', $version->value)->value('generation'));
+        }
+    }
+
     public function test_variant_database_guards_reject_unrecorded_mutation_and_archived_parent_writes(): void
     {
         $actor = CanonicalIdentifier::generate();

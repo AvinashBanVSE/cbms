@@ -41,25 +41,33 @@ final readonly class MessageTemplateVariantCatalogueStore
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [
                 'message-template-variant:'.$template->value.':'.$channel.':'.$language.':'.hash('sha256', $contextJson),
             ]);
-            if (DB::table('communication_message_template_variants')->where('template_id', $template->value)
-                ->where('channel', $channel)->where('language', $language)->where('applicability', $contextJson)->exists()) {
+            $variantRow = DB::table('communication_message_template_variants')->where('template_id', $template->value)
+                ->where('channel', $channel)->where('language', $language)->where('applicability', $contextJson)
+                ->lockForUpdate()->first();
+            if ($variantRow !== null && (! is_string($variantRow->id ?? null)
+                || DB::table('communication_message_template_variant_versions')->where('variant_id', $variantRow->id)
+                    ->where('state', MessageTemplateVariantVersionState::Draft->value)->exists())) {
                 throw new InvalidArgumentException('Message template variant identity is unavailable.');
             }
-            $variant = CanonicalIdentifier::generate();
+            $variant = $variantRow === null ? CanonicalIdentifier::generate() : CanonicalIdentifier::fromString($variantRow->id);
+            $versionNumber = $variantRow === null ? 1 : ((int) DB::table('communication_message_template_variant_versions')
+                ->where('variant_id', $variant->value)->max('version')) + 1;
             $version = CanonicalIdentifier::generate();
             $after = ['template_id' => $template->value, 'variant_id' => $variant->value,
-                'version_id' => $version->value, 'version' => 1, 'revision' => 1,
+                'version_id' => $version->value, 'version' => $versionNumber, 'revision' => 1,
                 'channel' => $channel, 'language' => $language, 'applicability' => $applicability,
                 'contract_identity' => $contractIdentity, 'contract_version' => $contractVersion,
                 'source' => $source, 'state' => MessageTemplateVariantVersionState::Draft->value];
             $this->authority->verify('message_template_variants.create_draft', $actor, [], $after, $reason);
-            DB::table('communication_message_template_variants')->insert([
-                'id' => $variant->value, 'template_id' => $template->value, 'channel' => $channel,
-                'language' => $language, 'applicability' => $contextJson, 'actor_reference' => $actor->value,
-                'reason' => $reason, 'created_at' => now(),
-            ]);
+            if ($variantRow === null) {
+                DB::table('communication_message_template_variants')->insert([
+                    'id' => $variant->value, 'template_id' => $template->value, 'channel' => $channel,
+                    'language' => $language, 'applicability' => $contextJson, 'actor_reference' => $actor->value,
+                    'reason' => $reason, 'created_at' => now(),
+                ]);
+            }
             DB::table('communication_message_template_variant_versions')->insert([
-                'id' => $version->value, 'variant_id' => $variant->value, 'version' => 1,
+                'id' => $version->value, 'variant_id' => $variant->value, 'version' => $versionNumber,
                 'revision' => 1, 'state' => MessageTemplateVariantVersionState::Draft->value,
                 'contract_identity' => $contractIdentity, 'contract_version' => $contractVersion,
                 'source' => $source, 'actor_reference' => $actor->value, 'reason' => $reason,
@@ -143,6 +151,112 @@ final readonly class MessageTemplateVariantCatalogueStore
         }, 3);
     }
 
+    public function publishDraft(
+        CanonicalIdentifier $version,
+        int $expectedRevision,
+        CanonicalIdentifier $applicability,
+        CanonicalIdentifier $validation,
+        CanonicalIdentifier $impactReview,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($version, $expectedRevision, $applicability, $validation,
+            $impactReview, $actor, $reason): int {
+            $this->requireReason($reason);
+            $initial = $this->identity($version);
+            SecurityChangeFence::acquire();
+            $parent = $this->lockParent(CanonicalIdentifier::fromString($initial['template_id']));
+            $variant = $this->lockVariant($initial['variant_id']);
+            $row = $this->lockVersion($version);
+            if ($row['variant_id'] !== $variant['id'] || $row['revision'] !== $expectedRevision
+                || ! MessageTemplateVariantVersionState::from($row['state'])->allowsTransitionTo(
+                    MessageTemplateVariantVersionState::Published, LogicalMessageTemplateState::from($parent['state']))) {
+                throw new InvalidArgumentException('Message template variant transition is unavailable or stale.');
+            }
+            $this->validateSource($variant['channel'], $variant['language'], $row['contract_identity'],
+                $row['contract_version'], $row['source']);
+            $revision = $expectedRevision + 1;
+            $before = $this->snapshot($variant, $row);
+            $after = [...$before, 'revision' => $revision, 'state' => MessageTemplateVariantVersionState::Published->value,
+                'applicability_reference' => $applicability->value, 'validation_reference' => $validation->value,
+                'impact_review_reference' => $impactReview->value];
+            $this->authority->verify('message_template_variants.publish', $actor, $before, $after, $reason);
+            $this->appendHistory($row['id'], $revision, 'published', $row['state'],
+                MessageTemplateVariantVersionState::Published->value, $actor, $reason, $after);
+            DB::table('communication_message_template_variant_versions')->where('id', $row['id'])->update([
+                'revision' => $revision, 'state' => MessageTemplateVariantVersionState::Published->value,
+                'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
+            ]);
+
+            return $revision;
+        }, 3);
+    }
+
+    public function selectEffectiveVersion(
+        CanonicalIdentifier $version,
+        int $expectedRevision,
+        int $expectedGeneration,
+        CanonicalIdentifier $applicability,
+        CanonicalIdentifier $validation,
+        CanonicalIdentifier $impactReview,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($version, $expectedRevision, $expectedGeneration, $applicability,
+            $validation, $impactReview, $actor, $reason): int {
+            $this->requireReason($reason);
+            $initial = $this->identity($version);
+            SecurityChangeFence::acquire();
+            $parent = $this->lockParent(CanonicalIdentifier::fromString($initial['template_id']));
+            $variant = $this->lockVariant($initial['variant_id']);
+            $row = $this->lockVersion($version);
+            if ($row['variant_id'] !== $variant['id'] || $row['revision'] !== $expectedRevision
+                || ! MessageTemplateVariantVersionState::from($row['state'])->allowsEffectiveSelection(
+                    LogicalMessageTemplateState::from($parent['state']))) {
+                throw new InvalidArgumentException('Published message template version is unavailable or stale.');
+            }
+            $this->validateSource($variant['channel'], $variant['language'], $row['contract_identity'],
+                $row['contract_version'], $row['source']);
+            $current = DB::table('communication_message_template_effective_versions')->where('variant_id', $variant['id'])
+                ->lockForUpdate()->first();
+            $generation = $current === null ? 0 : (int) $current->generation;
+            if ($generation !== $expectedGeneration) {
+                throw new InvalidArgumentException('Effective message template version selection is stale.');
+            }
+            $nextGeneration = $generation + 1;
+            $before = ['template_id' => $variant['template_id'], 'variant_id' => $variant['id'],
+                'generation' => $generation, 'version_id' => $current?->version_id];
+            $after = ['template_id' => $variant['template_id'], 'variant_id' => $variant['id'],
+                'generation' => $nextGeneration, 'version_id' => $row['id'], 'version_revision' => $row['revision'],
+                'version_state' => $row['state'], 'applicability_reference' => $applicability->value,
+                'validation_reference' => $validation->value, 'impact_review_reference' => $impactReview->value];
+            $this->authority->verify('message_template_variants.select_effective', $actor, $before, $after, $reason);
+            $snapshot = [...$after, 'previous_version_id' => $current?->version_id];
+            DB::table('communication_message_template_effective_version_history')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'variant_id' => $variant['id'],
+                'generation' => $nextGeneration, 'previous_version_id' => $current?->version_id,
+                'version_id' => $row['id'], 'applicability_reference' => $applicability->value,
+                'validation_reference' => $validation->value, 'impact_review_reference' => $impactReview->value,
+                'actor_reference' => $actor->value, 'reason' => $reason,
+                'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'recorded_at' => now(),
+            ]);
+            $selection = ['version_id' => $row['id'], 'generation' => $nextGeneration,
+                'applicability_reference' => $applicability->value, 'validation_reference' => $validation->value,
+                'impact_review_reference' => $impactReview->value, 'actor_reference' => $actor->value,
+                'reason' => $reason, 'updated_at' => now()];
+            if ($current === null) {
+                DB::table('communication_message_template_effective_versions')->insert([
+                    'variant_id' => $variant['id'], ...$selection,
+                ]);
+            } else {
+                DB::table('communication_message_template_effective_versions')->where('variant_id', $variant['id'])
+                    ->update($selection);
+            }
+
+            return $nextGeneration;
+        }, 3);
+    }
+
     /** @return list<array<string,mixed>> */
     public function history(CanonicalIdentifier $version, CanonicalIdentifier $actor, string $reason): array
     {
@@ -168,8 +282,28 @@ final readonly class MessageTemplateVariantCatalogueStore
                     return ['revision' => (int) $row->revision, 'action' => $row->action,
                         'from_state' => $from, 'to_state' => $row->to_state,
                         'actor_reference' => $row->actor_reference, 'reason' => $row->reason,
-                        'snapshot' => $this->decode($row->snapshot)];
+                        'snapshot' => $this->decode($row->snapshot), 'recorded_at' => (string) $row->recorded_at];
                 })->all();
+
+            $selections = DB::table('communication_message_template_effective_version_history')
+                ->where('version_id', $version->value)->orWhere('previous_version_id', $version->value)
+                ->orderBy('generation')->get();
+            foreach ($selections as $selection) {
+                if (! is_string($selection->version_id ?? null) || ! is_string($selection->actor_reference ?? null)
+                    || ! is_string($selection->reason ?? null) || ! is_string($selection->snapshot ?? null)
+                    || ! is_string($selection->recorded_at ?? null)) {
+                    throw new InvalidArgumentException('Message template effective-version history is corrupt.');
+                }
+                $snapshot = $this->decode($selection->snapshot);
+                $rows[] = ['revision' => (int) $selection->generation,
+                    'action' => $selection->version_id === $version->value ? 'selected' : 'replaced',
+                    'from_state' => $selection->previous_version_id === $version->value
+                        ? MessageTemplateVariantVersionState::Published->value : null,
+                    'to_state' => MessageTemplateVariantVersionState::Published->value,
+                    'actor_reference' => $selection->actor_reference, 'reason' => $selection->reason,
+                    'snapshot' => $snapshot, 'recorded_at' => $selection->recorded_at];
+            }
+            usort($rows, static fn (array $left, array $right): int => strcmp($left['recorded_at'], $right['recorded_at']));
 
             return array_values($rows);
         }, 3);
