@@ -81,7 +81,7 @@ final class ProviderRouteSelectorTest extends TestCase
         }
 
         try {
-            (new ProviderRouteSelector)->select([new stdClass], ProviderChannel::Email,
+            (new ProviderRouteSelector)->select([new \stdClass], ProviderChannel::Email,
                 'security.recovery_notice', 'customer', $context);
             self::fail('Unvalidated route candidate was accepted.');
         } catch (InvalidArgumentException) {
