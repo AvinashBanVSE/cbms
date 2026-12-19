@@ -230,6 +230,7 @@ final class FoundationRecordPurposes
     {
         $registry = new RecordPurposeRegistry;
         foreach ([
+            ['communication.required_recovery_intent', 11, 'required_recovery_communication_intents', 'separate required security communication intent bound to committed administrative recovery', 'created'],
             ['communication.channel_catalogue', 6, 'communication_channel_catalogues', 'current provider-neutral channel identity and metadata', 'effective_end'],
             ['communication.channel_catalogue_history', 4, 'communication_channel_catalogue_history', 'immutable channel catalogue change provenance', 'created'],
             ['communication.channel_contract_version', 6, 'communication_channel_contract_versions', 'current provider-neutral channel contract draft', 'effective_end'],
@@ -248,7 +249,9 @@ final class FoundationRecordPurposes
             ['communication.channel_qualification_evidence', 4, 'communication_channel_qualification_evidence', 'independent version and generation bound provider qualification evidence', 'created'],
             ['communication.provider_configuration_qualification', 4, 'communication_provider_configuration_qualification_evidence', 'independent exact provider configuration version and external rights qualification evidence', 'created'],
         ] as [$code, $category, $table, $purpose, $anchor]) {
-            if (in_array($code, ['communication.channel_qualification_evidence', 'communication.provider_configuration_qualification'], true)) {
+            if ($code === 'communication.required_recovery_intent') {
+                $source = 'GF-05A '.$table.' / Group 12 §10.3';
+            } elseif (in_array($code, ['communication.channel_qualification_evidence', 'communication.provider_configuration_qualification'], true)) {
                 $source = 'GF-05A '.$table.' / Group 12 CPR.R014';
             } elseif (str_starts_with($code, 'communication.message_template_effective_version')) {
                 $source = 'GF-05A '.$table.' / Group 12 §9.4, G12.V004–V013';
@@ -256,7 +259,8 @@ final class FoundationRecordPurposes
                 $source = 'GF-05A '.$table.' / Group 12 §§8, 16.7';
             }
             $registry->register(new RecordPurpose($code, $category, 'Communication',
-                $source, $purpose, 'sensitive', false, ['main'], $anchor,
+                $source, $purpose, 'sensitive', false,
+                $code === 'communication.required_recovery_intent' ? ['main', 'organization'] : ['main'], $anchor,
                 storage: 'PostgreSQL', access: 'exact governed communication operation',
                 acceptance: 'GF-05A and GF-11B', tables: [$table]));
         }

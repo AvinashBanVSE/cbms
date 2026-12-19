@@ -54,7 +54,7 @@ final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
                 ->where('event', 'Authenticator recovered')->exists())) {
             throw new InvalidArgumentException('Recovery completion unavailable.');
         }
-        $this->record(self::END, $account, $account, $flow, $purpose, null);
+        $this->record(self::END, $account, $account, $flow, $purpose, null, true);
     }
 
     public function exists(CanonicalIdentifier $account, CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose): bool
@@ -95,15 +95,43 @@ final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
     }
 
     private function record(string $event, CanonicalIdentifier $actor, CanonicalIdentifier $account,
-        CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose, ?string $attempt): void
+        CanonicalIdentifier $flow, AdministrativeRecoveryPurpose $purpose, ?string $attempt, bool $requiredCommunication = false): void
     {
         $facts = ['account' => $account->value, 'flow' => $flow->value, 'purpose' => $purpose->value];
         $this->execution->execute('security', $event, $account->value, $flow->value,
             hash('sha256', json_encode([$facts, $attempt], JSON_THROW_ON_ERROR)), $actor->value,
-            function (string $id) use ($event, $flow, $facts, $attempt): ExecutionOutcome {
+            function (string $id) use ($event, $account, $flow, $purpose, $facts, $attempt, $requiredCommunication): ExecutionOutcome {
                 $this->execution->recordEvent($id, $event, 'security', $facts);
+                if ($requiredCommunication) {
+                    $outboxEvent = DB::table('durable_outbox')->where('attempt_id', $id)->where('event', $event)->sole();
+                    DB::table('required_recovery_communication_intents')->insert([
+                        'id' => CanonicalIdentifier::generate()->value,
+                        'outbox_event_id' => $outboxEvent->id,
+                        'account_id' => $account->value,
+                        'recovery_flow_id' => $flow->value,
+                        'recovery_purpose' => $purpose->value,
+                        'recorded_at' => now(),
+                    ]);
+                }
 
                 return new ExecutionOutcome($flow->value, [...$facts, 'approval_attempt' => $attempt]);
-            });
+            }, onCommittedReplay: $requiredCommunication
+                ? function () use ($account, $flow, $purpose): void {
+                    $this->assertRequiredCommunication($account, $flow, $purpose);
+                }
+            : null);
+    }
+
+    private function assertRequiredCommunication(CanonicalIdentifier $account, CanonicalIdentifier $flow,
+        AdministrativeRecoveryPurpose $purpose): void
+    {
+        $count = DB::table('required_recovery_communication_intents as i')
+            ->join('durable_outbox as o', 'o.id', '=', 'i.outbox_event_id')
+            ->where('o.owner', 'security')->where('o.event', self::END)
+            ->where('i.account_id', $account->value)->where('i.recovery_flow_id', $flow->value)
+            ->where('i.recovery_purpose', $purpose->value)->count();
+        if ($count !== 1) {
+            throw new InvalidArgumentException('Required recovery communication intent unavailable.');
+        }
     }
 }

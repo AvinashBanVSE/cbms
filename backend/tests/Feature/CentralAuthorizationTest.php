@@ -3330,6 +3330,24 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $service->recoverAdministrativePassword($target, $flow, $restricted, 'Replaced-credential-439', $events);
         self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'generation' => 3]);
         self::assertSame(1, DB::table('durable_outbox')->where('event', 'security.recovery_completed')->where('payload->flow', $flow->value)->count());
+        $intent = DB::table('required_recovery_communication_intents')->where('recovery_flow_id', $flow->value)->sole();
+        self::assertSame($target->value, $intent->account_id);
+        self::assertSame(AdministrativeRecoveryPurpose::Password->value, $intent->recovery_purpose);
+        DB::transaction(function () use ($events, $target, $flow): void {
+            SecurityChangeFence::acquire();
+            $events->completed($target, $flow, AdministrativeRecoveryPurpose::Password);
+        });
+        self::assertSame(1, DB::table('required_recovery_communication_intents')->where('recovery_flow_id', $flow->value)->count());
+        try {
+            DB::transaction(fn () => DB::table('required_recovery_communication_intents')->where('id', $intent->id)
+                ->update(['recovery_purpose' => AdministrativeRecoveryPurpose::Combined->value]));
+            self::fail('Recovery communication intent mutation was accepted.');
+        } catch (QueryException) {
+            self::assertDatabaseHas('required_recovery_communication_intents', [
+                'id' => $intent->id, 'account_id' => $target->value, 'recovery_flow_id' => $flow->value,
+                'recovery_purpose' => AdministrativeRecoveryPurpose::Password->value,
+            ]);
+        }
         $this->deny(fn () => $execute($id));
 
         [$ordinary] = $this->account($owner);

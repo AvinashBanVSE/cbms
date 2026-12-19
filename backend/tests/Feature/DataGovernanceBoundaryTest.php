@@ -99,6 +99,23 @@ final class DataGovernanceBoundaryTest extends TestCase
         }
     }
 
+    public function test_required_recovery_communication_intent_has_sensitive_exact_record_metadata(): void
+    {
+        $purpose = FoundationRecordPurposes::communication()->get('communication.required_recovery_intent', 'organization');
+        $this->assertSame(11, $purpose->category);
+        $this->assertSame('GF-05A required_recovery_communication_intents / Group 12 §10.3', $purpose->source);
+        $this->assertNull($purpose->policyCode);
+        $this->assertFalse($purpose->disposalEligible);
+
+        $registry = FoundationDataElements::registry();
+        foreach (['id', 'outbox_event_id', 'account_id', 'recovery_flow_id', 'recovery_purpose', 'recorded_at'] as $field) {
+            $element = $registry->get('required_recovery_communication_intents', $field);
+            $this->assertSame('sensitive', $element->baseline, $field);
+            $this->assertSame('foundation.required-recovery-communication-intents.'.str_replace('_', '-', $field),
+                $element->identity);
+        }
+    }
+
     public function test_provider_configuration_qualification_fields_have_stable_sensitive_identities(): void
     {
         $registry = FoundationDataElements::registry();
