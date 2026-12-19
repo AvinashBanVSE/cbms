@@ -3340,13 +3340,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($target->value, $notice->accountId);
         self::assertSame('security.recovery_notice', $notice->message->purpose);
         $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $actor->account));
-        DB::table('user_masters')->where('id', $target->value)->update([
-            'email_verified' => false, 'state' => 'Pending Verification', 'version' => 4,
-        ]);
-        $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target));
-        DB::table('user_masters')->where('id', $target->value)->update([
-            'email_verified' => true, 'state' => 'Suspended', 'version' => 5,
-        ]);
         DB::transaction(function () use ($events, $target, $flow): void {
             SecurityChangeFence::acquire();
             $events->completed($target, $flow, AdministrativeRecoveryPurpose::Password);

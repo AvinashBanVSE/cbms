@@ -9,6 +9,7 @@ use App\Application\Communication\MessageTemplateContractRegistry;
 use App\Application\Communication\MessageTemplateField;
 use App\Application\Communication\MessageTemplateRenderer;
 use App\Application\Communication\MessageTemplateRenderMode;
+use App\Application\Communication\RecoveryNoticeEmailEligibility;
 use App\Application\Communication\RecoveryNoticePurposeContract;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +34,14 @@ final class MessageTemplateRendererTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $renderer->validateSource(RecoveryNoticePurposeContract::IDENTITY,
             RecoveryNoticePurposeContract::VERSION, 'Recovery completed. Your temporary password is secret.');
+    }
+
+    public function test_recovery_notice_requires_a_current_verified_nonempty_email(): void
+    {
+        self::assertTrue(RecoveryNoticeEmailEligibility::accepts(true, 'holder@example.test'));
+        self::assertFalse(RecoveryNoticeEmailEligibility::accepts(false, 'holder@example.test'));
+        self::assertFalse(RecoveryNoticeEmailEligibility::accepts(true, ''));
+        self::assertFalse(RecoveryNoticeEmailEligibility::accepts(true, null));
     }
 
     public function test_registered_fields_render_without_evaluating_or_disclosing_unused_values(): void

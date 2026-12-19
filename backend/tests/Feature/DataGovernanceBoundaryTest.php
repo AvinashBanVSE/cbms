@@ -102,7 +102,7 @@ final class DataGovernanceBoundaryTest extends TestCase
     public function test_required_recovery_communication_intent_has_sensitive_exact_record_metadata(): void
     {
         $purpose = FoundationRecordPurposes::communication()->get('communication.required_recovery_intent', 'organization');
-        $this->assertSame(11, $purpose->category);
+        $this->assertSame(12, $purpose->category);
         $this->assertSame('GF-05A required_recovery_communication_intents / Group 12 §10.3', $purpose->source);
         $this->assertNull($purpose->policyCode);
         $this->assertFalse($purpose->disposalEligible);
