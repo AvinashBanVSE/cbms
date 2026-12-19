@@ -14,7 +14,12 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
 {
     public function __construct(private MessageTemplateContractRegistry $contracts) {}
 
-    /** @param array<string,mixed> $template @param array<string,mixed> $variant @param array<string,mixed> $version */
+    /**
+     * @param  array{id:string,applicability:string,state:string,revision:int}  $template
+     * @param  array{id:string,template_id:string,channel:string,language:string,applicability:string}  $variant
+     * @param  array{id:string,variant_id:string,version:int,revision:int,state:string,contract_identity:string,contract_version:int,source:string}  $version
+     * @return array{applicability:array{reference:string,template_id:string,template_revision:int,variant_id:string,version_id:string,version:int,revision:int,purpose:string,context_sha256:string},validation:array{reference:string,template_id:string,template_revision:int,variant_id:string,version_id:string,version:int,revision:int,contract_identity:string,contract_version:int,purpose:string,channel:string,language:string,source_sha256:string,result:string},impact_review:array{reference:string,template_id:string,variant_id:string,version_id:string,version:int,generation:?int,snapshot_sha256:string,dependency_count:int,scope:list<string>,limitations:list<string>}}
+     */
     public function forVariant(array $template, array $variant, array $version, ?int $generation = null): array
     {
         $contract = $this->contracts->require($version['contract_identity'], $version['contract_version']);
@@ -33,10 +38,12 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
 
         return [
             'applicability' => ['reference' => CanonicalIdentifier::generate()->value, 'template_id' => $template['id'],
+                'template_revision' => $template['revision'],
                 'variant_id' => $variant['id'], 'version_id' => $version['id'], 'version' => $version['version'],
                 'revision' => $version['revision'], 'purpose' => $contract->purpose,
                 'context_sha256' => hash('sha256', $this->canonicalJson($expectedApplicability))],
             'validation' => ['reference' => CanonicalIdentifier::generate()->value, 'template_id' => $template['id'],
+                'template_revision' => $template['revision'],
                 'variant_id' => $variant['id'], 'version_id' => $version['id'], 'version' => $version['version'],
                 'revision' => $version['revision'], 'contract_identity' => $contract->identity,
                 'contract_version' => $contract->version, 'purpose' => $contract->purpose,
@@ -50,7 +57,10 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
         ];
     }
 
-    /** @param array{id:string,applicability:string,state:string,revision:int} $template */
+    /**
+     * @param  array{id:string,applicability:string,state:string,revision:int}  $template
+     * @return array{applicability?:array{reference:string,template_id:string,revision:int,purpose:string,context_sha256:string},validation?:array{reference:string,template_id:string,revision:int,purpose:string,validated_versions:list<array{version_id:string,variant_id:string,revision:int,contract_identity:string,contract_version:int,source_sha256:string}>,result:string},impact_review:array{reference:string,template_id:string,revision:int,snapshot_sha256:string,dependency_count:int,scope:list<string>,limitations:list<string>}}
+     */
     public function forTemplate(array $template, bool $includeApplicabilityAndValidation): array
     {
         $applicability = $this->decodeObject($template['applicability']);
@@ -102,6 +112,9 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
         return $evidence;
     }
 
+    /**
+     * @param  array<array-key,mixed>  $evidence
+     */
     public function resolveTemplate(array $evidence, string $templateId, bool $includeApplicabilityAndValidation,
         int $expectedRevision): bool
     {
@@ -119,14 +132,7 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
             return false;
         }
         foreach ($expected as $kind => $candidate) {
-            $actual = $evidence[$kind] ?? null;
-            if (! is_array($actual) || ! is_string($actual['reference'] ?? null)
-                || ! $this->sameEvidenceExceptReference($actual, $candidate)) {
-                return false;
-            }
-            try {
-                CanonicalIdentifier::fromString($actual['reference']);
-            } catch (InvalidArgumentException) {
+            if (! $this->matchesEvidence($evidence[$kind] ?? null, $candidate)) {
                 return false;
             }
         }
@@ -134,7 +140,12 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
         return count($evidence) === count($expected);
     }
 
-    /** @param array<string,mixed> $evidence @param array<string,mixed> $template @param array<string,mixed> $variant @param array<string,mixed> $version */
+    /**
+     * @param  array<array-key,mixed>  $evidence
+     * @param  array{id:string,applicability:string,state:string,revision:int}  $template
+     * @param  array{id:string,template_id:string,channel:string,language:string,applicability:string}  $variant
+     * @param  array{id:string,variant_id:string,version:int,revision:int,state:string,contract_identity:string,contract_version:int,source:string}  $version
+     */
     public function assertVariant(array $evidence, array $template, array $variant, array $version,
         ?int $generation = null): bool
     {
@@ -146,33 +157,25 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
         } catch (InvalidArgumentException) {
             return false;
         }
-        foreach (['applicability', 'validation', 'impact_review'] as $kind) {
-            $actual = $evidence[$kind] ?? null;
-            $candidate = $expected[$kind];
-            if (! is_array($actual) || ! is_string($actual['reference'] ?? null)
-                || ! $this->sameEvidenceExceptReference($actual, $candidate)) {
-                return false;
-            }
-            try {
-                CanonicalIdentifier::fromString($actual['reference']);
-            } catch (InvalidArgumentException) {
-                return false;
-            }
-        }
 
-        return true;
+        return $this->matchesEvidence($evidence['applicability'] ?? null, $expected['applicability'])
+            && $this->matchesEvidence($evidence['validation'] ?? null, $expected['validation'])
+            && $this->matchesEvidence($evidence['impact_review'] ?? null, $expected['impact_review']);
     }
 
+    /** @param array<array-key,mixed> $evidence */
     public function resolveVariant(array $evidence, string $templateId, string $variantId, string $versionId,
         int $versionRevision, ?int $generation = null): bool
     {
-        $templateRow = DB::table('communication_message_templates')->where('id', $templateId)->first(['id', 'applicability']);
+        $templateRow = DB::table('communication_message_templates')->where('id', $templateId)
+            ->first(['id', 'applicability', 'state', 'revision']);
         $variantRow = DB::table('communication_message_template_variants')->where('id', $variantId)
             ->where('template_id', $templateId)->first(['id', 'template_id', 'channel', 'language', 'applicability']);
         $versionRow = DB::table('communication_message_template_variant_versions')->where('id', $versionId)
             ->where('variant_id', $variantId)->first(['id', 'variant_id', 'version', 'revision', 'state',
                 'contract_identity', 'contract_version', 'source']);
         if ($templateRow === null || $variantRow === null || $versionRow === null
+            || ! is_string($templateRow->state ?? null) || ! is_numeric($templateRow->revision ?? null)
             || ! is_numeric($versionRow->revision ?? null) || (int) $versionRow->revision !== $versionRevision
             || ! is_numeric($versionRow->version ?? null) || ! is_numeric($versionRow->contract_version ?? null)
             || ! is_string($versionRow->id ?? null) || ! is_string($versionRow->variant_id ?? null)
@@ -182,7 +185,8 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
             || ! is_string($variantRow->language ?? null)) {
             return false;
         }
-        $template = ['id' => $templateId, 'applicability' => $templateRow->applicability];
+        $template = ['id' => $templateId, 'applicability' => $templateRow->applicability,
+            'state' => $templateRow->state, 'revision' => (int) $templateRow->revision];
         $variant = ['id' => $variantId, 'template_id' => $templateId, 'channel' => $variantRow->channel,
             'language' => $variantRow->language, 'applicability' => $variantRow->applicability];
         $version = ['id' => $versionId, 'variant_id' => $variantId, 'version' => (int) $versionRow->version,
@@ -193,7 +197,7 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
         return $this->assertVariant($evidence, $template, $variant, $version, $generation);
     }
 
-    /** @param array<string,mixed> $value */
+    /** @return array<string,mixed> */
     private function decodeObject(mixed $value): array
     {
         if (! is_string($value)) {
@@ -207,36 +211,55 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
         if (! is_array($decoded) || array_is_list($decoded)) {
             throw new InvalidArgumentException('Message template applicability evidence is unavailable.');
         }
-        ksort($decoded);
+        $result = [];
+        foreach ($decoded as $key => $item) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Message template applicability evidence is unavailable.');
+            }
+            $result[$key] = $item;
+        }
+        ksort($result);
 
-        return $decoded;
+        return $result;
     }
 
     /** @return array{sha256:string,count:int,scope:list<string>,limitations:list<string>} */
     private function impactSnapshot(string $templateId): array
     {
-        $variants = DB::table('communication_message_template_variants')->where('template_id', $templateId)
-            ->orderBy('id')->get(['id', 'channel', 'language', 'applicability'])->map(static fn (object $row): array => [
-                'id' => $row->id, 'channel' => $row->channel, 'language' => $row->language,
-                'applicability_sha256' => hash('sha256', (string) $row->applicability),
-            ])->all();
-        $versionRows = DB::table('communication_message_template_variant_versions as v')
+        $variants = [];
+        foreach (DB::table('communication_message_template_variants')->where('template_id', $templateId)
+            ->orderBy('id')->get(['id', 'channel', 'language', 'applicability']) as $row) {
+            $id = $this->stringProperty($row, 'id');
+            $channel = $this->stringProperty($row, 'channel');
+            $language = $this->stringProperty($row, 'language');
+            $applicability = $this->stringProperty($row, 'applicability');
+            $variants[] = ['id' => $id, 'channel' => $channel, 'language' => $language,
+                'applicability_sha256' => hash('sha256', $applicability)];
+        }
+        $versionRows = [];
+        foreach (DB::table('communication_message_template_variant_versions as v')
             ->join('communication_message_template_variants as x', 'x.id', '=', 'v.variant_id')
             ->where('x.template_id', $templateId)->orderBy('v.id')
             ->get(['v.id', 'v.variant_id', 'v.version', 'v.revision', 'v.state', 'v.contract_identity',
-                'v.contract_version', 'v.source'])->map(static fn (object $row): array => [
-                'id' => $row->id, 'variant_id' => $row->variant_id, 'version' => (int) $row->version,
-                'revision' => (int) $row->revision, 'state' => $row->state,
-                'contract_identity' => $row->contract_identity, 'contract_version' => (int) $row->contract_version,
-                'source_sha256' => hash('sha256', $row->source),
-            ])->all();
-        $effective = DB::table('communication_message_template_effective_versions as e')
+                'v.contract_version', 'v.source']) as $row) {
+            $source = $this->stringProperty($row, 'source');
+            $versionRows[] = ['id' => $this->stringProperty($row, 'id'),
+                'variant_id' => $this->stringProperty($row, 'variant_id'),
+                'version' => $this->integerProperty($row, 'version'), 'revision' => $this->integerProperty($row, 'revision'),
+                'state' => $this->stringProperty($row, 'state'),
+                'contract_identity' => $this->stringProperty($row, 'contract_identity'),
+                'contract_version' => $this->integerProperty($row, 'contract_version'),
+                'source_sha256' => hash('sha256', $source)];
+        }
+        $effective = [];
+        foreach (DB::table('communication_message_template_effective_versions as e')
             ->join('communication_message_template_variants as x', 'x.id', '=', 'e.variant_id')
             ->where('x.template_id', $templateId)->orderBy('e.variant_id')
-            ->get(['e.variant_id', 'e.version_id', 'e.generation'])->map(static fn (object $row): array => [
-                'variant_id' => $row->variant_id, 'version_id' => $row->version_id,
-                'generation' => (int) $row->generation,
-            ])->all();
+            ->get(['e.variant_id', 'e.version_id', 'e.generation']) as $row) {
+            $effective[] = ['variant_id' => $this->stringProperty($row, 'variant_id'),
+                'version_id' => $this->stringProperty($row, 'version_id'),
+                'generation' => $this->integerProperty($row, 'generation')];
+        }
         $scope = ['communication_message_templates', 'communication_message_template_variants',
             'communication_message_template_variant_versions', 'communication_message_template_effective_versions'];
         $limitations = ['provider registrations are not bound to message templates in the current model',
@@ -249,7 +272,10 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
             'scope' => $scope, 'limitations' => $limitations];
     }
 
-    /** @param array<string,mixed> $actual @param array<string,mixed> $expected */
+    /**
+     * @param  array<array-key,mixed>  $actual
+     * @param  array<string,mixed>  $expected
+     */
     private function sameEvidenceExceptReference(array $actual, array $expected): bool
     {
         unset($actual['reference'], $expected['reference']);
@@ -257,6 +283,41 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
         ksort($expected);
 
         return $actual === $expected;
+    }
+
+    /** @param array<string,mixed> $expected */
+    private function matchesEvidence(mixed $actual, array $expected): bool
+    {
+        if (! is_array($actual) || ! is_string($actual['reference'] ?? null)) {
+            return false;
+        }
+        try {
+            CanonicalIdentifier::fromString($actual['reference']);
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+
+        return $this->sameEvidenceExceptReference($actual, $expected);
+    }
+
+    private function stringProperty(object $row, string $property): string
+    {
+        $value = $row->{$property} ?? null;
+        if (! is_string($value)) {
+            throw new InvalidArgumentException('Message template impact evidence is unavailable.');
+        }
+
+        return $value;
+    }
+
+    private function integerProperty(object $row, string $property): int
+    {
+        $value = $row->{$property} ?? null;
+        if (! is_int($value) && (! is_string($value) || ! ctype_digit($value))) {
+            throw new InvalidArgumentException('Message template impact evidence is unavailable.');
+        }
+
+        return (int) $value;
     }
 
     /** @param array<string,mixed> $value */

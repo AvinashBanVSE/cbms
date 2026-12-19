@@ -642,7 +642,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $variantRow = DB::table('communication_message_template_variants')->where('id', $variantId)->first();
         $versionRow = DB::table('communication_message_template_variant_versions')->where('id', $second->value)->first();
         $evidence = $evidenceResolver->forVariant(
-            ['id' => $templateRow->id, 'applicability' => $templateRow->applicability],
+            ['id' => $templateRow->id, 'applicability' => $templateRow->applicability,
+                'state' => $templateRow->state, 'revision' => (int) $templateRow->revision],
             ['id' => $variantRow->id, 'template_id' => $variantRow->template_id, 'channel' => $variantRow->channel,
                 'language' => $variantRow->language, 'applicability' => $variantRow->applicability],
             ['id' => $versionRow->id, 'version' => (int) $versionRow->version, 'revision' => (int) $versionRow->revision,
@@ -667,8 +668,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $publishedHistory = DB::table('communication_message_template_variant_history')
             ->where('version_id', $second->value)->where('action', 'published')->value('snapshot');
         self::assertIsString($publishedHistory);
-        self::assertSame($second->value, json_decode($publishedHistory, true, flags: JSON_THROW_ON_ERROR)
-            ['lifecycle_evidence']['validation']['version_id']);
+        self::assertSame($second->value, json_decode($publishedHistory, true, flags: JSON_THROW_ON_ERROR)['lifecycle_evidence']['validation']['version_id']);
         $this->deny(fn () => DB::transaction(function () use ($guard, $root, $before, $after): void {
             SecurityChangeFence::acquire();
             $guard->verify('message_template_variants.publish', $root->account, $before, $after,

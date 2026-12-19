@@ -95,7 +95,7 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
             'message_templates.activate' => $this->transition($before, $after, $id,
                 [LogicalMessageTemplateState::Draft->value, LogicalMessageTemplateState::Inactive->value],
                 LogicalMessageTemplateState::Active->value)
-                && $this->templateEvidence($after, $id, $before['revision'] ?? null, true),
+                && $this->templateEvidence($after, $id, $before['revision'], true),
             'message_templates.deactivate' => $this->transition($before, $after, $id,
                 [LogicalMessageTemplateState::Active->value], LogicalMessageTemplateState::Inactive->value)
                 && $this->templateEvidence($after, $id, $before['revision'] ?? null, false),
@@ -127,14 +127,14 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
                 && ($after['state'] ?? null) === MessageTemplateVariantVersionState::Published->value
                 && is_int($before['revision'] ?? null) && ($after['revision'] ?? null) === $before['revision'] + 1
                 && $this->variantEvidence($after, $id, $before['variant_id'] ?? null,
-                    $before['version_id'] ?? null, $before['revision'] ?? null),
+                    $before['version_id'] ?? null, $before['revision']),
             'message_template_variants.select_effective' => ($before['template_id'] ?? null) === $id
                 && ($after['template_id'] ?? null) === $id && ($before['variant_id'] ?? null) === ($after['variant_id'] ?? null)
                 && is_int($before['generation'] ?? null) && ($after['generation'] ?? null) === $before['generation'] + 1
                 && $this->reference($after['version_id'] ?? null)
                 && ($after['version_state'] ?? null) === MessageTemplateVariantVersionState::Published->value
                 && $this->variantEvidence($after, $id, $after['variant_id'] ?? null,
-                    $after['version_id'] ?? null, $after['version_revision'] ?? null, $after['generation'] ?? null),
+                    $after['version_id'] ?? null, $after['version_revision'] ?? null, $after['generation']),
             'message_template_variants.view_history' => $before === []
                 && ($after['version_id'] ?? null) !== null && ($after['template_id'] ?? null) === $id
                 && $this->reference($after['version_id']),
@@ -193,6 +193,7 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
         return is_numeric($latestVersion) && $version === (int) $latestVersion + 1;
     }
 
+    /** @param array<string,mixed> $after */
     private function variantEvidence(array $after, string $templateId, mixed $variantId, mixed $versionId,
         mixed $revision, ?int $generation = null): bool
     {
@@ -209,7 +210,8 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
             'validation' => $after['validation_reference'],
             'impact_review' => $after['impact_review_reference'],
         ] as $kind => $reference) {
-            if (($evidence[$kind]['reference'] ?? null) !== $reference) {
+            $item = $evidence[$kind] ?? null;
+            if (! is_array($item) || ($item['reference'] ?? null) !== $reference) {
                 return false;
             }
         }
@@ -217,6 +219,7 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
         return $this->evidence->resolveVariant($evidence, $templateId, $variantId, $versionId, $revision, $generation);
     }
 
+    /** @param array<string,mixed> $after */
     private function templateEvidence(array $after, string $templateId, mixed $revision,
         bool $includeApplicabilityAndValidation): bool
     {
@@ -225,13 +228,15 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
             return false;
         }
         $evidence = $after['lifecycle_evidence'];
-        if (($evidence['impact_review']['reference'] ?? null) !== $after['impact_review_reference']) {
+        $impact = $evidence['impact_review'] ?? null;
+        if (! is_array($impact) || ($impact['reference'] ?? null) !== $after['impact_review_reference']) {
             return false;
         }
         foreach (['applicability', 'validation'] as $kind) {
             $reference = $after[$kind.'_reference'] ?? null;
             if ($includeApplicabilityAndValidation) {
-                if (! $this->reference($reference) || ($evidence[$kind]['reference'] ?? null) !== $reference) {
+                $item = $evidence[$kind] ?? null;
+                if (! $this->reference($reference) || ! is_array($item) || ($item['reference'] ?? null) !== $reference) {
                     return false;
                 }
             } elseif ($reference !== null || array_key_exists($kind, $evidence)) {

@@ -252,8 +252,9 @@ final readonly class MessageTemplateVariantCatalogueStore
                 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'recorded_at' => now(),
             ]);
             $selection = ['version_id' => $row['id'], 'generation' => $nextGeneration,
-                'applicability_reference' => $applicability->value, 'validation_reference' => $validation->value,
-                'impact_review_reference' => $impactReview->value, 'actor_reference' => $actor->value,
+                'applicability_reference' => $evidence['applicability']['reference'],
+                'validation_reference' => $evidence['validation']['reference'],
+                'impact_review_reference' => $evidence['impact_review']['reference'], 'actor_reference' => $actor->value,
                 'reason' => $reason, 'updated_at' => now()];
             if ($current === null) {
                 DB::table('communication_message_template_effective_versions')->insert([
@@ -336,18 +337,20 @@ final readonly class MessageTemplateVariantCatalogueStore
         return ['template_id' => $row->template_id, 'variant_id' => $row->variant_id];
     }
 
-    /** @return array{id:string,state:string,applicability:string} */
+    /** @return array{id:string,state:string,applicability:string,revision:int} */
     private function lockParent(CanonicalIdentifier $template, bool $allowArchived = false): array
     {
         $row = DB::table('communication_message_templates')->where('id', $template->value)
-            ->lockForUpdate()->first(['id', 'state', 'applicability']);
+            ->lockForUpdate()->first(['id', 'state', 'applicability', 'revision']);
         if ($row === null || ! is_string($row->id ?? null) || ! is_string($row->state ?? null)
             || ! is_string($row->applicability ?? null)
+            || ! is_numeric($row->revision ?? null)
             || (! $allowArchived && LogicalMessageTemplateState::from($row->state) === LogicalMessageTemplateState::Archived)) {
             throw new InvalidArgumentException('Message template is unavailable for variant changes.');
         }
 
-        return ['id' => $row->id, 'state' => $row->state, 'applicability' => $row->applicability];
+        return ['id' => $row->id, 'state' => $row->state, 'applicability' => $row->applicability,
+            'revision' => (int) $row->revision];
     }
 
     /** @return array{id:string,template_id:string,channel:string,language:string,applicability:string} */
