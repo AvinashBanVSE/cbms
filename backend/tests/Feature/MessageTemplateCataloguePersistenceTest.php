@@ -192,8 +192,8 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         $version = $store->createDraft($template, 'email', 'en', ['scope' => 'account.security'],
             'account.security', 1, 'Hello {{account.name}}', $actor, 'create guarded variant');
         try {
-            DB::table('communication_message_template_variant_versions')->where('id', $version->value)
-                ->update(['source' => 'Direct unrecorded change']);
+            DB::transaction(fn () => DB::table('communication_message_template_variant_versions')
+                ->where('id', $version->value)->update(['source' => 'Direct unrecorded change']), attempts: 1);
             self::fail('Unrecorded variant content mutation was accepted.');
         } catch (QueryException) {
             self::assertSame('Hello {{account.name}}', DB::table('communication_message_template_variant_versions')
