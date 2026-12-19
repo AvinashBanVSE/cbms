@@ -176,6 +176,9 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
                 ->where('channel', $channel)->where('language', $language)->where('applicability', $applicabilityJson)->exists();
         }
 
+        if (! is_string($variant->applicability)) {
+            return false;
+        }
         try {
             $storedApplicability = json_decode($variant->applicability, true, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
@@ -193,11 +196,16 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
         return is_numeric($latestVersion) && $version === (int) $latestVersion + 1;
     }
 
-    /** @param array<string,mixed> $applicability */
+    /** @param array<array-key,mixed> $applicability */
     private function applicabilityJson(array $applicability): ?string
     {
-        if (array_is_list($applicability)) {
+        if ($applicability === [] || array_is_list($applicability)) {
             return null;
+        }
+        foreach (array_keys($applicability) as $key) {
+            if (! is_string($key)) {
+                return null;
+            }
         }
         ksort($applicability);
 
