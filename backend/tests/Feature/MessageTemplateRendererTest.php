@@ -27,6 +27,17 @@ final class MessageTemplateRendererTest extends TestCase
         self::assertStringNotContainsString('must not appear', $rendered->content);
     }
 
+    public function test_dotted_registered_field_placeholders_are_not_misclassified_as_urls(): void
+    {
+        $registry = new MessageTemplateContractRegistry;
+        $registry->register(new MessageTemplateContract('account.security', 1, 'credential-proof', 'email', 'en',
+            false, 'plain_text', [new MessageTemplateField('account.name', 'string', true)], 100));
+        $rendered = (new MessageTemplateRenderer($registry))->render('account.security', 1,
+            'Hello {{account.name}}', ['account.name' => 'Customer'], ['account.name'], MessageTemplateRenderMode::Live);
+
+        self::assertSame('Hello Customer', $rendered->content);
+    }
+
     public function test_missing_optional_values_are_omitted_but_required_fields_cannot_be_removed(): void
     {
         $registry = $this->registry(optionalField: true);

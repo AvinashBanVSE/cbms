@@ -23,11 +23,8 @@ final readonly class MessageTemplateRenderer
         array $authorizedFields,
         MessageTemplateRenderMode $mode,
     ): RenderedMessage {
+        $this->validateSource($identity, $version, $source);
         $contract = $this->contracts->require($identity, $version);
-        if ($source === '' || strlen($source) > $contract->maximumBytes) {
-            throw new InvalidArgumentException('Message template source is unavailable.');
-        }
-        self::assertHumanContentSafe($source);
         if (preg_match_all('/\{\{([a-z][a-z0-9_.]{0,99})\}\}/D', $source, $matches) === false) {
             throw new InvalidArgumentException('Message template expression is invalid.');
         }
@@ -97,7 +94,6 @@ final readonly class MessageTemplateRenderer
         if ($source === '' || strlen($source) > $contract->maximumBytes) {
             throw new InvalidArgumentException('Message template source is unavailable.');
         }
-        self::assertHumanContentSafe($source);
         if (preg_match_all('/\{\{([a-z][a-z0-9_.]{0,99})\}\}/', $source, $matches) === false) {
             throw new InvalidArgumentException('Message template expression is invalid.');
         }
@@ -106,6 +102,11 @@ final readonly class MessageTemplateRenderer
             || str_contains($withoutPlaceholders, '}}')) {
             throw new InvalidArgumentException('Message template expression is invalid.');
         }
+        $neutralSource = preg_replace('/\{\{([a-z][a-z0-9_.]{0,99})\}\}/', 'TEMPLATEFIELD', $source);
+        if (! is_string($neutralSource)) {
+            throw new InvalidArgumentException('Message template expression is invalid.');
+        }
+        self::assertHumanContentSafe($neutralSource);
         $used = array_values(array_unique($matches[1]));
         foreach ($used as $fieldName) {
             if (! isset($contract->fields[$fieldName])) {
