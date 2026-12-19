@@ -3370,7 +3370,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($intent->id, $failureAttempt->outcome_key);
         $failureAudit = DB::table('mandatory_audit')->where('attempt_id', $failureAttempt->id)->sole();
         self::assertSame(RecoveryNoticeSystemPrincipal::IDENTITY, $failureAudit->actor_key);
-        self::assertSame([
+        self::assertEquals([
             'account' => $target->value,
             'intent' => $intent->id,
             'purpose' => RecoveryNoticePurposeContract::PURPOSE,

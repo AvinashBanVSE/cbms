@@ -107,7 +107,6 @@ final class RecoveryNoticeIntentResolver
             ->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)
             ->where('context_key', $account->value)
             ->where('request_key', $intent->value)
-            ->where('status', 'committed')
             ->exists();
     }
 
@@ -116,8 +115,9 @@ final class RecoveryNoticeIntentResolver
         $event = RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT;
         $facts = ['account' => $account->value, 'intent' => $intent->value];
         $fingerprint = hash('sha256', json_encode([
-            $event,
-            $facts,
+            'event' => $event,
+            'account' => $account->value,
+            'intent' => $intent->value,
             'result' => 'not_dispatched',
             'reason' => 'eligible_email_unavailable',
         ], JSON_THROW_ON_ERROR));
