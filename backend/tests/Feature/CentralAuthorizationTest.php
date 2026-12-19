@@ -3356,7 +3356,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertFalse(property_exists($notice->principal, 'destination'));
         $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $actor->account));
         self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
-        DB::table('user_masters')->where('id', $target->value)->update(['email_verified' => false]);
+        DB::table('user_masters')->where('id', $target->value)->update([
+            'email_verified' => false,
+            'email_login_enabled' => false,
+        ]);
         try {
             (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target);
             self::fail('A Recovery Notice candidate was resolved without an eligible Email destination.');
@@ -3394,7 +3397,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::assertSame(1, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
             self::assertSame(1, DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
         }
-        DB::table('user_masters')->where('id', $target->value)->update(['email_verified' => true]);
+        DB::table('user_masters')->where('id', $target->value)->update([
+            'email_verified' => true,
+            'email_login_enabled' => true,
+        ]);
         try {
             (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target);
             self::fail('A past ineligible notice was automatically re-admitted after destination verification.');
