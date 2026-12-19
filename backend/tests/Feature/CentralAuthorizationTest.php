@@ -3361,6 +3361,19 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         // that invariant. The resolver's defensive no-destination audit path
         // is therefore not fabricated here; eligibility denial is covered by
         // the focused purpose-contract test.
+        try {
+            DB::transaction(fn () => DB::table('user_masters')->where('id', $target->value)->update([
+                'email_verified' => false,
+                'email_login_enabled' => false,
+            ]));
+            self::fail('A successfully recovered account became unverified without a lifecycle transition.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('user_masters', [
+                'id' => $target->value,
+                'state' => 'Suspended',
+                'email_verified' => true,
+            ]);
+        }
         $noticeReplay = (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target);
         self::assertSame($intent->id, $noticeReplay->idempotencyKey);
         self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
