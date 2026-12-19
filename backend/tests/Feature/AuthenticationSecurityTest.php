@@ -275,8 +275,11 @@ final class AuthenticationSecurityTest extends TestCase
 
         $event = DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->first();
         self::assertNotNull($event);
-        self::assertSame(['account' => $account->value, 'flow' => $setupFlow->value, 'operation' => 'initial_setup'],
-            json_decode($event->payload, true));
+        $setupPayload = json_decode($event->payload, true);
+        self::assertSame($account->value, $setupPayload['account']);
+        self::assertSame($setupFlow->value, $setupPayload['flow']);
+        self::assertSame('initial_setup', $setupPayload['operation']);
+        self::assertCount(3, $setupPayload);
         self::assertStringNotContainsString(self::PASSWORD, $event->payload);
 
         $flow = $this->proofs->beginPasswordChange($account, self::PASSWORD, null, $this->totp);
@@ -284,8 +287,11 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertSame(2, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
         $change = DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)
             ->where('payload->operation', 'password_change')->firstOrFail();
-        self::assertSame(['account' => $account->value, 'flow' => $flow['id']->value, 'operation' => 'password_change'],
-            json_decode($change->payload, true));
+        $changePayload = json_decode($change->payload, true);
+        self::assertSame($account->value, $changePayload['account']);
+        self::assertSame($flow['id']->value, $changePayload['flow']);
+        self::assertSame('password_change', $changePayload['operation']);
+        self::assertCount(3, $changePayload);
         self::assertStringNotContainsString('Updated-Secret-456', $change->payload);
 
         $this->denied(fn () => $this->credentials()->change($account, $flow['id'], $flow['secret'], 'Another-Secret-789'),
@@ -1373,9 +1379,10 @@ final class AuthenticationSecurityTest extends TestCase
         $this->transition($account, 'Pending Verification', 'Active', 2);
         $enrollment = $this->proofs->beginEnrollment($account, self::PASSWORD);
         $oldSeed = $this->totp->prepareEnrollment($account, $enrollment['id'], $enrollment['secret']);
+        $initialAuthenticatorEvents = DB::table('durable_outbox')->where('event', SecurityEventContracts::AUTHENTICATOR_CHANGED)->count();
         $this->totp->enroll($account, $enrollment['id'], $enrollment['secret'], $oldSeed, $this->totpCode($oldSeed));
         $authenticatorEvents = fn () => DB::table('durable_outbox')->where('event', SecurityEventContracts::AUTHENTICATOR_CHANGED);
-        self::assertSame(1, $authenticatorEvents()->count());
+        self::assertSame($initialAuthenticatorEvents + 1, $authenticatorEvents()->count());
         $this->assertDatabaseHas('durable_outbox', ['event' => SecurityEventContracts::AUTHENTICATOR_CHANGED,
             'payload->account' => $account->value, 'payload->flow' => $enrollment['id']->value,
             'payload->operation' => 'enrolled']);
@@ -1394,7 +1401,7 @@ final class AuthenticationSecurityTest extends TestCase
 
         $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Revoked']);
         $this->assertDatabaseHas('authenticator_history', ['flow_id' => $replace['id']->value, 'event' => 'Authenticator replaced']);
-        self::assertSame(2, $authenticatorEvents()->count());
+        self::assertSame($initialAuthenticatorEvents + 2, $authenticatorEvents()->count());
         $this->assertDatabaseHas('durable_outbox', ['event' => SecurityEventContracts::AUTHENTICATOR_CHANGED,
             'payload->account' => $account->value, 'payload->flow' => $replace['id']->value,
             'payload->operation' => 'replaced']);
@@ -1410,7 +1417,7 @@ final class AuthenticationSecurityTest extends TestCase
         $mandatoryProofs = new RestrictedProofs($this->verifiers, new DeliveredOtp($this->verifiers));
         $mandatory = new TotpAuthenticator($mandatoryProofs, $this->verifiers);
         $this->denied(fn () => $mandatory->disable($account, $disable['id'], $disable['secret']), 'Mandatory authenticator cannot be disabled.');
-        self::assertSame(2, $authenticatorEvents()->count());
+        self::assertSame($initialAuthenticatorEvents + 2, $authenticatorEvents()->count());
         app()->instance(MandatoryMfaPolicyResolver::class, new class implements MandatoryMfaPolicyResolver
         {
             public function mandatoryMfa(CanonicalIdentifier $scope): bool
@@ -1421,10 +1428,13 @@ final class AuthenticationSecurityTest extends TestCase
         $this->totp->disable($account, $disable['id'], $disable['secret']);
         $this->assertDatabaseMissing('totp_authenticators', ['user_id' => $account->value]);
         $this->assertDatabaseHas('authenticator_history', ['flow_id' => $disable['id']->value, 'event' => 'Authenticator disabled']);
-        self::assertSame(3, $authenticatorEvents()->count());
+        self::assertSame($initialAuthenticatorEvents + 3, $authenticatorEvents()->count());
         $disabled = $authenticatorEvents()->where('payload->flow', $disable['id']->value)->firstOrFail();
-        self::assertSame(['account' => $account->value, 'flow' => $disable['id']->value, 'operation' => 'disabled'],
-            json_decode($disabled->payload, true));
+        $disabledPayload = json_decode($disabled->payload, true);
+        self::assertSame($account->value, $disabledPayload['account']);
+        self::assertSame($disable['id']->value, $disabledPayload['flow']);
+        self::assertSame('disabled', $disabledPayload['operation']);
+        self::assertCount(3, $disabledPayload);
         self::assertStringNotContainsString($newSeed, $disabled->payload);
     }
 
