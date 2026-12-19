@@ -45,7 +45,8 @@ final class ExecutionIntegrityTest extends TestCase
         self::assertSame($events, app(EventRegistry::class));
         foreach ([SecurityEventContracts::LOGIN_SUCCEEDED, SecurityEventContracts::TOKEN_REPLAY, SecurityEventContracts::SESSION_REVOKED,
             SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, SecurityEventContracts::RECOVERY_INITIATED,
-            SecurityEventContracts::RECOVERY_COMPLETED] as $event) {
+            SecurityEventContracts::RECOVERY_COMPLETED, SecurityEventContracts::PASSWORD_CHANGED,
+            SecurityEventContracts::AUTHENTICATOR_CHANGED] as $event) {
             self::assertSame('security', $events->owner($event));
         }
     }
@@ -82,6 +83,27 @@ final class ExecutionIntegrityTest extends TestCase
         ]);
         $events->assertPayload(SecurityEventContracts::TOKEN_REPLAY, ['account' => $account, 'session' => $session]);
         $events->assertPayload(SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, ['account' => $account, 'session' => $session]);
+        $events->assertPayload(SecurityEventContracts::PASSWORD_CHANGED, [
+            'account' => $account, 'flow' => $session, 'operation' => 'password_change',
+        ]);
+        $events->assertPayload(SecurityEventContracts::AUTHENTICATOR_CHANGED, [
+            'account' => $account, 'flow' => $session, 'operation' => 'replaced',
+        ]);
+        foreach ([
+            [SecurityEventContracts::PASSWORD_CHANGED, [
+                'account' => $account, 'flow' => $session, 'operation' => 'password_change', 'password' => 'secret',
+            ]],
+            [SecurityEventContracts::AUTHENTICATOR_CHANGED, [
+                'account' => $account, 'flow' => $session, 'operation' => 'unknown',
+            ]],
+        ] as [$event, $payload]) {
+            try {
+                $events->assertPayload($event, $payload);
+                self::fail('A malformed credential security event payload was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Event payload is unavailable.', $exception->getMessage());
+            }
+        }
         try {
             $execution->execute('security', SecurityEventContracts::TOKEN_REPLAY, 'fixture-context',
                 'replay-secret-in-payload', hash('sha256', 'replay-secret-in-payload'), 'fixture-actor',

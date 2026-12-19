@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Application\Configuration\SessionSettings;
 use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\EventRegistry;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\AdministrativeRecoveryEffects;
 use App\Application\Security\AdministrativeRecoveryPurpose;
@@ -198,11 +199,13 @@ final class AuthenticationSecurityTest extends TestCase
         });
     }
 
-    private function establish(CanonicalIdentifier $account): void
+    private function establish(CanonicalIdentifier $account): CanonicalIdentifier
     {
         $flow = $this->proofs->beginSetup($account);
         $this->assertTrue($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], null, $flow['temporary']));
         $this->credentials()->establish($account, $flow['id'], $flow['secret'], self::PASSWORD);
+
+        return $flow['id'];
     }
 
     private function setupPolicy(string $mode, string $otpChannel = 'email'): void
@@ -253,13 +256,61 @@ final class AuthenticationSecurityTest extends TestCase
         $otp = $this->proofs->issueSetupOtp($account, $flow['id'], $flow['secret']);
         $this->assertTrue($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], $otp, null));
         $this->denied(fn () => $this->credentials(true)->establish($account, $flow['id'], $flow['secret'], self::PASSWORD), 'Rejected credential.');
+        self::assertSame(0, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
 
         $call();
+        self::assertSame(1, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
 
         $this->assertTrue(password_verify(self::PASSWORD, DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash')));
         $this->assertDatabaseHas('restricted_security_flows', ['id' => $flow['id']->value, 'secret_verifier' => str_repeat('0', 64)]);
         $this->denied($call, 'Restricted proof rejected.');
         $this->assertDatabaseHas('user_masters', ['id' => $account->value, 'state' => 'Pending Verification']);
+    }
+
+    public function test_committed_password_changes_capture_secret_free_security_events_once(): void
+    {
+        [$account] = $this->account();
+        $setupFlow = $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+
+        $event = DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->first();
+        self::assertNotNull($event);
+        self::assertSame(['account' => $account->value, 'flow' => $setupFlow->value, 'operation' => 'initial_setup'],
+            json_decode($event->payload, true));
+        self::assertStringNotContainsString(self::PASSWORD, $event->payload);
+
+        $flow = $this->proofs->beginPasswordChange($account, self::PASSWORD, null, $this->totp);
+        $this->credentials()->change($account, $flow['id'], $flow['secret'], 'Updated-Secret-456');
+        self::assertSame(2, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
+        $change = DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)
+            ->where('payload->operation', 'password_change')->firstOrFail();
+        self::assertSame(['account' => $account->value, 'flow' => $flow['id']->value, 'operation' => 'password_change'],
+            json_decode($change->payload, true));
+        self::assertStringNotContainsString('Updated-Secret-456', $change->payload);
+
+        $this->denied(fn () => $this->credentials()->change($account, $flow['id'], $flow['secret'], 'Another-Secret-789'),
+            'Restricted proof rejected.');
+        self::assertSame(2, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
+    }
+
+    public function test_password_change_rolls_back_when_security_event_registration_conflicts(): void
+    {
+        [$account] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $generation = DB::table('credential_identities')->where('user_id', $account->value)->value('generation');
+        $flow = $this->proofs->beginPasswordChange($account, self::PASSWORD, null, $this->totp);
+        $events = new EventRegistry;
+        $events->register(SecurityEventContracts::PASSWORD_CHANGED, 'unapproved-owner');
+        app()->instance(EventRegistry::class, $events);
+
+        $this->denied(fn () => $this->credentials()->change($account, $flow['id'], $flow['secret'], 'Updated-Secret-456'),
+            'Conflicting event registration.');
+
+        self::assertSame($generation, DB::table('credential_identities')->where('user_id', $account->value)->value('generation'));
+        self::assertSame(1, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
+        self::assertTrue(password_verify(self::PASSWORD,
+            DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash')));
     }
 
     public function test_temporary_password_and_setup_session_have_independent_deadlines(): void
@@ -1323,6 +1374,11 @@ final class AuthenticationSecurityTest extends TestCase
         $enrollment = $this->proofs->beginEnrollment($account, self::PASSWORD);
         $oldSeed = $this->totp->prepareEnrollment($account, $enrollment['id'], $enrollment['secret']);
         $this->totp->enroll($account, $enrollment['id'], $enrollment['secret'], $oldSeed, $this->totpCode($oldSeed));
+        $authenticatorEvents = fn () => DB::table('durable_outbox')->where('event', SecurityEventContracts::AUTHENTICATOR_CHANGED);
+        self::assertSame(1, $authenticatorEvents()->count());
+        $this->assertDatabaseHas('durable_outbox', ['event' => SecurityEventContracts::AUTHENTICATOR_CHANGED,
+            'payload->account' => $account->value, 'payload->flow' => $enrollment['id']->value,
+            'payload->operation' => 'enrolled']);
         $this->travel(30)->seconds();
         $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
         $session = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD, $this->totpCode($oldSeed));
@@ -1338,6 +1394,10 @@ final class AuthenticationSecurityTest extends TestCase
 
         $this->assertDatabaseHas('normal_sessions', ['id' => $session['id'], 'state' => 'Revoked']);
         $this->assertDatabaseHas('authenticator_history', ['flow_id' => $replace['id']->value, 'event' => 'Authenticator replaced']);
+        self::assertSame(2, $authenticatorEvents()->count());
+        $this->assertDatabaseHas('durable_outbox', ['event' => SecurityEventContracts::AUTHENTICATOR_CHANGED,
+            'payload->account' => $account->value, 'payload->flow' => $replace['id']->value,
+            'payload->operation' => 'replaced']);
         $this->travel(30)->seconds();
         $disable = $maintenance('mfa-disable', $newSeed);
         app()->instance(MandatoryMfaPolicyResolver::class, new class implements MandatoryMfaPolicyResolver
@@ -1350,6 +1410,7 @@ final class AuthenticationSecurityTest extends TestCase
         $mandatoryProofs = new RestrictedProofs($this->verifiers, new DeliveredOtp($this->verifiers));
         $mandatory = new TotpAuthenticator($mandatoryProofs, $this->verifiers);
         $this->denied(fn () => $mandatory->disable($account, $disable['id'], $disable['secret']), 'Mandatory authenticator cannot be disabled.');
+        self::assertSame(2, $authenticatorEvents()->count());
         app()->instance(MandatoryMfaPolicyResolver::class, new class implements MandatoryMfaPolicyResolver
         {
             public function mandatoryMfa(CanonicalIdentifier $scope): bool
@@ -1360,6 +1421,11 @@ final class AuthenticationSecurityTest extends TestCase
         $this->totp->disable($account, $disable['id'], $disable['secret']);
         $this->assertDatabaseMissing('totp_authenticators', ['user_id' => $account->value]);
         $this->assertDatabaseHas('authenticator_history', ['flow_id' => $disable['id']->value, 'event' => 'Authenticator disabled']);
+        self::assertSame(3, $authenticatorEvents()->count());
+        $disabled = $authenticatorEvents()->where('payload->flow', $disable['id']->value)->firstOrFail();
+        self::assertSame(['account' => $account->value, 'flow' => $disable['id']->value, 'operation' => 'disabled'],
+            json_decode($disabled->payload, true));
+        self::assertStringNotContainsString($newSeed, $disabled->payload);
     }
 
     public function test_selected_revocation_requires_fresh_proof_and_never_expands_to_a_foreign_session(): void

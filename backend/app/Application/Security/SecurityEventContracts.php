@@ -15,6 +15,10 @@ final class SecurityEventContracts
 
     public const SESSIONS_LOGGED_OUT_ALL = 'security.sessions_logged_out_all';
 
+    public const PASSWORD_CHANGED = 'security.password_changed';
+
+    public const AUTHENTICATOR_CHANGED = 'security.authenticator_changed';
+
     public const SESSION_REVOKED = 'security.session_revoked';
 
     public const RECOVERY_INITIATED = 'security.recovery_initiated';
@@ -41,6 +45,16 @@ final class SecurityEventContracts
         $events->register(self::SESSIONS_LOGGED_OUT_ALL, 'security', [
             'account' => 'uuidv7',
             'session' => 'uuidv7',
+        ]);
+        $events->register(self::PASSWORD_CHANGED, 'security', [
+            'account' => 'uuidv7',
+            'flow' => 'uuidv7',
+            'operation' => ['initial_setup', 'password_change', 'self_recovery', 'administrative_recovery'],
+        ]);
+        $events->register(self::AUTHENTICATOR_CHANGED, 'security', [
+            'account' => 'uuidv7',
+            'flow' => 'uuidv7',
+            'operation' => ['enrolled', 'replaced', 'recovered', 'disabled'],
         ]);
         $recoveryPayload = [
             'account' => 'uuidv7',

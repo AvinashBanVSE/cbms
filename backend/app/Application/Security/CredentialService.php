@@ -110,6 +110,9 @@ final class CredentialService
                 'id' => CanonicalIdentifier::generate()->value, 'user_id' => $account->value,
                 'hash' => $hash, 'created_at' => now(),
             ]);
+            $operation = $initial ? 'initial_setup'
+                : ($administrative !== null ? 'administrative_recovery' : ($recovery !== null ? 'self_recovery' : 'password_change'));
+            app(CredentialSecurityEventCapture::class)->passwordChanged($account, $flow, $identity->generation + 1, $operation);
             SecurityAccounts::revokeSessions($account->value, $recovery === null && $purpose === null ? 'Credential changed' : 'Credential recovered');
             if ($purpose === AdministrativeRecoveryPurpose::Combined) {
                 DB::table('restricted_security_flows')->where('id', $flow->value)->update([

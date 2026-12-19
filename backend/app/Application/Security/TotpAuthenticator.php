@@ -116,6 +116,8 @@ final class TotpAuthenticator implements TotpChallengeVerifier
                 $this->finish($account, $flow, 'Authenticator recovered');
                 $effects?->completed($account, $flow, $recovery);
             }
+            app(CredentialSecurityEventCapture::class)->authenticatorChanged($account, $flow,
+                $recovery !== null ? 'recovered' : ($replacement ? 'replaced' : 'enrolled'));
 
             return true;
         }, 3);
@@ -132,6 +134,7 @@ final class TotpAuthenticator implements TotpChallengeVerifier
                 throw new InvalidArgumentException('Authenticator disablement unavailable.');
             }
             $this->finish($account, $flow, 'Authenticator disabled');
+            app(CredentialSecurityEventCapture::class)->authenticatorChanged($account, $flow, 'disabled');
         }, 3);
     }
 
