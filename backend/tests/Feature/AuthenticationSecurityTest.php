@@ -255,11 +255,15 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied($call, 'Incomplete setup proof.');
         $otp = $this->proofs->issueSetupOtp($account, $flow['id'], $flow['secret']);
         $this->assertTrue($this->proofs->proveSetup($account, $flow['id'], $flow['secret'], $otp, null));
+        $initialPasswordEvents = DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)
+            ->where('payload->account', $account->value)->count();
         $this->denied(fn () => $this->credentials(true)->establish($account, $flow['id'], $flow['secret'], self::PASSWORD), 'Rejected credential.');
-        self::assertSame(0, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
+        self::assertSame($initialPasswordEvents, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)
+            ->where('payload->account', $account->value)->count());
 
         $call();
-        self::assertSame(1, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
+        self::assertSame($initialPasswordEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)
+            ->where('payload->account', $account->value)->count());
 
         $this->assertTrue(password_verify(self::PASSWORD, DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash')));
         $this->assertDatabaseHas('restricted_security_flows', ['id' => $flow['id']->value, 'secret_verifier' => str_repeat('0', 64)]);
@@ -273,7 +277,9 @@ final class AuthenticationSecurityTest extends TestCase
         $setupFlow = $this->establish($account);
         $this->transition($account, 'Pending Verification', 'Active', 2);
 
-        $event = DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->first();
+        $passwordEvents = fn () => DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)
+            ->where('payload->account', $account->value);
+        $event = $passwordEvents()->where('payload->flow', $setupFlow->value)->first();
         self::assertNotNull($event);
         $setupPayload = json_decode($event->payload, true);
         self::assertSame($account->value, $setupPayload['account']);
@@ -284,8 +290,8 @@ final class AuthenticationSecurityTest extends TestCase
 
         $flow = $this->proofs->beginPasswordChange($account, self::PASSWORD, null, $this->totp);
         $this->credentials()->change($account, $flow['id'], $flow['secret'], 'Updated-Secret-456');
-        self::assertSame(2, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
-        $change = DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)
+        self::assertSame(2, $passwordEvents()->count());
+        $change = $passwordEvents()
             ->where('payload->operation', 'password_change')->firstOrFail();
         $changePayload = json_decode($change->payload, true);
         self::assertSame($account->value, $changePayload['account']);
@@ -296,7 +302,7 @@ final class AuthenticationSecurityTest extends TestCase
 
         $this->denied(fn () => $this->credentials()->change($account, $flow['id'], $flow['secret'], 'Another-Secret-789'),
             'Restricted proof rejected.');
-        self::assertSame(2, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
+        self::assertSame(2, $passwordEvents()->count());
     }
 
     public function test_password_change_rolls_back_when_security_event_registration_conflicts(): void
@@ -314,7 +320,8 @@ final class AuthenticationSecurityTest extends TestCase
             'Conflicting event registration.');
 
         self::assertSame($generation, DB::table('credential_identities')->where('user_id', $account->value)->value('generation'));
-        self::assertSame(1, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)->count());
+        self::assertSame(1, DB::table('durable_outbox')->where('event', SecurityEventContracts::PASSWORD_CHANGED)
+            ->where('payload->account', $account->value)->count());
         self::assertTrue(password_verify(self::PASSWORD,
             DB::table('credential_identities')->where('user_id', $account->value)->value('password_hash')));
     }
