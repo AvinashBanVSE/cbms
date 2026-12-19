@@ -69,21 +69,32 @@ final readonly class ConfigurationCommand
      * Direct writers roll back their savepoint before recording an unresolved effect.
      * Reviewed executions use the Approval attempt and coordinator instead.
      *
-     * @param  callable(string):string  $write
+     * @param  callable(string, bool):string  $write
      */
-    public function executeDirect(TrustedContext $actor, CanonicalIdentifier $session, string $key, callable $write): string
+    public function executeDirect(TrustedContext $actor, CanonicalIdentifier $session, string $key, callable $write, bool $controlledRetry = false): string
     {
         SecurityChangeFence::assertHeld();
+        $reconciler = new AttemptReconciler;
+        $binding = self::writerBinding($actor, $session);
         try {
-            app(ApprovalService::class)->assertEffectsAvailable($this->effects());
+            return DB::transaction(function () use ($key, $write, $controlledRetry, $reconciler, $binding): string {
+                if ($controlledRetry) {
+                    $reconciler->authorizeAtomicRetry('security', $this->change->operation->value, $this->target->id->value,
+                        $key, $this->fingerprint, $binding, fn (string $attempt): bool => DB::table($this->resource)->where('attempt_id', $attempt)->exists());
+                    $this->assertCurrent();
+                }
+                app(ApprovalService::class)->assertEffectsAvailable($this->effects());
+
+                return $write($key, $controlledRetry);
+            });
         } catch (ApprovalSecureError) {
             throw new InvalidArgumentException('Configuration outcome unresolved.');
-        }
-        try {
-            return $write($key);
         } catch (UncertainExecution) {
-            (new AttemptReconciler)->fence('security', $this->change->operation->value, $this->target->id->value,
-                $key, $this->fingerprint, self::writerBinding($actor, $session), $this->effects());
+            $attempt = $reconciler->fence('security', $this->change->operation->value, $this->target->id->value,
+                $key, $this->fingerprint, $binding, $this->effects());
+            if ($controlledRetry) {
+                $reconciler->retainAtomicRetryFence($attempt);
+            }
             throw new InvalidArgumentException('Configuration outcome unresolved.');
         }
     }

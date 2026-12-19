@@ -380,6 +380,12 @@ final class ApprovalArchitectureTest extends TestCase
             'orders.change', 'target-1', governingEntity: 'business-1');
         $service = $this->service($operation);
         $payload = ['amount' => 31];
+        try {
+            $service->executeDirect($context, 'direct-reconcile', $payload, controlledRetry: true);
+            self::fail('Controlled retry created a new direct attempt.');
+        } catch (ApprovalSecureError) {
+            self::addToAssertionCount(1);
+        }
         $operation->mode = 'uncertain';
         try {
             $service->executeDirect($context, 'direct-reconcile', $payload);

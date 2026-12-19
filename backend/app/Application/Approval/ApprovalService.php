@@ -546,6 +546,12 @@ final class ApprovalService
             $context = $current;
 
             $operation->validateRequest($context, $payload);
+            if ($controlledRetry && ! DB::table('execution_attempts')->where('owner', 'Approval')
+                ->where('operation', $operation->identity())->where('context_key', $context->businessContext)
+                ->where('request_key', $key)->where('fingerprint', $fingerprint)->where('request_binding', $requestBinding)
+                ->where('status', 'aborted')->where('retry_count', 0)->exists()) {
+                throw new ApprovalSecureError;
+            }
 
             try {
                 return $this->execution->execute('Approval', $operation->identity(), $context->businessContext, $key, $fingerprint,

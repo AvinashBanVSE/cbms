@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Execution;
 
 use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -74,6 +75,35 @@ final class AttemptReconciler
             DB::table('capacity_allocations')->where('attempt_id', $attemptId)->whereIn('state', ['reserved', 'uncertain'])
                 ->update(['state' => 'released']);
         }, 3);
+    }
+
+    /**
+     * Release one exact attempt inside the owning writer's savepoint.
+     *
+     * @param  callable(string): bool  $hasDomainEvidence
+     */
+    public function authorizeAtomicRetry(string $owner, string $operation, string $context, string $key,
+        string $fingerprint, string $binding, callable $hasDomainEvidence): void
+    {
+        SecurityChangeFence::assertHeld();
+        $id = DB::table('execution_attempts')->where('owner', $owner)->where('operation', $operation)
+            ->where('context_key', $context)->where('request_key', $key)->where('fingerprint', $fingerprint)
+            ->where('request_binding', $binding)->where('status', 'uncertain')->where('retry_count', 0)
+            ->whereNull('outcome_key')->whereNull('completed_at')->lockForUpdate()->value('id');
+        if (! is_string($id)) {
+            throw new InvalidArgumentException('Original uncertain attempt unavailable.');
+        }
+        $this->proveNoncommit($id, static fn (string $attempt): bool => DB::table('mandatory_audit')->where('attempt_id', $attempt)->exists()
+            || DB::table('durable_outbox')->where('attempt_id', $attempt)->exists()
+            || DB::table('capacity_allocations')->where('attempt_id', $attempt)->where('state', '<>', 'released')->exists()
+            || $hasDomainEvidence($attempt), $binding);
+    }
+
+    /** Record a spent retry budget after the owning savepoint rolled back. */
+    public function retainAtomicRetryFence(string $attempt): void
+    {
+        SecurityChangeFence::assertHeld();
+        DB::table('execution_attempts')->where('id', $attempt)->where('status', 'uncertain')->update(['retry_count' => 1]);
     }
 
     /** Reconcile a verified committed outcome into the same attempt; no business mutation is performed here. */

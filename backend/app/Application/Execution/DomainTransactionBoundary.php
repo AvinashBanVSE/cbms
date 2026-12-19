@@ -20,7 +20,7 @@ final class DomainTransactionBoundary
      * @param  callable(string): (string|ExecutionOutcome)  $write
      * @param  null|callable(): void  $replay
      */
-    public function provision(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor, callable $current, callable $write, ?string $requestBinding = null, ?callable $replay = null): string
+    public function provision(string $owner, string $operation, string $context, string $key, string $fingerprint, string $actor, callable $current, callable $write, ?string $requestBinding = null, ?callable $replay = null, bool $controlledRetry = false): string
     {
         return $this->transactions->execute($owner, $operation, $context, $key, $fingerprint, $actor,
             function (string $attempt) use ($current, $write): string|ExecutionOutcome {
@@ -29,7 +29,7 @@ final class DomainTransactionBoundary
                 }
 
                 return $write($attempt);
-            }, $requestBinding, onCommittedReplay: $replay);
+            }, $requestBinding, controlledRetry: $controlledRetry, onCommittedReplay: $replay);
     }
 
     /** Console-only installation guard; sole identity and authority records arrive at GF-02A/05C. */

@@ -39,6 +39,7 @@ final class AtomicCreationContract
         string $fingerprint,
         callable $identityWrite,
         callable $accountWrite,
+        bool $controlledRetry = false,
     ): CanonicalIdentifier {
         if ($operation !== $plan->operation() || $actor->purpose !== 'provisioning'
             || $actor->actor->value !== $actor->account->value
@@ -102,7 +103,7 @@ final class AtomicCreationContract
                 return new ExecutionOutcome($business->value, $facts);
             }, $binding, function () use ($actor, $plan): void {
                 $this->assertReplay($actor, $plan);
-            });
+            }, $controlledRetry);
         if ($outcome !== $plan->business->value) {
             throw new InvalidArgumentException('Provisioning outcome mismatch.');
         }

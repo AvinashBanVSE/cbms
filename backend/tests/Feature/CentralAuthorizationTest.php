@@ -748,17 +748,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('Active', DB::table('normal_sessions')->where('id', $new['id'])->value('state'));
     }
 
-    public function test_direct_configuration_uncertainty_blocks_overlapping_keys_until_verified_noncommit(): void
+    public function test_direct_configuration_retries_only_the_exact_proven_noncommit(): void
     {
         [$main, $root, $session] = $this->policyRoot();
         $proof = $this->unusedConfigurationProof();
         foreach ([$this->initialSessionPolicy(), $this->initialSecurityPolicy()] as $change) {
             $command = new ConfigurationCommand($main, $change);
             $key = hash('sha256', $command->fingerprint);
-            $write = function (string $request, bool $unknown = false) use ($change, $main, $root, $session, $proof): string {
+            $write = function (string $request, bool $unknown = false, bool $controlledRetry = false) use ($change, $main, $root, $session, $proof): string {
                 $writer = $change instanceof SessionPolicyChange ? $this->policyWriter(uncertain: $unknown) : $this->securityWriter(uncertain: $unknown);
 
-                return $writer->execute($root, $session, self::SECRET, $main, $change, $request, $proof);
+                return $writer->execute($root, $session, self::SECRET, $main, $change, $request, $proof, $controlledRetry);
             };
             $this->deny(fn () => $write($key, true));
             $attempt = DB::table('execution_attempts')->where('request_key', $key)->sole();
@@ -771,11 +771,19 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::assertDatabaseMissing('execution_attempts', ['request_key' => $retry]);
             self::assertDatabaseMissing($command->resource, ['scope_id' => $main->id->value]);
             self::assertDatabaseMissing('mandatory_audit', ['attempt_id' => $attempt->id]);
-            (new AttemptReconciler)->proveNoncommit($attempt->id,
-                fn () => DB::table($command->resource)->where('scope_id', $main->id->value)->lockForUpdate()->first() !== null,
-                ConfigurationCommand::writerBinding($root, $session));
-            self::assertSame('aborted', DB::table('execution_attempts')->where('id', $attempt->id)->value('status'));
-            self::assertNotEmpty($write($retry));
+            $this->deny(fn () => $write($retry, controlledRetry: true));
+            DB::beginTransaction();
+            try {
+                $this->deny(fn () => $write($key, unknown: true, controlledRetry: true));
+                self::assertDatabaseHas('execution_attempts', ['id' => $attempt->id, 'status' => 'uncertain', 'retry_count' => 1]);
+                $this->deny(fn () => $write($key, controlledRetry: true));
+            } finally {
+                DB::rollBack();
+            }
+            self::assertSame($attempt->id, $write($key, controlledRetry: true));
+            self::assertDatabaseHas('execution_attempts', ['id' => $attempt->id, 'status' => 'committed', 'retry_count' => 1]);
+            $this->deny(fn () => $write($key, controlledRetry: true));
+            self::assertSame(1, DB::table('mandatory_audit')->where('attempt_id', $attempt->id)->count());
         }
     }
 
@@ -3855,8 +3863,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $gateway = new AuthenticatedCreation($this->evaluator, $this->sessionLedger, $creation,
             new ApprovalService(new ApprovalPolicyResolver, $execution, new AttemptReconciler));
         $identity = fn (string $attempt) => $this->business('organization', provider: $provider, active: false, id: $plan->business)->id;
-        $write = fn (TrustedContext $principal, SessionAdministrationProof $factor) => $gateway->assemble($principal, $session,
-            self::SECRET, $factor, $plan, 'register-organization', hash('sha256', 'fixture-identity'), $identity, $account);
+        $write = fn (TrustedContext $principal, SessionAdministrationProof $factor, bool $retry = false) => $gateway->assemble($principal, $session,
+            self::SECRET, $factor, $plan, 'register-organization', hash('sha256', 'fixture-identity'), $identity, $account, $retry);
         $this->deny(fn () => $write($creator, $proof));
         $source = $this->grant($actor, 'organizations.provision');
         $this->deny(fn () => $write($actor, $proof));
@@ -3890,7 +3898,18 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertDatabaseMissing('authorization_roles', ['owner_id' => $business->value]);
         self::assertDatabaseMissing('execution_attempts', ['request_key' => 'register-organization']);
         $participants->substituteSubject = false;
-        self::assertSame($plan->business->value, $write($creator, $proof)->value);
+        $this->deny(fn () => $write($creator, $proof, true));
+        $this->deny(fn () => $gateway->assemble($creator, $session, self::SECRET, $proof, $plan,
+            'register-organization', hash('sha256', 'fixture-identity'),
+            static fn (string $attempt) => throw new UncertainExecution, $account));
+        $attempt = DB::table('execution_attempts')->where('request_key', 'register-organization')->sole();
+        self::assertSame('uncertain', $attempt->status);
+        $this->approvalDenied(fn () => $write($creator, $proof));
+        $this->deny(fn () => $gateway->assemble($creator, $session, self::SECRET, $proof, $plan,
+            'register-organization', hash('sha256', 'substituted-identity'), $identity, $account, true));
+        self::assertSame($plan->business->value, $write($creator, $proof, true)->value);
+        self::assertDatabaseHas('execution_attempts', ['id' => $attempt->id, 'status' => 'committed', 'retry_count' => 1]);
+        $this->deny(fn () => $write($creator, $proof, true));
         self::assertSame($plan->business->value, $write($creator, $proof)->value);
         self::assertDatabaseHas('capacity_allocations', ['subject_key' => $plan->business->value, 'state' => 'consumed']);
         self::assertSame(1, DB::table('mandatory_audit')->where('event', 'organizations.provision')->count());

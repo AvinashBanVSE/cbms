@@ -98,17 +98,17 @@ final readonly class SessionAdministrationApprovalGateway
 
     public function executeDirect(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         SessionAdministrationApprovalOperation $operation, SessionAdministrationIntent $intent,
-        ApprovalResolutionContext $context, string $requestKey): string
+        ApprovalResolutionContext $context, string $requestKey, bool $controlledRetry = false): string
     {
-        return $this->executeWithFence(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestKey): string {
+        return $this->executeWithFence(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestKey, $controlledRetry): string {
             $this->assertIntentBoundary($actor, $operation, $intent, $context->actorReference);
             $this->assertLifecycleBoundary($actor, $operation, $context);
             $this->authorizeSelection($actor, $session, $secret, $intent);
             $operation->validateRequest($context, $intent->payload());
 
             return $operation->authenticated($actor, $session, $secret,
-                function () use ($operation, $intent, $context, $requestKey): string {
-                    $result = $this->approvals->executeDirect($context, $requestKey, $intent->payload());
+                function () use ($operation, $intent, $context, $requestKey, $controlledRetry): string {
+                    $result = $this->approvals->executeDirect($context, $requestKey, $intent->payload(), $controlledRetry);
                     $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', $context->operation)
                         ->where('context_key', $context->businessContext)->where('request_key', $requestKey)->value('id');
                     if (! is_string($attempt) || $operation->authoritativeOutcome($context, $intent->payload(), $attempt)->outcome !== 'success') {
