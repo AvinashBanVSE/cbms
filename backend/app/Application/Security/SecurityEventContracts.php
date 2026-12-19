@@ -11,6 +11,8 @@ final class SecurityEventContracts
 {
     public const LOGIN_SUCCEEDED = 'security.login_succeeded';
 
+    public const TOKEN_REPLAY = 'security.token_replay';
+
     public const SESSION_REVOKED = 'security.session_revoked';
 
     public const RECOVERY_INITIATED = 'security.recovery_initiated';
@@ -23,6 +25,10 @@ final class SecurityEventContracts
             'account' => 'uuidv7',
             'session' => 'uuidv7',
             'client' => ['web', 'desktop', 'mobile'],
+        ]);
+        $events->register(self::TOKEN_REPLAY, 'security', [
+            'account' => 'uuidv7',
+            'session' => 'uuidv7',
         ]);
         $events->register(self::SESSION_REVOKED, 'security', [
             'account' => 'uuidv7',

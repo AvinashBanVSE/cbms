@@ -43,7 +43,7 @@ final class ExecutionIntegrityTest extends TestCase
         $events = app(EventRegistry::class);
 
         self::assertSame($events, app(EventRegistry::class));
-        foreach ([SecurityEventContracts::LOGIN_SUCCEEDED, SecurityEventContracts::SESSION_REVOKED, SecurityEventContracts::RECOVERY_INITIATED,
+        foreach ([SecurityEventContracts::LOGIN_SUCCEEDED, SecurityEventContracts::TOKEN_REPLAY, SecurityEventContracts::SESSION_REVOKED, SecurityEventContracts::RECOVERY_INITIATED,
             SecurityEventContracts::RECOVERY_COMPLETED] as $event) {
             self::assertSame('security', $events->owner($event));
         }
@@ -79,6 +79,23 @@ final class ExecutionIntegrityTest extends TestCase
         $events->assertPayload(SecurityEventContracts::RECOVERY_COMPLETED, [
             'account' => $account, 'flow' => $session, 'purpose' => 'admin-password',
         ]);
+        $events->assertPayload(SecurityEventContracts::TOKEN_REPLAY, ['account' => $account, 'session' => $session]);
+        try {
+            $execution->execute('security', SecurityEventContracts::TOKEN_REPLAY, 'fixture-context',
+                'replay-secret-in-payload', hash('sha256', 'replay-secret-in-payload'), 'fixture-actor',
+                function (string $attempt) use ($execution, $account, $session): string {
+                    $execution->recordEvent($attempt, SecurityEventContracts::TOKEN_REPLAY, 'security', [
+                        'account' => $account, 'session' => $session, 'token' => 'must-not-escape',
+                    ]);
+
+                    return $session;
+                });
+            self::fail('A token replay event containing token material was committed.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Event payload is unavailable.', $exception->getMessage());
+        }
+        self::assertSame($this->initialCounts['execution_attempts'], DB::table('execution_attempts')->count());
+        self::assertSame($this->initialCounts['durable_outbox'], DB::table('durable_outbox')->count());
         try {
             $events->assertPayload(SecurityEventContracts::RECOVERY_INITIATED, [
                 'account' => $account, 'flow' => $session, 'purpose' => 'ordinary.notification',

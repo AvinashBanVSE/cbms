@@ -793,6 +793,7 @@ final class AuthenticationSecurityTest extends TestCase
         $resolver = $this->binding($business);
         $ledger = new SessionLedger($this->verifiers, $this->totp, $resolver, new SessionPolicy(web: 1));
         $loginEvents = DB::table('durable_outbox')->where('event', SecurityEventContracts::LOGIN_SUCCEEDED)->count();
+        $replayEvents = DB::table('durable_outbox')->where('event', SecurityEventContracts::TOKEN_REPLAY)->count();
         $admit = fn () => $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $this->denied($admit, 'Normal admission rejected.');
         $this->transition($account, 'Pending Verification', 'Active', 2);
@@ -819,7 +820,16 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied(fn () => $ledger->refresh($account, $id, $session['secret']), 'Session credential rejected.');
 
         $this->assertDatabaseHas('normal_sessions', ['id' => $id->value, 'state' => 'Revoked', 'generation' => 2]);
+        self::assertSame($replayEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::TOKEN_REPLAY)->count());
+        $replayEvent = DB::table('durable_outbox')->where('event', SecurityEventContracts::TOKEN_REPLAY)
+            ->where('payload->session', $id->value)->first();
+        self::assertNotNull($replayEvent);
+        self::assertSame(['account' => $account->value, 'session' => $id->value],
+            json_decode((string) $replayEvent->payload, true, 512, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString($session['secret'], (string) $replayEvent->payload);
+        self::assertStringNotContainsString(self::PASSWORD, (string) $replayEvent->payload);
         $this->denied(fn () => $ledger->refresh($account, $id, $next), 'Session credential rejected.');
+        self::assertSame($replayEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::TOKEN_REPLAY)->count());
     }
 
     public function test_password_policy_change_admits_only_a_restricted_password_update_flow(): void

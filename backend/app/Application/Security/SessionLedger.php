@@ -331,6 +331,7 @@ final class SessionLedger
                 $digest = $this->verifiers->digest($id->value, $secret);
                 if (DB::table('retired_session_verifiers')->where('session_id', $id->value)->where('verifier', $digest)->exists()) {
                     $this->end($id, 'Revoked', 'Credential replay');
+                    $this->recordTokenReplay($account, $id);
                 }
 
                 return null;
@@ -347,6 +348,26 @@ final class SessionLedger
         }, 3);
 
         return $next ?? throw new InvalidArgumentException('Session credential rejected.');
+    }
+
+    private function recordTokenReplay(CanonicalIdentifier $account, CanonicalIdentifier $session): void
+    {
+        $events = app(EventRegistry::class);
+        SecurityEventContracts::register($events);
+        $execution = new ExecutionTransaction($events);
+        $fingerprint = hash('sha256', json_encode([
+            'account' => $account->value,
+            'session' => $session->value,
+        ], JSON_THROW_ON_ERROR));
+        $execution->execute('security', SecurityEventContracts::TOKEN_REPLAY, $account->value, $session->value,
+            $fingerprint, 'system:session-replay-detector', function (string $attempt) use ($execution, $account, $session): string {
+                $execution->recordEvent($attempt, SecurityEventContracts::TOKEN_REPLAY, 'security', [
+                    'account' => $account->value,
+                    'session' => $session->value,
+                ]);
+
+                return $session->value;
+            });
     }
 
     public function logout(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): void
