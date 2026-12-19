@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Communication\RecoveryNoticePurposeContract;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
-use App\Application\Communication\RecoveryNoticePurposeContract;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
