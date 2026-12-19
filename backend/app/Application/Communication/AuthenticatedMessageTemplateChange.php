@@ -106,9 +106,9 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
                 && $this->reference($after['impact_review_reference'] ?? null),
             'message_templates.view_history' => $before === [] && $after === ['template_id' => $id],
             'message_template_variants.create_draft' => $before === [] && ($after['template_id'] ?? null) === $id
-                && ($after['version'] ?? null) === 1 && ($after['revision'] ?? null) === 1
-                && ($after['state'] ?? null) === MessageTemplateVariantVersionState::Draft->value
-                && $this->reference($after['variant_id'] ?? null) && $this->reference($after['version_id'] ?? null),
+                && $this->reference($after['variant_id'] ?? null) && $this->reference($after['version_id'] ?? null)
+                && $this->validNewVariantVersion($after, $id) && ($after['revision'] ?? null) === 1
+                && ($after['state'] ?? null) === MessageTemplateVariantVersionState::Draft->value,
             'message_template_variants.edit_draft' => ($before['template_id'] ?? null) === $id
                 && ($after['template_id'] ?? null) === $id && ($before['variant_id'] ?? null) === ($after['variant_id'] ?? null)
                 && ($before['version_id'] ?? null) === ($after['version_id'] ?? null)
@@ -145,6 +145,66 @@ final readonly class AuthenticatedMessageTemplateChange implements AuthorityChan
         };
         if (! $valid) {
             throw new InvalidArgumentException('Message template operation evidence is unavailable.');
+        }
+    }
+
+    /** @param array<string,mixed> $after */
+    private function validNewVariantVersion(array $after, string $templateId): bool
+    {
+        $variantId = $after['variant_id'] ?? null;
+        $versionId = $after['version_id'] ?? null;
+        $version = $after['version'] ?? null;
+        $channel = $after['channel'] ?? null;
+        $language = $after['language'] ?? null;
+        $applicability = $after['applicability'] ?? null;
+        if (! is_string($variantId) || ! is_string($versionId) || ! $this->reference($variantId)
+            || ! is_int($version) || $version < 1
+            || ! is_string($channel) || ! is_string($language) || ! is_array($applicability)
+            || ! $this->reference($versionId) || DB::table('communication_message_template_variant_versions')
+                ->where('id', $versionId)->exists()) {
+            return false;
+        }
+
+        $applicabilityJson = $this->applicabilityJson($applicability);
+        if ($applicabilityJson === null) {
+            return false;
+        }
+
+        $variant = DB::table('communication_message_template_variants')->where('id', $variantId)->first();
+        if ($variant === null) {
+            return $version === 1 && ! DB::table('communication_message_template_variants')->where('template_id', $templateId)
+                ->where('channel', $channel)->where('language', $language)->where('applicability', $applicabilityJson)->exists();
+        }
+
+        try {
+            $storedApplicability = json_decode($variant->applicability, true, flags: JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return false;
+        }
+        if (! is_array($storedApplicability) || $this->applicabilityJson($storedApplicability) !== $applicabilityJson
+            || $variant->template_id !== $templateId || $variant->channel !== $channel || $variant->language !== $language
+            || DB::table('communication_message_template_variant_versions')->where('variant_id', $variantId)
+                ->where('state', MessageTemplateVariantVersionState::Draft->value)->exists()) {
+            return false;
+        }
+
+        $latestVersion = DB::table('communication_message_template_variant_versions')->where('variant_id', $variantId)->max('version');
+
+        return is_numeric($latestVersion) && $version === (int) $latestVersion + 1;
+    }
+
+    /** @param array<string,mixed> $applicability */
+    private function applicabilityJson(array $applicability): ?string
+    {
+        if (array_is_list($applicability)) {
+            return null;
+        }
+        ksort($applicability);
+
+        try {
+            return json_encode($applicability, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return null;
         }
     }
 

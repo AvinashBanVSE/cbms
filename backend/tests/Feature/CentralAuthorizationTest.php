@@ -51,12 +51,18 @@ use App\Application\Authorization\RoleOwner;
 use App\Application\Authorization\RoleTemplates;
 use App\Application\Authorization\TemplateSelection;
 use App\Application\Communication\AuthenticatedChannelCatalogueChange;
+use App\Application\Communication\AuthenticatedMessageTemplateChange;
 use App\Application\Communication\AuthenticatedProviderConfigurationChange;
 use App\Application\Communication\ChannelCatalogueStore;
 use App\Application\Communication\ChannelQualificationObservation;
 use App\Application\Communication\ChannelQualificationProbe;
 use App\Application\Communication\ChannelQualificationRequest;
 use App\Application\Communication\ChannelQualificationResult;
+use App\Application\Communication\MessageTemplateCatalogueStore;
+use App\Application\Communication\MessageTemplateContract;
+use App\Application\Communication\MessageTemplateContractRegistry;
+use App\Application\Communication\MessageTemplateField;
+use App\Application\Communication\MessageTemplateVariantCatalogueStore;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
@@ -582,6 +588,60 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('active', DB::table('communication_channel_catalogues')->where('id', $catalogue->value)->value('state'));
         self::assertSame(['channel_contract_versions.select_effective', 'channel_catalogue.activate'],
             array_column(array_slice($safeguardCalls, 6), 'operation'));
+    }
+
+    public function test_authenticated_message_template_guard_accepts_server_sequenced_variant_drafts_only(): void
+    {
+        $main = $this->portal();
+        [$root, $session] = $this->account($main, mfa: true);
+        $this->installRoot($main, $root);
+        $this->grant($root, 'message_templates.register');
+        $this->grant($root, 'message_template_variants.create_draft');
+        $this->grant($root, 'message_template_variants.discard_draft');
+
+        $guard = new AuthenticatedMessageTemplateChange($this->evaluator, $root, $session, self::SECRET, $this);
+        $template = (new MessageTemplateCatalogueStore($guard))->register('security', 'variant.notice',
+            'Variant notice', 'Authenticated variant draft regression', ['purpose' => 'account.security'],
+            $root->account, 'register authenticated variant template');
+        $contracts = new MessageTemplateContractRegistry;
+        $contracts->register(new MessageTemplateContract('account.security', 1, 'account.security', 'email', 'en',
+            false, 'plain_text', [new MessageTemplateField('account.name', 'string', true)], 4096));
+        $store = new MessageTemplateVariantCatalogueStore($guard, $contracts);
+        $create = fn (CanonicalIdentifier $actor, string $reason) => $store->createDraft($template, 'email', 'en',
+            ['purpose' => 'account.security'], 'account.security', 1, 'Hello {{account.name}}', $actor, $reason);
+
+        $first = $create($root->account, 'create first authenticated draft');
+        self::assertSame(1, (int) DB::table('communication_message_template_variant_versions')
+            ->where('id', $first->value)->value('version'));
+        $this->deny(fn () => $create($root->account, 'duplicate active draft'));
+        self::assertSame(1, DB::table('communication_message_template_variant_versions')->count());
+
+        self::assertSame(2, $store->discardDraft($first, 1, $root->account, 'discard first authenticated draft'));
+        $variantId = DB::table('communication_message_template_variant_versions')->where('id', $first->value)->value('variant_id');
+        $stale = ['template_id' => $template->value, 'variant_id' => $variantId,
+            'version_id' => CanonicalIdentifier::generate()->value, 'version' => 3, 'revision' => 1,
+            'channel' => 'email', 'language' => 'en', 'applicability' => ['purpose' => 'account.security'],
+            'contract_identity' => 'account.security', 'contract_version' => 1,
+            'source' => 'Hello {{account.name}}', 'state' => 'draft'];
+        $this->deny(fn () => DB::transaction(function () use ($guard, $root, $stale): void {
+            SecurityChangeFence::acquire();
+            $guard->verify('message_template_variants.create_draft', $root->account, [], $stale, 'stale sequence');
+        }));
+
+        $second = $create($root->account, 'create subsequent authenticated draft');
+        self::assertSame(2, (int) DB::table('communication_message_template_variant_versions')
+            ->where('id', $second->value)->value('version'));
+        self::assertSame($variantId, DB::table('communication_message_template_variant_versions')
+            ->where('id', $second->value)->value('variant_id'));
+
+        $provider = $this->business('provider');
+        [$providerActor, $providerSession] = $this->account($provider);
+        $foreignGuard = new AuthenticatedMessageTemplateChange($this->evaluator, $providerActor, $providerSession,
+            self::SECRET, $this);
+        $foreignStore = new MessageTemplateVariantCatalogueStore($foreignGuard, $contracts);
+        $this->deny(fn () => $foreignStore->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
+            'account.security', 1, 'Hello {{account.name}}', $providerActor->account, 'foreign actor attempt'));
+        self::assertSame(2, DB::table('communication_message_template_variant_versions')->count());
     }
 
     public function test_session_policy_requires_exact_jurisdiction_scope_and_current_permission(): void
