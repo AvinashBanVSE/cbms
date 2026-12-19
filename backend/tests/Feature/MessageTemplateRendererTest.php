@@ -44,6 +44,29 @@ final class MessageTemplateRendererTest extends TestCase
         self::assertFalse(RecoveryNoticeEmailEligibility::accepts(true, null));
     }
 
+    public function test_recovery_notice_capability_inventory_binds_owner_approved_required_delivery_rules(): void
+    {
+        $inventory = RecoveryNoticePurposeContract::capabilityInventory();
+
+        self::assertSame('security.recovery_completed', $inventory['event']);
+        self::assertSame('security.recovery_notice', $inventory['purpose']);
+        self::assertTrue($inventory['required']);
+        self::assertSame('affected_account', $inventory['recipient']);
+        self::assertSame('email', $inventory['eligible_channel']);
+        self::assertSame('en', $inventory['language_default']);
+        self::assertSame('en', $inventory['language_preferred']);
+        self::assertSame([], $inventory['template_fields']);
+        self::assertFalse($inventory['ordinary_preferences_may_suppress']);
+        self::assertSame([], $inventory['fallback_channels']);
+        self::assertTrue($inventory['current_authorization_required']);
+        self::assertTrue($inventory['verified_destination_required']);
+        self::assertTrue($inventory['independent_consent_or_basis_evaluation_required']);
+        self::assertTrue($inventory['provider_qualification_required']);
+        self::assertSame('controlled_failure_and_audit', $inventory['missing_destination']);
+        self::assertSame('controlled_failure_and_audit', $inventory['delivery_failure']);
+        self::assertFalse($inventory['recovery_effect_reversal_on_notice_failure']);
+    }
+
     public function test_registered_fields_render_without_evaluating_or_disclosing_unused_values(): void
     {
         $renderer = new MessageTemplateRenderer($this->registry());

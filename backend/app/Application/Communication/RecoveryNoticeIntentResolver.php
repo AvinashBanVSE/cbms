@@ -21,10 +21,10 @@ final readonly class RecoveryNoticeIntentResolver
             ->where('i.id', $intentId->value)
             ->where('i.account_id', $expectedAccount->value)
             ->where('i.message_purpose', RecoveryNoticePurposeContract::PURPOSE)
-            ->where('o.owner', 'security')->where('o.event', 'security.recovery_completed')
-            ->where('a.owner', 'security')->where('a.operation', 'security.recovery_completed')
+            ->where('o.owner', 'security')->where('o.event', RecoveryNoticePurposeContract::SOURCE_EVENT)
+            ->where('a.owner', 'security')->where('a.operation', RecoveryNoticePurposeContract::SOURCE_EVENT)
             ->where('a.status', 'committed')->where('a.context_key', $expectedAccount->value)
-            ->where('u.owner', 'security')->where('u.event', 'security.recovery_completed')
+            ->where('u.owner', 'security')->where('u.event', RecoveryNoticePurposeContract::SOURCE_EVENT)
             ->where('u.context_key', $expectedAccount->value)
             ->get(['i.id', 'i.account_id', 'i.recovery_flow_id', 'i.recovery_purpose', 'i.message_purpose',
                 'i.outbox_event_id', 'o.payload', 'o.attempt_id', 'a.request_key', 'a.outcome_key', 'u.facts',
