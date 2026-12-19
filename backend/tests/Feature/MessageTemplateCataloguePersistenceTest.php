@@ -72,7 +72,7 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         self::assertSame(LogicalMessageTemplateState::Active->value,
             DB::table('communication_message_templates')->where('id', $template->value)->value('state'));
         self::assertSame(3, $store->transition($template, 2, LogicalMessageTemplateState::Inactive, $actor,
-            'stop new selection'));
+            'stop new selection', impactReviewReference: CanonicalIdentifier::generate()));
         self::assertSame(4, $store->transition($template, 3, LogicalMessageTemplateState::Archived, $actor,
             'archive after impact review', impactReviewReference: CanonicalIdentifier::generate()));
         self::assertSame(LogicalMessageTemplateState::Archived->value,
