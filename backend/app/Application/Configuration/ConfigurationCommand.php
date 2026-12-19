@@ -134,8 +134,23 @@ final readonly class ConfigurationCommand
             if ($this->change->expectedRevisions !== []) {
                 $row->where('attempt_id', $attempt)->where('revision', $this->change->expectedRevisions[$key] + 1);
             }
-            if (! $row->exists()) {
+            $history = $row->first();
+            if ($history === null) {
                 throw new InvalidArgumentException('Configuration history unavailable.');
+            }
+            // Synchronization can cite an existing revision without applying the proposed default.
+            if ($this->change->expectedRevisions === [] && $history->attempt_id !== $attempt) {
+                continue;
+            }
+            $actual = match ($this->change->operation) {
+                SessionPolicyOperation::SetLockedMaximum, SessionPolicyOperation::Synchronize => $history->locked_maximum,
+                SessionPolicyOperation::SetOverrideEligibility, SecurityPolicyOperation::SetOverrideEligibility => $history->override_eligible,
+                SecurityPolicyOperation::Configure, SecurityPolicyOperation::Synchronize => is_string($history->local_value)
+                    ? json_decode($history->local_value, true, flags: JSON_THROW_ON_ERROR) : null,
+                default => $history->local_value,
+            };
+            if ($actual !== $value) {
+                throw new InvalidArgumentException('Configuration history does not match the command.');
             }
         }
     }

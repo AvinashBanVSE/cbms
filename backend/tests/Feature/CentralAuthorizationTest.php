@@ -802,8 +802,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             (new ConfigurationCommand($main, $change))->assertCommitted($result, $actor->account->value, $actor->context->value, null);
         }));
 
-        $this->writeSessionPolicy($writer, $actor, $session, $main, SessionPolicyOperation::Configure,
+        $configured = $this->writeSessionPolicy($writer, $actor, $session, $main, SessionPolicyOperation::Configure,
             ['session.absolute_minutes' => 60], ['session.absolute_minutes' => 1]);
+        $this->deny(fn () => DB::transaction(function () use ($main, $configured, $actor): void {
+            SecurityChangeFence::acquire();
+            $different = new SessionPolicyChange(SessionPolicyOperation::Configure,
+                ['session.absolute_minutes' => 59], ['session.absolute_minutes' => 1]);
+            (new ConfigurationCommand($main, $different))->assertCommitted($configured, $actor->account->value, $actor->context->value, null);
+        }));
         $this->writeSessionPolicy($writer, $actor, $session, $main, SessionPolicyOperation::SetLockedMaximum,
             ['session.absolute_minutes' => 60], ['session.absolute_minutes' => 2]);
         $writer->execute($actor, $session, self::SECRET, $main, $change, CanonicalIdentifier::generate()->value, $this->unusedConfigurationProof());
@@ -3808,7 +3814,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'attempt_id' => $domainAudit->attempt_id,
             'owner' => $domainAudit->owner,
             'event' => $domainAudit->event,
-            'actor_key' => $domainAudit->actor_key,
+            'actor_key' => $reviewer->account->value,
             'context_key' => $domainAudit->context_key,
             'facts' => $domainAudit->facts,
             'occurred_at' => now(),

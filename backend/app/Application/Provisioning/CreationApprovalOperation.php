@@ -122,16 +122,24 @@ final class CreationApprovalOperation implements ApprovalOperationContract, Atom
     {
         $plan = $this->command->plan;
 
-        return $this->requestId !== null && $result === $this->command->target()
-            && DB::table('business_entities')->where('id', $result)->where('kind', $plan->kind->value)
-                ->where('parent_organization_id', $plan->parent?->value)->exists()
-            && DB::table('execution_attempts as e')->join('mandatory_audit as a', 'a.attempt_id', '=', 'e.id')
-                ->where('e.owner', 'business-identity')->where('a.owner', 'business-identity')
-                ->where('a.event', $this->identity())->where('a.actor_key', $this->requester->value)
-                ->where('a.context_key', $this->working->id->value)
-                ->where('e.operation', $this->identity())->where('e.context_key', $this->working->id->value)
-                ->where('e.request_key', $this->command->domainKey($this->requestId))
-                ->where('e.fingerprint', $this->command->domainFingerprint($this->requestId))
-                ->where('e.status', 'committed')->where('e.outcome_key', $result)->count() === 1;
+        if ($this->requestId === null || $result !== $this->command->target()
+            || ! DB::table('business_entities')->where('id', $result)->where('kind', $plan->kind->value)
+                ->where('parent_organization_id', $plan->parent?->value)->exists()) {
+            return false;
+        }
+
+        $attempt = DB::table('execution_attempts')->where('owner', 'business-identity')
+            ->where('operation', $this->identity())->where('context_key', $this->working->id->value)
+            ->where('request_key', $this->command->domainKey($this->requestId))
+            ->where('fingerprint', $this->command->domainFingerprint($this->requestId))
+            ->where('status', 'committed')->where('outcome_key', $result)->value('id');
+        if (! is_string($attempt)) {
+            return false;
+        }
+        $history = DB::table('mandatory_audit')->where('attempt_id', $attempt);
+
+        return $history->count() === 1
+            && $history->where('owner', 'business-identity')->where('event', $this->identity())
+                ->where('actor_key', $this->requester->value)->where('context_key', $this->working->id->value)->exists();
     }
 }
