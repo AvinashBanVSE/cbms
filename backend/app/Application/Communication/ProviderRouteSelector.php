@@ -11,7 +11,7 @@ use InvalidArgumentException;
 final class ProviderRouteSelector
 {
     /**
-     * @param  list<ProviderRouteSelectionCandidate>  $eligible
+     * @param  list<mixed>  $eligible
      */
     public function select(
         array $eligible,
@@ -25,6 +25,7 @@ final class ProviderRouteSelector
             throw new InvalidArgumentException('Eligible provider route is unavailable.');
         }
 
+        /** @var list<ProviderRouteSelectionCandidate> $matches */
         $matches = [];
         foreach ($eligible as $candidate) {
             if (! $candidate instanceof ProviderRouteSelectionCandidate) {
@@ -39,8 +40,7 @@ final class ProviderRouteSelector
             throw new InvalidArgumentException('Eligible provider route is unavailable.');
         }
 
-        usort($matches, static fn (ProviderRouteSelectionCandidate $left, ProviderRouteSelectionCandidate $right): int =>
-            $left->priority <=> $right->priority);
+        usort($matches, static fn (ProviderRouteSelectionCandidate $left, ProviderRouteSelectionCandidate $right): int => $left->priority <=> $right->priority);
         if (isset($matches[1]) && $matches[0]->priority === $matches[1]->priority) {
             throw new InvalidArgumentException('Eligible provider route priority is ambiguous.');
         }
