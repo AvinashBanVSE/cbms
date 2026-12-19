@@ -12,6 +12,7 @@ use App\Application\Execution\ExecutionObservation;
 use App\Application\Execution\ExecutionTransaction;
 use App\Application\Execution\InitializationSynchronization;
 use App\Application\Execution\OutboxDelivery;
+use App\Application\Security\SecurityEventContracts;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -42,7 +43,50 @@ final class ExecutionIntegrityTest extends TestCase
         $events = app(EventRegistry::class);
 
         self::assertSame($events, app(EventRegistry::class));
-        self::assertSame('security', $events->owner('security.session_revoked'));
+        foreach ([SecurityEventContracts::SESSION_REVOKED, SecurityEventContracts::RECOVERY_INITIATED,
+            SecurityEventContracts::RECOVERY_COMPLETED] as $event) {
+            self::assertSame('security', $events->owner($event));
+        }
+    }
+
+    public function test_registered_security_events_reject_payload_drift_before_outbox_commit(): void
+    {
+        $events = app(EventRegistry::class);
+        $execution = new ExecutionTransaction($events);
+        $account = CanonicalIdentifier::generate()->value;
+        $session = CanonicalIdentifier::generate()->value;
+        $invalidPayloads = [
+            ['account' => $account, 'session' => $session, 'operation' => 'unregistered.operation'],
+            ['account' => 'not-a-canonical-identifier', 'session' => $session, 'operation' => 'sessions.revoke_other'],
+            ['account' => $account, 'session' => $session, 'operation' => 'sessions.revoke_other', 'secret' => 'must-not-escape'],
+        ];
+        foreach ($invalidPayloads as $index => $payload) {
+            try {
+                $execution->execute('security', SecurityEventContracts::SESSION_REVOKED, 'fixture-context',
+                    'invalid-payload-'.$index, hash('sha256', 'invalid-payload-'.$index), 'fixture-actor',
+                    function (string $attempt) use ($execution, $account, $payload): string {
+                        $execution->recordEvent($attempt, SecurityEventContracts::SESSION_REVOKED, 'security', $payload);
+
+                        return $account;
+                    });
+                self::fail('Malformed registered security event payload was committed.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Event payload is unavailable.', $exception->getMessage());
+            }
+        }
+        self::assertSame($this->initialCounts['execution_attempts'], DB::table('execution_attempts')->count());
+        self::assertSame($this->initialCounts['durable_outbox'], DB::table('durable_outbox')->count());
+        $events->assertPayload(SecurityEventContracts::RECOVERY_COMPLETED, [
+            'account' => $account, 'flow' => $session, 'purpose' => 'admin-password',
+        ]);
+        try {
+            $events->assertPayload(SecurityEventContracts::RECOVERY_INITIATED, [
+                'account' => $account, 'flow' => $session, 'purpose' => 'ordinary.notification',
+            ]);
+            self::fail('An unregistered recovery purpose was accepted by the event contract.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Event payload is unavailable.', $exception->getMessage());
+        }
     }
 
     private function envelope(): ExecutionTransaction

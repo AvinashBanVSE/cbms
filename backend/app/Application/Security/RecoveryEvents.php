@@ -15,16 +15,15 @@ use InvalidArgumentException;
 /** Transactional security history and notification intent. Delivery is a separate protected-purpose operation. */
 final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
 {
-    private const START = 'security.recovery_initiated';
+    private const START = SecurityEventContracts::RECOVERY_INITIATED;
 
-    private const END = 'security.recovery_completed';
+    private const END = SecurityEventContracts::RECOVERY_COMPLETED;
 
     private ExecutionTransaction $execution;
 
     public function __construct(EventRegistry $events)
     {
-        $events->register(self::START, 'security');
-        $events->register(self::END, 'security');
+        SecurityEventContracts::register($events);
         $this->execution = new ExecutionTransaction($events);
     }
 

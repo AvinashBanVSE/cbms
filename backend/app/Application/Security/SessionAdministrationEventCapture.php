@@ -15,7 +15,7 @@ final readonly class SessionAdministrationEventCapture
 
     public function __construct(private ExecutionTransaction $execution, EventRegistry $events)
     {
-        $events->register(self::EVENT, 'security');
+        SecurityEventContracts::register($events);
     }
 
     /** @param list<array{session: string, outcome: string, expected_generation: int, actual_generation: int}> $outcomes */

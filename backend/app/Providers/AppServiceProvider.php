@@ -25,7 +25,7 @@ use App\Application\Security\DatabaseSessionAdministrationSafeguards;
 use App\Application\Security\MandatoryMfaPolicyResolver;
 use App\Application\Security\NonSessionSecurityDefinitions;
 use App\Application\Security\PasswordPolicyResolver;
-use App\Application\Security\SessionAdministrationEventCapture;
+use App\Application\Security\SecurityEventContracts;
 use App\Application\Security\SessionAdministrationSafeguards;
 use App\Application\Security\SessionSettingDefinitions;
 use App\Application\Security\SetupSessionValidityResolver;
@@ -45,7 +45,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(EventRegistry::class, static function (): EventRegistry {
             $events = new EventRegistry;
-            $events->register(SessionAdministrationEventCapture::EVENT, 'security');
+            SecurityEventContracts::register($events);
 
             return $events;
         });

@@ -97,6 +97,7 @@ final class ExecutionTransaction
      */
     public function recordEvent(string $attemptId, string $event, string $owner, array $payload): void
     {
+        $this->events->assertPayload($event, $payload);
         if ($this->events->owner($event) !== $owner || DB::transactionLevel() < 1
             || DB::table('execution_attempts')->where('id', $attemptId)->where('owner', $owner)
                 ->where('status', 'pending')->exists() === false) {
