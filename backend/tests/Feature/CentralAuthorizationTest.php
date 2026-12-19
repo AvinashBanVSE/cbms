@@ -75,6 +75,7 @@ use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
 use App\Application\Communication\RecoveryNoticeIntentResolver;
+use App\Application\Communication\RecoveryNoticeSystemPrincipal;
 use App\Application\Configuration\ConfigurationApprovalGateway;
 use App\Application\Configuration\ConfigurationCommand;
 use App\Application\Configuration\ConfigurationInitialization;
@@ -3339,6 +3340,19 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($intent->id, $notice->idempotencyKey);
         self::assertSame($target->value, $notice->accountId);
         self::assertSame('security.recovery_notice', $notice->message->purpose);
+        self::assertSame('security.recovery_notice_resolver', RecoveryNoticeSystemPrincipal::IDENTITY);
+        self::assertSame('security.recovery_completed', $notice->principal->event);
+        self::assertSame('customer', $notice->principal->contextKind);
+        self::assertSame($owner->id->value, $notice->principal->contextId->value);
+        self::assertSame(1, $notice->principal->policyVersion);
+        self::assertSame('security.recovery_notice', $notice->principal->purpose);
+        self::assertSame($intent->id, $notice->principal->intentId->value);
+        self::assertSame($target->value, $notice->principal->recipientAccount->value);
+        self::assertSame(['resolve_candidate'], $notice->principal->capabilities());
+        self::assertSame(['recovery_intent_id', 'affected_account_id', 'verified_email_eligibility', 'fixed_message'],
+            $notice->principal->dataScope());
+        self::assertFalse($notice->principal->allowsDispatch());
+        self::assertFalse(property_exists($notice->principal, 'destination'));
         $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $actor->account));
         DB::transaction(function () use ($events, $target, $flow): void {
             SecurityChangeFence::acquire();

@@ -12,5 +12,6 @@ final readonly class RecoveryNoticeIntent
         public string $accountId,
         public string $idempotencyKey,
         public RenderedMessage $message,
+        public RecoveryNoticeSystemPrincipal $principal,
     ) {}
 }

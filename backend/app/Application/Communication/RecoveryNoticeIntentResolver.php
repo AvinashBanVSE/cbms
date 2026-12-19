@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
+use App\Application\Security\SecurityAccounts;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -64,6 +65,17 @@ final readonly class RecoveryNoticeIntentResolver
             MessageTemplateRenderMode::Live,
         );
 
-        return new RecoveryNoticeIntent($row->id, $row->account_id, $row->id, $message);
+        $binding = SecurityAccounts::binding($row->account_id);
+        $principal = RecoveryNoticeSystemPrincipal::fromValidatedIntent(
+            RecoveryNoticePurposeContract::SOURCE_EVENT,
+            $binding['kind'],
+            CanonicalIdentifier::fromString($binding['business']),
+            RecoveryNoticePurposeContract::VERSION,
+            $row->message_purpose,
+            CanonicalIdentifier::fromString($row->id),
+            CanonicalIdentifier::fromString($row->account_id),
+        );
+
+        return new RecoveryNoticeIntent($row->id, $row->account_id, $row->id, $message, $principal);
     }
 }

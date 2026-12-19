@@ -11,6 +11,7 @@ use App\Application\Communication\MessageTemplateRenderer;
 use App\Application\Communication\MessageTemplateRenderMode;
 use App\Application\Communication\RecoveryNoticeEmailEligibility;
 use App\Application\Communication\RecoveryNoticePurposeContract;
+use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -50,6 +51,17 @@ final class MessageTemplateRendererTest extends TestCase
 
         self::assertSame('security.recovery_completed', $inventory['event']);
         self::assertSame('security.recovery_notice', $inventory['purpose']);
+        self::assertSame([
+            'identity' => 'security.recovery_notice_resolver',
+            'event' => 'security.recovery_completed',
+            'context' => 'exact_affected_account_context',
+            'policy_version' => 1,
+            'purpose' => 'security.recovery_notice',
+            'data_scope' => ['recovery_intent_id', 'affected_account_id', 'verified_email_eligibility', 'fixed_message'],
+            'recipient_reference' => 'affected_account_id',
+            'capabilities' => ['resolve_candidate'],
+            'external_dispatch_allowed' => false,
+        ], $inventory['system_execution_principal']);
         self::assertTrue($inventory['required']);
         self::assertSame('affected_account', $inventory['recipient']);
         self::assertSame('email', $inventory['eligible_channel']);
@@ -65,6 +77,35 @@ final class MessageTemplateRendererTest extends TestCase
         self::assertSame('controlled_failure_and_audit', $inventory['missing_destination']);
         self::assertSame('controlled_failure_and_audit', $inventory['delivery_failure']);
         self::assertFalse($inventory['recovery_effect_reversal_on_notice_failure']);
+    }
+
+    public function test_recovery_notice_system_principal_rejects_event_context_policy_and_purpose_drift(): void
+    {
+        $registered = [
+            RecoveryNoticePurposeContract::SOURCE_EVENT,
+            'customer',
+            CanonicalIdentifier::generate(),
+            RecoveryNoticePurposeContract::VERSION,
+            RecoveryNoticePurposeContract::PURPOSE,
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+        ];
+
+        foreach ([
+            [0 => 'security.login_succeeded'],
+            [1 => 'unit'],
+            [3 => RecoveryNoticePurposeContract::VERSION + 1],
+            [4 => 'ordinary.notification'],
+        ] as $drift) {
+            $rejected = false;
+            try {
+                RecoveryNoticeSystemPrincipal::fromValidatedIntent(...array_replace($registered, $drift));
+                self::fail('Unregistered recovery notice execution scope was accepted.');
+            } catch (InvalidArgumentException) {
+                $rejected = true;
+            }
+            self::assertSame(true, $rejected);
+        }
     }
 
     public function test_registered_fields_render_without_evaluating_or_disclosing_unused_values(): void
