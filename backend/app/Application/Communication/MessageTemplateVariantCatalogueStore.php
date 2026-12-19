@@ -50,8 +50,15 @@ final readonly class MessageTemplateVariantCatalogueStore
                 throw new InvalidArgumentException('Message template variant identity is unavailable.');
             }
             $variant = $variantRow === null ? CanonicalIdentifier::generate() : CanonicalIdentifier::fromString($variantRow->id);
-            $versionNumber = $variantRow === null ? 1 : ((int) DB::table('communication_message_template_variant_versions')
-                ->where('variant_id', $variant->value)->max('version')) + 1;
+            $versionNumber = 1;
+            if ($variantRow !== null) {
+                $latestVersion = DB::table('communication_message_template_variant_versions')
+                    ->where('variant_id', $variant->value)->max('version');
+                if (! is_numeric($latestVersion)) {
+                    throw new InvalidArgumentException('Message template variant version sequence is corrupt.');
+                }
+                $versionNumber = (int) $latestVersion + 1;
+            }
             $version = CanonicalIdentifier::generate();
             $after = ['template_id' => $template->value, 'variant_id' => $variant->value,
                 'version_id' => $version->value, 'version' => $versionNumber, 'revision' => 1,
@@ -219,6 +226,9 @@ final readonly class MessageTemplateVariantCatalogueStore
                 $row['contract_version'], $row['source']);
             $current = DB::table('communication_message_template_effective_versions')->where('variant_id', $variant['id'])
                 ->lockForUpdate()->first();
+            if ($current !== null && ! is_numeric($current->generation ?? null)) {
+                throw new InvalidArgumentException('Effective message template selection is corrupt.');
+            }
             $generation = $current === null ? 0 : (int) $current->generation;
             if ($generation !== $expectedGeneration) {
                 throw new InvalidArgumentException('Effective message template version selection is stale.');
@@ -271,7 +281,8 @@ final readonly class MessageTemplateVariantCatalogueStore
                 ->orderBy('revision')->get()->map(function (object $row): array {
                     if (! is_numeric($row->revision ?? null) || ! is_string($row->action ?? null)
                         || ! is_string($row->to_state ?? null) || ! is_string($row->actor_reference ?? null)
-                        || ! is_string($row->reason ?? null) || ! is_string($row->snapshot ?? null)) {
+                        || ! is_string($row->reason ?? null) || ! is_string($row->snapshot ?? null)
+                        || ! is_string($row->recorded_at ?? null)) {
                         throw new InvalidArgumentException('Message template variant history is corrupt.');
                     }
                     $from = $row->from_state ?? null;
@@ -282,14 +293,15 @@ final readonly class MessageTemplateVariantCatalogueStore
                     return ['revision' => (int) $row->revision, 'action' => $row->action,
                         'from_state' => $from, 'to_state' => $row->to_state,
                         'actor_reference' => $row->actor_reference, 'reason' => $row->reason,
-                        'snapshot' => $this->decode($row->snapshot), 'recorded_at' => (string) $row->recorded_at];
+                        'snapshot' => $this->decode($row->snapshot), 'recorded_at' => $row->recorded_at];
                 })->all();
 
             $selections = DB::table('communication_message_template_effective_version_history')
                 ->where('version_id', $version->value)->orWhere('previous_version_id', $version->value)
                 ->orderBy('generation')->get();
             foreach ($selections as $selection) {
-                if (! is_string($selection->version_id ?? null) || ! is_string($selection->actor_reference ?? null)
+                if (! is_numeric($selection->generation ?? null) || ! is_string($selection->version_id ?? null)
+                    || ! is_string($selection->actor_reference ?? null)
                     || ! is_string($selection->reason ?? null) || ! is_string($selection->snapshot ?? null)
                     || ! is_string($selection->recorded_at ?? null)) {
                     throw new InvalidArgumentException('Message template effective-version history is corrupt.');
@@ -305,7 +317,7 @@ final readonly class MessageTemplateVariantCatalogueStore
             }
             usort($rows, static fn (array $left, array $right): int => strcmp($left['recorded_at'], $right['recorded_at']));
 
-            return array_values($rows);
+            return $rows;
         }, 3);
     }
 
