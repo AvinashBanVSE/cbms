@@ -7,6 +7,8 @@ namespace App\Application\Security;
 use App\Application\Configuration\SecuritySettings;
 use App\Application\Configuration\SessionSettings;
 use App\Application\DataProtection\DatabaseEffectiveClassificationResolver;
+use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionTransaction;
 use App\Shared\DataGovernance\DataProtection;
 use App\Shared\DataGovernance\FoundationDataElements;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -108,7 +110,7 @@ final class SessionLedger
                 return $this->issueAdmissionFlow($account, $identity, $context, $binding, $credential->generation, $hasMfa);
             }
 
-            return $this->issueSession($identity, $binding, $credential->generation, $hasMfa, $this->limits($account));
+            return $this->issueSession($account, $identity, $binding, $credential->generation, $hasMfa, $this->limits($account));
         }, 3);
 
         return $issued ?? throw new InvalidArgumentException('Normal admission rejected.');
@@ -148,7 +150,7 @@ final class SessionLedger
             ]);
 
             return $this->issueSession(
-                CanonicalIdentifier::fromString($row->admission_identity_id), $binding, $row->credential_generation,
+                $account, CanonicalIdentifier::fromString($row->admission_identity_id), $binding, $row->credential_generation,
                 $row->admission_mfa, $this->limits($account), CarbonImmutable::parse($row->created_at),
             );
         }, 3);
@@ -273,6 +275,7 @@ final class SessionLedger
 
     /** @return array{id: string, secret: string} */
     private function issueSession(
+        CanonicalIdentifier $account,
         CanonicalIdentifier $identity,
         SessionBinding $binding,
         int $credentialGeneration,
@@ -285,16 +288,34 @@ final class SessionLedger
         $absolute = $authenticatedAt->addMinutes($limits->absoluteMinutes);
         $id = CanonicalIdentifier::generate()->value;
         $secret = bin2hex(random_bytes(32));
-        DB::table('normal_sessions')->insert([
-            'id' => $id, 'identity_id' => $identity->value, 'client' => $binding->client,
-            'instance_key' => $binding->instance, 'instance_generation' => $binding->instanceGeneration,
-            'host_key' => $binding->ingress?->host, 'host_generation' => $binding->ingress?->generation,
-            'credential_generation' => $credentialGeneration, 'mfa_proved' => $provedMfa,
-            'secret_verifier' => $this->verifiers->digest($id, $secret), 'state' => 'Active',
-            'authenticated_at' => $authenticatedAt, 'last_activity_at' => $at,
-            'idle_deadline' => min($at->addMinutes($limits->idleMinutes), $absolute),
-            'absolute_deadline' => $absolute,
-        ]);
+        $events = app(EventRegistry::class);
+        SecurityEventContracts::register($events);
+        $execution = new ExecutionTransaction($events);
+        $fingerprint = hash('sha256', json_encode([
+            'account' => $account->value, 'identity' => $identity->value, 'session' => $id,
+            'client' => $binding->client,
+        ], JSON_THROW_ON_ERROR));
+        $execution->execute('security', SecurityEventContracts::LOGIN_SUCCEEDED, $account->value, $id, $fingerprint,
+            $account->value, function (string $attempt) use ($execution, $account, $identity, $binding, $credentialGeneration,
+                $provedMfa, $id, $secret, $authenticatedAt, $at, $absolute, $limits): string {
+                DB::table('normal_sessions')->insert([
+                    'id' => $id, 'identity_id' => $identity->value, 'client' => $binding->client,
+                    'instance_key' => $binding->instance, 'instance_generation' => $binding->instanceGeneration,
+                    'host_key' => $binding->ingress?->host, 'host_generation' => $binding->ingress?->generation,
+                    'credential_generation' => $credentialGeneration, 'mfa_proved' => $provedMfa,
+                    'secret_verifier' => $this->verifiers->digest($id, $secret), 'state' => 'Active',
+                    'authenticated_at' => $authenticatedAt, 'last_activity_at' => $at,
+                    'idle_deadline' => min($at->addMinutes($limits->idleMinutes), $absolute),
+                    'absolute_deadline' => $absolute,
+                ]);
+                $execution->recordEvent($attempt, SecurityEventContracts::LOGIN_SUCCEEDED, 'security', [
+                    'account' => $account->value,
+                    'session' => $id,
+                    'client' => $binding->client,
+                ]);
+
+                return $id;
+            });
 
         return ['id' => $id, 'secret' => $secret];
     }

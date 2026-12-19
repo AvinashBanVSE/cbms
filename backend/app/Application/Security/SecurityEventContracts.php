@@ -9,6 +9,8 @@ use App\Application\Execution\EventRegistry;
 /** Exact payload boundaries for the currently registered security events; these grants no disclosure or dispatch authority. */
 final class SecurityEventContracts
 {
+    public const LOGIN_SUCCEEDED = 'security.login_succeeded';
+
     public const SESSION_REVOKED = 'security.session_revoked';
 
     public const RECOVERY_INITIATED = 'security.recovery_initiated';
@@ -17,6 +19,11 @@ final class SecurityEventContracts
 
     public static function register(EventRegistry $events): void
     {
+        $events->register(self::LOGIN_SUCCEEDED, 'security', [
+            'account' => 'uuidv7',
+            'session' => 'uuidv7',
+            'client' => ['web', 'desktop', 'mobile'],
+        ]);
         $events->register(self::SESSION_REVOKED, 'security', [
             'account' => 'uuidv7',
             'session' => 'uuidv7',

@@ -43,7 +43,7 @@ final class ExecutionIntegrityTest extends TestCase
         $events = app(EventRegistry::class);
 
         self::assertSame($events, app(EventRegistry::class));
-        foreach ([SecurityEventContracts::SESSION_REVOKED, SecurityEventContracts::RECOVERY_INITIATED,
+        foreach ([SecurityEventContracts::LOGIN_SUCCEEDED, SecurityEventContracts::SESSION_REVOKED, SecurityEventContracts::RECOVERY_INITIATED,
             SecurityEventContracts::RECOVERY_COMPLETED] as $event) {
             self::assertSame('security', $events->owner($event));
         }

@@ -24,6 +24,7 @@ use App\Application\Security\RecoveryChannel;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\SecurityAccounts;
+use App\Application\Security\SecurityEventContracts;
 use App\Application\Security\SessionBinding;
 use App\Application\Security\SessionBindingProvider;
 use App\Application\Security\SessionLedger;
@@ -791,6 +792,7 @@ final class AuthenticationSecurityTest extends TestCase
         $this->establish($account);
         $resolver = $this->binding($business);
         $ledger = new SessionLedger($this->verifiers, $this->totp, $resolver, new SessionPolicy(web: 1));
+        $loginEvents = DB::table('durable_outbox')->where('event', SecurityEventContracts::LOGIN_SUCCEEDED)->count();
         $admit = fn () => $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $this->denied($admit, 'Normal admission rejected.');
         $this->transition($account, 'Pending Verification', 'Active', 2);
@@ -798,7 +800,17 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied(fn () => $ledger->admit($account, $identity, $code, 'mobile', $email, self::PASSWORD), 'Normal admission rejected.');
         $session = $admit();
         $id = CanonicalIdentifier::fromString($session['id']);
+        self::assertSame($loginEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::LOGIN_SUCCEEDED)->count());
+        $loginEvent = DB::table('durable_outbox')->where('event', SecurityEventContracts::LOGIN_SUCCEEDED)
+            ->where('payload->session', $id->value)->first();
+        self::assertNotNull($loginEvent);
+        $loginPayload = json_decode((string) $loginEvent->payload, true, 512, JSON_THROW_ON_ERROR);
+        ksort($loginPayload);
+        self::assertSame(['account' => $account->value, 'client' => 'web', 'session' => $id->value], $loginPayload);
+        self::assertStringNotContainsString($session['secret'], (string) $loginEvent->payload);
+        self::assertStringNotContainsString(self::PASSWORD, (string) $loginEvent->payload);
         $this->denied($admit, 'Normal admission rejected.');
+        self::assertSame($loginEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::LOGIN_SUCCEEDED)->count());
         $this->denied(fn () => $ledger->refresh($account, $id, 'unknown'), 'Session credential rejected.');
         $this->assertDatabaseHas('normal_sessions', ['id' => $id->value, 'state' => 'Active', 'generation' => 1]);
         $next = $ledger->refresh($account, $id, $session['secret']);
