@@ -26,12 +26,7 @@ final class RecoveryNoticeRouteAdmissionResolver
             throw new InvalidArgumentException('Recovery notice route is unavailable.');
         }
 
-        $contextKind = match ($principal->contextKind) {
-            'main' => 'main',
-            'provider' => 'provider',
-            'customer' => 'organization',
-            default => throw new InvalidArgumentException('Recovery notice route is unavailable.'),
-        };
+        $contextKind = self::configurationContextKind($principal->contextKind);
 
         /** @var Collection<int,object{id:string,configuration_type:string,owner_kind:string,owner_id:string,context_kind:string,context_id:string,channel:string,purpose:string,connection_id:?string,sender_identity_id:?string,external_registration_id:?string,channel_contract_version_id:?string,channel_contract_revision:int|string|null,state:string,version:int|string,details:mixed}> $routes */
         $routes = DB::table('communication_provider_configurations')
@@ -58,6 +53,16 @@ final class RecoveryNoticeRouteAdmissionResolver
         }
 
         return $candidates;
+    }
+
+    public static function configurationContextKind(string $accountContextKind): string
+    {
+        return match ($accountContextKind) {
+            'main' => 'main',
+            'provider' => 'provider',
+            'customer' => 'organization',
+            default => throw new InvalidArgumentException('Recovery notice route is unavailable.'),
+        };
     }
 
     /** @param object{id:string,configuration_type:string,owner_kind:string,owner_id:string,context_kind:string,context_id:string,channel:string,purpose:string,connection_id:?string,sender_identity_id:?string,external_registration_id:?string,channel_contract_version_id:?string,channel_contract_revision:int|string|null,state:string,version:int|string,details:mixed} $route */

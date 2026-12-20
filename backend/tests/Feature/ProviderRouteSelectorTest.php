@@ -7,12 +7,27 @@ namespace Tests\Feature;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderRouteSelectionCandidate;
 use App\Application\Communication\ProviderRouteSelector;
+use App\Application\Communication\RecoveryNoticeRouteAdmissionResolver;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 final class ProviderRouteSelectorTest extends TestCase
 {
+    public function test_recovery_route_admission_maps_only_exact_account_business_contexts(): void
+    {
+        self::assertSame('main', RecoveryNoticeRouteAdmissionResolver::configurationContextKind('main'));
+        self::assertSame('provider', RecoveryNoticeRouteAdmissionResolver::configurationContextKind('provider'));
+        self::assertSame('organization', RecoveryNoticeRouteAdmissionResolver::configurationContextKind('customer'));
+
+        try {
+            RecoveryNoticeRouteAdmissionResolver::configurationContextKind('shop');
+            self::fail('An unsupported account context was admitted as a provider configuration scope.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+    }
+
     public function test_selects_lowest_priority_for_exact_channel_purpose_and_context(): void
     {
         $context = CanonicalIdentifier::generate();
