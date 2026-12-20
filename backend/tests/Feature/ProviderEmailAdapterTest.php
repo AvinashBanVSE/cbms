@@ -175,17 +175,30 @@ final class ProviderEmailAdapterTest extends TestCase
     {
         Http::preventStrayRequests();
         Http::fakeSequence('https://api.zeptomail.eu/v1.1/email*')
-            ->push(['error' => 'unavailable'], 503)
-            ->push(Http::failedConnection());
+            ->push(['error' => 'unavailable'], 503);
         $adapter = new ZohoCpaasEmailEvidenceAdapter(app(Factory::class));
         $connection = $this->zohoEvidenceConnection();
         $credential = new ProviderEmailEvidenceCredential('credential.zoho.logs', 5, 'synthetic-oauth-token');
 
         self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $adapter->inquire(
             new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
-        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $adapter->inquire(
-            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
-        self::assertCount(2, Http::recorded());
+        self::assertCount(1, Http::recorded());
+    }
+
+    public function test_zoho_email_logs_keep_connection_failure_uncertain(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['https://api.zeptomail.eu/v1.1/email*' => Http::failedConnection()]);
+
+        $result = (new ZohoCpaasEmailEvidenceAdapter(app(Factory::class)))->inquire(
+            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'),
+            $this->zohoEvidenceConnection(),
+            new ProviderEmailEvidenceCredential('credential.zoho.logs', 5, 'synthetic-oauth-token'),
+        );
+
+        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $result->state);
+        self::assertNull($result->providerReference);
+        self::assertCount(1, Http::recorded());
     }
 
     public function test_zoho_email_logs_reject_stale_credential_generation_before_http(): void
