@@ -12,6 +12,7 @@ use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\SmtpEmailProviderAdapter;
 use App\Application\Communication\SymfonySmtpEmailTransportFactory;
+use App\Application\Communication\ZohoCpaasEmailEvidenceAdapter;
 use App\Application\Communication\ZohoCpaasEmailProviderAdapter;
 use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Configuration\DatabaseConfigurationSafeguards;
