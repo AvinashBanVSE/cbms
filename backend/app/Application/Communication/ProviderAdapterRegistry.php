@@ -42,6 +42,15 @@ final class ProviderAdapterRegistry
         return $definition;
     }
 
+    /** Resolve a code-registered Email implementation; this does not authorize or qualify a send. */
+    public function requireEmailAdapter(string $identity, int $version): ProviderEmailAdapter
+    {
+        $definition = $this->requireCapability($identity, $version, ProviderChannel::Email, ProviderAdapterCapability::Dispatch);
+
+        return $definition->emailAdapter
+            ?? throw new InvalidArgumentException('Registered Email provider implementation is unavailable.');
+    }
+
     /** Resolve only a code-registered probe; capability metadata alone never qualifies a provider. */
     public function qualificationProbe(string $identity, int $version, ProviderChannel $channel): ChannelQualificationProbe
     {

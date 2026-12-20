@@ -26,6 +26,7 @@ final readonly class ProviderAdapterDefinition
         public ?ChannelQualificationProbe $qualificationProbe = null,
         public ?ProviderConfigurationQualificationProbe $configurationQualificationProbe = null,
         array $externalRegistrationNotApplicableFor = [],
+        public ?ProviderEmailAdapter $emailAdapter = null,
     ) {
         if (preg_match('/^[a-z][a-z0-9_.-]{1,149}$/D', $identity) !== 1 || $version < 1
             || $channelCapabilities === []) {
@@ -47,6 +48,10 @@ final readonly class ProviderAdapterDefinition
         }
         /** @var non-empty-array<string,non-empty-list<ProviderAdapterCapability>> $channelCapabilities */
         $this->channelCapabilities = $channelCapabilities;
+        if ($emailAdapter !== null && (! $this->supports(ProviderChannel::Email, ProviderAdapterCapability::Dispatch)
+            || $emailAdapter->identity() !== $identity || $emailAdapter->version() !== $version)) {
+            throw new InvalidArgumentException('Provider adapter implementation must match its Email registration.');
+        }
         if (! array_is_list($externalRegistrationNotApplicableFor)) {
             throw new InvalidArgumentException('Invalid provider adapter registration applicability.');
         }

@@ -12,4 +12,5 @@ enum ProviderAdapterCapability: string
     case NonDeliveryEvidence = 'non_delivery_evidence';
     case StatusInquiry = 'status_inquiry';
     case AuthenticatedCallback = 'authenticated_callback';
+    case IdempotentSubmission = 'idempotent_submission';
 }

@@ -6,6 +6,13 @@ namespace App\Providers;
 
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Authorization\FoundationAuthorization;
+use App\Application\Communication\ProviderAdapterCapability;
+use App\Application\Communication\ProviderAdapterDefinition;
+use App\Application\Communication\ProviderAdapterRegistry;
+use App\Application\Communication\ProviderChannel;
+use App\Application\Communication\SmtpEmailProviderAdapter;
+use App\Application\Communication\SymfonySmtpEmailTransportFactory;
+use App\Application\Communication\ZohoCpaasEmailProviderAdapter;
 use App\Application\Configuration\ConfigurationInitialization;
 use App\Application\Configuration\DatabaseConfigurationSafeguards;
 use App\Application\Configuration\PlatformSettingDefinitions;
@@ -34,6 +41,7 @@ use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\FoundationDataElements;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -43,6 +51,27 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(SymfonySmtpEmailTransportFactory::class);
+        $this->app->singleton(ProviderAdapterRegistry::class, static function (Application $app): ProviderAdapterRegistry {
+            $registry = new ProviderAdapterRegistry;
+            $registry->register(new ProviderAdapterDefinition(
+                SmtpEmailProviderAdapter::IDENTITY,
+                SmtpEmailProviderAdapter::VERSION,
+                [ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch]],
+                emailAdapter: new SmtpEmailProviderAdapter($app->make(SymfonySmtpEmailTransportFactory::class)),
+            ));
+            $registry->register(new ProviderAdapterDefinition(
+                ZohoCpaasEmailProviderAdapter::IDENTITY,
+                ZohoCpaasEmailProviderAdapter::VERSION,
+                [ProviderChannel::Email->value => [
+                    ProviderAdapterCapability::Dispatch,
+                    ProviderAdapterCapability::IdempotentSubmission,
+                ]],
+                emailAdapter: new ZohoCpaasEmailProviderAdapter($app->make(Factory::class)),
+            ));
+
+            return $registry;
+        });
         $this->app->singleton(EventRegistry::class, static function (): EventRegistry {
             $events = new EventRegistry;
             SecurityEventContracts::register($events);
