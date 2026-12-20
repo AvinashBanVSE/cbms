@@ -96,8 +96,8 @@ final class RecoveryNoticeRouteAdmissionResolver
         }
         $definition = $this->activeConfiguration($connection->provider_definition_id, ProviderConfigurationKind::ProviderDefinition);
         $definitionDetails = $this->decodeObject($definition->details);
-        $adapterIdentity = $definitionDetails['identity'] ?? null;
-        $adapterVersion = $definitionDetails['version'] ?? null;
+        $adapterIdentity = $definitionDetails['adapter_identity'] ?? null;
+        $adapterVersion = $definitionDetails['adapter_version'] ?? null;
         if (! is_string($adapterIdentity) || ! is_int($adapterVersion)) {
             throw new InvalidArgumentException('Recovery notice route is unavailable.');
         }
