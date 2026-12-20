@@ -231,6 +231,7 @@ final class FoundationRecordPurposes
         $registry = new RecordPurposeRegistry;
         foreach ([
             ['communication.required_recovery_intent', 12, 'required_recovery_communication_intents', 'required security communication intent bound to committed administrative recovery, approved message purpose and affected Account', 'created'],
+            ['communication.recovery_notice_delivery_outcome', 12, 'recovery_notice_delivery_outcomes', 'append-only not-dispatched outcome bound to the exact required Recovery Notice intent, Account, mandatory audit and durable outbox', 'created'],
             ['communication.channel_catalogue', 6, 'communication_channel_catalogues', 'current provider-neutral channel identity and metadata', 'effective_end'],
             ['communication.channel_catalogue_history', 4, 'communication_channel_catalogue_history', 'immutable channel catalogue change provenance', 'created'],
             ['communication.channel_contract_version', 6, 'communication_channel_contract_versions', 'current provider-neutral channel contract draft', 'effective_end'],

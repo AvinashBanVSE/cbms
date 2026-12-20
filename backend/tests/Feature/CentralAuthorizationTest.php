@@ -3404,8 +3404,15 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ]);
         $routeFailureOutbox = DB::table('durable_outbox')->where('attempt_id', $routeFailure->id)->sole();
         self::assertEquals(['account' => $target->value, 'intent' => $intent->id], json_decode($routeFailureOutbox->payload, true));
+        $deliveryOutcome = DB::table('recovery_notice_delivery_outcomes')->where('intent_id', $intent->id)->sole();
+        self::assertSame($target->value, $deliveryOutcome->account_id);
+        self::assertSame($routeFailure->id, $deliveryOutcome->attempt_id);
+        self::assertSame(RecoveryNoticePurposeContract::PURPOSE, $deliveryOutcome->purpose);
+        self::assertSame(RecoveryNoticePurposeContract::CHANNEL, $deliveryOutcome->channel);
+        self::assertSame('not_dispatched', $deliveryOutcome->result);
+        self::assertSame('qualified_route_unavailable', $deliveryOutcome->reason);
         self::assertStringNotContainsString((string) DB::table('user_masters')->where('id', $target->value)->value('email'),
-            (string) $routeFailureAudit->facts.$routeFailureOutbox->payload);
+            (string) $routeFailureAudit->facts.$routeFailureOutbox->payload.json_encode((array) $deliveryOutcome));
         try {
             $resolver->resolveWithEligibleRoute(CanonicalIdentifier::fromString($intent->id), $target);
             self::fail('A previously non-dispatched Recovery Notice was automatically re-admitted.');
@@ -3414,6 +3421,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 ->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
             self::assertSame(1, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
             self::assertSame(1, DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
+            self::assertSame(1, DB::table('recovery_notice_delivery_outcomes')->where('intent_id', $intent->id)->count());
+        }
+        try {
+            DB::transaction(fn () => DB::table('recovery_notice_delivery_outcomes')->where('intent_id', $intent->id)
+                ->update(['reason' => 'eligible_email_unavailable']));
+            self::fail('Recovery Notice delivery outcome mutation was accepted.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('recovery_notice_delivery_outcomes', [
+                'intent_id' => $intent->id, 'result' => 'not_dispatched', 'reason' => 'qualified_route_unavailable',
+            ]);
         }
         DB::transaction(function () use ($events, $target, $flow): void {
             SecurityChangeFence::acquire();

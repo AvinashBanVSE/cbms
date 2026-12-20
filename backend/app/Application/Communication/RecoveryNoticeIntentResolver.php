@@ -166,6 +166,17 @@ final class RecoveryNoticeIntentResolver
             RecoveryNoticeSystemPrincipal::IDENTITY,
             function (string $attemptId) use ($event, $facts, $intent, $reason): ExecutionOutcome {
                 $this->execution->recordEvent($attemptId, $event, 'security', $facts);
+                DB::table('recovery_notice_delivery_outcomes')->insert([
+                    'id' => CanonicalIdentifier::generate()->value,
+                    'intent_id' => $intent->value,
+                    'account_id' => $facts['account'],
+                    'attempt_id' => $attemptId,
+                    'purpose' => RecoveryNoticePurposeContract::PURPOSE,
+                    'channel' => RecoveryNoticePurposeContract::CHANNEL,
+                    'result' => 'not_dispatched',
+                    'reason' => $reason,
+                    'recorded_at' => now(),
+                ]);
 
                 return new ExecutionOutcome($intent->value, [
                     ...$facts,
