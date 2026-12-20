@@ -3355,7 +3355,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertFalse($notice->principal->allowsDispatch());
         self::assertFalse(property_exists($notice->principal, 'destination'));
         $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $actor->account));
-        self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
+        self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
         // A successful administrative recovery cannot produce an unverified
         // Email account: account-state policy and user_identity_shape enforce
         // that invariant. The resolver's defensive no-destination audit path
@@ -3376,7 +3376,45 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         }
         $noticeReplay = (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target);
         self::assertSame($intent->id, $noticeReplay->idempotencyKey);
-        self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)->count());
+        self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
+        $resolver = new RecoveryNoticeIntentResolver;
+        try {
+            $resolver->resolveWithEligibleRoute(CanonicalIdentifier::fromString($intent->id), $target, []);
+            self::fail('A Recovery Notice candidate resolved without an eligible qualified route.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Recovery notice intent or qualified route is unavailable.', $exception->getMessage());
+        }
+        $routeFailure = DB::table('execution_attempts')
+            ->where('owner', 'security')->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)
+            ->where('context_key', $target->value)->where('request_key', $intent->id)->sole();
+        self::assertSame('committed', $routeFailure->status);
+        self::assertSame($intent->id, $routeFailure->outcome_key);
+        $routeFailureAudit = DB::table('mandatory_audit')->where('attempt_id', $routeFailure->id)->sole();
+        self::assertEquals([
+            'account' => $target->value,
+            'intent' => $intent->id,
+            'purpose' => RecoveryNoticePurposeContract::PURPOSE,
+            'result' => 'not_dispatched',
+            'reason' => 'qualified_route_unavailable',
+        ], json_decode($routeFailureAudit->facts, true));
+        $this->assertDatabaseHas('durable_outbox', [
+            'attempt_id' => $routeFailure->id,
+            'owner' => 'security',
+            'event' => RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT,
+        ]);
+        $routeFailureOutbox = DB::table('durable_outbox')->where('attempt_id', $routeFailure->id)->sole();
+        self::assertEquals(['account' => $target->value, 'intent' => $intent->id], json_decode($routeFailureOutbox->payload, true));
+        self::assertStringNotContainsString((string) DB::table('user_masters')->where('id', $target->value)->value('email'),
+            (string) $routeFailureAudit->facts.$routeFailureOutbox->payload);
+        try {
+            $resolver->resolveWithEligibleRoute(CanonicalIdentifier::fromString($intent->id), $target, []);
+            self::fail('A previously non-dispatched Recovery Notice was automatically re-admitted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(1, DB::table('execution_attempts')
+                ->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
+            self::assertSame(1, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
+            self::assertSame(1, DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
+        }
         DB::transaction(function () use ($events, $target, $flow): void {
             SecurityChangeFence::acquire();
             $events->completed($target, $flow, AdministrativeRecoveryPurpose::Password);

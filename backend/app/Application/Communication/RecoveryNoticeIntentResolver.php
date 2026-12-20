@@ -68,10 +68,10 @@ final class RecoveryNoticeIntentResolver
 
         $destinationUnavailable = ! RecoveryNoticeEmailEligibility::accepts($row->email_verified ?? null, $row->email ?? null);
         if ($destinationUnavailable) {
-            $this->recordDestinationUnavailable($intentId, $expectedAccount);
+            $this->recordNotDispatched($intentId, $expectedAccount, 'eligible_email_unavailable');
             throw new InvalidArgumentException('Recovery notice intent or verified destination is unavailable.');
         }
-        if ($this->destinationFailureRecorded($intentId, $expectedAccount)) {
+        if ($this->nonDispatchOutcomeRecorded($intentId, $expectedAccount)) {
             throw new InvalidArgumentException('Recovery notice intent or verified destination is unavailable.');
         }
 
@@ -100,26 +100,59 @@ final class RecoveryNoticeIntentResolver
         return new RecoveryNoticeIntent($row->id, $row->account_id, $row->id, $message, $principal);
     }
 
-    private function destinationFailureRecorded(CanonicalIdentifier $intent, CanonicalIdentifier $account): bool
+    /**
+     * Resolve only a route already admitted by its current provider/configuration checks.
+     * This returns candidate references; it does not grant dispatch capability.
+     *
+     * @param  list<mixed>  $eligibleRoutes
+     * @return array{intent:RecoveryNoticeIntent,route:ProviderRouteSelectionCandidate}
+     */
+    public function resolveWithEligibleRoute(
+        CanonicalIdentifier $intentId,
+        CanonicalIdentifier $expectedAccount,
+        array $eligibleRoutes,
+    ): array {
+        $intent = $this->resolve($intentId, $expectedAccount);
+
+        try {
+            $route = (new ProviderRouteSelector)->select(
+                $eligibleRoutes,
+                ProviderChannel::Email,
+                RecoveryNoticePurposeContract::PURPOSE,
+                $intent->principal->contextKind,
+                $intent->principal->contextId,
+            );
+        } catch (InvalidArgumentException $exception) {
+            $this->recordNotDispatched($intentId, $expectedAccount, 'qualified_route_unavailable');
+            throw new InvalidArgumentException('Recovery notice intent or qualified route is unavailable.', previous: $exception);
+        }
+
+        return ['intent' => $intent, 'route' => $route];
+    }
+
+    private function nonDispatchOutcomeRecorded(CanonicalIdentifier $intent, CanonicalIdentifier $account): bool
     {
         return DB::table('execution_attempts')
             ->where('owner', 'security')
-            ->where('operation', RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT)
+            ->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)
             ->where('context_key', $account->value)
             ->where('request_key', $intent->value)
             ->exists();
     }
 
-    private function recordDestinationUnavailable(CanonicalIdentifier $intent, CanonicalIdentifier $account): void
+    private function recordNotDispatched(CanonicalIdentifier $intent, CanonicalIdentifier $account, string $reason): void
     {
-        $event = RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT;
+        if (! in_array($reason, ['eligible_email_unavailable', 'qualified_route_unavailable'], true)) {
+            throw new InvalidArgumentException('Recovery notice non-dispatch reason is not registered.');
+        }
+        $event = RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT;
         $facts = ['account' => $account->value, 'intent' => $intent->value];
         $fingerprint = hash('sha256', json_encode([
             'event' => $event,
             'account' => $account->value,
             'intent' => $intent->value,
             'result' => 'not_dispatched',
-            'reason' => 'eligible_email_unavailable',
+            'reason' => $reason,
         ], JSON_THROW_ON_ERROR));
 
         $this->execution->execute(
@@ -129,14 +162,14 @@ final class RecoveryNoticeIntentResolver
             $intent->value,
             $fingerprint,
             RecoveryNoticeSystemPrincipal::IDENTITY,
-            function (string $attemptId) use ($event, $facts, $intent): ExecutionOutcome {
+            function (string $attemptId) use ($event, $facts, $intent, $reason): ExecutionOutcome {
                 $this->execution->recordEvent($attemptId, $event, 'security', $facts);
 
                 return new ExecutionOutcome($intent->value, [
                     ...$facts,
                     'purpose' => RecoveryNoticePurposeContract::PURPOSE,
                     'result' => 'not_dispatched',
-                    'reason' => 'eligible_email_unavailable',
+                    'reason' => $reason,
                 ]);
             },
         );

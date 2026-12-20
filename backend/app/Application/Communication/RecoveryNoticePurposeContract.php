@@ -15,7 +15,7 @@ final class RecoveryNoticePurposeContract
 
     public const SOURCE_EVENT = 'security.recovery_completed';
 
-    public const DESTINATION_UNAVAILABLE_EVENT = 'security.recovery_notice_not_dispatched';
+    public const NOT_DISPATCHED_EVENT = 'security.recovery_notice_not_dispatched';
 
     public const VERSION = 1;
 

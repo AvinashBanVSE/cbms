@@ -64,7 +64,7 @@ final class SecurityEventContracts
         ];
         $events->register(self::RECOVERY_INITIATED, 'security', $recoveryPayload);
         $events->register(self::RECOVERY_COMPLETED, 'security', $recoveryPayload);
-        $events->register(RecoveryNoticePurposeContract::DESTINATION_UNAVAILABLE_EVENT, 'security', [
+        $events->register(RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT, 'security', [
             'account' => 'uuidv7',
             'intent' => 'uuidv7',
         ]);
