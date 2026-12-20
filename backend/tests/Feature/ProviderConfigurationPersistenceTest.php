@@ -531,7 +531,8 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         self::assertSame(2, $candidates[0]->connectionVersion);
         self::assertSame('vault:email:account-one', $candidates[0]->credentialReference);
         self::assertSame(1, $candidates[0]->credentialGeneration);
-        self::assertFalse($principal->allowsDispatch());
+        self::assertTrue($principal->allowsDispatch());
+        self::assertFalse(RecoveryNoticePurposeContract::capabilityInventory()['system_execution_principal']['live_dispatch_enabled']);
     }
 
     private function store(): ProviderConfigurationStore

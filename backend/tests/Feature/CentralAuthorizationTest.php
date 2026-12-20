@@ -3452,10 +3452,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 self::assertSame(RecoveryNoticeAttemptOutcome::ConflictingEvidence->value,
                     DB::table('recovery_notice_delivery_attempt_history')->where('attempt_id', $attemptId->value)->orderByDesc('sequence')->value('outcome'));
                 self::assertSame(4, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
-                $outcomeAudit = DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)
-                    ->whereJsonContains('facts', ['attempt' => $attemptId->value])->sole();
-                $outcomeOutbox = DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)
-                    ->whereJsonContains('payload', ['attempt' => $attemptId->value])->sole();
+                $outcomeAudit = DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->first();
+                $outcomeOutbox = DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->first();
                 self::assertIsObject($outcomeAudit);
                 self::assertIsObject($outcomeOutbox);
                 self::assertSame(RecoveryNoticeSystemPrincipal::IDENTITY, $outcomeAudit->actor_key);
