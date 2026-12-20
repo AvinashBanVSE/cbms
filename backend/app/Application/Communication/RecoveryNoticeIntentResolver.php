@@ -49,7 +49,7 @@ final class RecoveryNoticeIntentResolver
             ->where('a.status', 'committed')->where('a.context_key', $expectedAccount->value)
             ->where('u.owner', 'security')->where('u.event', RecoveryNoticePurposeContract::SOURCE_EVENT)
             ->where('u.context_key', $expectedAccount->value)
-            ->get(['i.id', 'i.account_id', 'i.recovery_flow_id', 'i.recovery_purpose', 'i.message_purpose',
+            ->get(['i.id', 'i.account_id', 'd.id as delivery_id', 'i.recovery_flow_id', 'i.recovery_purpose', 'i.message_purpose',
                 'i.outbox_event_id', 'o.payload', 'o.attempt_id', 'a.request_key', 'a.outcome_key', 'u.facts',
                 'm.email', 'm.email_verified']);
         $row = $rows->count() === 1 ? $rows->first() : null;
@@ -57,6 +57,7 @@ final class RecoveryNoticeIntentResolver
         if ($row === null || ! is_string($row->id ?? null) || ! is_string($row->account_id ?? null)
             || ! is_string($row->recovery_flow_id ?? null) || ! is_string($row->recovery_purpose ?? null)
             || ! is_string($row->message_purpose ?? null) || ! is_string($row->payload ?? null)
+            || ! is_string($row->delivery_id ?? null)
             || ! is_string($row->facts ?? null) || ! is_string($row->request_key ?? null)
             || ! is_string($row->outcome_key ?? null) || ! is_string($row->attempt_id ?? null)) {
             throw new InvalidArgumentException('Recovery notice intent or verified destination is unavailable.');
@@ -106,7 +107,7 @@ final class RecoveryNoticeIntentResolver
             CanonicalIdentifier::fromString($row->account_id),
         );
 
-        return new RecoveryNoticeIntent($row->id, $row->account_id, $row->id, $message, $principal);
+        return new RecoveryNoticeIntent($row->id, $row->account_id, $row->delivery_id, $row->id, $message, $principal);
     }
 
     /**

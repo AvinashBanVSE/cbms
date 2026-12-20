@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
-/** The non-serving Recovery Notice Delivery states implemented by this slice. */
 enum RecoveryNoticeDeliveryState: string
 {
     case Pending = 'pending';
+    case Processing = 'processing';
+    case AwaitingEvidence = 'awaiting_evidence';
+    case Completed = 'completed';
     case Suppressed = 'suppressed';
+    case Failed = 'failed';
 }

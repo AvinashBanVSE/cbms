@@ -10,6 +10,7 @@ final readonly class RecoveryNoticeIntent
     public function __construct(
         public string $intentId,
         public string $accountId,
+        public string $deliveryId,
         public string $idempotencyKey,
         public RenderedMessage $message,
         public RecoveryNoticeSystemPrincipal $principal,

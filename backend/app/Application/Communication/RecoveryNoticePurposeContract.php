@@ -78,6 +78,13 @@ final class RecoveryNoticePurposeContract
                 'recipient_reference' => 'affected_account_id',
                 'capabilities' => ['resolve_candidate'],
                 'external_dispatch_allowed' => false,
+                'owner_approved_narrow_dispatch_scope' => [
+                    'capability' => 'recovery_notice_dispatch',
+                    'binding' => ['exact_recovery_intent', 'affected_account', 'verified_email', 'approved_purpose',
+                        'qualified_route_version', 'connection_version', 'credential_generation'],
+                    'current_controls_revalidated_at' => 'immediately_before_dispatch_admission',
+                    'live_dispatch_enabled' => false,
+                ],
             ],
             'provider_qualification_required' => true,
             'missing_destination' => 'controlled_failure_and_audit',
