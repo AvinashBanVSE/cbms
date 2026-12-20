@@ -51,7 +51,10 @@ final readonly class ProviderConfigurationDraft
                 && $this->channel === null && $this->purpose === null && $this->connection === null
                 && $this->senderIdentity === null && $this->externalRegistration === null
                 && $this->channelContractVersion === null && $this->channelContractRevision === null
-                && $this->hasStringDetail('external_account_reference'),
+                && $this->hasExactKeys(['credential_generation', 'credential_reference', 'external_account_reference'])
+                && $this->hasStringDetail('external_account_reference')
+                && $this->hasStringDetail('credential_reference')
+                && is_int($this->details['credential_generation']) && $this->details['credential_generation'] > 0,
             ProviderConfigurationKind::SenderIdentity => $this->providerDefinition === null
                 && $this->connection !== null && $this->channel !== null && $this->purpose !== null
                 && $this->senderIdentity === null && $this->externalRegistration === null

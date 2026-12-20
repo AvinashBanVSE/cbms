@@ -94,6 +94,14 @@ final class RecoveryNoticeRouteAdmissionResolver
         if ($connection->provider_definition_id === null) {
             throw new InvalidArgumentException('Recovery notice route is unavailable.');
         }
+        $connectionDetails = $this->decodeObject($connection->details);
+        $credentialReference = $connectionDetails['credential_reference'] ?? null;
+        $credentialGeneration = $connectionDetails['credential_generation'] ?? null;
+        if (! is_string($credentialReference)
+            || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,149}$/D', $credentialReference) !== 1
+            || ! is_int($credentialGeneration) || $credentialGeneration < 1) {
+            throw new InvalidArgumentException('Recovery notice route is unavailable.');
+        }
         $definition = $this->activeConfiguration($connection->provider_definition_id, ProviderConfigurationKind::ProviderDefinition);
         $definitionDetails = $this->decodeObject($definition->details);
         $adapterIdentity = $definitionDetails['identity'] ?? null;
@@ -143,6 +151,11 @@ final class RecoveryNoticeRouteAdmissionResolver
             $principal->contextKind,
             $principal->contextId,
             $priority,
+            (int) $route->version,
+            CanonicalIdentifier::fromString($connection->id),
+            (int) $connection->version,
+            $credentialReference,
+            $credentialGeneration,
         );
     }
 

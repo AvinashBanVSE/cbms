@@ -124,7 +124,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         $foreignReference = CanonicalIdentifier::generate();
         $invalidConnection = new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderConnection, $owner, $owner,
             'mail:connection:foreign', null, null, $foreignReference, null, null, null,
-            ['external_account_reference' => 'external-account-one']);
+            ['external_account_reference' => 'external-account-one', 'credential_reference' => 'vault:email:one', 'credential_generation' => 1]);
         $this->expectInvalid(fn () => $store->registerDraft($invalidConnection, $actor, 'foreign provider definition'));
 
         $validConnection = $store->registerDraft($this->connection($owner, $definition), $actor, 'register scoped connection');
@@ -147,6 +147,12 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         $this->expectInvalid(fn () => new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderConnection,
             $owner, $owner, 'mail:connection:secret-key', null, null, $definition, null, null, null,
             ['external_account_reference' => 'account', 'nested' => ['API_KEY' => 'never persist']]));
+        $this->expectInvalid(fn () => new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderConnection,
+            $owner, $owner, 'mail:connection:no-credential-binding', null, null, $definition, null, null, null,
+            ['external_account_reference' => 'account']));
+        $this->expectInvalid(fn () => new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderConnection,
+            $owner, $owner, 'mail:connection:stale-credential-binding', null, null, $definition, null, null, null,
+            ['external_account_reference' => 'account', 'credential_reference' => 'vault:email:one', 'credential_generation' => 0]));
         self::assertSame(2, DB::table('communication_provider_configurations')->count());
         self::assertSame(2, DB::table('communication_provider_configuration_history')->count());
     }
@@ -520,6 +526,11 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         self::assertSame('main', $candidates[0]->contextKind);
         self::assertSame($owner->id->value, $candidates[0]->contextId->value);
         self::assertSame(1, $candidates[0]->priority);
+        self::assertSame(2, $candidates[0]->routeVersion);
+        self::assertSame($connection->value, $candidates[0]->connectionId?->value);
+        self::assertSame(2, $candidates[0]->connectionVersion);
+        self::assertSame('vault:email:account-one', $candidates[0]->credentialReference);
+        self::assertSame(1, $candidates[0]->credentialGeneration);
         self::assertFalse($principal->allowsDispatch());
     }
 
@@ -612,7 +623,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
     {
         return new ProviderConfigurationDraft(ProviderConfigurationKind::ProviderConnection, $owner, $owner,
             'mail:connection:one', null, null, $definition, null, null, null,
-            ['external_account_reference' => 'account-one']);
+            ['external_account_reference' => 'account-one', 'credential_reference' => 'vault:email:account-one', 'credential_generation' => 1]);
     }
 
     private function sender(RoleOwner $owner, CanonicalIdentifier $connection, string $purpose = 'credential-proof'): ProviderConfigurationDraft

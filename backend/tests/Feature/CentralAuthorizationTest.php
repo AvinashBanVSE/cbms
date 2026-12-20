@@ -372,7 +372,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             null,
             null,
             null,
-            ['external_account_reference' => 'provider-account'],
+            ['external_account_reference' => 'provider-account', 'credential_reference' => 'vault:provider-email:one', 'credential_generation' => 1],
         ), $actor->account, 'register scoped connection');
         $qualification = $providerStore->qualify($connection, 1, ProviderChannel::Email, 'sandbox',
             'credential-proof', $actor->account, 'verify provider account rights');
@@ -416,7 +416,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             null,
             null,
             null,
-            ['external_account_reference' => 'provider-account-wrong-session-secret'],
+            ['external_account_reference' => 'provider-account-wrong-session-secret', 'credential_reference' => 'vault:provider-email:wrong-session', 'credential_generation' => 1],
         ), $actor->account, 'invalid session secret'));
         self::assertSame(2, DB::table('communication_provider_configurations')->count());
         self::assertCount(5, $safeguardCalls);
@@ -441,7 +441,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             null,
             null,
             null,
-            ['external_account_reference' => 'provider-account-foreign-scope'],
+            ['external_account_reference' => 'provider-account-foreign-scope', 'credential_reference' => 'vault:provider-email:foreign', 'credential_generation' => 1],
         ), $unprivileged->account, 'configuration outside current scope'));
         self::assertSame(2, DB::table('communication_provider_configurations')->count());
         self::assertCount(5, $safeguardCalls);
