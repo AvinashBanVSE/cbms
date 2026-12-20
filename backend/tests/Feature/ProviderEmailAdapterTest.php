@@ -214,6 +214,37 @@ final class ProviderEmailAdapterTest extends TestCase
         );
     }
 
+    public function test_zoho_email_logs_do_not_confirm_wrong_recipient_and_keep_oauth_secret_private(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['https://api.zeptomail.eu/v1.1/email*' => Http::response([
+            'status' => 'success',
+            'data' => ['logs' => [[
+                'email_info' => [
+                    'email_reference' => 'zoho-email-702',
+                    'client_reference' => 'attempt-04d-1',
+                    'to' => [['address' => 'someone-else@example.test']],
+                ],
+                'email_delivery_details' => ['delivered' => [[
+                    'recipient' => 'someone-else@example.test', 'time' => '2026-12-20T07:00:00Z',
+                ]]],
+            ]]],
+        ], 200)]);
+        $credential = new ProviderEmailEvidenceCredential('credential.zoho.logs', 5, 'private-oauth-token');
+
+        $result = (new ZohoCpaasEmailEvidenceAdapter(app(Factory::class)))->inquire(
+            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'),
+            $this->zohoEvidenceConnection(),
+            $credential,
+        );
+
+        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $result->state);
+        self::assertNull($result->providerReference);
+        self::assertStringNotContainsString('private-oauth-token', print_r($credential, true));
+        $this->expectException(\LogicException::class);
+        serialize($credential);
+    }
+
     public function test_smtp_acceptance_and_transport_failure_have_distinct_non_delivery_claiming_results(): void
     {
         $transport = new RecordingEmailTransport;
