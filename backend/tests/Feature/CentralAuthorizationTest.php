@@ -3422,7 +3422,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 throw new \RuntimeException('rollback controlled Recovery Notice Attempt fixture');
             });
             self::fail('The controlled Recovery Notice Attempt fixture did not roll back.');
-        } catch (RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             self::assertSame('rollback controlled Recovery Notice Attempt fixture', $exception->getMessage());
         }
         $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $actor->account));
