@@ -232,7 +232,7 @@ final class FoundationRecordPurposes
         foreach ([
             ['communication.required_recovery_intent', 12, 'required_recovery_communication_intents', 'required security communication intent bound to committed administrative recovery, approved message purpose and affected Account', 'created'],
             ['communication.recovery_notice_delivery_outcome', 12, 'recovery_notice_delivery_outcomes', 'append-only not-dispatched outcome bound to the exact required Recovery Notice intent, Account, mandatory audit and durable outbox', 'created'],
-            ['communication.recovery_notice_delivery', 12, 'recovery_notice_deliveries', 'one logical Email Delivery per exact required Recovery Notice intent, initially Pending and suppressible only with its committed durable non-dispatch outcome', 'updated_at'],
+            ['communication.recovery_notice_delivery', 12, 'recovery_notice_deliveries', 'one logical Email Delivery per exact required Recovery Notice intent, initially Pending and suppressible only with its committed durable non-dispatch outcome', 'created'],
             ['communication.recovery_notice_delivery_history', 4, 'recovery_notice_delivery_history', 'append-only exact state history for the logical required Recovery Notice Delivery', 'recorded_at'],
             ['communication.channel_catalogue', 6, 'communication_channel_catalogues', 'current provider-neutral channel identity and metadata', 'effective_end'],
             ['communication.channel_catalogue_history', 4, 'communication_channel_catalogue_history', 'immutable channel catalogue change provenance', 'created'],
