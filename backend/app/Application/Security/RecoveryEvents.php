@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Communication\RecoveryNoticeDeliveryLedger;
 use App\Application\Communication\RecoveryNoticePurposeContract;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionOutcome;
@@ -105,8 +106,9 @@ final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
                 $this->execution->recordEvent($id, $event, 'security', $facts);
                 if ($requiredCommunication) {
                     $outboxEvent = DB::table('durable_outbox')->where('attempt_id', $id)->where('event', $event)->sole();
+                    $intentId = CanonicalIdentifier::generate();
                     DB::table('required_recovery_communication_intents')->insert([
-                        'id' => CanonicalIdentifier::generate()->value,
+                        'id' => $intentId->value,
                         'outbox_event_id' => $outboxEvent->id,
                         'account_id' => $account->value,
                         'recovery_flow_id' => $flow->value,
@@ -114,6 +116,10 @@ final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
                         'message_purpose' => RecoveryNoticePurposeContract::PURPOSE,
                         'recorded_at' => now(),
                     ]);
+                    (new RecoveryNoticeDeliveryLedger)->materializePending(
+                        $intentId,
+                        $account,
+                    );
                 }
 
                 return new ExecutionOutcome($flow->value, [...$facts, 'approval_attempt' => $attempt]);
@@ -135,6 +141,14 @@ final readonly class RecoveryEvents implements AdministrativeRecoveryCompletion
             ->where('i.message_purpose', RecoveryNoticePurposeContract::PURPOSE)->count();
         if ($count !== 1) {
             throw new InvalidArgumentException('Required recovery communication intent unavailable.');
+        }
+        if (DB::table('recovery_notice_deliveries as d')
+            ->join('required_recovery_communication_intents as i', 'i.id', '=', 'd.intent_id')
+            ->where('i.account_id', $account->value)->where('i.recovery_flow_id', $flow->value)
+            ->where('i.message_purpose', RecoveryNoticePurposeContract::PURPOSE)
+            ->where('d.purpose', RecoveryNoticePurposeContract::PURPOSE)
+            ->where('d.channel', RecoveryNoticePurposeContract::CHANNEL)->count() !== 1) {
+            throw new InvalidArgumentException('Required recovery communication Delivery unavailable.');
         }
     }
 }

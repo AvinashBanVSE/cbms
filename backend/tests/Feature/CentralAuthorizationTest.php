@@ -3337,6 +3337,15 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($target->value, $intent->account_id);
         self::assertSame(AdministrativeRecoveryPurpose::Password->value, $intent->recovery_purpose);
         self::assertSame('security.recovery_notice', $intent->message_purpose);
+        $delivery = DB::table('recovery_notice_deliveries')->where('intent_id', $intent->id)->sole();
+        self::assertSame($target->value, $delivery->account_id);
+        self::assertSame(RecoveryNoticePurposeContract::PURPOSE, $delivery->purpose);
+        self::assertSame(RecoveryNoticePurposeContract::CHANNEL, $delivery->channel);
+        self::assertSame('pending', $delivery->state);
+        self::assertNull($delivery->suppression_reason);
+        self::assertEquals([['sequence' => 1, 'from_state' => null, 'to_state' => 'pending', 'reason' => 'intent_created']],
+            DB::table('recovery_notice_delivery_history')->where('delivery_id', $delivery->id)
+                ->orderBy('sequence')->get(['sequence', 'from_state', 'to_state', 'reason'])->map(fn ($row): array => (array) $row)->all());
         $notice = (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $target);
         self::assertSame($intent->id, $notice->idempotencyKey);
         self::assertSame($target->value, $notice->accountId);
@@ -3411,8 +3420,17 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(RecoveryNoticePurposeContract::CHANNEL, $deliveryOutcome->channel);
         self::assertSame('not_dispatched', $deliveryOutcome->result);
         self::assertSame('qualified_route_unavailable', $deliveryOutcome->reason);
+        $suppressedDelivery = DB::table('recovery_notice_deliveries')->where('intent_id', $intent->id)->sole();
+        self::assertSame($delivery->id, $suppressedDelivery->id);
+        self::assertSame('suppressed', $suppressedDelivery->state);
+        self::assertSame('qualified_route_unavailable', $suppressedDelivery->suppression_reason);
+        self::assertEquals([
+            ['sequence' => 1, 'from_state' => null, 'to_state' => 'pending', 'reason' => 'intent_created'],
+            ['sequence' => 2, 'from_state' => 'pending', 'to_state' => 'suppressed', 'reason' => 'qualified_route_unavailable'],
+        ], DB::table('recovery_notice_delivery_history')->where('delivery_id', $delivery->id)
+            ->orderBy('sequence')->get(['sequence', 'from_state', 'to_state', 'reason'])->map(fn ($row): array => (array) $row)->all());
         self::assertStringNotContainsString((string) DB::table('user_masters')->where('id', $target->value)->value('email'),
-            (string) $routeFailureAudit->facts.$routeFailureOutbox->payload.json_encode((array) $deliveryOutcome));
+            (string) $routeFailureAudit->facts.$routeFailureOutbox->payload.json_encode((array) $deliveryOutcome).json_encode((array) $suppressedDelivery));
         try {
             $resolver->resolveWithEligibleRoute(CanonicalIdentifier::fromString($intent->id), $target);
             self::fail('A previously non-dispatched Recovery Notice was automatically re-admitted.');
@@ -3422,6 +3440,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::assertSame(1, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
             self::assertSame(1, DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
             self::assertSame(1, DB::table('recovery_notice_delivery_outcomes')->where('intent_id', $intent->id)->count());
+            self::assertSame(1, DB::table('recovery_notice_deliveries')->where('intent_id', $intent->id)
+                ->where('state', 'suppressed')->count());
+            self::assertSame(2, DB::table('recovery_notice_delivery_history')->where('delivery_id', $delivery->id)->count());
         }
         try {
             DB::transaction(fn () => DB::table('recovery_notice_delivery_outcomes')->where('intent_id', $intent->id)
@@ -3430,6 +3451,35 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         } catch (QueryException) {
             $this->assertDatabaseHas('recovery_notice_delivery_outcomes', [
                 'intent_id' => $intent->id, 'result' => 'not_dispatched', 'reason' => 'qualified_route_unavailable',
+            ]);
+        }
+        try {
+            DB::transaction(fn () => DB::table('recovery_notice_deliveries')->where('intent_id', $intent->id)
+                ->update(['account_id' => $actor->account->value]));
+            self::fail('Recovery Notice Delivery account binding was mutable.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('recovery_notice_deliveries', [
+                'intent_id' => $intent->id,
+                'account_id' => $target->value,
+                'state' => 'suppressed',
+            ]);
+        }
+        try {
+            DB::transaction(fn () => DB::table('recovery_notice_delivery_history')->where('delivery_id', $delivery->id)
+                ->delete());
+            self::fail('Recovery Notice Delivery history mutation was accepted.');
+        } catch (QueryException) {
+            self::assertSame(2, DB::table('recovery_notice_delivery_history')->where('delivery_id', $delivery->id)->count());
+        }
+        try {
+            DB::transaction(fn () => DB::table('recovery_notice_deliveries')->where('intent_id', $intent->id)
+                ->update(['state' => 'pending', 'suppression_reason' => null]));
+            self::fail('Suppressed Recovery Notice Delivery was reopened.');
+        } catch (QueryException) {
+            $this->assertDatabaseHas('recovery_notice_deliveries', [
+                'intent_id' => $intent->id,
+                'state' => 'suppressed',
+                'suppression_reason' => 'qualified_route_unavailable',
             ]);
         }
         DB::transaction(function () use ($events, $target, $flow): void {

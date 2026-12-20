@@ -32,6 +32,7 @@ final class RecoveryNoticeIntentResolver
     public function resolve(CanonicalIdentifier $intentId, CanonicalIdentifier $expectedAccount): RecoveryNoticeIntent
     {
         $rows = DB::table('required_recovery_communication_intents as i')
+            ->join('recovery_notice_deliveries as d', 'd.intent_id', '=', 'i.id')
             ->join('durable_outbox as o', 'o.id', '=', 'i.outbox_event_id')
             ->join('execution_attempts as a', 'a.id', '=', 'o.attempt_id')
             ->join('mandatory_audit as u', 'u.attempt_id', '=', 'a.id')
@@ -39,6 +40,10 @@ final class RecoveryNoticeIntentResolver
             ->where('i.id', $intentId->value)
             ->where('i.account_id', $expectedAccount->value)
             ->where('i.message_purpose', RecoveryNoticePurposeContract::PURPOSE)
+            ->where('d.account_id', $expectedAccount->value)
+            ->where('d.purpose', RecoveryNoticePurposeContract::PURPOSE)
+            ->where('d.channel', RecoveryNoticePurposeContract::CHANNEL)
+            ->where('d.state', RecoveryNoticeDeliveryState::Pending->value)
             ->where('o.owner', 'security')->where('o.event', RecoveryNoticePurposeContract::SOURCE_EVENT)
             ->where('a.owner', 'security')->where('a.operation', RecoveryNoticePurposeContract::SOURCE_EVENT)
             ->where('a.status', 'committed')->where('a.context_key', $expectedAccount->value)
@@ -177,6 +182,11 @@ final class RecoveryNoticeIntentResolver
                     'reason' => $reason,
                     'recorded_at' => now(),
                 ]);
+                (new RecoveryNoticeDeliveryLedger)->suppressForNotDispatched(
+                    $intent,
+                    CanonicalIdentifier::fromString($facts['account']),
+                    $reason,
+                );
 
                 return new ExecutionOutcome($intent->value, [
                     ...$facts,
