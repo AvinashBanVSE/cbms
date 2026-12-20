@@ -52,8 +52,8 @@ final readonly class ProviderConfigurationDraft
                 && $this->senderIdentity === null && $this->externalRegistration === null
                 && $this->channelContractVersion === null && $this->channelContractRevision === null
                 && $this->hasExactKeys(['credential_generation', 'credential_reference', 'external_account_reference'])
-                && $this->hasStringDetail('external_account_reference')
-                && $this->hasStringDetail('credential_reference')
+                && $this->hasStringValue('external_account_reference')
+                && $this->hasStringValue('credential_reference')
                 && is_int($this->details['credential_generation']) && $this->details['credential_generation'] > 0,
             ProviderConfigurationKind::SenderIdentity => $this->providerDefinition === null
                 && $this->connection !== null && $this->channel !== null && $this->purpose !== null
@@ -85,7 +85,12 @@ final readonly class ProviderConfigurationDraft
     private function hasStringDetail(string $key): bool
     {
         return $this->hasExactKeys([$key])
-            && is_string($this->details[$key])
+            && $this->hasStringValue($key);
+    }
+
+    private function hasStringValue(string $key): bool
+    {
+        return is_string($this->details[$key] ?? null)
             && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,149}$/D', $this->details[$key]) === 1;
     }
 
