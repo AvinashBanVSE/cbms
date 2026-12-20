@@ -20,6 +20,9 @@ return new class extends Migration
         DB::unprepared(<<<'SQL'
 ALTER TABLE recovery_notice_deliveries DROP CONSTRAINT recovery_notice_delivery_shape;
 ALTER TABLE recovery_notice_delivery_history DROP CONSTRAINT recovery_notice_delivery_history_shape;
+ALTER TABLE recovery_notice_deliveries ALTER COLUMN state TYPE varchar(24);
+ALTER TABLE recovery_notice_delivery_history ALTER COLUMN from_state TYPE varchar(24);
+ALTER TABLE recovery_notice_delivery_history ALTER COLUMN to_state TYPE varchar(24);
 ALTER TABLE recovery_notice_deliveries ADD CONSTRAINT recovery_notice_delivery_shape
     CHECK (purpose = 'security.recovery_notice' AND channel = 'email'
       AND state IN ('pending', 'processing', 'awaiting_evidence', 'completed', 'suppressed', 'failed')
