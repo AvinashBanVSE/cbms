@@ -496,7 +496,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
             $actor, 'qualify Recovery Notice route');
         $this->assertCurrentTransition($providers, $route, $actor, $routeEvidence, 'activate Recovery Notice route');
         $principal = RecoveryNoticeSystemPrincipal::fromValidatedIntent(
-            RecoveryNoticePurposeContract::SOURCE_EVENT, 'main', $owner->businessId,
+            RecoveryNoticePurposeContract::SOURCE_EVENT, 'main', $owner->id,
             RecoveryNoticePurposeContract::VERSION, $purpose, CanonicalIdentifier::generate(), CanonicalIdentifier::generate(),
         );
 
@@ -506,7 +506,7 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         self::assertSame($route->value, $candidates[0]->route->value);
         self::assertSame($purpose, $candidates[0]->purpose);
         self::assertSame('main', $candidates[0]->contextKind);
-        self::assertSame($owner->businessId->value, $candidates[0]->contextId->value);
+        self::assertSame($owner->id->value, $candidates[0]->contextId->value);
         self::assertSame(1, $candidates[0]->priority);
         self::assertFalse($principal->allowsDispatch());
     }
