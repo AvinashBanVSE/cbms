@@ -35,6 +35,10 @@ final class RecoveryNoticePurposeContract
 
     public const INDEPENDENT_BASIS_REQUIRED = true;
 
+    public const CONSENT_REQUIRED = false;
+
+    public const BASIS_IDENTITY = 'security.required_recovery_communication';
+
     public const BASIS_SOURCE = 'Group 12 §10.2–10.3 required security communication';
 
     /** @return array<string,mixed> */
@@ -56,7 +60,14 @@ final class RecoveryNoticePurposeContract
             'current_authorization_required' => true,
             'verified_destination_required' => true,
             'independent_consent_or_basis_evaluation_required' => self::INDEPENDENT_BASIS_REQUIRED,
-            'basis_source' => self::BASIS_SOURCE,
+            'consent_required' => self::CONSENT_REQUIRED,
+            'approved_purpose_basis' => [
+                'identity' => self::BASIS_IDENTITY,
+                'type' => 'required_security_communication',
+                'source' => self::BASIS_SOURCE,
+                'applies_only_to' => self::PURPOSE,
+            ],
+            'external_consent_or_legal_requirements_remain_independent' => true,
             'system_execution_principal' => [
                 'identity' => 'security.recovery_notice_resolver',
                 'event' => self::SOURCE_EVENT,

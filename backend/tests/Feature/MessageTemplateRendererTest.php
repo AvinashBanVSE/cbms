@@ -74,6 +74,14 @@ final class MessageTemplateRendererTest extends TestCase
         self::assertTrue($inventory['current_authorization_required']);
         self::assertTrue($inventory['verified_destination_required']);
         self::assertTrue($inventory['independent_consent_or_basis_evaluation_required']);
+        self::assertFalse($inventory['consent_required']);
+        self::assertSame([
+            'identity' => RecoveryNoticePurposeContract::BASIS_IDENTITY,
+            'type' => 'required_security_communication',
+            'source' => RecoveryNoticePurposeContract::BASIS_SOURCE,
+            'applies_only_to' => RecoveryNoticePurposeContract::PURPOSE,
+        ], $inventory['approved_purpose_basis']);
+        self::assertTrue($inventory['external_consent_or_legal_requirements_remain_independent']);
         self::assertTrue($inventory['provider_qualification_required']);
         self::assertSame('controlled_failure_and_audit', $inventory['missing_destination']);
         self::assertSame('controlled_failure_and_audit', $inventory['delivery_failure']);
