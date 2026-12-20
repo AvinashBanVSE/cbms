@@ -142,17 +142,22 @@ final class ProviderEmailAdapterTest extends TestCase
         Http::preventStrayRequests();
         Http::fakeSequence('https://api.zeptomail.eu/v1.1/email*')
             ->push(['status' => 'success', 'data' => ['logs' => []]], 200)
-            ->push(['status' => 'success', 'data' => ['logs' => [[
-                'email_info' => [
-                    'email_reference' => 'zoho-email-other',
-                    'client_reference' => 'attempt-other',
-                    'to' => [['address' => 'person@example.test']],
+            ->push([
+                'status' => 'success',
+                'data' => [
+                    'logs' => [[
+                        'email_info' => [
+                            'email_reference' => 'zoho-email-other',
+                            'client_reference' => 'attempt-other',
+                            'to' => [['address' => 'person@example.test']],
+                        ],
+                        'email_delivery_details' => ['delivered' => [[
+                            'recipient' => 'person@example.test', 'time' => '2026-12-20T07:00:00Z',
+                        ]]],
+                    ]],
                 ],
-                'email_delivery_details' => ['delivered' => [[
-                    'recipient' => 'person@example.test', 'time' => '2026-12-20T07:00:00Z',
-                ]]],
-            ]]]], 200)
-            ->push(['status' => 'success', 'data' => ['logs' => [[], []]], 200);
+            ], 200)
+            ->push(['status' => 'success', 'data' => ['logs' => [[], []]]], 200);
         $adapter = new ZohoCpaasEmailEvidenceAdapter(app(Factory::class));
         $connection = $this->zohoEvidenceConnection();
         $credential = new ProviderEmailEvidenceCredential('credential.zoho.logs', 5, 'synthetic-oauth-token');
