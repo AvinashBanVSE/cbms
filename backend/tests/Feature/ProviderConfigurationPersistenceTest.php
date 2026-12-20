@@ -315,13 +315,6 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
             'credential-proof', $actor, 'qualify route registration');
         $this->assertCurrentTransition($providers, $registration, $actor, $registrationEvidence,
             'activate route registration');
-        $providers->qualify($connection, 2, ProviderChannel::Email, 'notice_sandbox', $purpose,
-            $actor, 'recheck active route connection');
-        $providers->qualify($sender, 2, ProviderChannel::Email, 'notice_sandbox', $purpose,
-            $actor, 'recheck active route sender');
-        $providers->qualify($registration, 2, ProviderChannel::Email, 'notice_sandbox', $purpose,
-            $actor, 'recheck active route registration');
-
         $channels = new ChannelCatalogueStore($this, $adapters);
         $catalogue = $channels->register(ProviderChannel::Email, ['label' => 'Route qualification fixture'], $actor,
             'register route channel');
@@ -478,6 +471,12 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
             $actor, 'qualify route registration');
         $this->assertCurrentTransition($providers, $registration, $actor, $registrationEvidence,
             'activate route registration');
+        $providers->qualify($connection, 2, ProviderChannel::Email, 'notice_sandbox', $purpose,
+            $actor, 'recheck active route connection');
+        $providers->qualify($sender, 2, ProviderChannel::Email, 'notice_sandbox', $purpose,
+            $actor, 'recheck active route sender');
+        $providers->qualify($registration, 2, ProviderChannel::Email, 'notice_sandbox', $purpose,
+            $actor, 'recheck active route registration');
 
         $channels = new ChannelCatalogueStore($this, $adapters);
         $catalogue = $channels->register(ProviderChannel::Email, ['label' => 'Recovery Notice route fixture'], $actor,
@@ -495,9 +494,9 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
             $actor, 'select Recovery Notice route contract');
         $channels->activate($catalogue, 1, $channelEvidence, CanonicalIdentifier::generate(), 'notice_sandbox', $purpose,
             $actor, 'activate Recovery Notice route channel');
-        $channelEvidence = $channels->qualifyVersion($catalogue, 1, $contract, 2, 1, 'notice_sandbox', $purpose,
+        $channelEvidence = $channels->qualifyVersion($catalogue, 2, $contract, 2, 1, 'notice_sandbox', $purpose,
             $actor, 'recheck active Recovery Notice route channel');
-        $channels->selectEffectiveVersion($catalogue, 1, 1, $contract, 2, $channelEvidence,
+        $channels->selectEffectiveVersion($catalogue, 2, 1, $contract, 2, $channelEvidence,
             CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'notice_sandbox', $purpose,
             $actor, 'select current Recovery Notice channel qualification');
 
