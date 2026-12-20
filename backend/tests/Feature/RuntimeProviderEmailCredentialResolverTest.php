@@ -66,7 +66,7 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
     public function test_missing_or_stale_runtime_generation_fails_closed(): void
     {
         $connection = new ProviderEmailConnection('provider.zoho-cpaas-email', 1, '0194f7b9-8c0a-7e12-8a2b-0ab7dd04a902', 3,
-            'credential.zoho', 3, new ZohoCpaasEmailConnectionSettings(ZohoCpaasDataCenter::Europe));
+            'credential.zoho', 4, new ZohoCpaasEmailConnectionSettings(ZohoCpaasDataCenter::Europe));
         $oldPrefix = self::variablePrefix($connection->credentialReference, 3);
         self::setRuntimeSecret($oldPrefix.'_SECRET', 'synthetic-zoho-secret');
 
