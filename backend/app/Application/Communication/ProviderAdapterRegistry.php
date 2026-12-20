@@ -51,6 +51,15 @@ final class ProviderAdapterRegistry
             ?? throw new InvalidArgumentException('Registered Email provider implementation is unavailable.');
     }
 
+    /** Resolve a registered read-only Email evidence inquiry implementation. */
+    public function requireEmailEvidenceAdapter(string $identity, int $version): ProviderEmailEvidenceAdapter
+    {
+        $definition = $this->requireCapability($identity, $version, ProviderChannel::Email, ProviderAdapterCapability::StatusInquiry);
+
+        return $definition->emailEvidenceAdapter
+            ?? throw new InvalidArgumentException('Registered Email evidence inquiry implementation is unavailable.');
+    }
+
     /** Resolve only a code-registered probe; capability metadata alone never qualifies a provider. */
     public function qualificationProbe(string $identity, int $version, ProviderChannel $channel): ChannelQualificationProbe
     {

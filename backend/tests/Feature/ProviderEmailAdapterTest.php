@@ -9,6 +9,10 @@ use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderEmailConnection;
 use App\Application\Communication\ProviderEmailCredential;
+use App\Application\Communication\ProviderEmailEvidenceConnection;
+use App\Application\Communication\ProviderEmailEvidenceCredential;
+use App\Application\Communication\ProviderEmailEvidenceInquiry;
+use App\Application\Communication\ProviderEmailEvidenceState;
 use App\Application\Communication\ProviderEmailSubmission;
 use App\Application\Communication\ProviderEmailSubmissionState;
 use App\Application\Communication\SmtpEmailConnectionSettings;
@@ -18,6 +22,7 @@ use App\Application\Communication\SmtpEmailTransportFactory;
 use App\Application\Communication\ZohoCpaasDataCenter;
 use App\Application\Communication\ZohoCpaasEmailConnectionSettings;
 use App\Application\Communication\ZohoCpaasEmailProviderAdapter;
+use App\Application\Communication\ZohoCpaasEmailEvidenceAdapter;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -43,6 +48,9 @@ final class ProviderEmailAdapterTest extends TestCase
         self::assertInstanceOf(ZohoCpaasEmailProviderAdapter::class, $registry->requireEmailAdapter($zoho->identity, $zoho->version));
         self::assertFalse($smtp->supports(ProviderChannel::Email, ProviderAdapterCapability::DeliveryEvidence));
         self::assertFalse($zoho->supports(ProviderChannel::Email, ProviderAdapterCapability::DeliveryEvidence));
+        self::assertFalse($smtp->supports(ProviderChannel::Email, ProviderAdapterCapability::StatusInquiry));
+        self::assertInstanceOf(ZohoCpaasEmailEvidenceAdapter::class,
+            $registry->requireEmailEvidenceAdapter(ZohoCpaasEmailProviderAdapter::IDENTITY, 1));
         self::assertSame([], $registry->get(SmtpEmailProviderAdapter::IDENTITY, 1)->snapshot()['external_registration_not_applicable_for']);
     }
 
@@ -95,6 +103,99 @@ final class ProviderEmailAdapterTest extends TestCase
         $adapter->submit($this->submission(), $this->zohoConnection(), ProviderEmailCredential::zohoCpaas('credential.zoho', 3, 'synthetic-secret'));
     }
 
+    public function test_zoho_email_logs_confirm_only_exact_attempt_and_recipient_delivery(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['https://api.zeptomail.eu/v1.1/email*' => Http::response([
+            'status' => 'success',
+            'metadata' => ['offset' => 0, 'count' => 1],
+            'data' => ['logs' => [[
+                'email_info' => [
+                    'email_reference' => 'zoho-email-701',
+                    'client_reference' => 'attempt-04d-1',
+                    'to' => [['address' => 'person@example.test']],
+                ],
+                'email_delivery_details' => ['delivered' => [[
+                    'recipient' => 'person@example.test', 'time' => '2026-12-20T07:00:00Z',
+                ]]],
+            ]]],
+        ], 200)]);
+
+        $result = (new ZohoCpaasEmailEvidenceAdapter(app(Factory::class)))->inquire(
+            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'),
+            $this->zohoEvidenceConnection(),
+            new ProviderEmailEvidenceCredential('credential.zoho.logs', 5, 'synthetic-oauth-token'),
+        );
+
+        self::assertSame(ProviderEmailEvidenceState::ConfirmedDelivered, $result->state);
+        self::assertSame('zoho-email-701', $result->providerReference);
+        $request = Http::recorded()->first()[0];
+        self::assertSame('GET', $request->method());
+        self::assertTrue($request->hasHeader('Authorization', 'Zoho-oauthtoken synthetic-oauth-token'));
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+        self::assertSame(['client_reference' => 'attempt-04d-1', 'offset' => '0', 'limit' => '50'], $query);
+        self::assertStringNotContainsString('person@example.test', print_r($result, true));
+    }
+
+    public function test_zoho_email_logs_keep_missing_mismatched_and_ambiguous_evidence_unresolved(): void
+    {
+        Http::preventStrayRequests();
+        Http::fakeSequence('https://api.zeptomail.eu/v1.1/email*')
+            ->push(['status' => 'success', 'data' => ['logs' => []]], 200)
+            ->push(['status' => 'success', 'data' => ['logs' => [[
+                'email_info' => [
+                    'email_reference' => 'zoho-email-other',
+                    'client_reference' => 'attempt-other',
+                    'to' => [['address' => 'person@example.test']],
+                ],
+                'email_delivery_details' => ['delivered' => [[
+                    'recipient' => 'person@example.test', 'time' => '2026-12-20T07:00:00Z',
+                ]]],
+            ]]]], 200)
+            ->push(['status' => 'success', 'data' => ['logs' => [[], []]], 200);
+        $adapter = new ZohoCpaasEmailEvidenceAdapter(app(Factory::class));
+        $connection = $this->zohoEvidenceConnection();
+        $credential = new ProviderEmailEvidenceCredential('credential.zoho.logs', 5, 'synthetic-oauth-token');
+
+        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $adapter->inquire(
+            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
+        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $adapter->inquire(
+            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
+        self::assertSame(ProviderEmailEvidenceState::ConflictingEvidence, $adapter->inquire(
+            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
+        self::assertCount(3, Http::recorded());
+    }
+
+    public function test_zoho_email_logs_keep_provider_failures_uncertain_and_do_not_retry(): void
+    {
+        Http::preventStrayRequests();
+        Http::fakeSequence('https://api.zeptomail.eu/v1.1/email*')
+            ->push(['error' => 'unavailable'], 503)
+            ->push(Http::failedConnection());
+        $adapter = new ZohoCpaasEmailEvidenceAdapter(app(Factory::class));
+        $connection = $this->zohoEvidenceConnection();
+        $credential = new ProviderEmailEvidenceCredential('credential.zoho.logs', 5, 'synthetic-oauth-token');
+
+        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $adapter->inquire(
+            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
+        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $adapter->inquire(
+            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
+        self::assertCount(2, Http::recorded());
+    }
+
+    public function test_zoho_email_logs_reject_stale_credential_generation_before_http(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new ZohoCpaasEmailEvidenceAdapter(app(Factory::class)))->inquire(
+            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'),
+            $this->zohoEvidenceConnection(),
+            new ProviderEmailEvidenceCredential('credential.zoho.logs', 4, 'synthetic-oauth-token'),
+        );
+    }
+
     public function test_smtp_acceptance_and_transport_failure_have_distinct_non_delivery_claiming_results(): void
     {
         $transport = new RecordingEmailTransport;
@@ -139,6 +240,13 @@ final class ProviderEmailAdapterTest extends TestCase
     {
         return new ProviderEmailConnection(ZohoCpaasEmailProviderAdapter::IDENTITY, 1, 'a65f2537-1e3e-45f8-a488-90e9d391ae18', 7, 'credential.zoho', 4,
             new ZohoCpaasEmailConnectionSettings($dataCenter));
+    }
+
+    private function zohoEvidenceConnection(): ProviderEmailEvidenceConnection
+    {
+        return new ProviderEmailEvidenceConnection(ZohoCpaasEmailProviderAdapter::IDENTITY, 1,
+            'a65f2537-1e3e-45f8-a488-90e9d391ae18', 7, 'credential.zoho.logs', 5,
+            ZohoCpaasDataCenter::Europe);
     }
 }
 

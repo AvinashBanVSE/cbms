@@ -66,8 +66,10 @@ class AppServiceProvider extends ServiceProvider
                 [ProviderChannel::Email->value => [
                     ProviderAdapterCapability::Dispatch,
                     ProviderAdapterCapability::IdempotentSubmission,
+                    ProviderAdapterCapability::StatusInquiry,
                 ]],
                 emailAdapter: new ZohoCpaasEmailProviderAdapter($app->make(Factory::class)),
+                emailEvidenceAdapter: new ZohoCpaasEmailEvidenceAdapter($app->make(Factory::class)),
             ));
 
             return $registry;
