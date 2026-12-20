@@ -12,6 +12,7 @@ use App\Application\Communication\ProviderEmailCredential;
 use App\Application\Communication\ProviderEmailEvidenceConnection;
 use App\Application\Communication\ProviderEmailEvidenceCredential;
 use App\Application\Communication\ProviderEmailEvidenceInquiry;
+use App\Application\Communication\ProviderEmailEvidenceResult;
 use App\Application\Communication\ProviderEmailEvidenceState;
 use App\Application\Communication\ProviderEmailSubmission;
 use App\Application\Communication\ProviderEmailSubmissionState;
@@ -128,6 +129,7 @@ final class ProviderEmailAdapterTest extends TestCase
         );
 
         self::assertSame(ProviderEmailEvidenceState::ConfirmedDelivered, $result->state);
+        self::assertSame('attempt-04d-1', $result->attemptReference);
         self::assertSame('zoho-email-701', $result->providerReference);
         $request = Http::recorded()->first()[0];
         self::assertSame('GET', $request->method());
@@ -162,13 +164,30 @@ final class ProviderEmailAdapterTest extends TestCase
         $connection = $this->zohoEvidenceConnection();
         $credential = new ProviderEmailEvidenceCredential('credential.zoho.logs', 5, 'synthetic-oauth-token');
 
-        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $adapter->inquire(
-            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
-        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $adapter->inquire(
-            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
-        self::assertSame(ProviderEmailEvidenceState::ConflictingEvidence, $adapter->inquire(
-            new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'), $connection, $credential)->state);
+        $missing = $adapter->inquire(new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'),
+            $connection, $credential);
+        $mismatched = $adapter->inquire(new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'),
+            $connection, $credential);
+        $ambiguous = $adapter->inquire(new ProviderEmailEvidenceInquiry('attempt-04d-1', 'person@example.test'),
+            $connection, $credential);
+
+        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $missing->state);
+        self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $mismatched->state);
+        self::assertSame(ProviderEmailEvidenceState::ConflictingEvidence, $ambiguous->state);
+        self::assertSame(['attempt-04d-1', 'attempt-04d-1', 'attempt-04d-1'], [
+            $missing->attemptReference, $mismatched->attemptReference, $ambiguous->attemptReference,
+        ]);
         self::assertCount(3, Http::recorded());
+    }
+
+    public function test_provider_email_evidence_result_requires_a_valid_attempt_reference(): void
+    {
+        $result = new ProviderEmailEvidenceResult('attempt-04d-1', ProviderEmailEvidenceState::OutcomeUnknown);
+
+        self::assertSame('attempt-04d-1', $result->attemptReference);
+
+        $this->expectException(\InvalidArgumentException::class);
+        new ProviderEmailEvidenceResult('', ProviderEmailEvidenceState::OutcomeUnknown);
     }
 
     public function test_zoho_email_logs_keep_provider_failures_uncertain_and_do_not_retry(): void
@@ -197,6 +216,7 @@ final class ProviderEmailAdapterTest extends TestCase
         );
 
         self::assertSame(ProviderEmailEvidenceState::OutcomeUnknown, $result->state);
+        self::assertSame('attempt-04d-1', $result->attemptReference);
         self::assertNull($result->providerReference);
         self::assertCount(1, Http::recorded());
     }

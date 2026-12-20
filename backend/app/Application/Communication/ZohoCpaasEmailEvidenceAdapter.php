@@ -47,11 +47,12 @@ final readonly class ZohoCpaasEmailEvidenceAdapter implements ProviderEmailEvide
                     'limit' => 50,
                 ]);
         } catch (ConnectionException) {
-            return new ProviderEmailEvidenceResult(ProviderEmailEvidenceState::OutcomeUnknown);
+            return new ProviderEmailEvidenceResult($inquiry->attemptReference, ProviderEmailEvidenceState::OutcomeUnknown);
         }
 
         if (! $response->successful()) {
-            return new ProviderEmailEvidenceResult(ProviderEmailEvidenceState::OutcomeUnknown, transportStatus: $response->status());
+            return new ProviderEmailEvidenceResult($inquiry->attemptReference,
+                ProviderEmailEvidenceState::OutcomeUnknown, transportStatus: $response->status());
         }
 
         $payload = $response->json();
@@ -59,10 +60,12 @@ final readonly class ZohoCpaasEmailEvidenceAdapter implements ProviderEmailEvide
             && is_array($payload['data'] ?? null) && is_array($payload['data']['logs'] ?? null)
             ? $payload['data']['logs'] : null;
         if ($logs === null || $logs === []) {
-            return new ProviderEmailEvidenceResult(ProviderEmailEvidenceState::OutcomeUnknown, transportStatus: $response->status());
+            return new ProviderEmailEvidenceResult($inquiry->attemptReference,
+                ProviderEmailEvidenceState::OutcomeUnknown, transportStatus: $response->status());
         }
         if (count($logs) !== 1 || ! is_array($logs[0] ?? null)) {
-            return new ProviderEmailEvidenceResult(ProviderEmailEvidenceState::ConflictingEvidence, transportStatus: $response->status());
+            return new ProviderEmailEvidenceResult($inquiry->attemptReference,
+                ProviderEmailEvidenceState::ConflictingEvidence, transportStatus: $response->status());
         }
 
         $log = $logs[0];
@@ -73,16 +76,19 @@ final readonly class ZohoCpaasEmailEvidenceAdapter implements ProviderEmailEvide
         if (($returnedAttempt !== null && $returnedAttempt !== $inquiry->attemptReference)
             || ! is_string($providerReference) || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,149}$/D', $providerReference) !== 1
             || ! is_array($to) || ! $this->containsAddress($to, $inquiry->recipientAddress)) {
-            return new ProviderEmailEvidenceResult(ProviderEmailEvidenceState::OutcomeUnknown, transportStatus: $response->status());
+            return new ProviderEmailEvidenceResult($inquiry->attemptReference,
+                ProviderEmailEvidenceState::OutcomeUnknown, transportStatus: $response->status());
         }
 
         $delivery = is_array($log['email_delivery_details'] ?? null) ? $log['email_delivery_details'] : [];
         $delivered = $delivery['delivered'] ?? null;
         if (! is_array($delivered) || ! $this->containsRecipient($delivered, $inquiry->recipientAddress)) {
-            return new ProviderEmailEvidenceResult(ProviderEmailEvidenceState::OutcomeUnknown, transportStatus: $response->status());
+            return new ProviderEmailEvidenceResult($inquiry->attemptReference,
+                ProviderEmailEvidenceState::OutcomeUnknown, transportStatus: $response->status());
         }
 
-        return new ProviderEmailEvidenceResult(ProviderEmailEvidenceState::ConfirmedDelivered, $providerReference, $response->status());
+        return new ProviderEmailEvidenceResult($inquiry->attemptReference,
+            ProviderEmailEvidenceState::ConfirmedDelivered, $providerReference, $response->status());
     }
 
     /** @param array<array-key,mixed> $addresses */
