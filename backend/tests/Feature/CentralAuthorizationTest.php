@@ -3687,7 +3687,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         ];
     }
 
-    #[DataProvider('recoveryCases')]
     public function test_recovery_notice_attempt_preparation_serializes_concurrent_admission(): void
     {
         $this->policyRoot();
@@ -3750,7 +3749,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertIsString($restricted);
         $this->recoveryCredentials($proofs)->recoverAdministrativePassword($target, $handover['id'], $restricted,
             'Concurrent-Recovery-Fixture-Password-47', $events);
-        $communication = DB::table('required_recovery_communication_intents')->where('recovery_flow_id', $handover['id'])->sole();
+        $communication = DB::table('required_recovery_communication_intents')->where('recovery_flow_id', $handover['id']->value)->sole();
         $notice = (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($communication->id), $target);
         $route = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
             RecoveryNoticePurposeContract::PURPOSE, $notice->principal->contextKind, $notice->principal->contextId,
@@ -3862,6 +3861,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         }
     }
 
+    #[DataProvider('recoveryCases')]
     public function test_authenticated_recovery_preserves_purpose_and_terminal_boundaries(AdministrativeRecoveryPurpose $purpose, string $scenario): void
     {
         $this->freezeTime();
