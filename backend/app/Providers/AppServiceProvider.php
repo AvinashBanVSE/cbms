@@ -6,10 +6,15 @@ namespace App\Providers;
 
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Authorization\FoundationAuthorization;
+use App\Application\Communication\DatabaseRecoveryNoticeDispatchAdmission;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
+use App\Application\Communication\ProviderEmailCredentialResolver;
+use App\Application\Communication\RecoveryNoticeDispatchAdmission;
+use App\Application\Communication\RecoveryNoticeProviderOutcomeAuditor;
+use App\Application\Communication\RuntimeProviderEmailCredentialResolver;
 use App\Application\Communication\SmtpEmailProviderAdapter;
 use App\Application\Communication\SymfonySmtpEmailTransportFactory;
 use App\Application\Communication\ZohoCpaasEmailEvidenceAdapter;
@@ -75,6 +80,9 @@ class AppServiceProvider extends ServiceProvider
 
             return $registry;
         });
+        $this->app->bind(RecoveryNoticeDispatchAdmission::class, DatabaseRecoveryNoticeDispatchAdmission::class);
+        $this->app->bind(ProviderEmailCredentialResolver::class, RuntimeProviderEmailCredentialResolver::class);
+        $this->app->singleton(RecoveryNoticeProviderOutcomeAuditor::class);
         $this->app->singleton(EventRegistry::class, static function (): EventRegistry {
             $events = new EventRegistry;
             SecurityEventContracts::register($events);

@@ -11,7 +11,10 @@ use InvalidArgumentException;
 /** Persists exact Recovery Notice Attempt bindings and provider evidence without retaining addresses or payloads. */
 final class RecoveryNoticeAttemptLedger
 {
-    public function __construct(private readonly ?RecoveryNoticeDispatchAdmission $admission = null) {}
+    public function __construct(
+        private readonly ?RecoveryNoticeDispatchAdmission $admission = null,
+        private readonly ?RecoveryNoticeProviderOutcomeAuditor $auditor = null,
+    ) {}
 
     public function prepare(
         RecoveryNoticeIntent $intent,
@@ -125,6 +128,7 @@ final class RecoveryNoticeAttemptLedger
             ProviderEmailSubmissionState::OutcomeUnknown => [RecoveryNoticeDeliveryState::AwaitingEvidence, 'provider_outcome_unknown'],
         };
         $this->transitionDelivery($attempt, RecoveryNoticeDeliveryState::Processing, $deliveryState, $reason);
+        $this->auditOutcome($attempt, $outcome);
     }
 
     public function reconcile(CanonicalIdentifier $attempt, ProviderEmailEvidenceResult $result): void
@@ -143,6 +147,7 @@ final class RecoveryNoticeAttemptLedger
             }
             $this->appendObservation($row, RecoveryNoticeAttemptOutcome::ConflictingEvidence, $result->providerReference,
                 'late_terminal_evidence');
+            $this->auditOutcome($attempt, RecoveryNoticeAttemptOutcome::ConflictingEvidence);
 
             return;
         }
@@ -155,6 +160,7 @@ final class RecoveryNoticeAttemptLedger
                 $result->providerReference, 'delivery_confirmed');
             $this->transitionDelivery($attempt, RecoveryNoticeDeliveryState::AwaitingEvidence, RecoveryNoticeDeliveryState::Completed,
                 'delivery_confirmed');
+            $this->auditOutcome($attempt, RecoveryNoticeAttemptOutcome::ConfirmedDelivered);
 
             return;
         }
@@ -163,6 +169,15 @@ final class RecoveryNoticeAttemptLedger
             ? RecoveryNoticeAttemptOutcome::ConflictingEvidence : RecoveryNoticeAttemptOutcome::OutcomeUnknown;
         $this->appendObservation($row, $outcome, null,
             $result->transportStatus === null ? 'evidence_unresolved' : 'evidence_http_'.$result->transportStatus);
+        $this->auditOutcome($attempt, $outcome);
+    }
+
+    private function auditOutcome(CanonicalIdentifier $attempt, RecoveryNoticeAttemptOutcome $outcome): void
+    {
+        if ($this->auditor === null) {
+            throw new InvalidArgumentException('Recovery Notice provider outcome audit is unavailable.');
+        }
+        $this->auditor->record($attempt, $outcome->value);
     }
 
     /** @param array{id:string,state:string,outcome:?string,attempt_reference:string,provider_reference:?string} $row */

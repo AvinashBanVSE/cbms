@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Security;
 
+use App\Application\Communication\RecoveryNoticeAttemptOutcome;
 use App\Application\Communication\RecoveryNoticePurposeContract;
 use App\Application\Execution\EventRegistry;
 
@@ -67,6 +68,12 @@ final class SecurityEventContracts
         $events->register(RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT, 'security', [
             'account' => 'uuidv7',
             'intent' => 'uuidv7',
+        ]);
+        $events->register(RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT, 'security', [
+            'account' => 'uuidv7',
+            'intent' => 'uuidv7',
+            'attempt' => 'uuidv7',
+            'outcome' => array_column(RecoveryNoticeAttemptOutcome::cases(), 'value'),
         ]);
     }
 }

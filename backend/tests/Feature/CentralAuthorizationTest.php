@@ -58,6 +58,7 @@ use App\Application\Communication\ChannelQualificationObservation;
 use App\Application\Communication\ChannelQualificationProbe;
 use App\Application\Communication\ChannelQualificationRequest;
 use App\Application\Communication\ChannelQualificationResult;
+use App\Application\Communication\DatabaseRecoveryNoticeDispatchAdmission;
 use App\Application\Communication\MessageTemplateCatalogueStore;
 use App\Application\Communication\MessageTemplateContract;
 use App\Application\Communication\MessageTemplateContractRegistry;
@@ -86,6 +87,7 @@ use App\Application\Communication\RecoveryNoticeDeliveryState;
 use App\Application\Communication\RecoveryNoticeDispatchAdmission;
 use App\Application\Communication\RecoveryNoticeIntent;
 use App\Application\Communication\RecoveryNoticeIntentResolver;
+use App\Application\Communication\RecoveryNoticeProviderOutcomeAuditor;
 use App\Application\Communication\RecoveryNoticePurposeContract;
 use App\Application\Communication\RecoveryNoticeSystemPrincipal;
 use App\Application\Configuration\ConfigurationApprovalGateway;
@@ -3369,10 +3371,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('security.recovery_notice', $notice->principal->purpose);
         self::assertSame($intent->id, $notice->principal->intentId->value);
         self::assertSame($target->value, $notice->principal->recipientAccount->value);
-        self::assertSame(['resolve_candidate'], $notice->principal->capabilities());
-        self::assertSame(['recovery_intent_id', 'affected_account_id', 'verified_email_eligibility', 'fixed_message'],
-            $notice->principal->dataScope());
-        self::assertFalse($notice->principal->allowsDispatch());
+        self::assertSame(['resolve_candidate', 'recovery_notice_dispatch'], $notice->principal->capabilities());
+        self::assertSame(['recovery_intent_id', 'affected_account_id', 'verified_email_eligibility', 'fixed_message',
+            'approved_purpose', 'qualified_email_route_version', 'connection_version', 'credential_generation'], $notice->principal->dataScope());
+        self::assertTrue($notice->principal->allowsDispatch());
         self::assertFalse(property_exists($notice->principal, 'destination'));
 
         // Controlled adapter result values exercise durable history only. The nested transaction is
@@ -3382,18 +3384,46 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $route = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
                     RecoveryNoticePurposeContract::PURPOSE, $notice->principal->contextKind,
                     $notice->principal->contextId, 1, 1, CanonicalIdentifier::generate(), 1, 'fixture.route', 1);
+                try {
+                    app(DatabaseRecoveryNoticeDispatchAdmission::class)->assertCurrent($notice, $route);
+                    self::fail('Production admission accepted an unpersisted, unqualified route candidate.');
+                } catch (InvalidArgumentException $exception) {
+                    self::assertSame('Recovery Notice qualified route binding is stale or unavailable.', $exception->getMessage());
+                }
+                $stalePrincipal = RecoveryNoticeSystemPrincipal::fromValidatedIntent(
+                    RecoveryNoticePurposeContract::SOURCE_EVENT,
+                    'provider',
+                    CanonicalIdentifier::generate(),
+                    RecoveryNoticePurposeContract::VERSION,
+                    RecoveryNoticePurposeContract::PURPOSE,
+                    CanonicalIdentifier::fromString($notice->intentId),
+                    CanonicalIdentifier::fromString($notice->accountId),
+                );
+                $staleIntent = new RecoveryNoticeIntent($notice->intentId, $notice->accountId, $notice->deliveryId,
+                    $notice->idempotencyKey, $notice->message, $stalePrincipal);
+                $staleContextRoute = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
+                    RecoveryNoticePurposeContract::PURPOSE, 'provider', $stalePrincipal->contextId, 1, 1,
+                    CanonicalIdentifier::generate(), 1, 'fixture.route', 1);
+                try {
+                    app(DatabaseRecoveryNoticeDispatchAdmission::class)->assertCurrent($staleIntent, $staleContextRoute);
+                    self::fail('Production admission accepted a Recovery Notice after its Account context changed.');
+                } catch (InvalidArgumentException $exception) {
+                    self::assertSame('Recovery Notice recipient authorization or disclosure is no longer current.', $exception->getMessage());
+                }
                 $admission = new class implements RecoveryNoticeDispatchAdmission
                 {
                     public function assertCurrent(RecoveryNoticeIntent $intent,
                         ProviderRouteSelectionCandidate $route): void {}
                 };
-                $ledger = new RecoveryNoticeAttemptLedger($admission);
+                $ledger = new RecoveryNoticeAttemptLedger($admission, app(RecoveryNoticeProviderOutcomeAuditor::class));
                 $attemptId = $ledger->prepare($notice, $route);
                 $ledger->beginDispatch($notice, $attemptId, $route);
                 self::assertSame(RecoveryNoticeDeliveryState::Processing->value,
                     DB::table('recovery_notice_deliveries')->where('id', $notice->deliveryId)->value('state'));
                 $ledger->recordSubmission($attemptId,
                     new ProviderEmailSubmissionResult(ProviderEmailSubmissionState::AcceptedWithoutDeliveryConfirmation, 202));
+                self::assertSame(1, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
+                self::assertSame(1, DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
                 $attempt = DB::table('recovery_notice_delivery_attempts')->where('id', $attemptId->value)->sole();
                 self::assertSame(RecoveryNoticeAttemptState::AwaitingEvidence->value, $attempt->state);
                 self::assertSame(RecoveryNoticeAttemptOutcome::AcceptedWithoutConfirmation->value, $attempt->outcome);
@@ -3402,13 +3432,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 self::assertNotSame((string) DB::table('user_masters')->where('id', $target->value)->value('email'), $attempt->recipient_fingerprint);
 
                 $ledger->reconcile($attemptId, new ProviderEmailEvidenceResult($attempt->attempt_reference, ProviderEmailEvidenceState::OutcomeUnknown));
+                self::assertSame(2, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
                 self::assertSame(RecoveryNoticeAttemptState::AwaitingEvidence->value,
                     DB::table('recovery_notice_delivery_attempts')->where('id', $attemptId->value)->value('state'));
                 $confirmed = new ProviderEmailEvidenceResult($attempt->attempt_reference, ProviderEmailEvidenceState::ConfirmedDelivered, 'fixture-provider-reference');
                 $ledger->reconcile($attemptId, $confirmed);
+                self::assertSame(3, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
                 $historyCount = DB::table('recovery_notice_delivery_attempt_history')->where('attempt_id', $attemptId->value)->count();
                 $ledger->reconcile($attemptId, $confirmed);
                 self::assertSame($historyCount, DB::table('recovery_notice_delivery_attempt_history')->where('attempt_id', $attemptId->value)->count());
+                self::assertSame(3, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
                 $ledger->reconcile($attemptId, new ProviderEmailEvidenceResult($attempt->attempt_reference, ProviderEmailEvidenceState::ConflictingEvidence));
                 $closed = DB::table('recovery_notice_delivery_attempts')->where('id', $attemptId->value)->sole();
                 self::assertSame(RecoveryNoticeAttemptState::Closed->value, $closed->state);
@@ -3418,6 +3451,21 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                     DB::table('recovery_notice_deliveries')->where('id', $notice->deliveryId)->value('state'));
                 self::assertSame(RecoveryNoticeAttemptOutcome::ConflictingEvidence->value,
                     DB::table('recovery_notice_delivery_attempt_history')->where('attempt_id', $attemptId->value)->orderByDesc('sequence')->value('outcome'));
+                self::assertSame(4, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
+                $outcomeAudit = DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)
+                    ->whereJsonContains('facts', ['attempt' => $attemptId->value])->sole();
+                $outcomeOutbox = DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)
+                    ->whereJsonContains('payload', ['attempt' => $attemptId->value])->sole();
+                self::assertIsObject($outcomeAudit);
+                self::assertIsObject($outcomeOutbox);
+                self::assertSame(RecoveryNoticeSystemPrincipal::IDENTITY, $outcomeAudit->actor_key);
+                self::assertSame($target->value, $outcomeAudit->context_key);
+                $outcomePayload = json_decode($outcomeOutbox->payload, true, flags: JSON_THROW_ON_ERROR);
+                self::assertSame($target->value, $outcomePayload['account'] ?? null);
+                self::assertSame($notice->intentId, $outcomePayload['intent'] ?? null);
+                self::assertSame($attemptId->value, $outcomePayload['attempt'] ?? null);
+                self::assertStringNotContainsString((string) DB::table('user_masters')->where('id', $target->value)->value('email'),
+                    json_encode([$outcomeAudit->facts, $outcomePayload], JSON_THROW_ON_ERROR));
                 self::assertSame(4, DB::table('recovery_notice_delivery_history')->where('delivery_id', $notice->deliveryId)->count());
                 throw new \RuntimeException('rollback controlled Recovery Notice Attempt fixture');
             });

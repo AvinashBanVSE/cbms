@@ -17,6 +17,8 @@ final class RecoveryNoticePurposeContract
 
     public const NOT_DISPATCHED_EVENT = 'security.recovery_notice_not_dispatched';
 
+    public const PROVIDER_OUTCOME_EVENT = 'security.recovery_notice_provider_outcome';
+
     public const VERSION = 1;
 
     public const CHANNEL = 'email';
@@ -74,10 +76,11 @@ final class RecoveryNoticePurposeContract
                 'context' => 'exact_affected_account_context',
                 'policy_version' => self::VERSION,
                 'purpose' => self::PURPOSE,
-                'data_scope' => ['recovery_intent_id', 'affected_account_id', 'verified_email_eligibility', 'fixed_message'],
+                'data_scope' => ['recovery_intent_id', 'affected_account_id', 'verified_email_eligibility', 'fixed_message',
+                    'approved_purpose', 'qualified_email_route_version', 'connection_version', 'credential_generation'],
                 'recipient_reference' => 'affected_account_id',
-                'capabilities' => ['resolve_candidate'],
-                'external_dispatch_allowed' => false,
+                'capabilities' => ['resolve_candidate', 'recovery_notice_dispatch'],
+                'live_dispatch_enabled' => false,
                 'owner_approved_narrow_dispatch_scope' => [
                     'capability' => 'recovery_notice_dispatch',
                     'binding' => ['exact_recovery_intent', 'affected_account', 'verified_email', 'approved_purpose',

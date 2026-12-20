@@ -7,12 +7,14 @@ namespace App\Application\Communication;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 
-/** Purpose-bound background identity for resolving one validated recovery-notice candidate only. */
+/** Purpose-bound background identity for one exact Recovery Notice and its dispatch admission. */
 final readonly class RecoveryNoticeSystemPrincipal
 {
     public const IDENTITY = 'security.recovery_notice_resolver';
 
     public const CAPABILITY = 'resolve_candidate';
+
+    public const DISPATCH_CAPABILITY = 'recovery_notice_dispatch';
 
     private function __construct(
         public string $event,
@@ -46,18 +48,22 @@ final readonly class RecoveryNoticeSystemPrincipal
     /** @return list<string> */
     public function capabilities(): array
     {
-        return [self::CAPABILITY];
+        return [self::CAPABILITY, self::DISPATCH_CAPABILITY];
     }
 
-    /** Candidate resolution does not authorize external dispatch. */
+    /** This is scoped authority only; provider and runtime qualification remain separate gates. */
     public function allowsDispatch(): bool
     {
-        return false;
+        return $this->event === RecoveryNoticePurposeContract::SOURCE_EVENT
+            && $this->policyVersion === RecoveryNoticePurposeContract::VERSION
+            && $this->purpose === RecoveryNoticePurposeContract::PURPOSE
+            && in_array(self::DISPATCH_CAPABILITY, $this->capabilities(), true);
     }
 
     /** @return list<string> */
     public function dataScope(): array
     {
-        return ['recovery_intent_id', 'affected_account_id', 'verified_email_eligibility', 'fixed_message'];
+        return ['recovery_intent_id', 'affected_account_id', 'verified_email_eligibility', 'fixed_message',
+            'approved_purpose', 'qualified_email_route_version', 'connection_version', 'credential_generation'];
     }
 }
