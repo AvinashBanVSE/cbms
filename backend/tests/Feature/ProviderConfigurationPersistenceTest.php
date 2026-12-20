@@ -21,6 +21,9 @@ use App\Application\Communication\ProviderConfigurationQualificationProbe;
 use App\Application\Communication\ProviderConfigurationQualificationRequest;
 use App\Application\Communication\ProviderConfigurationState;
 use App\Application\Communication\ProviderConfigurationStore;
+use App\Application\Communication\RecoveryNoticePurposeContract;
+use App\Application\Communication\RecoveryNoticeRouteAdmissionResolver;
+use App\Application\Communication\RecoveryNoticeSystemPrincipal;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
@@ -446,6 +449,68 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         self::assertSame('active', DB::table('communication_provider_configurations')->where('id', $registration->value)->value('state'));
     }
 
+    public function test_recovery_notice_admission_revalidates_a_complete_current_route_without_dispatch(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $purpose = RecoveryNoticePurposeContract::PURPOSE;
+        $adapters = $this->adapters($this->configurationProbe(), $this->channelProbe());
+        $providers = new ProviderConfigurationStore($this, $adapters);
+        $definition = $providers->registerDraft($this->providerDefinition($owner), $actor, 'register route adapter');
+        $connection = $providers->registerDraft($this->connection($owner, $definition), $actor, 'register route connection');
+        $this->assertCurrentTransition($providers, $definition, $actor, null, 'activate route adapter');
+        $connectionEvidence = $providers->qualify($connection, 1, ProviderChannel::Email, 'notice_sandbox', $purpose,
+            $actor, 'qualify route connection');
+        $this->assertCurrentTransition($providers, $connection, $actor, $connectionEvidence, 'activate route connection');
+        $sender = $providers->registerDraft($this->sender($owner, $connection, $purpose), $actor, 'register route sender');
+        $senderEvidence = $providers->qualify($sender, 1, ProviderChannel::Email, 'notice_sandbox', $purpose,
+            $actor, 'qualify route sender');
+        $this->assertCurrentTransition($providers, $sender, $actor, $senderEvidence, 'activate route sender');
+        $registration = $providers->registerDraft($this->registration($owner, $connection, $sender, $purpose), $actor,
+            'register route external registration');
+        $registrationEvidence = $providers->qualify($registration, 1, ProviderChannel::Email, 'notice_sandbox', $purpose,
+            $actor, 'qualify route registration');
+        $this->assertCurrentTransition($providers, $registration, $actor, $registrationEvidence,
+            'activate route registration');
+
+        $channels = new ChannelCatalogueStore($this, $adapters);
+        $catalogue = $channels->register(ProviderChannel::Email, ['label' => 'Recovery Notice route fixture'], $actor,
+            'register Recovery Notice route channel');
+        $contract = $channels->createVersion($catalogue, [
+            'adapter_identity' => 'development.email', 'adapter_version' => 1,
+            'capabilities' => ['dispatch'], 'destination' => 'registered-recipient', 'content' => 'registered-template',
+        ], $actor, 'create Recovery Notice route contract');
+        $channels->validateVersion($contract, $actor, 'validate Recovery Notice route contract');
+        self::assertSame(2, $channels->publishVersion($contract, 1, $actor, 'publish Recovery Notice route contract'));
+        $channelEvidence = $channels->qualifyVersion($catalogue, 1, $contract, 2, 0, 'notice_sandbox', $purpose,
+            $actor, 'qualify Recovery Notice route contract');
+        $channels->selectEffectiveVersion($catalogue, 1, 0, $contract, 2, $channelEvidence,
+            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'notice_sandbox', $purpose,
+            $actor, 'select Recovery Notice route contract');
+        $channels->activate($catalogue, 1, $channelEvidence, CanonicalIdentifier::generate(), 'notice_sandbox', $purpose,
+            $actor, 'activate Recovery Notice route channel');
+
+        $route = $providers->registerDraft($this->route($owner, $connection, $sender, $registration,
+            ['id' => $contract, 'revision' => 2], $purpose), $actor, 'register Recovery Notice route');
+        $routeEvidence = $providers->qualify($route, 1, ProviderChannel::Email, 'notice_sandbox', $purpose,
+            $actor, 'qualify Recovery Notice route');
+        $this->assertCurrentTransition($providers, $route, $actor, $routeEvidence, 'activate Recovery Notice route');
+        $principal = RecoveryNoticeSystemPrincipal::fromValidatedIntent(
+            RecoveryNoticePurposeContract::SOURCE_EVENT, 'main', $owner->businessId,
+            RecoveryNoticePurposeContract::VERSION, $purpose, CanonicalIdentifier::generate(), CanonicalIdentifier::generate(),
+        );
+
+        $candidates = (new RecoveryNoticeRouteAdmissionResolver($adapters))->resolve($principal);
+
+        self::assertCount(1, $candidates);
+        self::assertSame($route->value, $candidates[0]->route->value);
+        self::assertSame($purpose, $candidates[0]->purpose);
+        self::assertSame('main', $candidates[0]->contextKind);
+        self::assertSame($owner->businessId->value, $candidates[0]->contextId->value);
+        self::assertSame(1, $candidates[0]->priority);
+        self::assertFalse($principal->allowsDispatch());
+    }
+
     private function store(): ProviderConfigurationStore
     {
         return new ProviderConfigurationStore($this, $this->adapters());
@@ -538,10 +603,10 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
             ['external_account_reference' => 'account-one']);
     }
 
-    private function sender(RoleOwner $owner, CanonicalIdentifier $connection): ProviderConfigurationDraft
+    private function sender(RoleOwner $owner, CanonicalIdentifier $connection, string $purpose = 'credential-proof'): ProviderConfigurationDraft
     {
         return new ProviderConfigurationDraft(ProviderConfigurationKind::SenderIdentity, $owner, $owner,
-            'mail:sender:one', ProviderChannel::Email, 'credential-proof', null, $connection, null, null,
+            'mail:sender:one', ProviderChannel::Email, $purpose, null, $connection, null, null,
             ['external_identity_reference' => 'sender-one']);
     }
 
@@ -549,9 +614,10 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         RoleOwner $owner,
         CanonicalIdentifier $connection,
         CanonicalIdentifier $sender,
+        string $purpose = 'credential-proof',
     ): ProviderConfigurationDraft {
         return new ProviderConfigurationDraft(ProviderConfigurationKind::ExternalRegistration, $owner, $owner,
-            'mail:registration:one', ProviderChannel::Email, 'credential-proof', null, $connection, $sender, null,
+            'mail:registration:one', ProviderChannel::Email, $purpose, null, $connection, $sender, null,
             ['registration_reference' => 'registration-one']);
     }
 
@@ -561,9 +627,10 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         CanonicalIdentifier $sender,
         CanonicalIdentifier $registration,
         array $channelContract,
+        string $purpose = 'credential-proof',
     ): ProviderConfigurationDraft {
         return new ProviderConfigurationDraft(ProviderConfigurationKind::Route, $owner, $owner,
-            'mail:route:one', ProviderChannel::Email, 'credential-proof', null, $connection, $sender, $registration,
+            'mail:route:one', ProviderChannel::Email, $purpose, null, $connection, $sender, $registration,
             ['priority' => 1], $channelContract['id'], $channelContract['revision']);
     }
 
