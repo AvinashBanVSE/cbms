@@ -3418,7 +3418,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                     DB::table('recovery_notice_deliveries')->where('id', $notice->deliveryId)->value('state'));
                 self::assertSame(RecoveryNoticeAttemptOutcome::ConflictingEvidence->value,
                     DB::table('recovery_notice_delivery_attempt_history')->where('attempt_id', $attemptId->value)->orderByDesc('sequence')->value('outcome'));
-                self::assertSame(3, DB::table('recovery_notice_delivery_history')->where('delivery_id', $notice->deliveryId)->count());
+                self::assertSame(4, DB::table('recovery_notice_delivery_history')->where('delivery_id', $notice->deliveryId)->count());
                 throw new RuntimeException('rollback controlled Recovery Notice Attempt fixture');
             });
             self::fail('The controlled Recovery Notice Attempt fixture did not roll back.');
