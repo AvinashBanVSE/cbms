@@ -83,6 +83,7 @@ use App\Application\Communication\ProviderRouteSelectionCandidate;
 use App\Application\Communication\RecoveryNoticeAttemptLedger;
 use App\Application\Communication\RecoveryNoticeAttemptOutcome;
 use App\Application\Communication\RecoveryNoticeAttemptState;
+use App\Application\Communication\RecoveryNoticeDeliveryLedger;
 use App\Application\Communication\RecoveryNoticeDeliveryState;
 use App\Application\Communication\RecoveryNoticeDispatchAdmission;
 use App\Application\Communication\RecoveryNoticeIntent;
@@ -123,6 +124,7 @@ use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\CapacityReservation;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
 use App\Application\Execution\InitializationSynchronization;
 use App\Application\Execution\OperationRegistry;
@@ -161,6 +163,7 @@ use App\Application\Security\RecoveryEvents;
 use App\Application\Security\RecoveryGateway;
 use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
+use App\Application\Security\SecurityEventContracts;
 use App\Application\Security\SessionAdministrationApprovalContext;
 use App\Application\Security\SessionAdministrationApprovalGateway;
 use App\Application\Security\SessionAdministrationApprovalOperation;
@@ -3690,66 +3693,37 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     public function test_recovery_notice_attempt_preparation_serializes_concurrent_admission(): void
     {
         $owner = $this->business('organization');
-        [$actor, $session] = $this->account($owner);
-        [$reviewer, $reviewSession] = $this->account($owner);
-        [$subject] = $this->account($owner);
-        $target = $subject->account;
-        $proof = new SessionAdministrationProof('concurrent-recovery-operator', null);
-        $reviewProof = new SessionAdministrationProof('concurrent-recovery-reviewer', null);
-        foreach ([[$actor, $proof], [$reviewer, $reviewProof], [$subject, new SessionAdministrationProof('concurrent-target', null)]] as [$user, $factor]) {
-            $this->scopeRow($user, $owner, 'Self');
-            DB::table('credential_identities')->where('user_id', $user->account->value)->update([
-                'password_hash' => password_hash($factor->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
-            ]);
-        }
-        $this->accountState($subject, 'Active', 'Suspended', 3);
-        $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
-        $registry = new EventRegistry;
-        $events = new RecoveryEvents($registry);
-        $readiness = new class implements AdministrativePathReadiness
-        {
-            public function mandatoryMfa(CanonicalIdentifier $account): bool
-            {
-                return true;
-            }
+        [$target] = $this->account($owner);
+        $flow = CanonicalIdentifier::generate();
+        DB::table('restricted_security_flows')->insert([
+            'id' => $flow->value, 'user_id' => $target->account->value, 'purpose' => 'credential-recovery',
+            'context_kind' => 'customer', 'business_id' => $owner->id->value, 'secret_verifier' => hash('sha256', 'fixture-recovery-secret'),
+            'mode' => AdministrativeRecoveryPurpose::Password->value, 'otp_verified' => true, 'temporary_verified' => true,
+            'temporary_verifier' => hash('sha256', 'fixture-temporary-secret'), 'expires_at' => now()->addMinutes(5),
+            'ended_at' => now(), 'created_at' => now(), 'credential_generation' => 1, 'failures' => 0,
+        ]);
+        $events = new EventRegistry;
+        SecurityEventContracts::register($events);
+        $execution = new ExecutionTransaction($events);
+        $payload = ['account' => $target->account->value, 'flow' => $flow->value,
+            'purpose' => AdministrativeRecoveryPurpose::Password->value];
+        $execution->execute('security', RecoveryNoticePurposeContract::SOURCE_EVENT, $target->account->value, $flow->value,
+            hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR)), $target->account->value,
+            function (string $attempt) use ($execution, $payload, $flow): ExecutionOutcome {
+                $execution->recordEvent($attempt, RecoveryNoticePurposeContract::SOURCE_EVENT, 'security', $payload);
 
-            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
-            {
-                return false;
-            }
-
-            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
-            {
-                return true;
-            }
-        };
-        $gateway = new RecoveryGateway($this->evaluator, $proofs,
-            new AdministrativeLockout($this->evaluator, $readiness, $this), $events, $this->sessionLedger,
-            new ExecutionTransaction($registry));
-        $command = new RecoveryCommand($target, $owner, 3, 1, AdministrativeRecoveryPurpose::Password, 'Concurrency fixture');
-        $key = hash('sha256', 'recovery-notice-concurrency-fixture');
-        $this->grant($actor, 'accounts.recover');
-        (new ApprovalPolicyStore)->create(new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
-            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'accounts.recover', ['target' => $target->value],
-            [new ApprovalCondition('recovery_purpose', ApprovalConditionType::ENUM, ApprovalConditionOperator::EQUALS,
-                AdministrativeRecoveryPurpose::Password->value)],
-            [new ApprovalStage('recovery-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
-            1, ApprovalPolicyState::ACTIVE, $actor->account->value), $actor->account->value, 'Concurrency fixture review');
-        $this->grant($reviewer, 'accounts.review_recovery');
-        $from = CarbonImmutable::now()->subSecond();
-        $submission = $gateway->submit($actor, $session, self::SECRET, $proof, $command, $key, $from, $from->addMinutes(10));
-        self::assertNotNull($submission->requestId);
-        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
-            $reviewProof, $command, $submission->requestId, ApprovalDecision::APPROVE));
-        $handover = $gateway->execute($actor, $session, self::SECRET, $proof, $command, $key, $submission->requestId);
-        self::assertIsString($handover['temporary']);
-        $restricted = $proofs->proveAdministrativeRecovery($target, $handover['id'], $handover['temporary'], null, null,
-            new TotpAuthenticator($proofs, $this->verifier));
-        self::assertIsString($restricted);
-        $this->recoveryCredentials($proofs)->recoverAdministrativePassword($target, $handover['id'], $restricted,
-            'Concurrent-Recovery-Fixture-Password-47', $events);
-        $communication = DB::table('required_recovery_communication_intents')->where('recovery_flow_id', $handover['id']->value)->sole();
-        $notice = (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($communication->id), $target);
+                return new ExecutionOutcome($flow->value, $payload);
+            });
+        $outbox = DB::table('durable_outbox')->where('event', RecoveryNoticePurposeContract::SOURCE_EVENT)
+            ->where('payload->flow', $flow->value)->sole();
+        $intentId = CanonicalIdentifier::generate();
+        DB::table('required_recovery_communication_intents')->insert([
+            'id' => $intentId->value, 'outbox_event_id' => $outbox->id, 'account_id' => $target->account->value,
+            'recovery_flow_id' => $flow->value, 'recovery_purpose' => AdministrativeRecoveryPurpose::Password->value,
+            'message_purpose' => RecoveryNoticePurposeContract::PURPOSE, 'recorded_at' => now(),
+        ]);
+        app(RecoveryNoticeDeliveryLedger::class)->materializePending($intentId, $target->account);
+        $notice = (new RecoveryNoticeIntentResolver)->resolve($intentId, $target->account);
         $route = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
             RecoveryNoticePurposeContract::PURPOSE, $notice->principal->contextKind, $notice->principal->contextId,
             1, 1, CanonicalIdentifier::generate(), 1, 'fixture.route', 1);
