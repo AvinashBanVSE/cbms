@@ -3688,6 +3688,180 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
     }
 
     #[DataProvider('recoveryCases')]
+    public function test_recovery_notice_attempt_preparation_serializes_concurrent_admission(): void
+    {
+        $this->policyRoot();
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$reviewer, $reviewSession] = $this->account($owner);
+        [$subject] = $this->account($owner);
+        $target = $subject->account;
+        $proof = new SessionAdministrationProof('concurrent-recovery-operator', null);
+        $reviewProof = new SessionAdministrationProof('concurrent-recovery-reviewer', null);
+        foreach ([[$actor, $proof], [$reviewer, $reviewProof], [$subject, new SessionAdministrationProof('concurrent-target', null)]] as [$user, $factor]) {
+            $this->scopeRow($user, $owner, 'Self');
+            DB::table('credential_identities')->where('user_id', $user->account->value)->update([
+                'password_hash' => password_hash($factor->password, PASSWORD_BCRYPT, ['cost' => 4]), 'established_at' => now(),
+            ]);
+        }
+        $this->accountState($subject, 'Active', 'Suspended', 3);
+        $proofs = new RestrictedProofs($this->verifier, new DeliveredOtp($this->verifier));
+        $registry = new EventRegistry;
+        $events = new RecoveryEvents($registry);
+        $readiness = new class implements AdministrativePathReadiness
+        {
+            public function mandatoryMfa(CanonicalIdentifier $account): bool
+            {
+                return true;
+            }
+
+            public function ordinaryRecoveryAvailable(CanonicalIdentifier $actor, CanonicalIdentifier $subject): bool
+            {
+                return false;
+            }
+
+            public function protectedConsoleAvailable(CanonicalIdentifier $owner): bool
+            {
+                return true;
+            }
+        };
+        $gateway = new RecoveryGateway($this->evaluator, $proofs,
+            new AdministrativeLockout($this->evaluator, $readiness, $this), $events, $this->sessionLedger,
+            new ExecutionTransaction($registry));
+        $command = new RecoveryCommand($target, $owner, 3, 1, AdministrativeRecoveryPurpose::Password, 'Concurrency fixture');
+        $key = hash('sha256', 'recovery-notice-concurrency-fixture');
+        $this->grant($actor, 'accounts.recover');
+        (new ApprovalPolicyStore)->create(new ApprovalPolicy(CanonicalIdentifier::generate()->value, $owner->id->value, $owner->type,
+            $owner->id->value, ApprovalPolicySource::BUSINESS, null, 'accounts.recover', ['target' => $target->value],
+            [new ApprovalCondition('recovery_purpose', ApprovalConditionType::ENUM, ApprovalConditionOperator::EQUALS,
+                AdministrativeRecoveryPurpose::Password->value)],
+            [new ApprovalStage('recovery-review', 0, 1, [['kind' => 'user', 'reference' => $reviewer->account->value]])],
+            1, ApprovalPolicyState::ACTIVE, $actor->account->value), $actor->account->value, 'Concurrency fixture review');
+        $this->grant($reviewer, 'accounts.review_recovery');
+        $from = CarbonImmutable::now()->subSecond();
+        $submission = $gateway->submit($actor, $session, self::SECRET, $proof, $command, $key, $from, $from->addMinutes(10));
+        self::assertNotNull($submission->requestId);
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $reviewProof, $command, $submission->requestId, ApprovalDecision::APPROVE));
+        $handover = $gateway->execute($actor, $session, self::SECRET, $proof, $command, $key, $submission->requestId);
+        self::assertIsString($handover['temporary']);
+        $restricted = $proofs->proveAdministrativeRecovery($target, $handover['id'], $handover['temporary'], null, null,
+            new TotpAuthenticator($proofs, $this->verifier));
+        self::assertIsString($restricted);
+        $this->recoveryCredentials($proofs)->recoverAdministrativePassword($target, $handover['id'], $restricted,
+            'Concurrent-Recovery-Fixture-Password-47', $events);
+        $communication = DB::table('required_recovery_communication_intents')->where('recovery_flow_id', $handover['id'])->sole();
+        $notice = (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($communication->id), $target);
+        $route = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
+            RecoveryNoticePurposeContract::PURPOSE, $notice->principal->contextKind, $notice->principal->contextId,
+            1, 1, CanonicalIdentifier::generate(), 1, 'fixture.route', 1);
+
+        // The workers need the committed recovery intent and Pending Delivery. No provider adapter is invoked.
+        while (DB::transactionLevel() > 0) {
+            DB::commit();
+        }
+        $database = config('database.connections.pgsql');
+        $barrier = sys_get_temp_dir().'/recovery-notice-concurrency-'.bin2hex(random_bytes(8));
+        self::assertTrue(mkdir($barrier, 0700));
+        $worker = static function (string $label, bool $hold) use ($database, $barrier, $notice, $route): array {
+            $environment = array_merge(getenv() ?: [], [
+                'APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_HOST' => (string) $database['host'],
+                'DB_PORT' => (string) $database['port'], 'DB_DATABASE' => (string) $database['database'],
+                'DB_USERNAME' => (string) $database['username'], 'DB_PASSWORD' => (string) $database['password'],
+                'CBMS_TEST_DB_MODE' => 'fixture', 'CBMS_RECOVERY_NOTICE_INTENT' => $notice->intentId,
+                'CBMS_RECOVERY_NOTICE_ACCOUNT' => $notice->accountId, 'CBMS_RECOVERY_NOTICE_ROUTE' => $route->route->value,
+                'CBMS_RECOVERY_NOTICE_CONTEXT_KIND' => $route->contextKind, 'CBMS_RECOVERY_NOTICE_CONTEXT_ID' => $route->contextId->value,
+                'CBMS_RECOVERY_NOTICE_CONNECTION' => $route->connectionId?->value ?? '',
+                'CBMS_RECOVERY_NOTICE_LABEL' => $label, 'CBMS_RECOVERY_NOTICE_HOLD' => $hold ? '1' : '0',
+                'CBMS_RECOVERY_NOTICE_BARRIER' => $barrier,
+            ]);
+            $pipes = [];
+            $process = proc_open([PHP_BINARY, __DIR__.'/../Support/recovery-notice-attempt-concurrency-worker.php'],
+                [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 2), $environment);
+            if (! is_resource($process)) {
+                throw new RuntimeException('Recovery Notice concurrency worker failed to start.');
+            }
+            fclose($pipes[0]);
+
+            return [$process, $pipes];
+        };
+        $workers = [];
+        try {
+            $workers['first'] = $worker('first', true);
+            $deadline = microtime(true) + 15;
+            while (! is_file($barrier.'/prepared-first')) {
+                if (microtime(true) >= $deadline) {
+                    throw new RuntimeException('First Recovery Notice worker did not prepare its Attempt.');
+                }
+                usleep(10_000);
+            }
+            $workers['second'] = $worker('second', false);
+            $deadline = microtime(true) + 15;
+            while (! is_file($barrier.'/pid-second')) {
+                if (microtime(true) >= $deadline) {
+                    throw new RuntimeException('Second Recovery Notice worker did not connect.');
+                }
+                usleep(10_000);
+            }
+            $pid = (int) file_get_contents($barrier.'/pid-second');
+            $deadline = microtime(true) + 15;
+            do {
+                $waiting = DB::selectOne('SELECT EXISTS (SELECT 1 FROM pg_locks WHERE pid = ? AND NOT granted) AS waiting', [$pid]);
+                if ($waiting !== null && in_array($waiting->waiting, [true, 't', 1, '1'], true)) {
+                    break;
+                }
+                usleep(10_000);
+            } while (microtime(true) < $deadline);
+            self::assertNotNull($waiting);
+            self::assertContains($waiting->waiting, [true, 't', 1, '1']);
+            file_put_contents($barrier.'/release-first', 'go', LOCK_EX);
+            foreach ($workers as $label => [$process, $pipes]) {
+                $finishedBy = microtime(true) + 15;
+                do {
+                    $status = proc_get_status($process);
+                    if (! $status['running']) {
+                        break;
+                    }
+                    usleep(10_000);
+                } while (microtime(true) < $finishedBy);
+                self::assertFalse($status['running'], "Recovery Notice worker {$label} did not finish.");
+                $stdout = stream_get_contents($pipes[1]);
+                $stderr = stream_get_contents($pipes[2]);
+                fclose($pipes[1]);
+                fclose($pipes[2]);
+                self::assertSame(0, $status['exitcode'], trim((string) $stderr.' '.(string) $stdout));
+                proc_close($process);
+                self::assertFileExists($barrier.'/result-'.$label);
+            }
+            self::assertSame('prepared:1', trim((string) file_get_contents($barrier.'/result-first')));
+            self::assertSame('denied', trim((string) file_get_contents($barrier.'/result-second')));
+            $attempt = DB::table('recovery_notice_delivery_attempts')->where('delivery_id', $notice->deliveryId)->sole();
+            self::assertSame(RecoveryNoticeAttemptState::Prepared->value, $attempt->state);
+            self::assertSame(1, DB::table('recovery_notice_delivery_attempt_history')->where('attempt_id', $attempt->id)->count());
+            self::assertSame(RecoveryNoticeDeliveryState::Pending->value,
+                DB::table('recovery_notice_deliveries')->where('id', $notice->deliveryId)->value('state'));
+            self::assertSame(0, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)
+                ->whereJsonContains('facts->attempt', $attempt->id)->count());
+        } finally {
+            file_put_contents($barrier.'/release-first', 'go', LOCK_EX);
+            foreach ($workers as [$process, $pipes]) {
+                foreach ([1, 2] as $pipe) {
+                    if (is_resource($pipes[$pipe])) {
+                        fclose($pipes[$pipe]);
+                    }
+                }
+                if (is_resource($process)) {
+                    proc_terminate($process);
+                    proc_close($process);
+                }
+            }
+            foreach (glob($barrier.'/*') ?: [] as $file) {
+                unlink($file);
+            }
+            rmdir($barrier);
+        }
+    }
+
     public function test_authenticated_recovery_preserves_purpose_and_terminal_boundaries(AdministrativeRecoveryPurpose $purpose, string $scenario): void
     {
         $this->freezeTime();
