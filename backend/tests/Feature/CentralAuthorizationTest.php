@@ -3379,7 +3379,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
         $resolver = new RecoveryNoticeIntentResolver;
         try {
-            $resolver->resolveWithEligibleRoute(CanonicalIdentifier::fromString($intent->id), $target, []);
+            $resolver->resolveWithEligibleRoute(CanonicalIdentifier::fromString($intent->id), $target);
             self::fail('A Recovery Notice candidate resolved without an eligible qualified route.');
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Recovery notice intent or qualified route is unavailable.', $exception->getMessage());
@@ -3407,7 +3407,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertStringNotContainsString((string) DB::table('user_masters')->where('id', $target->value)->value('email'),
             (string) $routeFailureAudit->facts.$routeFailureOutbox->payload);
         try {
-            $resolver->resolveWithEligibleRoute(CanonicalIdentifier::fromString($intent->id), $target, []);
+            $resolver->resolveWithEligibleRoute(CanonicalIdentifier::fromString($intent->id), $target);
             self::fail('A previously non-dispatched Recovery Notice was automatically re-admitted.');
         } catch (InvalidArgumentException) {
             self::assertSame(1, DB::table('execution_attempts')

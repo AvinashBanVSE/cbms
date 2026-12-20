@@ -18,11 +18,15 @@ final class RecoveryNoticeIntentResolver
 {
     private readonly ExecutionTransaction $execution;
 
-    public function __construct()
+    private readonly RecoveryNoticeRouteAdmissionResolver $routes;
+
+    public function __construct(?ProviderAdapterRegistry $adapters = null)
     {
+        $adapters ??= new ProviderAdapterRegistry;
         $events = new EventRegistry;
         SecurityEventContracts::register($events);
         $this->execution = new ExecutionTransaction($events);
+        $this->routes = new RecoveryNoticeRouteAdmissionResolver($adapters);
     }
 
     public function resolve(CanonicalIdentifier $intentId, CanonicalIdentifier $expectedAccount): RecoveryNoticeIntent
@@ -101,22 +105,20 @@ final class RecoveryNoticeIntentResolver
     }
 
     /**
-     * Resolve only a route already admitted by its current provider/configuration checks.
-     * This returns candidate references; it does not grant dispatch capability.
+     * Resolve a route only after revalidating its persisted current configuration evidence.
+     * This returns candidate references; it does not grant disclosure or dispatch capability.
      *
-     * @param  list<mixed>  $eligibleRoutes
      * @return array{intent:RecoveryNoticeIntent,route:ProviderRouteSelectionCandidate}
      */
     public function resolveWithEligibleRoute(
         CanonicalIdentifier $intentId,
         CanonicalIdentifier $expectedAccount,
-        array $eligibleRoutes,
     ): array {
         $intent = $this->resolve($intentId, $expectedAccount);
 
         try {
             $route = (new ProviderRouteSelector)->select(
-                $eligibleRoutes,
+                $this->routes->resolve($intent->principal),
                 ProviderChannel::Email,
                 RecoveryNoticePurposeContract::PURPOSE,
                 $intent->principal->contextKind,
