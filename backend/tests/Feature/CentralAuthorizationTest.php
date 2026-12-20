@@ -3689,7 +3689,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
     public function test_recovery_notice_attempt_preparation_serializes_concurrent_admission(): void
     {
-        $this->policyRoot();
         $owner = $this->business('organization');
         [$actor, $session] = $this->account($owner);
         [$reviewer, $reviewSession] = $this->account($owner);
