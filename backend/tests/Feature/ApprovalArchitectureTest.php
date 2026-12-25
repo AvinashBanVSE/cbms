@@ -415,6 +415,21 @@ final class ApprovalArchitectureTest extends TestCase
             self::addToAssertionCount(1);
         }
 
+        $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('operation', 'orders.change')
+            ->where('request_key', 'direct-reconcile')->sole();
+        $validAttemptId = $attempt->id;
+        $malformedAttemptId = CanonicalIdentifier::generate()->value;
+        $malformedAttemptId[14] = '4';
+        DB::table('execution_attempts')->where('id', $validAttemptId)->update(['id' => $malformedAttemptId]);
+        try {
+            $service->reconcileDirect('direct-reconcile', $operation, $context, $payload);
+            self::fail('Malformed persisted direct-attempt ID was not rejected.');
+        } catch (ApprovalSecureError) {
+            self::addToAssertionCount(1);
+        } finally {
+            DB::table('execution_attempts')->where('id', $malformedAttemptId)->update(['id' => $validAttemptId]);
+        }
+
         $operation->mode = 'success';
         $evidence = $service->reconcileDirect('direct-reconcile', $operation, $context, $payload, retryPermitted: true);
         self::assertSame('no_success', $evidence->outcome);

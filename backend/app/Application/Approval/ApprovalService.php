@@ -611,7 +611,12 @@ final class ApprovalService
             }
             $current = $this->currentWriter($operation, $context);
             $operation->validateRequest($current, $payload);
-            $evidence = $operation->directOutcome($current, $payload, CanonicalIdentifier::fromString($attempt->id));
+            try {
+                $attemptId = CanonicalIdentifier::fromString($attempt->id);
+            } catch (InvalidArgumentException) {
+                throw new ApprovalSecureError;
+            }
+            $evidence = $operation->directOutcome($current, $payload, $attemptId);
             if ($evidence->outcome === 'uncertain') {
                 return $evidence;
             }
