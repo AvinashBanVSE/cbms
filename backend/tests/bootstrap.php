@@ -10,6 +10,16 @@ require $applicationRoot.'/vendor/autoload.php';
 $developmentEnvironment = Dotenv::createArrayBacked($applicationRoot, ['.env'])->safeLoad();
 $environment = Dotenv::createArrayBacked($applicationRoot, ['.env.testing'])->safeLoad();
 
+// Keep the checked-in testing defaults, but let the published helper inject the
+// attested fixture or restricted-runtime identity without rewriting .env.testing.
+// All injected values still pass the exact identity and database guards below.
+foreach (['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'] as $key) {
+    $injected = getenv($key);
+    if ($injected !== false) {
+        $environment[$key] = $injected;
+    }
+}
+
 $cacheSources = [];
 $cacheValue = getenv('APP_CONFIG_CACHE');
 if ($cacheValue !== false) {
