@@ -3647,6 +3647,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->approvalDenied(fn () => $uncertain->execute($actor, $session, self::SECRET, $proof, $direct, $directKey));
         $attempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $directKey)->sole();
         self::assertSame('uncertain', $attempt->status);
+
         $this->approvalDenied(fn () => $start(true));
         self::assertSame('no_success', $gateway->reconcileDirect($actor, $session, self::SECRET, $proof, $direct, $directKey)->outcome);
         self::assertDatabaseHas('execution_attempts', ['id' => $attempt->id, 'status' => 'uncertain', 'retry_count' => 0]);
@@ -3680,6 +3681,30 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'occurred_at' => now(),
         ]);
         self::assertFalse($events->exists($target, $recoveryFlow, AdministrativeRecoveryPurpose::Password));
+
+        [$malformedTarget] = $this->account($owner);
+        $malformedDirect = new RecoveryCommand($malformedTarget->account, $owner, 2, 1, AdministrativeRecoveryPurpose::Password, 'Malformed evidence target');
+        $malformedKey = hash('sha256', 'malformed-recovery-evidence');
+        $this->approvalDenied(fn () => $uncertain->execute($actor, $session, self::SECRET, $proof, $malformedDirect, $malformedKey));
+        $malformedAttempt = DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $malformedKey)->sole();
+        $malformedAuditAttempt = DB::table('execution_attempts')->where('owner', 'security')
+            ->where('operation', 'security.recovery_initiated')->where('context_key', $target->value)
+            ->where('request_key', $flow->value)->sole();
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'attempt_id' => $malformedAuditAttempt->id,
+            'owner' => 'security',
+            'event' => 'security.recovery_initiated',
+            'actor_key' => $actor->account->value,
+            'context_key' => $target->value,
+            'facts' => json_encode(['account' => $malformedTarget->account->value, 'flow' => 'not-a-canonical-id',
+                'purpose' => AdministrativeRecoveryPurpose::Password->value,
+                'approval_attempt' => $malformedAttempt->id], JSON_THROW_ON_ERROR),
+            'occurred_at' => now(),
+        ]);
+        self::assertSame('unauthorized_mutation', $gateway->reconcileDirect(
+            $actor, $session, self::SECRET, $proof, $malformedDirect, $malformedKey
+        )->outcome);
     }
 
     private function recoveryCredentials(RestrictedProofs $proofs): CredentialService

@@ -26,6 +26,7 @@ use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use SensitiveParameter;
 
 final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, ApprovalOperationContract, AtomicNoncommitProbe, DirectExecutionOutcome, ReviewerAuthorityBinding
@@ -177,7 +178,12 @@ final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, 
             ->where('facts->approval_attempt', $attempt->value)->get(['facts']);
         foreach ($audit as $row) {
             $facts = is_string($row->facts) ? json_decode($row->facts, true) : null;
-            $flow = is_array($facts) && is_string($facts['flow'] ?? null) ? CanonicalIdentifier::fromString($facts['flow']) : null;
+            try {
+                $flow = is_array($facts) && is_string($facts['flow'] ?? null)
+                    ? CanonicalIdentifier::fromString($facts['flow']) : null;
+            } catch (InvalidArgumentException) {
+                return ExecutionEvidence::unauthorizedMutation($now, 'recovery-direct-evidence-mismatch');
+            }
             if ($flow === null || ($facts['account'] ?? null) !== $this->command->subject->value
                 || ($facts['purpose'] ?? null) !== $this->command->purpose->value) {
                 return ExecutionEvidence::unauthorizedMutation($now, 'recovery-direct-evidence-mismatch');
