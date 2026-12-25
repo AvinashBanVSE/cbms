@@ -140,7 +140,11 @@ final class DatabaseConfigurationSafeguards implements SecurityPolicySafeguards,
         $key = DB::table('execution_attempts')->where('id', $attempt->value)->value('request_key');
         $approval = null;
         if (is_string($key) && str_starts_with($key, 'approval:')) {
-            $outer = CanonicalIdentifier::fromString(substr($key, 9));
+            try {
+                $outer = CanonicalIdentifier::fromString(substr($key, 9));
+            } catch (InvalidArgumentException) {
+                throw new InvalidArgumentException('Configuration approval is unavailable.');
+            }
             /** @var object{id:string,request_binding:?string}|null $request */
             $request = DB::table('execution_attempts as attempt')
                 ->join('approval_requests as request', 'request.request_key', '=', 'attempt.request_key')

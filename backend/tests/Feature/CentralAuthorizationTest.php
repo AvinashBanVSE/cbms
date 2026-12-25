@@ -1395,6 +1395,28 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         } catch (InvalidArgumentException $error) {
             self::assertSame('Configuration proof binding unavailable.', $error->getMessage());
         }
+
+        $malformedKey = 'malformed-nested-configuration-envelope';
+        $mutated = false;
+        DB::listen(function (QueryExecuted $query) use (&$mutated, $malformedKey): void {
+            if ($mutated || ! str_contains(strtolower($query->sql), 'execution_attempts')) {
+                return;
+            }
+            $mutated = true;
+            if (DB::table('execution_attempts')->where('request_key', $malformedKey)
+                ->update(['request_key' => 'approval:not-a-canonical-id']) !== 1) {
+                $mutated = false;
+            }
+        });
+        try {
+            $writer->execute($actor, $session, self::SECRET, $owner,
+                new SessionPolicyChange(SessionPolicyOperation::Configure,
+                    ['session.web_limit' => 5], ['session.web_limit' => 3]), $malformedKey, $proof);
+            self::fail('Malformed nested Configuration Approval attempt key was accepted.');
+        } catch (InvalidArgumentException $error) {
+            self::assertSame('Configuration outcome unresolved.', $error->getMessage());
+        }
+        self::assertTrue($mutated);
         self::assertSame(3, DB::table('session_setting_revisions')->where('scope_id', $owner->id->value)->count());
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
     }
