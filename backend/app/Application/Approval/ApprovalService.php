@@ -972,6 +972,9 @@ final class ApprovalService
             || ($contract['policy_signature'] ?? null) !== $this->policySignatureFromStoredRequirements($request)) {
             throw new ApprovalSecureError;
         }
+        if ($this->storedRoleReferences($request) === null) {
+            throw new ApprovalSecureError;
+        }
         $beneficiaries = $this->decodeStringList($request->beneficiary_references);
         if ($beneficiaries !== $context->beneficiaryReferences) {
             throw new ApprovalSecureError;
@@ -990,6 +993,10 @@ final class ApprovalService
     /** @param RequestRow $request */
     private function currentRequirementsMatch(object $request, ApprovalOperationContract $operation, ApprovalResolutionContext $context): bool
     {
+        $storedRoleReferences = $this->storedRoleReferences($request);
+        if ($storedRoleReferences === null) {
+            return false;
+        }
         $currentRequester = $operation->currentRequesterContext($context, $request->requester_reference);
         if ($currentRequester === null || $currentRequester->actorReference !== $request->requester_reference
             || $currentRequester->accountContext !== $request->account_context
@@ -998,6 +1005,8 @@ final class ApprovalService
             || $currentRequester->targetReference !== $request->target_reference
             || $currentRequester->governingEntity !== $request->governing_entity
             || $currentRequester->beneficiaryReferences !== $this->decodeStringList($request->beneficiary_references)
+            || $currentRequester->roleReferences !== $storedRoleReferences
+            || $currentRequester->protectedOwner
             || $this->canonicalJson($currentRequester->facts) !== $this->canonicalJson($context->facts)) {
             return false;
         }
@@ -1022,6 +1031,30 @@ final class ApprovalService
 
         return $this->policySignature($this->policies->resolve($policyContext, $current,
             $this->operations->conditionParameters($operation->identity()))) === $this->policySignatureFromStoredRequirements($request);
+    }
+
+    /** @param RequestRow $request
+     * @return list<string>|null
+     */
+    private function storedRoleReferences(object $request): ?array
+    {
+        try {
+            /** @var array<string,mixed> $contract */
+            $contract = json_decode((string) $request->frozen_contract, true, flags: JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            return null;
+        }
+        $roles = $contract['role_references'] ?? null;
+        if (! is_array($roles) || ! array_is_list($roles)) {
+            return null;
+        }
+        foreach ($roles as $role) {
+            if (! is_string($role) || $role === '') {
+                return null;
+            }
+        }
+
+        return $roles;
     }
 
     /** @param RequestRow $request */

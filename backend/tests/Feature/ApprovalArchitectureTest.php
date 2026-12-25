@@ -2075,6 +2075,40 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
+    public function test_review_invalidates_when_current_requester_roles_change_under_business_policy(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $businessPolicy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(
+            hash('sha256', 'business-policy-role-change'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'),
+            $operation, [$businessPolicy]);
+
+        $operation->currentRequesterRoles = ['role-b'];
+        self::assertSame(ApprovalRequestState::INVALIDATED,
+            $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext));
+        self::assertSame(0, $operation->calls);
+    }
+
+    public function test_review_invalidates_when_current_requester_becomes_protected_owner(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requestContext = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $reviewContext = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1', 'orders.change', 'target-1', ['role-a']);
+        $businessPolicy = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('one', 0, 1)]);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(
+            hash('sha256', 'business-policy-owner-change'), $requestContext, [], CarbonImmutable::now(), CarbonImmutable::now()->addHour(), 'requester-1'),
+            $operation, [$businessPolicy]);
+
+        $operation->currentProtectedOwner = true;
+        self::assertSame(ApprovalRequestState::INVALIDATED,
+            $service->decide($submission->requestId, 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewContext));
+        self::assertSame(0, $operation->calls);
+    }
+
     public function test_distinct_reviewer_quorum_rejects_an_infeasible_shared_pool(): void
     {
         $stageOne = new ApprovalStage('one', 0, 1, [['kind' => 'role', 'reference' => 'role-a']], 'sequential', 'distinct_across_request');
