@@ -14,6 +14,7 @@ use App\Application\Approval\ApprovalSecureError;
 use App\Application\Approval\ApprovalService;
 use App\Application\Approval\ApprovalSubmission;
 use App\Application\Approval\ExecutionEvidence;
+use App\Application\Authorization\AuthorityScope;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\DataProtection\DataProtectionAccess;
 use App\Application\Execution\AttemptReconciler;
@@ -152,13 +153,38 @@ final readonly class ConfigurationApprovalGateway
 
     private function requester(TrustedContext $actor, ConfigurationCommand $command, string $id): CanonicalIdentifier
     {
-        $requester = DB::table('approval_requests')->where('id', CanonicalIdentifier::fromString($id)->value)
+        /** @var object{requester_reference:string,account_context:string,business_context:string,governing_entity:string,frozen_contract:string}|null $request */
+        $request = DB::table('approval_requests')->where('id', CanonicalIdentifier::fromString($id)->value)
             ->where('business_context', $actor->context->value)->where('operation', $command->change->operation->value)
             ->where('target_reference', $command->target->id->value)
             ->whereRaw('frozen_payload = CAST(? AS jsonb)', [json_encode($command->payload(), JSON_THROW_ON_ERROR)])
-            ->value('requester_reference');
+            ->first(['requester_reference', 'account_context', 'business_context', 'governing_entity', 'frozen_contract']);
 
-        return is_string($requester) ? CanonicalIdentifier::fromString($requester) : throw new ApprovalSecureError;
+        if ($request === null) {
+            throw new ApprovalSecureError;
+        }
+        try {
+            /** @var array<string,mixed> $contract */
+            $contract = json_decode($request->frozen_contract, true, flags: JSON_THROW_ON_ERROR);
+            $working = (new AuthorityScope)->resolve($actor->context);
+        } catch (Throwable) {
+            throw new ApprovalSecureError;
+        }
+        if ($request->account_context !== $working->type || $request->business_context !== $working->id->value
+            || $request->governing_entity !== $working->id->value
+            || ($contract['account_context'] ?? null) !== $request->account_context
+            || ($contract['business_context'] ?? null) !== $request->business_context
+            || ($contract['governing_entity'] ?? null) !== $request->governing_entity
+            || ($contract['identity'] ?? null) !== $command->change->operation->value
+            || ($contract['target'] ?? null) !== $command->target->id->value) {
+            throw new ApprovalSecureError;
+        }
+
+        try {
+            return CanonicalIdentifier::fromString($request->requester_reference);
+        } catch (InvalidArgumentException) {
+            throw new ApprovalSecureError;
+        }
     }
 
     private function coordinator(ConfigurationApprovalOperation $operation): ApprovalService

@@ -1313,6 +1313,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
             $id = $submit('approve')->requestId;
             self::assertNotNull($id);
+            $requesterReference = DB::table('approval_requests')->where('id', $id)->value('requester_reference');
+            DB::table('approval_requests')->where('id', $id)->update(['requester_reference' => 'not-a-canonical-id']);
+            $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET,
+                $reviewProof, $command, $id, ApprovalDecision::APPROVE));
+            DB::table('approval_requests')->where('id', $id)->update(['requester_reference' => $requesterReference]);
             $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET,
                 $proof, $command, $id, ApprovalDecision::APPROVE));
             $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET,
