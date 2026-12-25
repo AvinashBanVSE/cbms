@@ -1396,28 +1396,41 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::assertSame('Configuration proof binding unavailable.', $error->getMessage());
         }
 
-        $malformedKey = 'malformed-nested-configuration-envelope';
-        $mutated = false;
-        DB::listen(function (QueryExecuted $query) use (&$mutated, $malformedKey): void {
-            $sql = strtolower($query->sql);
-            if ($mutated || ! str_contains($sql, 'insert') || ! str_contains($sql, 'execution_attempts')) {
-                return;
-            }
-            $mutated = true;
-            if (DB::table('execution_attempts')->where('request_key', $malformedKey)
-                ->update(['request_key' => 'approval:not-a-canonical-id']) !== 1) {
-                $mutated = false;
-            }
-        });
+        $malformedCommand = new ConfigurationCommand($owner, new SessionPolicyChange(
+            SessionPolicyOperation::Configure, ['session.web_limit' => 5], ['session.web_limit' => 3],
+        ));
+        $malformedRequest = $gateway->submit($actor, $session, self::SECRET, $proof, $malformedCommand,
+            hash('sha256', 'malformed-nested-configuration-envelope'), $from, $until)->requestId;
+        self::assertNotNull($malformedRequest);
+        self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession, self::SECRET,
+            $reviewProof, $malformedCommand, $malformedRequest, ApprovalDecision::APPROVE));
+        DB::unprepared('DROP TRIGGER IF EXISTS cbms_malformed_configuration_attempt ON execution_attempts');
+        DB::unprepared('DROP FUNCTION IF EXISTS cbms_malformed_configuration_attempt()');
+        DB::unprepared(<<<'SQL'
+            CREATE FUNCTION cbms_malformed_configuration_attempt() RETURNS trigger
+            LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.owner = 'security' AND NEW.request_key LIKE 'approval:%' THEN
+                    UPDATE execution_attempts SET request_key = 'approval:not-a-canonical-id' WHERE id = NEW.id;
+                END IF;
+                RETURN NEW;
+            END;
+            $$
+            SQL);
+        DB::unprepared(<<<'SQL'
+            CREATE TRIGGER cbms_malformed_configuration_attempt
+            AFTER INSERT ON execution_attempts
+            FOR EACH ROW EXECUTE FUNCTION cbms_malformed_configuration_attempt()
+            SQL);
         try {
-            $writer->execute($actor, $session, self::SECRET, $owner,
-                new SessionPolicyChange(SessionPolicyOperation::Configure,
-                    ['session.web_limit' => 5], ['session.web_limit' => 3]), $malformedKey, $proof);
-            self::fail('Malformed nested Configuration Approval attempt key was accepted.');
+            $gateway->execute($actor, $session, self::SECRET, $proof, $malformedCommand, $malformedRequest);
+            self::fail('Malformed nested Configuration Approval identifier was accepted.');
         } catch (InvalidArgumentException $error) {
-            self::assertSame('Configuration outcome unresolved.', $error->getMessage());
+            self::assertSame('Configuration approval is unavailable.', $error->getMessage());
+        } finally {
+            DB::unprepared('DROP TRIGGER IF EXISTS cbms_malformed_configuration_attempt ON execution_attempts');
+            DB::unprepared('DROP FUNCTION IF EXISTS cbms_malformed_configuration_attempt()');
         }
-        self::assertTrue($mutated);
         self::assertSame(3, DB::table('session_setting_revisions')->where('scope_id', $owner->id->value)->count());
         DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
     }
