@@ -32,6 +32,7 @@ use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use SensitiveParameter;
 
 /** One authenticated transaction. Never register this stateful binding as a container singleton. */
@@ -98,7 +99,11 @@ final class RoleApprovalOperation implements ApprovalOperationContract, DataProt
             throw new ApprovalSecureError;
         }
         foreach ($nestedRequests as $id) {
-            CanonicalIdentifier::fromString($id);
+            try {
+                CanonicalIdentifier::fromString($id);
+            } catch (InvalidArgumentException) {
+                throw new ApprovalSecureError;
+            }
         }
         $this->bindingOperation = $nestedOperation ?? $command->operation;
     }

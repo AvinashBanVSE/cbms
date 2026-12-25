@@ -1572,6 +1572,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->grant($reviewer, 'roles.review_create');
         $roleReview = $reviewNested($pair, $pairKey, 'roles.create');
         $reviews = ['roles.create' => $roleReview, 'templates.create' => $templateReview];
+        $this->approvalDenied(fn () => $createPair($pairKey, ['templates.create' => 'not-a-canonical-id']));
         $this->approvalDenied(fn () => $createPair(hash('sha256', 'wrong-pair'), $reviews));
         $this->approvalDenied(fn () => $createPair($pairKey, ['roles.create' => $templateReview, 'templates.create' => $roleReview]));
         $pairResult = $createPair($pairKey, $reviews);
