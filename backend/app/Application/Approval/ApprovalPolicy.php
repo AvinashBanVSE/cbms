@@ -42,6 +42,12 @@ final readonly class ApprovalPolicy
         if ($source === ApprovalPolicySource::USER && $subjectReference === null) {
             throw new InvalidArgumentException('User policy requires a user reference.');
         }
+        $targetBoundaryKeys = array_keys($targetBoundary);
+        if (array_diff($targetBoundaryKeys, ['target']) !== []
+            || (array_key_exists('target', $targetBoundary)
+                && (! is_string($targetBoundary['target']) || $targetBoundary['target'] === ''))) {
+            throw new InvalidArgumentException('Approval policy target boundary is unavailable.');
+        }
         if ($stages === [] && $this->isRequired()) {
             throw new InvalidArgumentException('Approval Required policy needs a stage.');
         }

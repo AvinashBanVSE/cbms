@@ -204,8 +204,8 @@ final class ApprovalArchitectureTest extends TestCase
     public function test_same_source_overlap_and_invalid_condition_are_not_defaulted(): void
     {
         $context = ApprovalResolutionContext::fromVerifiedFacts('user-1', 'account-1', 'business-1', 'orders.change', 'target-1');
-        $a = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('a', 0, 1)], ['scope' => 'all']);
-        $b = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('b', 0, 2)], ['scope' => 'all']);
+        $a = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('a', 0, 1)], ['target' => 'target-1']);
+        $b = $this->policy(ApprovalPolicySource::BUSINESS, null, [$this->stage('b', 0, 2)], ['target' => 'target-1']);
         try {
             (new ApprovalPolicyResolver)->resolve($context, [$a, $b]);
             $this->fail('Ambiguous policy was accepted.');
@@ -239,6 +239,27 @@ final class ApprovalArchitectureTest extends TestCase
                 self::assertSame('Equivalent duplicate approval policy.', $exception->getMessage());
             }
         }
+    }
+
+    public function test_policy_target_boundary_rejects_unregistered_dimensions_and_wildcard_values(): void
+    {
+        $stage = $this->stage('one', 0, 1);
+        foreach ([['scope' => 'all'], ['target' => null], ['target' => '']] as $boundary) {
+            try {
+                $this->policy(ApprovalPolicySource::BUSINESS, null, [$stage], $boundary);
+                self::fail('Unregistered or wildcard target boundary was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Approval policy target boundary is unavailable.', $exception->getMessage());
+            }
+        }
+
+        $targeted = $this->policy(ApprovalPolicySource::BUSINESS, null, [$stage], ['target' => 'target-1']);
+        $matching = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1');
+        $different = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-2');
+        self::assertTrue($targeted->matches($matching));
+        self::assertFalse($targeted->matches($different));
     }
 
     public function test_policy_creation_rejects_equivalent_duplicates_without_writing_evidence(): void
