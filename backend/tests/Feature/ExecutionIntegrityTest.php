@@ -554,6 +554,28 @@ final class ExecutionIntegrityTest extends TestCase
         $envelope->execute(...[...$args, 'actor-1', fn (string $attempt): string => 'unexpected']);
     }
 
+    public function test_uncertain_attempt_rejects_effect_identity_drift(): void
+    {
+        $reconciler = new AttemptReconciler;
+        $args = ['Provisioning', 'provisioning.create', 'tenant-effect', 'uncertain-effect', hash('sha256', 'effect-request')];
+        $effects = [hash('sha256', 'effect-b'), hash('sha256', 'effect-a')];
+        $expectedEffects = $effects;
+        sort($expectedEffects, SORT_STRING);
+        $id = $reconciler->fence(...array_merge($args, [null, $effects]));
+
+        self::assertSame($id, $reconciler->fence(...array_merge($args, [null, array_reverse($effects)])));
+        self::assertSame($expectedEffects, json_decode((string) DB::table('execution_attempts')->where('id', $id)->value('effect_keys'), true, flags: JSON_THROW_ON_ERROR));
+
+        try {
+            $reconciler->fence(...array_merge($args, [null, [hash('sha256', 'effect-c')]]));
+            self::fail('An existing uncertain attempt accepted a changed effect identity.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Attempt identity conflict.', $exception->getMessage());
+        }
+
+        self::assertSame($expectedEffects, json_decode((string) DB::table('execution_attempts')->where('id', $id)->value('effect_keys'), true, flags: JSON_THROW_ON_ERROR));
+    }
+
     public function test_committed_reconciliation_rejects_audit_with_wrong_operation_or_actor(): void
     {
         $reconciler = new AttemptReconciler;

@@ -20,11 +20,7 @@ final class AttemptReconciler
             throw new InvalidArgumentException('Invalid attempt identity.');
         }
 
-        foreach ($effectKeys as $effectKey) {
-            if (preg_match('/^[a-f0-9]{64}$/D', $effectKey) !== 1) {
-                throw new InvalidArgumentException('Invalid effect evidence.');
-            }
-        }
+        $effectKeys = $this->normalizeEffectKeys($effectKeys);
 
         return DB::transaction(function () use ($owner, $operation, $context, $key, $fingerprint, $requestBinding, $effectKeys): string {
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [hash('sha256', json_encode([$owner, $operation, $context, $key], JSON_THROW_ON_ERROR))]);
@@ -32,6 +28,24 @@ final class AttemptReconciler
                 ->where('context_key', $context)->where('request_key', $key)->lockForUpdate()->first();
             if ($row !== null) {
                 if ($row->fingerprint !== $fingerprint || $row->request_binding !== $requestBinding || ! is_string($row->id)) {
+                    throw new InvalidArgumentException('Attempt identity conflict.');
+                }
+                $storedEffectKeys = [];
+                if ($row->effect_keys !== null) {
+                    if (! is_string($row->effect_keys)) {
+                        throw new InvalidArgumentException('Attempt identity conflict.');
+                    }
+                    try {
+                        $decodedEffectKeys = json_decode($row->effect_keys, true, flags: JSON_THROW_ON_ERROR);
+                    } catch (\JsonException) {
+                        throw new InvalidArgumentException('Attempt identity conflict.');
+                    }
+                    if (! is_array($decodedEffectKeys)) {
+                        throw new InvalidArgumentException('Attempt identity conflict.');
+                    }
+                    $storedEffectKeys = $this->normalizeEffectKeys($decodedEffectKeys);
+                }
+                if ($storedEffectKeys !== $effectKeys) {
                     throw new InvalidArgumentException('Attempt identity conflict.');
                 }
 
@@ -51,6 +65,27 @@ final class AttemptReconciler
 
             return $id;
         }, 3);
+    }
+
+    /** @param array<mixed> $effectKeys
+     * @return list<string>
+     */
+    private function normalizeEffectKeys(array $effectKeys): array
+    {
+        if (! array_is_list($effectKeys)) {
+            throw new InvalidArgumentException('Invalid effect evidence.');
+        }
+        foreach ($effectKeys as $effectKey) {
+            if (! is_string($effectKey) || preg_match('/^[a-f0-9]{64}$/D', $effectKey) !== 1) {
+                throw new InvalidArgumentException('Invalid effect evidence.');
+            }
+        }
+        if (count($effectKeys) !== count(array_unique($effectKeys))) {
+            throw new InvalidArgumentException('Invalid effect evidence.');
+        }
+        sort($effectKeys, SORT_STRING);
+
+        return $effectKeys;
     }
 
     /**
