@@ -1397,7 +1397,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         }
 
         $malformedCommand = new ConfigurationCommand($owner, new SessionPolicyChange(
-            SessionPolicyOperation::Configure, ['session.web_limit' => 5], ['session.web_limit' => 3],
+            SessionPolicyOperation::Configure, ['session.desktop_limit' => 3], ['session.desktop_limit' => 0],
         ));
         $malformedRequest = $gateway->submit($actor, $session, self::SECRET, $proof, $malformedCommand,
             hash('sha256', 'malformed-nested-configuration-envelope'), $from, $until)->requestId;
