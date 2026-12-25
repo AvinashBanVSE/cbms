@@ -6,20 +6,26 @@ namespace App\Application\Communication;
 
 use InvalidArgumentException;
 
-/** Resolves exact generation-scoped credentials injected by the runtime secret manager as process variables. */
+/**
+ * Resolves exact generation-scoped credentials injected by the runtime secret manager as process variables.
+ *
+ * Source-manager names such as MAILJET_API_KEY and MAILJET_SECRET_KEY must be mapped
+ * outside the application to the canonical variables returned by RuntimeProviderEmailCredentialVariables.
+ * Direct global provider names are intentionally never read here.
+ */
 final class RuntimeProviderEmailCredentialResolver implements ProviderEmailCredentialResolver
 {
     public function resolve(ProviderEmailConnection $connection): ProviderEmailCredential
     {
-        $prefix = 'CBMS_PROVIDER_EMAIL_CREDENTIAL_'.strtoupper(hash('sha256', $connection->credentialReference))
-            .'_G'.$connection->credentialGeneration;
-        $secret = self::environment($prefix.'_SECRET');
+        $secret = self::environment(RuntimeProviderEmailCredentialVariables::secret(
+            $connection->credentialReference, $connection->credentialGeneration));
         if ($secret === null) {
             throw new InvalidArgumentException('Provider Email credential is unavailable.');
         }
 
         if ($connection->settings instanceof SmtpEmailConnectionSettings) {
-            $username = self::environment($prefix.'_USERNAME');
+            $username = self::environment(RuntimeProviderEmailCredentialVariables::username(
+                $connection->credentialReference, $connection->credentialGeneration));
             if ($username === null || trim($username) === '') {
                 throw new InvalidArgumentException('Provider Email credential is unavailable.');
             }
@@ -29,7 +35,8 @@ final class RuntimeProviderEmailCredentialResolver implements ProviderEmailCrede
         }
 
         if ($connection->settings instanceof MailjetEmailConnectionSettings) {
-            $apiKey = self::environment($prefix.'_USERNAME');
+            $apiKey = self::environment(RuntimeProviderEmailCredentialVariables::username(
+                $connection->credentialReference, $connection->credentialGeneration));
             if ($apiKey === null) {
                 throw new InvalidArgumentException('Provider Email credential is unavailable.');
             }

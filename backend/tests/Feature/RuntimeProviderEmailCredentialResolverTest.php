@@ -10,6 +10,7 @@ use App\Application\Communication\ProviderEmailConnection;
 use App\Application\Communication\ProviderEmailCredentialResolver;
 use App\Application\Communication\RecoveryNoticeDispatchAdmission;
 use App\Application\Communication\RuntimeProviderEmailCredentialResolver;
+use App\Application\Communication\RuntimeProviderEmailCredentialVariables;
 use App\Application\Communication\SmtpEmailConnectionSettings;
 use App\Application\Communication\SmtpEmailTlsMode;
 use App\Application\Communication\ZohoCpaasDataCenter;
@@ -23,9 +24,12 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
     {
         $connection = new ProviderEmailConnection('provider.smtp', 1, '0194f7b9-8c0a-7e12-8a2b-0ab7dd04a901', 3,
             'credential.smtp', 8, new SmtpEmailConnectionSettings('smtp.example.test', 587, SmtpEmailTlsMode::StartTls));
-        $prefix = self::variablePrefix($connection->credentialReference, $connection->credentialGeneration);
-        self::setRuntimeSecret($prefix.'_SECRET', 'synthetic-smtp-secret');
-        self::setRuntimeSecret($prefix.'_USERNAME', 'synthetic-smtp-user');
+        $secretVariable = RuntimeProviderEmailCredentialVariables::secret($connection->credentialReference,
+            $connection->credentialGeneration);
+        $usernameVariable = RuntimeProviderEmailCredentialVariables::username($connection->credentialReference,
+            $connection->credentialGeneration);
+        self::setRuntimeSecret($secretVariable, 'synthetic-smtp-secret');
+        self::setRuntimeSecret($usernameVariable, 'synthetic-smtp-user');
 
         try {
             $credential = (new RuntimeProviderEmailCredentialResolver)->resolve($connection);
@@ -41,8 +45,8 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
             self::assertStringNotContainsString('synthetic-smtp-secret', $debug);
             self::assertStringContainsString('[redacted]', $debug);
         } finally {
-            self::clearRuntimeSecret($prefix.'_SECRET');
-            self::clearRuntimeSecret($prefix.'_USERNAME');
+            self::clearRuntimeSecret($secretVariable);
+            self::clearRuntimeSecret($usernameVariable);
         }
     }
 
@@ -50,8 +54,9 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
     {
         $connection = new ProviderEmailConnection('provider.zoho-cpaas-email', 1, '0194f7b9-8c0a-7e12-8a2b-0ab7dd04a903', 3,
             'credential.zoho', 4, new ZohoCpaasEmailConnectionSettings(ZohoCpaasDataCenter::Europe));
-        $prefix = self::variablePrefix($connection->credentialReference, $connection->credentialGeneration);
-        self::setRuntimeSecret($prefix.'_SECRET', 'synthetic-zoho-secret');
+        $secretVariable = RuntimeProviderEmailCredentialVariables::secret($connection->credentialReference,
+            $connection->credentialGeneration);
+        self::setRuntimeSecret($secretVariable, 'synthetic-zoho-secret');
 
         try {
             $credential = (new RuntimeProviderEmailCredentialResolver)->resolve($connection);
@@ -60,7 +65,7 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
             self::assertSame(4, $credential->generation);
             self::assertSame('synthetic-zoho-secret', $credential->secret());
         } finally {
-            self::clearRuntimeSecret($prefix.'_SECRET');
+            self::clearRuntimeSecret($secretVariable);
         }
     }
 
@@ -68,14 +73,14 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
     {
         $connection = new ProviderEmailConnection('provider.zoho-cpaas-email', 1, '0194f7b9-8c0a-7e12-8a2b-0ab7dd04a902', 3,
             'credential.zoho', 4, new ZohoCpaasEmailConnectionSettings(ZohoCpaasDataCenter::Europe));
-        $oldPrefix = self::variablePrefix($connection->credentialReference, 3);
-        self::setRuntimeSecret($oldPrefix.'_SECRET', 'synthetic-zoho-secret');
+        $oldSecretVariable = RuntimeProviderEmailCredentialVariables::secret($connection->credentialReference, 3);
+        self::setRuntimeSecret($oldSecretVariable, 'synthetic-zoho-secret');
 
         try {
             $this->expectException(InvalidArgumentException::class);
             (new RuntimeProviderEmailCredentialResolver)->resolve($connection);
         } finally {
-            self::clearRuntimeSecret($oldPrefix.'_SECRET');
+            self::clearRuntimeSecret($oldSecretVariable);
         }
     }
 
@@ -83,9 +88,12 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
     {
         $connection = new ProviderEmailConnection('provider.mailjet_email', 1, '0194f7b9-8c0a-7e12-8a2b-0ab7dd04a904', 3,
             'credential.mailjet', 6, new MailjetEmailConnectionSettings);
-        $prefix = self::variablePrefix($connection->credentialReference, $connection->credentialGeneration);
-        self::setRuntimeSecret($prefix.'_SECRET', 'synthetic-mailjet-secret');
-        self::setRuntimeSecret($prefix.'_USERNAME', 'synthetic-mailjet-api-key');
+        $secretVariable = RuntimeProviderEmailCredentialVariables::secret($connection->credentialReference,
+            $connection->credentialGeneration);
+        $usernameVariable = RuntimeProviderEmailCredentialVariables::username($connection->credentialReference,
+            $connection->credentialGeneration);
+        self::setRuntimeSecret($secretVariable, 'synthetic-mailjet-secret');
+        self::setRuntimeSecret($usernameVariable, 'synthetic-mailjet-api-key');
 
         try {
             $credential = (new RuntimeProviderEmailCredentialResolver)->resolve($connection);
@@ -93,8 +101,8 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
             self::assertSame('synthetic-mailjet-api-key', $credential->username());
             self::assertSame('synthetic-mailjet-secret', $credential->secret());
         } finally {
-            self::clearRuntimeSecret($prefix.'_SECRET');
-            self::clearRuntimeSecret($prefix.'_USERNAME');
+            self::clearRuntimeSecret($secretVariable);
+            self::clearRuntimeSecret($usernameVariable);
         }
     }
 
@@ -104,9 +112,22 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
         self::assertInstanceOf(RuntimeProviderEmailCredentialResolver::class, app(ProviderEmailCredentialResolver::class));
     }
 
-    private static function variablePrefix(string $reference, int $generation): string
+    public function test_mailjet_global_source_names_are_not_accepted_without_generation_binding(): void
     {
-        return 'CBMS_PROVIDER_EMAIL_CREDENTIAL_'.strtoupper(hash('sha256', $reference)).'_G'.$generation;
+        self::setRuntimeSecret('MAILJET_API_KEY', 'synthetic-global-api-key');
+        self::setRuntimeSecret('MAILJET_SECRET_KEY', 'synthetic-global-secret');
+
+        try {
+            $connection = new ProviderEmailConnection('provider.mailjet_email', 1,
+                '0194f7b9-8c0a-7e12-8a2b-0ab7dd04a905', 3, 'credential.mailjet', 7,
+                new MailjetEmailConnectionSettings);
+
+            $this->expectException(InvalidArgumentException::class);
+            (new RuntimeProviderEmailCredentialResolver)->resolve($connection);
+        } finally {
+            self::clearRuntimeSecret('MAILJET_API_KEY');
+            self::clearRuntimeSecret('MAILJET_SECRET_KEY');
+        }
     }
 
     private static function setRuntimeSecret(string $name, string $value): void
