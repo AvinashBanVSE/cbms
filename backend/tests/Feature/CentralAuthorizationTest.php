@@ -1313,6 +1313,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
             $id = $submit('approve')->requestId;
             self::assertNotNull($id);
+            $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET,
+                $reviewProof, $command, 'not-a-canonical-id', ApprovalDecision::APPROVE));
             $storedRequest = DB::table('approval_requests')->where('id', $id)->first();
             self::assertNotNull($storedRequest);
             $corruptRequest = get_object_vars($storedRequest);

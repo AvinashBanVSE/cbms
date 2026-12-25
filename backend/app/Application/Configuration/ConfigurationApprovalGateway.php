@@ -153,8 +153,13 @@ final readonly class ConfigurationApprovalGateway
 
     private function requester(TrustedContext $actor, ConfigurationCommand $command, string $id): CanonicalIdentifier
     {
+        try {
+            $requestId = CanonicalIdentifier::fromString($id)->value;
+        } catch (InvalidArgumentException) {
+            throw new ApprovalSecureError;
+        }
         /** @var object{requester_reference:string,account_context:string,business_context:string,governing_entity:string,frozen_contract:string}|null $request */
-        $request = DB::table('approval_requests')->where('id', CanonicalIdentifier::fromString($id)->value)
+        $request = DB::table('approval_requests')->where('id', $requestId)
             ->where('business_context', $actor->context->value)->where('operation', $command->change->operation->value)
             ->where('target_reference', $command->target->id->value)
             ->whereRaw('frozen_payload = CAST(? AS jsonb)', [json_encode($command->payload(), JSON_THROW_ON_ERROR)])
