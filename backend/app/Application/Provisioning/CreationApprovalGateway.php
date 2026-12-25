@@ -26,6 +26,7 @@ use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use SensitiveParameter;
 use Throwable;
 
@@ -156,12 +157,24 @@ final readonly class CreationApprovalGateway
 
         $requester = $actor->account;
         if ($id !== null) {
-            $reference = DB::table('approval_requests')->where('id', CanonicalIdentifier::fromString($id)->value)
+            try {
+                $requestId = CanonicalIdentifier::fromString($id)->value;
+            } catch (InvalidArgumentException) {
+                throw new ApprovalSecureError;
+            }
+            $reference = DB::table('approval_requests')->where('id', $requestId)
                 ->where('business_context', $actor->context->value)->where('operation', $command->operation)
                 ->where('target_reference', $command->target())
                 ->whereRaw('frozen_payload = CAST(? AS jsonb)', [json_encode($command->payload(), JSON_THROW_ON_ERROR)])
                 ->value('requester_reference');
-            $requester = is_string($reference) ? CanonicalIdentifier::fromString($reference) : throw new ApprovalSecureError;
+            if (! is_string($reference)) {
+                throw new ApprovalSecureError;
+            }
+            try {
+                $requester = CanonicalIdentifier::fromString($reference);
+            } catch (InvalidArgumentException) {
+                throw new ApprovalSecureError;
+            }
         }
         $operation = CreationApprovalOperation::authenticate($this->authorization, $this->sessions, $command, $requester, $actor, $session, $secret, $proof, $id, $review, $write);
         if ($operation === null) {

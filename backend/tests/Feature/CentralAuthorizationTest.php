@@ -3339,6 +3339,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $reviewSource = $this->grant($reviewer, 'accounts.review_recovery');
         $id = $submit()->requestId;
         self::assertNotNull($id);
+        $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $reviewProof,
+            $command, 'not-a-canonical-id', ApprovalDecision::APPROVE));
         $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
         $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $reviewProof,
             new RecoveryCommand($target, $owner, 3, 1, AdministrativeRecoveryPurpose::Combined, 'Substitute'), $id, ApprovalDecision::APPROVE));
@@ -4306,6 +4308,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $source = $this->grant($reviewer, 'organizations.review_provision');
         $id = $submit()->requestId;
         self::assertNotNull($id);
+        $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof,
+            $command, 'not-a-canonical-id', ApprovalDecision::APPROVE));
         $this->approvalDenied(fn () => $gateway->decide($creator, $session, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
         $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof,
             new CreationIntent($plan, hash('sha256', 'substitution')), $id, ApprovalDecision::APPROVE));
@@ -4805,6 +4809,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $this->grant($reviewer, str_replace('.', '.review_', $command->operation));
             $id = $submit()->requestId;
             self::assertNotNull($id);
+            $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $reviewProof,
+                $command, 'not-a-canonical-id', ApprovalDecision::APPROVE));
             $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
             $this->deny(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET, $proof, $command, $id, ApprovalDecision::APPROVE));
             self::assertSame(ApprovalRequestState::APPROVED,
