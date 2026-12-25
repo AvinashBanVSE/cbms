@@ -136,7 +136,7 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
         if ($binding === null || $binding->actor->account->value !== $this->requester->value) {
             throw new ApprovalSecureError;
         }
-        CanonicalIdentifier::fromString($attemptId);
+        $attemptId = $this->canonicalAttemptId($attemptId);
         $command = new SessionAdministrationCommand($this->intent->operation, $this->intent->account,
             $this->intent->targets, $this->intent->reason, self::securityRequestKey($attemptId),
             $binding->confirmation, $binding->freshProof, $binding->preview);
@@ -165,7 +165,7 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
     {
         SecurityChangeFence::assertHeld();
         $this->assertPayloadAndBoundary($context, $payload);
-        CanonicalIdentifier::fromString($attemptId);
+        $attemptId = $this->canonicalAttemptId($attemptId);
         /** @var object{status:string,completed_at:?string,outcome_key:?string}|null $outer */
         $outer = DB::table('execution_attempts')->where('id', $attemptId)->where('owner', 'Approval')
             ->where('operation', $this->identity())->where('context_key', $context->businessContext)->first(['status', 'completed_at', 'outcome_key']);
@@ -288,6 +288,15 @@ final readonly class SessionAdministrationApprovalOperation implements ApprovalO
     private static function securityRequestKey(string $approvalAttempt): string
     {
         return 'approval:'.$approvalAttempt;
+    }
+
+    private function canonicalAttemptId(string $attemptId): string
+    {
+        try {
+            return CanonicalIdentifier::fromString($attemptId)->value;
+        } catch (InvalidArgumentException) {
+            throw new ApprovalSecureError;
+        }
     }
 
     private function exactHistoryExists(string $securityAttempt): bool

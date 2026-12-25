@@ -5889,6 +5889,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $bound = new SessionAdministrationApprovalOperation($intent, $actor->account, $owner, $contexts, $reviewers, $writer,
             new SessionAdministrationExecutionBinding($actor, $session, self::SECRET,
                 new SessionAdministrationProof($password, null), CanonicalIdentifier::generate(), null));
+        try {
+            $bound->execute($request, $intent->payload(), 'not-a-canonical-id');
+            self::fail('Malformed Session approval attempt ID was accepted.');
+        } catch (ApprovalSecureError) {
+            self::addToAssertionCount(1);
+        }
         $approvalRegistry = new ApprovalOperationRegistry;
         $approvalRegistry->register($bound);
         $gateway = new SessionAdministrationApprovalGateway(
