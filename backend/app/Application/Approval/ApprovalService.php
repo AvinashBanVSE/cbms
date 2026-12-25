@@ -113,9 +113,12 @@ final class ApprovalService
                 }
                 $operation->validateRequest($input->context, $input->payload);
                 $now = now();
+                $governingEntity = $input->context->governingEntity !== ''
+                    ? $input->context->governingEntity
+                    : $input->context->businessContext;
                 $request = [
                     'id' => $id, 'request_key' => $input->requestKey,
-                    'governing_entity' => $input->context->governingEntity !== '' ? $input->context->governingEntity : $input->context->businessContext,
+                    'governing_entity' => $governingEntity,
                     'account_context' => $input->context->accountContext, 'business_context' => $input->context->businessContext,
                     'operation' => $operation->identity(), 'target_reference' => $input->context->targetReference,
                     'requester_reference' => $input->context->actorReference,
@@ -125,7 +128,7 @@ final class ApprovalService
                     'frozen_candidates' => json_encode($stageCandidates, JSON_THROW_ON_ERROR),
                     'frozen_contract' => json_encode(['identity' => $operation->identity(), 'version' => $operation->version(), 'permission' => $operation->permissionReference(),
                         'target' => $input->context->targetReference, 'account_context' => $input->context->accountContext,
-                        'business_context' => $input->context->businessContext, 'governing_entity' => $input->context->governingEntity,
+                        'business_context' => $input->context->businessContext, 'governing_entity' => $governingEntity,
                         'role_references' => $input->context->roleReferences, 'effect_keys' => $effectKeys,
                         'request_key' => $input->requestKey, 'payload_hash' => $payloadHash, 'request_fingerprint' => $requestFingerprint,
                         'policy_signature' => $policySignature], JSON_THROW_ON_ERROR),
@@ -960,6 +963,16 @@ final class ApprovalService
             || $this->normalizeEffectKeys($contract['effect_keys']) !== $effectKeys) {
             throw new ApprovalSecureError;
         }
+        $governingEntity = $context->governingEntity !== '' ? $context->governingEntity : $context->businessContext;
+        $contractGoverningEntity = array_key_exists('governing_entity', $contract)
+            && is_string($contract['governing_entity']) ? $contract['governing_entity'] : null;
+        if (($contract['target'] ?? null) !== $request->target_reference
+            || ($contract['account_context'] ?? null) !== $request->account_context
+            || ($contract['business_context'] ?? null) !== $request->business_context
+            || $contractGoverningEntity !== $request->governing_entity
+            || $contractGoverningEntity !== $governingEntity) {
+            throw new ApprovalSecureError;
+        }
         $contractVersion = $contract['version'] ?? null;
         if (! is_int($contractVersion) && ! is_string($contractVersion)) {
             throw new ApprovalSecureError;
@@ -975,7 +988,11 @@ final class ApprovalService
             || ($contract['policy_signature'] ?? null) !== $this->policySignatureFromStoredRequirements($request)) {
             throw new ApprovalSecureError;
         }
-        if ($this->storedRoleReferences($request) === null) {
+        $storedRoleReferences = $this->storedRoleReferences($request);
+        if ($storedRoleReferences === null) {
+            throw new ApprovalSecureError;
+        }
+        if (($contract['role_references'] ?? null) !== $storedRoleReferences) {
             throw new ApprovalSecureError;
         }
         $beneficiaries = $this->decodeStringList($request->beneficiary_references);
