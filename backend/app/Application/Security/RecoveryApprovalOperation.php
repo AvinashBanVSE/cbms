@@ -209,7 +209,11 @@ final class RecoveryApprovalOperation implements AdministrativeRecoveryEffects, 
 
     private function hasHistory(string $result): bool
     {
-        return $this->events->exists($this->command->subject, CanonicalIdentifier::fromString($result), $this->command->purpose);
+        try {
+            return $this->events->exists($this->command->subject, CanonicalIdentifier::fromString($result), $this->command->purpose);
+        } catch (InvalidArgumentException) {
+            return false;
+        }
     }
 
     public function takeTemporary(): ?string
