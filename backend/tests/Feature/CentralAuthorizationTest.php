@@ -6005,6 +6005,48 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         }
     }
 
+    public function test_session_safeguards_reject_malformed_persisted_confirmation_id(): void
+    {
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $target] = $this->account($owner);
+        $operation = SessionAdministrationOperation::RevokeSelected;
+        $this->grant($actor, $operation->value);
+        $this->scopeRow($actor, $owner, 'Self');
+        $generation = (int) DB::table('normal_sessions')->where('id', $target->value)->value('generation');
+        $intent = new SessionAdministrationIntent($operation, $subject->account,
+            [new SessionAdministrationTarget($target, $generation)], 'Reject malformed persisted confirmation');
+        $safeguards = new DatabaseSessionAdministrationSafeguards(
+            $this->evaluator,
+            new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+                new DatabaseEffectiveClassificationResolver(FoundationDataElements::registry()), FoundationDataElements::registry()),
+            new SessionAdministrationApprovalContext($this->evaluator),
+            new ApprovalPolicyResolver,
+            $this->sessionLedger,
+        );
+        $confirmation = CanonicalIdentifier::generate();
+        $malformedId = $confirmation->value;
+        $malformedId[14] = '4';
+        DB::table('session_administration_confirmations')->insert([
+            'id' => $malformedId, 'confirmation_id' => $confirmation->value,
+            'actor_id' => $actor->account->value, 'actor_session_id' => $session->value,
+            'account_id' => $subject->account->value, 'operation' => $operation->value,
+            'frozen_payload' => json_encode($intent->payload(), JSON_THROW_ON_ERROR),
+            'payload_hash' => hash('sha256', json_encode($intent->payload(), JSON_THROW_ON_ERROR)),
+            'session_binding_hash' => str_repeat('0', 64),
+            'prepared_at' => now(), 'expires_at' => now()->addMinutes(5),
+        ]);
+        try {
+            $safeguards->confirm($actor, $session, self::SECRET, $confirmation, true);
+            self::fail('Malformed persisted Session confirmation ID was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Session administration confirmation unavailable.', $exception->getMessage());
+        }
+        self::assertDatabaseHas('session_administration_confirmations', [
+            'confirmation_id' => $confirmation->value, 'confirmed_at' => null,
+        ]);
+    }
+
     public function test_configured_session_approval_executes_only_after_independent_review_with_database_safeguards(): void
     {
         [, $root, $rootSession] = $this->policyRoot();

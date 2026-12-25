@@ -81,8 +81,12 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
             /** @var array<string,mixed> $payload */
             $payload = json_decode($row->frozen_payload, true, flags: JSON_THROW_ON_ERROR);
             $intent = SessionAdministrationIntent::fromPayload($operation, $payload);
-            $this->assertPrepared($row, $actor, $session, $intent, $confirmation, $operation->bulk()
-                ? CanonicalIdentifier::fromString($row->id) : null);
+            try {
+                $preview = $operation->bulk() ? CanonicalIdentifier::fromString($row->id) : null;
+            } catch (InvalidArgumentException) {
+                throw new InvalidArgumentException('Session administration confirmation unavailable.');
+            }
+            $this->assertPrepared($row, $actor, $session, $intent, $confirmation, $preview);
             if ($row->confirmed_at !== null) {
                 throw new InvalidArgumentException('Session administration confirmation already recorded.');
             }
