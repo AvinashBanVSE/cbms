@@ -3388,9 +3388,6 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $flow = $handover['id'];
         self::assertIsString($handover['temporary']);
         self::assertEquals(['id' => $flow, 'temporary' => null], $execute($id));
-        DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $key)
-            ->update(['outcome_key' => 'not-a-canonical-id']);
-        $this->approvalDenied(fn () => $execute($id));
         self::assertDatabaseHas('normal_sessions', ['id' => $oldSession->value, 'state' => 'Revoked']);
         self::assertDatabaseHas('user_masters', ['id' => $target->value, 'state' => 'Suspended', 'version' => 3]);
         self::assertDatabaseHas('credential_identities', ['user_id' => $target->value, 'password_hash' => null, 'generation' => 2]);
@@ -3744,6 +3741,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('unauthorized_mutation', $gateway->reconcileDirect(
             $actor, $session, self::SECRET, $proof, $malformedDirect, $malformedKey
         )->outcome);
+
+        DB::table('execution_attempts')->where('owner', 'Approval')->where('request_key', $key)
+            ->update(['outcome_key' => 'not-a-canonical-id']);
+        $this->approvalDenied(fn () => $execute($id));
     }
 
     private function recoveryCredentials(RestrictedProofs $proofs): CredentialService
