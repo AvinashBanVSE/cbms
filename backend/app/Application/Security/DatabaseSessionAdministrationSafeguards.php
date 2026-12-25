@@ -114,7 +114,11 @@ final readonly class DatabaseSessionAdministrationSafeguards implements SessionA
             throw new InvalidArgumentException('Session administration Approval envelope unavailable.');
         }
         $outerId = substr($inner->request_key, strlen('approval:'));
-        CanonicalIdentifier::fromString($outerId);
+        try {
+            $outerId = CanonicalIdentifier::fromString($outerId)->value;
+        } catch (InvalidArgumentException) {
+            throw new InvalidArgumentException('Session administration Approval envelope unavailable.');
+        }
         $outer = DB::table('execution_attempts')->where('id', $outerId)->where('owner', 'Approval')
             ->where('operation', $operation->value)->where('context_key', $current->businessContext)
             ->where('status', 'pending')->first(['request_key', 'request_binding', 'retry_count', 'fingerprint']);

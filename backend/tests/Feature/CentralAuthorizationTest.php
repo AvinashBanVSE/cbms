@@ -5918,6 +5918,51 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(0, DB::table('mandatory_audit')->where('attempt_id', $attempt->id)->count());
     }
 
+    public function test_session_safeguards_reject_malformed_nested_approval_attempt_key(): void
+    {
+        $owner = $this->business('organization');
+        [$actor, $session] = $this->account($owner);
+        [$subject, $target] = $this->account($owner);
+        $operation = SessionAdministrationOperation::RevokeSelected;
+        $this->grant($actor, $operation->value);
+        $this->scopeRow($actor, $owner, 'Self');
+
+        $generation = (int) DB::table('normal_sessions')->where('id', $target->value)->value('generation');
+        $intent = new SessionAdministrationIntent($operation, $subject->account,
+            [new SessionAdministrationTarget($target, $generation)], 'Reject malformed envelope');
+        $attempt = CanonicalIdentifier::generate();
+        $fingerprint = hash('sha256', 'malformed-session-approval-envelope');
+        DB::table('execution_attempts')->insert([
+            'id' => $attempt->value,
+            'owner' => 'security',
+            'operation' => $operation->value,
+            'context_key' => $subject->account->value,
+            'request_key' => 'approval:not-a-canonical-id',
+            'fingerprint' => $fingerprint,
+            'status' => 'pending',
+            'created_at' => now(),
+        ]);
+
+        $safeguards = new DatabaseSessionAdministrationSafeguards(
+            $this->evaluator,
+            new DataProtectionAccess($this->evaluator, new DatabaseClearanceResolver,
+                new DatabaseEffectiveClassificationResolver(FoundationDataElements::registry()), FoundationDataElements::registry()),
+            new SessionAdministrationApprovalContext($this->evaluator),
+            new ApprovalPolicyResolver,
+            $this->sessionLedger,
+        );
+
+        SecurityChangeFence::acquire();
+        try {
+            $safeguards->verifyAndConsume($actor, $session, self::SECRET, $operation, $subject->account,
+                $intent->targets, CanonicalIdentifier::generate(), null, $intent->reason, $fingerprint, $attempt,
+                $operation->conditionFacts(count($intent->targets)));
+            self::fail('Malformed nested Session Approval attempt key was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Session administration Approval envelope unavailable.', $exception->getMessage());
+        }
+    }
+
     public function test_configured_session_approval_executes_only_after_independent_review_with_database_safeguards(): void
     {
         [, $root, $rootSession] = $this->policyRoot();
