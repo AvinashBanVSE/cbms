@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Application\Authorization\CentralAuthorization;
 use App\Application\Authorization\FoundationAuthorization;
 use App\Application\Communication\DatabaseRecoveryNoticeDispatchAdmission;
+use App\Application\Communication\MailjetEmailProviderAdapter;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
@@ -76,6 +77,12 @@ class AppServiceProvider extends ServiceProvider
                 ]],
                 emailAdapter: new ZohoCpaasEmailProviderAdapter($app->make(Factory::class)),
                 emailEvidenceAdapter: new ZohoCpaasEmailEvidenceAdapter($app->make(Factory::class)),
+            ));
+            $registry->register(new ProviderAdapterDefinition(
+                MailjetEmailProviderAdapter::IDENTITY,
+                MailjetEmailProviderAdapter::VERSION,
+                [ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch]],
+                emailAdapter: new MailjetEmailProviderAdapter($app->make(Factory::class)),
             ));
 
             return $registry;

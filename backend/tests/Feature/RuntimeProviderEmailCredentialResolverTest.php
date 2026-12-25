@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Communication\DatabaseRecoveryNoticeDispatchAdmission;
+use App\Application\Communication\MailjetEmailConnectionSettings;
 use App\Application\Communication\ProviderEmailConnection;
 use App\Application\Communication\ProviderEmailCredentialResolver;
 use App\Application\Communication\RecoveryNoticeDispatchAdmission;
@@ -75,6 +76,25 @@ final class RuntimeProviderEmailCredentialResolverTest extends TestCase
             (new RuntimeProviderEmailCredentialResolver)->resolve($connection);
         } finally {
             self::clearRuntimeSecret($oldPrefix.'_SECRET');
+        }
+    }
+
+    public function test_mailjet_runtime_binding_uses_exact_api_key_and_secret_generation(): void
+    {
+        $connection = new ProviderEmailConnection('provider.mailjet_email', 1, '0194f7b9-8c0a-7e12-8a2b-0ab7dd04a904', 3,
+            'credential.mailjet', 6, new MailjetEmailConnectionSettings);
+        $prefix = self::variablePrefix($connection->credentialReference, $connection->credentialGeneration);
+        self::setRuntimeSecret($prefix.'_SECRET', 'synthetic-mailjet-secret');
+        self::setRuntimeSecret($prefix.'_USERNAME', 'synthetic-mailjet-api-key');
+
+        try {
+            $credential = (new RuntimeProviderEmailCredentialResolver)->resolve($connection);
+            self::assertSame('mailjet_api', $credential->kind);
+            self::assertSame('synthetic-mailjet-api-key', $credential->username());
+            self::assertSame('synthetic-mailjet-secret', $credential->secret());
+        } finally {
+            self::clearRuntimeSecret($prefix.'_SECRET');
+            self::clearRuntimeSecret($prefix.'_USERNAME');
         }
     }
 

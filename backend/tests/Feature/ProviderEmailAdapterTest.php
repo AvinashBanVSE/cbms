@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Communication\MailjetEmailConnectionSettings;
+use App\Application\Communication\MailjetEmailProviderAdapter;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
@@ -38,21 +40,73 @@ use Tests\TestCase;
 
 final class ProviderEmailAdapterTest extends TestCase
 {
-    public function test_application_registry_exposes_only_the_two_initial_non_qualified_email_adapters(): void
+    public function test_application_registry_exposes_the_initial_non_qualified_email_adapters(): void
     {
         $registry = app(ProviderAdapterRegistry::class);
 
         $smtp = $registry->requireCapability(SmtpEmailProviderAdapter::IDENTITY, 1, ProviderChannel::Email, ProviderAdapterCapability::Dispatch);
         $zoho = $registry->requireCapability(ZohoCpaasEmailProviderAdapter::IDENTITY, 1, ProviderChannel::Email, ProviderAdapterCapability::Dispatch);
+        $mailjet = $registry->requireCapability(MailjetEmailProviderAdapter::IDENTITY, 1, ProviderChannel::Email, ProviderAdapterCapability::Dispatch);
 
         self::assertInstanceOf(SmtpEmailProviderAdapter::class, $registry->requireEmailAdapter($smtp->identity, $smtp->version));
         self::assertInstanceOf(ZohoCpaasEmailProviderAdapter::class, $registry->requireEmailAdapter($zoho->identity, $zoho->version));
+        self::assertInstanceOf(MailjetEmailProviderAdapter::class, $registry->requireEmailAdapter($mailjet->identity, $mailjet->version));
         self::assertFalse($smtp->supports(ProviderChannel::Email, ProviderAdapterCapability::DeliveryEvidence));
         self::assertFalse($zoho->supports(ProviderChannel::Email, ProviderAdapterCapability::DeliveryEvidence));
         self::assertFalse($smtp->supports(ProviderChannel::Email, ProviderAdapterCapability::StatusInquiry));
         self::assertInstanceOf(ZohoCpaasEmailEvidenceAdapter::class,
             $registry->requireEmailEvidenceAdapter(ZohoCpaasEmailProviderAdapter::IDENTITY, 1));
         self::assertSame([], $registry->get(SmtpEmailProviderAdapter::IDENTITY, 1)->snapshot()['external_registration_not_applicable_for']);
+    }
+
+    public function test_mailjet_submission_uses_exact_basic_auth_request_and_acceptance_is_not_delivery(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['https://api.mailjet.com/v3.1/send' => Http::response(['Messages' => [['Status' => 'success']]], 200)]);
+
+        $adapter = new MailjetEmailProviderAdapter(app(Factory::class));
+        $result = $adapter->submit($this->submission(), $this->mailjetConnection(),
+            ProviderEmailCredential::mailjet('credential.mailjet', 6, 'synthetic-api-key', 'synthetic-secret-key'));
+
+        self::assertSame(ProviderEmailSubmissionState::AcceptedWithoutDeliveryConfirmation, $result->state);
+        self::assertSame(200, $result->transportStatus);
+        Http::assertSent(function (Request $request): bool {
+            return $request->url() === 'https://api.mailjet.com/v3.1/send'
+                && $request->method() === 'POST'
+                && $request->hasHeader('Authorization', 'Basic '.base64_encode('synthetic-api-key:synthetic-secret-key'))
+                && $request['Messages'][0]['From']['Email'] === 'sender@example.test'
+                && $request['Messages'][0]['To'][0]['Email'] === 'person@example.test'
+                && $request['Messages'][0]['Subject'] === 'Recovery completed'
+                && $request['Messages'][0]['TextPart'] === 'Administrative recovery was completed.'
+                && $request['Messages'][0]['CustomID'] === 'attempt-04d-1';
+        });
+        self::assertCount(1, Http::recorded());
+    }
+
+    public function test_mailjet_rejects_wrong_credential_generation_before_http(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new MailjetEmailProviderAdapter(app(Factory::class)))->submit($this->submission(), $this->mailjetConnection(),
+            ProviderEmailCredential::mailjet('credential.mailjet', 5, 'synthetic-api-key', 'synthetic-secret-key'));
+    }
+
+    public function test_mailjet_client_rejection_and_server_uncertainty_do_not_retry(): void
+    {
+        Http::preventStrayRequests();
+        Http::fakeSequence('https://api.mailjet.com/v3.1/send')
+            ->push(['ErrorMessage' => 'invalid sender'], 400)
+            ->push(['ErrorMessage' => 'provider failure'], 503);
+        $adapter = new MailjetEmailProviderAdapter(app(Factory::class));
+        $credential = ProviderEmailCredential::mailjet('credential.mailjet', 6, 'synthetic-api-key', 'synthetic-secret-key');
+
+        self::assertSame(ProviderEmailSubmissionState::Rejected,
+            $adapter->submit($this->submission(), $this->mailjetConnection(), $credential)->state);
+        self::assertSame(ProviderEmailSubmissionState::OutcomeUnknown,
+            $adapter->submit($this->submission(), $this->mailjetConnection(), $credential)->state);
+        self::assertCount(2, Http::recorded());
     }
 
     public function test_zoho_submission_uses_exact_bound_request_and_acceptance_is_not_delivery(): void
@@ -309,6 +363,13 @@ final class ProviderEmailAdapterTest extends TestCase
     {
         return new ProviderEmailConnection(ZohoCpaasEmailProviderAdapter::IDENTITY, 1, 'a65f2537-1e3e-45f8-a488-90e9d391ae18', 7, 'credential.zoho', 4,
             new ZohoCpaasEmailConnectionSettings($dataCenter));
+    }
+
+    private function mailjetConnection(): ProviderEmailConnection
+    {
+        return new ProviderEmailConnection(MailjetEmailProviderAdapter::IDENTITY, 1,
+            'a65f2537-1e3e-45f8-a488-90e9d391ae19', 7, 'credential.mailjet', 6,
+            new MailjetEmailConnectionSettings);
     }
 
     private function zohoEvidenceConnection(): ProviderEmailEvidenceConnection

@@ -28,6 +28,16 @@ final class RuntimeProviderEmailCredentialResolver implements ProviderEmailCrede
                 $username, $secret);
         }
 
+        if ($connection->settings instanceof MailjetEmailConnectionSettings) {
+            $apiKey = self::environment($prefix.'_USERNAME');
+            if ($apiKey === null) {
+                throw new InvalidArgumentException('Provider Email credential is unavailable.');
+            }
+
+            return ProviderEmailCredential::mailjet($connection->credentialReference, $connection->credentialGeneration,
+                $apiKey, $secret);
+        }
+
         return ProviderEmailCredential::zohoCpaas($connection->credentialReference, $connection->credentialGeneration, $secret);
     }
 

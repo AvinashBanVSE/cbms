@@ -16,7 +16,7 @@ final readonly class ProviderEmailConnection
         public int $configurationVersion,
         public string $credentialReference,
         public int $credentialGeneration,
-        public SmtpEmailConnectionSettings|ZohoCpaasEmailConnectionSettings $settings,
+        public SmtpEmailConnectionSettings|ZohoCpaasEmailConnectionSettings|MailjetEmailConnectionSettings $settings,
     ) {
         if (preg_match('/^[a-z][a-z0-9_.-]{1,149}$/D', $adapterIdentity) !== 1
             || $adapterVersion < 1 || ! Str::isUuid($connectionId)
