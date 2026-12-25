@@ -20,6 +20,7 @@ use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use SensitiveParameter;
 
 /** Authenticated entry to the existing Approval coordinator; no HTTP or console route is registered here. */
@@ -65,6 +66,7 @@ final readonly class SessionAdministrationApprovalGateway
         SessionAdministrationApprovalOperation $operation, ApprovalResolutionContext $requestContext,
         string $requestId, ApprovalDecision $decision, #[SensitiveParameter] SessionAdministrationProof $proof): ApprovalRequestState
     {
+        $requestId = $this->canonicalRequestId($requestId)->value;
         $result = DB::transaction(function () use ($reviewer, $session, $secret, $operation, $requestContext, $requestId, $decision, $proof): ?ApprovalRequestState {
             SecurityChangeFence::acquire();
             $requester = $operation->currentRequesterContext($requestContext, $requestContext->actorReference);
@@ -124,6 +126,8 @@ final readonly class SessionAdministrationApprovalGateway
         SessionAdministrationApprovalOperation $operation, SessionAdministrationIntent $intent,
         ApprovalResolutionContext $context, string $requestId, bool $controlledRetry = false): string
     {
+        $requestId = $this->canonicalRequestId($requestId)->value;
+
         return $this->executeWithFence(function () use ($actor, $session, $secret, $operation, $intent, $context, $requestId, $controlledRetry): string {
             $this->assertIntentBoundary($actor, $operation, $intent, $context->actorReference);
             $this->assertLifecycleBoundary($actor, $operation, $context);
@@ -141,6 +145,7 @@ final readonly class SessionAdministrationApprovalGateway
     public function withdraw(TrustedContext $actor, CanonicalIdentifier $session, #[SensitiveParameter] string $secret,
         SessionAdministrationApprovalOperation $operation, ApprovalResolutionContext $requestContext, string $requestId): void
     {
+        $requestId = $this->canonicalRequestId($requestId)->value;
         DB::transaction(function () use ($actor, $session, $secret, $operation, $requestContext, $requestId): void {
             SecurityChangeFence::acquire();
             $this->assertRequester($requestId, $actor);
@@ -154,6 +159,7 @@ final readonly class SessionAdministrationApprovalGateway
         SessionAdministrationApprovalOperation $operation, ApprovalResolutionContext $requestContext, string $requestId,
         ?CarbonImmutable $at = null): void
     {
+        $requestId = $this->canonicalRequestId($requestId)->value;
         DB::transaction(function () use ($actor, $session, $secret, $operation, $requestContext, $requestId, $at): void {
             SecurityChangeFence::acquire();
             $this->assertRequester($requestId, $actor);
@@ -167,6 +173,7 @@ final readonly class SessionAdministrationApprovalGateway
         SessionAdministrationApprovalOperation $operation, ApprovalResolutionContext $requestContext, string $requestId,
         string $reason = 'current_requirements_failed'): void
     {
+        $requestId = $this->canonicalRequestId($requestId)->value;
         DB::transaction(function () use ($actor, $session, $secret, $operation, $requestContext, $requestId, $reason): void {
             SecurityChangeFence::acquire();
             $this->assertRequester($requestId, $actor);
@@ -180,6 +187,8 @@ final readonly class SessionAdministrationApprovalGateway
         SessionAdministrationApprovalOperation $operation, ApprovalResolutionContext $requestContext, string $requestId,
         bool $retryPermitted = false): ExecutionEvidence
     {
+        $requestId = $this->canonicalRequestId($requestId)->value;
+
         return DB::transaction(function () use ($actor, $session, $secret, $operation, $requestContext, $requestId, $retryPermitted): ExecutionEvidence {
             SecurityChangeFence::acquire();
             $this->assertRequester($requestId, $actor);
@@ -265,8 +274,18 @@ final readonly class SessionAdministrationApprovalGateway
 
     private function assertRequester(string $id, TrustedContext $actor): void
     {
+        $id = $this->canonicalRequestId($id)->value;
         if (! DB::table('approval_requests')->where('id', $id)->where('requester_reference', $actor->account->value)
             ->where('business_context', $actor->context->value)->exists()) {
+            throw new ApprovalSecureError;
+        }
+    }
+
+    private function canonicalRequestId(string $id): CanonicalIdentifier
+    {
+        try {
+            return CanonicalIdentifier::fromString($id);
+        } catch (InvalidArgumentException) {
             throw new ApprovalSecureError;
         }
     }

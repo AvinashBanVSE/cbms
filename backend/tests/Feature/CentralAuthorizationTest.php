@@ -6081,6 +6081,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             new ApprovalRequestInput($lateKey, $request, $intent->payload(), CarbonImmutable::now(), $deadline,
                 $actor->account->value), $actorProof);
         self::assertNotNull($late->requestId);
+        $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession,
+            self::SECRET, $bound, $request, 'not-a-canonical-id', ApprovalDecision::APPROVE, $reviewProof));
         self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession,
             self::SECRET, $bound, $request, $late->requestId, ApprovalDecision::APPROVE, $reviewProof));
         $advanced = false;
@@ -6111,6 +6113,8 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             $actor, $session, self::SECRET, $bound, $intent, $input, $actorProof));
         self::assertTrue($submitted->requestCreated);
         self::assertNotNull($submitted->requestId);
+        $this->approvalDenied(fn () => $gateway->executeApproved($actor, $session, self::SECRET,
+            $bound, $intent, $request, 'not-a-canonical-id'));
         $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET,
             $bound, $request, $submitted->requestId, ApprovalDecision::APPROVE, $actorProof));
         self::assertSame(ApprovalRequestState::APPROVED, $gateway->decide($reviewer, $reviewSession,
