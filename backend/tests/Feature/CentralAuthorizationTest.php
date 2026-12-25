@@ -1399,7 +1399,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $malformedKey = 'malformed-nested-configuration-envelope';
         $mutated = false;
         DB::listen(function (QueryExecuted $query) use (&$mutated, $malformedKey): void {
-            if ($mutated || ! str_contains(strtolower($query->sql), 'execution_attempts')) {
+            if ($mutated || ! str_contains(strtolower($query->sql), 'insert into "execution_attempts"')) {
                 return;
             }
             $mutated = true;
