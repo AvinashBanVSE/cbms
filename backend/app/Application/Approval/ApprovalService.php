@@ -913,10 +913,12 @@ final class ApprovalService
     private function directIntentFingerprint(ApprovalOperationContract $operation, ApprovalResolutionContext $context,
         array $payload, ?string $requester = null): string
     {
+        $governingEntity = $context->governingEntity !== '' ? $context->governingEntity : $context->businessContext;
+
         return hash('sha256', $this->canonicalJson([
             $operation->identity(), $operation->version(), $operation->permissionReference(),
             $requester ?? $context->actorReference, $context->accountContext, $context->businessContext,
-            $context->governingEntity, $context->targetReference, $context->beneficiaryReferences, $payload,
+            $governingEntity, $context->targetReference, $context->beneficiaryReferences, $payload,
         ]));
     }
 
@@ -924,9 +926,13 @@ final class ApprovalService
     private function requestFingerprint(ApprovalRequestInput $input, ApprovalOperationContract $operation, string $payloadHash,
         ApprovalResolution $resolution, array $effectKeys): string
     {
+        $governingEntity = $input->context->governingEntity !== ''
+            ? $input->context->governingEntity
+            : $input->context->businessContext;
+
         return hash('sha256', json_encode([
             'operation' => $operation->identity(), 'version' => $operation->version(), 'permission' => $operation->permissionReference(),
-            'actor' => $input->context->actorReference, 'governing_entity' => $input->context->governingEntity,
+            'actor' => $input->context->actorReference, 'governing_entity' => $governingEntity,
             'account_context' => $input->context->accountContext, 'business_context' => $input->context->businessContext,
             'target' => $input->context->targetReference, 'roles' => $input->context->roleReferences,
             'beneficiaries' => $input->context->beneficiaryReferences, 'payload_hash' => $payloadHash, 'effect_keys' => $effectKeys,

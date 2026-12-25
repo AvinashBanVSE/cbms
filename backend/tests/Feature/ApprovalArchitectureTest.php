@@ -644,14 +644,21 @@ final class ApprovalArchitectureTest extends TestCase
             'orders.change', 'target-1', ['role-a']);
         $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1',
             'orders.change', 'target-1', ['role-a']);
+        $policy = $this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('review', 0, 1)]);
         $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(
             hash('sha256', 'frozen-context-drift'), $requester, [], CarbonImmutable::now(),
-            CarbonImmutable::now()->addHour(), 'requester-1'), $operation,
-            [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('review', 0, 1)])]);
+            CarbonImmutable::now()->addHour(), 'requester-1'), $operation, [$policy]);
         $stored = DB::table('approval_requests')->where('id', $submission->requestId)->first();
         self::assertNotNull($stored);
         $contract = json_decode((string) $stored->frozen_contract, true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('business-1', $contract['governing_entity']);
+        self::assertSame(hash('sha256', json_encode([
+            'operation' => 'orders.change', 'version' => 1, 'permission' => 'orders.change.permission',
+            'actor' => 'requester-1', 'governing_entity' => 'business-1', 'account_context' => 'account-1',
+            'business_context' => 'business-1', 'target' => 'target-1', 'roles' => ['role-a'], 'beneficiaries' => [],
+            'payload_hash' => $stored->payload_hash, 'effect_keys' => $contract['effect_keys'],
+            'policy_signature' => $contract['policy_signature'],
+        ], JSON_THROW_ON_ERROR)), $stored->request_fingerprint);
         $clone = get_object_vars($stored);
         $clone['id'] = CanonicalIdentifier::generate()->value;
         $clone['request_key'] = hash('sha256', 'malformed-frozen-context');
