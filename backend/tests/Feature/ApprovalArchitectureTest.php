@@ -605,6 +605,37 @@ final class ApprovalArchitectureTest extends TestCase
         }
     }
 
+    public function test_approval_request_binding_rejects_missing_frozen_effect_keys(): void
+    {
+        $service = $this->service();
+        $operation = new ApprovalOperationFake;
+        $requester = ApprovalResolutionContext::fromVerifiedFacts('requester-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', ['role-a']);
+        $reviewer = ApprovalResolutionContext::fromVerifiedFacts('reviewer-1', 'account-1', 'business-1',
+            'orders.change', 'target-1', ['role-a']);
+        $submission = $this->submitWithCurrentPolicies($service, new ApprovalRequestInput(
+            hash('sha256', 'missing-frozen-effect-keys'), $requester, [], CarbonImmutable::now(),
+            CarbonImmutable::now()->addHour(), 'requester-1'), $operation,
+            [$this->policy(ApprovalPolicySource::ROLE, 'role-a', [$this->stage('review', 0, 1)])]);
+        $stored = DB::table('approval_requests')->where('id', $submission->requestId)->first();
+        self::assertNotNull($stored);
+        $contract = json_decode((string) $stored->frozen_contract, true, flags: JSON_THROW_ON_ERROR);
+        unset($contract['effect_keys']);
+        $clone = get_object_vars($stored);
+        $clone['id'] = CanonicalIdentifier::generate()->value;
+        $clone['request_key'] = hash('sha256', 'malformed-frozen-effect-keys');
+        $clone['request_fingerprint'] = hash('sha256', 'malformed-frozen-effect-fingerprint');
+        $contract['request_key'] = $clone['request_key'];
+        $contract['request_fingerprint'] = $clone['request_fingerprint'];
+        $clone['frozen_contract'] = json_encode($contract, JSON_THROW_ON_ERROR);
+        $clone['created_at'] = now();
+        $clone['updated_at'] = now();
+        DB::table('approval_requests')->insert($clone);
+
+        $this->expectException(ApprovalSecureError::class);
+        $service->decide($clone['id'], 'reviewer-1', ApprovalDecision::APPROVE, $operation, $reviewer);
+    }
+
     public function test_effect_identity_survives_postgresql_jsonb_object_key_canonicalization(): void
     {
         $service = $this->service();

@@ -790,12 +790,15 @@ final class ApprovalService
                         throw new ApprovalSecureError;
                     }
                     $priorKeys = $this->normalizeEffectKeys($sessionEffect->effectKeys());
-                    if (array_key_exists('effect_keys', $contract)
-                        && $this->normalizeEffectKeys($contract['effect_keys']) !== $priorKeys) {
+                    if (! array_key_exists('effect_keys', $contract)
+                        || $this->normalizeEffectKeys($contract['effect_keys']) !== $priorKeys) {
                         throw new ApprovalSecureError;
                     }
                 } else {
-                    $priorKeys = $this->normalizeEffectKeys($contract['effect_keys'] ?? null);
+                    if (! array_key_exists('effect_keys', $contract)) {
+                        throw new ApprovalSecureError;
+                    }
+                    $priorKeys = $this->normalizeEffectKeys($contract['effect_keys']);
                 }
             } catch (Throwable) {
                 // Historical uncertainty without an exact footprint cannot prove disjointness.
@@ -953,8 +956,8 @@ final class ApprovalService
         /** @var array<string,mixed> $contract */
         $contract = json_decode((string) $request->frozen_contract, true, flags: JSON_THROW_ON_ERROR);
         $effectKeys = $this->effectKeys($operation, $context, $this->decodePayload($request->frozen_payload));
-        if (array_key_exists('effect_keys', $contract)
-            && $this->normalizeEffectKeys($contract['effect_keys']) !== $effectKeys) {
+        if (! array_key_exists('effect_keys', $contract)
+            || $this->normalizeEffectKeys($contract['effect_keys']) !== $effectKeys) {
             throw new ApprovalSecureError;
         }
         $contractVersion = $contract['version'] ?? null;
