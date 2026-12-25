@@ -1313,11 +1313,22 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
 
             $id = $submit('approve')->requestId;
             self::assertNotNull($id);
-            $requesterReference = DB::table('approval_requests')->where('id', $id)->value('requester_reference');
-            DB::table('approval_requests')->where('id', $id)->update(['requester_reference' => 'not-a-canonical-id']);
+            $storedRequest = DB::table('approval_requests')->where('id', $id)->first();
+            self::assertNotNull($storedRequest);
+            $corruptRequest = get_object_vars($storedRequest);
+            $corruptRequest['id'] = CanonicalIdentifier::generate()->value;
+            $corruptRequest['request_key'] = hash('sha256', 'malformed-requester-'.$id);
+            $corruptRequest['request_fingerprint'] = hash('sha256', 'malformed-requester-fingerprint-'.$id);
+            $corruptContract = json_decode((string) $corruptRequest['frozen_contract'], true, flags: JSON_THROW_ON_ERROR);
+            $corruptContract['request_key'] = $corruptRequest['request_key'];
+            $corruptContract['request_fingerprint'] = $corruptRequest['request_fingerprint'];
+            $corruptRequest['frozen_contract'] = json_encode($corruptContract, JSON_THROW_ON_ERROR);
+            $corruptRequest['requester_reference'] = 'not-a-canonical-id';
+            $corruptRequest['created_at'] = now();
+            $corruptRequest['updated_at'] = now();
+            DB::table('approval_requests')->insert($corruptRequest);
             $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET,
-                $reviewProof, $command, $id, ApprovalDecision::APPROVE));
-            DB::table('approval_requests')->where('id', $id)->update(['requester_reference' => $requesterReference]);
+                $reviewProof, $command, $corruptRequest['id'], ApprovalDecision::APPROVE));
             $this->approvalDenied(fn () => $gateway->decide($actor, $session, self::SECRET,
                 $proof, $command, $id, ApprovalDecision::APPROVE));
             $this->approvalDenied(fn () => $gateway->decide($reviewer, $reviewSession, self::SECRET,
