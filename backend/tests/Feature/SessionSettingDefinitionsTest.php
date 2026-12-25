@@ -39,9 +39,13 @@ final class SessionSettingDefinitionsTest extends TestCase
             $this->assertSame([
                 'platform.country' => 'India',
                 'platform.currency' => 'INR',
+                'platform.currency_symbol' => '₹',
                 'platform.time_zone' => 'Asia/Kolkata',
                 'platform.ui_language' => 'English',
                 'platform.communication_language' => 'English',
+                'platform.system_calendar' => 'Gregorian',
+                'platform.number_grouping' => 'Indian',
+                'platform.measurement_system' => 'Metric',
             ], array_column($entries, 'effective', 'key'));
         }
 
