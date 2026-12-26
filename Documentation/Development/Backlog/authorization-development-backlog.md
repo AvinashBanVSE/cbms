@@ -10,6 +10,8 @@ The current development instruction authorizes Backend-only continuation on the 
 
 ## Current continuous Backend development
 
+**Mailjet qualification classification correction — exact-source verified.** The Mailjet read-only provider-profile probe now treats only HTTP 401/403 as `Not Qualified`; rate-limit and other provider-side 4xx responses remain `Indeterminate`, preventing a temporary provider condition from being recorded as a permanent rights failure. The focused regression proves one request and no retry for HTTP 429. Commit `8f9f028ed24950855cf083f7c51875eb4cb78028` / tree `59a7c4982c42dca4b6e0ad38971b93b613bdfaed` passed local exact qualification receipt `525f5bc83d064a4f918e74b07512fb5e`: both PostgreSQL suites passed 492 tests / 8,723 assertions, PCOV passed 12,757/14,121 lines (90.34%, 315 files), restricted runtime passed 2 tests / 60 assertions, and migration, integrity, exact-source, Composer, Pint, PHPStan and audit gates passed. Backend CI [51914308211](https://github.com/AvinashBanVSE/cbms/actions/runs/51914308211) completed SUCCESS on the exact source. This remains a non-serving qualification correction; GF-04D and GF-05A remain partial and independently unaccepted.
+
 ## Current GF-06A fixed platform-settings foundation development
 
 The current candidate registers the explicitly source-approved, non-overridable platform boundaries for currency symbol, Gregorian system calendar, Indian number grouping and Metric measurement baseline in the existing single configuration inventory. This is a read-only foundation slice; it does not introduce a second settings engine, module-owned rules, serving APIs, alternate-format values, holiday/reference datasets or business-calendar persistence.
