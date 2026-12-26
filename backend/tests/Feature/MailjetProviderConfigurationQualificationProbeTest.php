@@ -66,6 +66,27 @@ final class MailjetProviderConfigurationQualificationProbeTest extends TestCase
         self::assertCount(1, Http::recorded());
     }
 
+    public function test_profile_rate_limit_is_indeterminate_and_never_retried(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['https://api.mailjet.com/v3.1/REST/myprofile' => Http::response([], 429)]);
+        $probe = new MailjetProviderConfigurationQualificationProbe(app(Factory::class),
+            new class implements ProviderEmailCredentialResolver
+            {
+                public function resolve(ProviderEmailConnection $connection): ProviderEmailCredential
+                {
+                    return ProviderEmailCredential::mailjet($connection->credentialReference,
+                        $connection->credentialGeneration, 'synthetic-key', 'synthetic-secret');
+                }
+            });
+
+        $observation = $probe->inspect($this->request());
+
+        self::assertSame('indeterminate', $observation->result->value);
+        self::assertSame('mailjet:profile:provider-error', $observation->evidenceReference);
+        self::assertCount(1, Http::recorded());
+    }
+
     private function request(): ProviderConfigurationQualificationRequest
     {
         return new ProviderConfigurationQualificationRequest(

@@ -51,7 +51,7 @@ final readonly class MailjetProviderConfigurationQualificationProbe implements P
                 $checkedAt, $checkedAt->addMinutes(15), 'mailjet:profile:'.$request->configuration->value,
                 'mailjet:account-profile');
         }
-        if ($response->clientError()) {
+        if (in_array($response->status(), [401, 403], true)) {
             return new ChannelQualificationObservation(
                 'mailjet.profile', ChannelQualificationResult::NotQualified,
                 $checkedAt, $checkedAt->addMinutes(5), 'mailjet:profile:rejected', null);
