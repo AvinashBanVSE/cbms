@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Security\MainPortalSessionGateway;
+use App\Application\Security\MainPortalSessionOperations;
+use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class MainPortalSessionGatewayTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    /** @return array{target: CanonicalIdentifier, account: CanonicalIdentifier, identity: CanonicalIdentifier, code: string, email: string} */
+    private function installedMain(): array
+    {
+        $now = now();
+        $target = CanonicalIdentifier::generate();
+        $portal = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $identity = CanonicalIdentifier::generate();
+        $owner = CanonicalIdentifier::generate();
+        $set = CanonicalIdentifier::generate();
+        $email = $account->value.'@example.test';
+
+        DB::table('installation_controls')->insert([
+            'target_id' => $target->value, 'state' => 'uninitialized', 'generation' => 1,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('owner_masters')->insert([
+            'id' => $owner->value, 'owner_type' => 'individual', 'official_name' => 'Verified Owner',
+            'version' => 1, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('ownership_sets')->insert([
+            'id' => $set->value, 'business_type' => 'main', 'business_id' => $portal->value,
+            'version' => 1, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('ownership_links')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'set_id' => $set->value,
+            'owner_id' => $owner->value, 'created_at' => $now,
+        ]);
+        DB::table('main_portal_identity')->insert([
+            'slot' => 1, 'id' => $portal->value, 'target_id' => $target->value,
+            'ownership_set_id' => $set->value, 'legal_name' => 'CBMS Main Portal',
+            'legal_form' => 'Private Limited', 'created_at' => $now,
+        ]);
+        DB::table('main_portal_professional_identity')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'portal_id' => $portal->value,
+            'trading_name' => 'CBMS', 'association_reference' => 'verified-association',
+            'created_at' => $now,
+        ]);
+        DB::table('user_masters')->insert([
+            'id' => $account->value, 'email' => $email, 'email_verified' => true,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('main_account_bindings')->insert([
+            'user_id' => $account->value, 'portal_id' => $portal->value, 'created_at' => $now,
+        ]);
+        DB::table('credential_identities')->insert(['user_id' => $account->value]);
+        DB::table('account_session_identities')->insert([
+            'id' => $identity->value, 'user_id' => $account->value, 'context_kind' => 'main',
+            'business_id' => $portal->value, 'created_at' => $now,
+        ]);
+        DB::table('protected_root_identity')->insert([
+            'slot' => 1, 'portal_id' => $portal->value, 'account_id' => $account->value,
+            'role_id' => CanonicalIdentifier::generate()->value,
+            'assignment_id' => CanonicalIdentifier::generate()->value, 'created_at' => $now,
+        ]);
+        DB::table('installation_controls')->where('target_id', $target->value)->update([
+            'state' => 'preparing', 'generation' => 2,
+        ]);
+        $secret = CanonicalIdentifier::generate();
+        DB::table('deployment_secrets')->insert([
+            'id' => $secret->value, 'target_id' => $target->value, 'generation' => 2,
+            'operator_reference' => 'authorized-console', 'verifier_reference' => 'protected-reference',
+            'state' => 'issued', 'issued_at' => $now, 'expires_at' => $now->copy()->addMinutes(15),
+        ]);
+        DB::table('deployment_secrets')->where('id', $secret->value)->update([
+            'state' => 'consumed', 'consumed_at' => now(),
+        ]);
+        DB::table('installation_controls')->where('target_id', $target->value)->update([
+            'state' => 'installed', 'installed_at' => now(),
+        ]);
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+
+        return [
+            'target' => $target, 'account' => $account, 'identity' => $identity,
+            'code' => (string) DB::table('user_masters')->where('id', $account->value)->value('user_code'),
+            'email' => $email,
+        ];
+    }
+
+    public function test_login_and_logout_delegate_only_after_exact_installed_main_binding(): void
+    {
+        $fixture = $this->installedMain();
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1);
+        $session = CanonicalIdentifier::generate();
+        $secret = 'gateway-session-secret';
+
+        $ledger = $this->createMock(MainPortalSessionOperations::class);
+        $ledger->expects(self::once())->method('admit')->with(
+            $fixture['account'], $fixture['identity'], $fixture['code'], 'email', $fixture['email'],
+            'gateway-password', null, false,
+        )->willReturn(['id' => $session->value, 'secret' => $secret]);
+
+        $gateway = new MainPortalSessionGateway($ledger);
+        self::assertSame(['id' => $session->value, 'secret' => $secret], $gateway->login(
+            $fixture['target'], $ingress, $fixture['account'], $fixture['identity'], $fixture['code'],
+            'email', $fixture['email'], 'gateway-password',
+        ));
+
+        $logoutLedger = $this->createMock(MainPortalSessionOperations::class);
+        $logoutLedger->expects(self::once())->method('logout')->with($fixture['account'], $session, $secret);
+        (new MainPortalSessionGateway($logoutLedger))->logout(
+            $fixture['target'], $ingress, $fixture['account'], $session, $secret,
+        );
+    }
+
+    public function test_gateway_fails_closed_for_non_platform_or_uninstalled_target(): void
+    {
+        $ledger = $this->createMock(MainPortalSessionOperations::class);
+        $gateway = new MainPortalSessionGateway($ledger);
+        $target = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $identity = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Main Portal ingress unavailable.');
+        $gateway->login(
+            $target,
+            CanonicalIngress::fromVerifiedMapping('provider.cbmsys.in', 'provider.cbmsys.in', 'provider', 1),
+            $account, $identity, 'AB0001', 'email', 'owner@example.test', 'gateway-password',
+        );
+    }
+
+    public function test_gateway_rejects_platform_ingress_before_session_ledger_when_not_installed(): void
+    {
+        $ledger = $this->createMock(MainPortalSessionOperations::class);
+        $gateway = new MainPortalSessionGateway($ledger);
+        $target = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Main Portal is not installed.');
+        $gateway->logout(
+            $target,
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1),
+            CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'gateway-session-secret',
+        );
+    }
+}

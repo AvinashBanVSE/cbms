@@ -24,7 +24,7 @@ use SensitiveParameter;
  *
  * @phpstan-import-type SecurityAccount from SecurityAccounts
  */
-final class SessionLedger
+final class SessionLedger implements MainPortalSessionOperations
 {
     private readonly ?SessionPolicy $policy;
 
