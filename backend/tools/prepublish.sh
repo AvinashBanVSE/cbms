@@ -42,6 +42,7 @@ composer --version
 composer check-platform-reqs
 composer validate --no-check-publish
 composer audit --locked --no-interaction
+php tools/validate-requirement-matrix.php
 
 # Pint's fix mode is deliberately separate from the immutable CI check.
 php vendor/bin/pint
