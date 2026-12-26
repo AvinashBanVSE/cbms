@@ -3881,6 +3881,20 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'message_purpose' => RecoveryNoticePurposeContract::PURPOSE, 'recorded_at' => now(),
         ]);
         app(RecoveryNoticeDeliveryLedger::class)->materializePending($intentId, $target->account);
+        $message = DB::table('communication_messages')->where('intent_id', $intentId->value)->sole();
+        self::assertSame(RecoveryNoticePurposeContract::IDENTITY, $message->template_identity);
+        self::assertSame(RecoveryNoticePurposeContract::VERSION, $message->template_version);
+        self::assertSame(hash('sha256', RecoveryNoticePurposeContract::CONTENT), $message->content_hash);
+        self::assertSame($message->id, DB::table('recovery_notice_deliveries')->where('intent_id', $intentId->value)
+            ->value('message_id'));
+        try {
+            DB::transaction(function () use ($message): void {
+                DB::table('communication_messages')->where('id', $message->id)->update(['template_version' => 2]);
+            });
+            self::fail('An immutable Message contract snapshot was mutated.');
+        } catch (QueryException) {
+            self::addToAssertionCount(1);
+        }
         $notice = (new RecoveryNoticeIntentResolver)->resolve($intentId, $target->account);
         $route = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
             RecoveryNoticePurposeContract::PURPOSE, $notice->principal->contextKind, $notice->principal->contextId,

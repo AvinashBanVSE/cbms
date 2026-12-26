@@ -13,17 +13,32 @@ final class RecoveryNoticeDeliveryLedger
 {
     public function materializePending(CanonicalIdentifier $intent, CanonicalIdentifier $account): void
     {
+        $messageId = CanonicalIdentifier::generate();
+        $now = now();
+        DB::table('communication_messages')->insert([
+            'id' => $messageId->value,
+            'intent_id' => $intent->value,
+            'template_identity' => RecoveryNoticePurposeContract::IDENTITY,
+            'template_version' => RecoveryNoticePurposeContract::VERSION,
+            'channel' => RecoveryNoticePurposeContract::CHANNEL,
+            'purpose' => RecoveryNoticePurposeContract::PURPOSE,
+            'language' => RecoveryNoticePurposeContract::LANGUAGE,
+            'content_format' => 'plain_text',
+            'content_hash' => hash('sha256', RecoveryNoticePurposeContract::CONTENT),
+            'created_at' => $now,
+        ]);
         $deliveryId = CanonicalIdentifier::generate();
         DB::table('recovery_notice_deliveries')->insert([
             'id' => $deliveryId->value,
             'intent_id' => $intent->value,
+            'message_id' => $messageId->value,
             'account_id' => $account->value,
             'purpose' => RecoveryNoticePurposeContract::PURPOSE,
             'channel' => RecoveryNoticePurposeContract::CHANNEL,
             'state' => RecoveryNoticeDeliveryState::Pending->value,
             'suppression_reason' => null,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'created_at' => $now,
+            'updated_at' => $now,
         ]);
         DB::table('recovery_notice_delivery_history')->insert([
             'id' => CanonicalIdentifier::generate()->value,
@@ -34,7 +49,7 @@ final class RecoveryNoticeDeliveryLedger
             'from_state' => null,
             'to_state' => RecoveryNoticeDeliveryState::Pending->value,
             'reason' => 'intent_created',
-            'recorded_at' => now(),
+            'recorded_at' => $now,
         ]);
     }
 
