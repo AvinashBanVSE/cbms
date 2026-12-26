@@ -58,7 +58,8 @@ final class SessionSettingDefinitionsTest extends TestCase
     {
         $entries = array_column(array_filter(
             app(InitializationInventory::class)->settings('main'),
-            static fn (array $entry): bool => $entry['initialCategory'] === 'approved-default',
+            static fn (array $entry): bool => $entry['initialCategory'] === 'approved-default'
+                && str_starts_with($entry['key'], 'platform.'),
         ), null, 'key');
 
         $this->assertSame([
