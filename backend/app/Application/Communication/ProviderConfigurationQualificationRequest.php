@@ -19,6 +19,7 @@ final readonly class ProviderConfigurationQualificationRequest
         public string $purpose,
         public string $adapterIdentity,
         public int $adapterVersion,
+        public ?ProviderEmailConnection $emailConnection = null,
     ) {
         if ($version < 1 || $adapterVersion < 1
             || $kind === ProviderConfigurationKind::ProviderDefinition

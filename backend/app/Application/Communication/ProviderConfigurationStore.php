@@ -245,6 +245,7 @@ final class ProviderConfigurationStore
                 $purpose,
                 $adapter->identity,
                 $adapter->version,
+                $this->emailConnectionForQualification($row, $adapter),
             );
             if ($kind === ProviderConfigurationKind::Route) {
                 $this->assertCurrentRouteChannelQualification($row, $channel, $externalEnvironment, $purpose);
@@ -433,6 +434,43 @@ final class ProviderConfigurationStore
         }
 
         return $this->adapters->requireCapability($identity, $version, $channel, ProviderAdapterCapability::Dispatch);
+    }
+
+    /** @param object{id:string,configuration_type:string,connection_id:?string,version:int|string} $row */
+    private function emailConnectionForQualification(object $row, ProviderAdapterDefinition $adapter): ?ProviderEmailConnection
+    {
+        if (! $adapter->supports(ProviderChannel::Email, ProviderAdapterCapability::Dispatch)) {
+            return null;
+        }
+        $kind = ProviderConfigurationKind::from($row->configuration_type);
+        $connectionId = $kind === ProviderConfigurationKind::ProviderConnection ? $row->id : $row->connection_id;
+        if (! is_string($connectionId)) {
+            return null;
+        }
+        /** @var object{id:string,version:int|string,details:mixed,provider_definition_id:?string}|null $connection */
+        $connection = DB::table('communication_provider_configurations')->where('id', $connectionId)
+            ->where('configuration_type', ProviderConfigurationKind::ProviderConnection->value)
+            ->sharedLock()->first(['id', 'version', 'details', 'provider_definition_id']);
+        if ($connection === null || ! is_string($connection->provider_definition_id)) {
+            return null;
+        }
+        $details = $this->decodeObject($connection->details);
+        $reference = $details['credential_reference'] ?? null;
+        $generation = $details['credential_generation'] ?? null;
+        if (! is_string($reference) || ! is_int($generation)) {
+            return null;
+        }
+
+        $settings = match ($adapter->identity) {
+            MailjetEmailProviderAdapter::IDENTITY => new MailjetEmailConnectionSettings,
+            default => null,
+        };
+        if ($settings === null) {
+            return null;
+        }
+
+        return new ProviderEmailConnection($adapter->identity, $adapter->version, $connection->id,
+            (int) $connection->version, $reference, $generation, $settings);
     }
 
     private function acquireQualificationChannelFence(CanonicalIdentifier $configuration, ProviderChannel $channel): void

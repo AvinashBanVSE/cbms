@@ -8,6 +8,7 @@ use App\Application\Authorization\CentralAuthorization;
 use App\Application\Authorization\FoundationAuthorization;
 use App\Application\Communication\DatabaseRecoveryNoticeDispatchAdmission;
 use App\Application\Communication\MailjetEmailProviderAdapter;
+use App\Application\Communication\MailjetProviderConfigurationQualificationProbe;
 use App\Application\Communication\ProviderAdapterCapability;
 use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
@@ -82,6 +83,8 @@ class AppServiceProvider extends ServiceProvider
                 MailjetEmailProviderAdapter::IDENTITY,
                 MailjetEmailProviderAdapter::VERSION,
                 [ProviderChannel::Email->value => [ProviderAdapterCapability::Dispatch]],
+                configurationQualificationProbe: new MailjetProviderConfigurationQualificationProbe(
+                    $app->make(Factory::class), $app->make(ProviderEmailCredentialResolver::class)),
                 emailAdapter: new MailjetEmailProviderAdapter($app->make(Factory::class)),
             ));
 
