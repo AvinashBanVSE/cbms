@@ -227,6 +227,22 @@ final class EngineeringKernelTest extends TestCase
         $this->assertRejected(fn () => $settings->resolve('security.limit', 'main', parent: new EffectiveSetting('security.limit', 3, 'default', 1, 1)));
     }
 
+    public function test_allowed_setting_values_match_type_range_and_default(): void
+    {
+        $definition = new SettingDefinition('platform.date_format', 'Platform', 'Master §6B.5', 'string',
+            'DD/MM/YYYY', ['main'], false, false, 1, allowedValues: ['DD/MM/YYYY', 'YYYY-MM-DD']);
+        self::assertSame('YYYY-MM-DD', $definition->validate('YYYY-MM-DD'));
+
+        $this->assertRejected(fn () => new SettingDefinition('platform.date_format', 'Platform', 'Master §6B.5',
+            'string', 'DD/MM/YYYY', ['main'], false, false, 1, allowedValues: ['DD/MM/YYYY', 'DD/MM/YYYY']));
+        $this->assertRejected(fn () => new SettingDefinition('platform.date_format', 'Platform', 'Master §6B.5',
+            'string', 'DD/MM/YYYY', ['main'], false, false, 1, allowedValues: ['YYYY-MM-DD']));
+        $this->assertRejected(fn () => new SettingDefinition('platform.limit', 'Platform', 'Master §6B.5',
+            'int', 5, ['main'], false, false, 1, 1, 10, allowedValues: [1, '5']));
+        $this->assertRejected(fn () => new SettingDefinition('platform.limit', 'Platform', 'Master §6B.5',
+            'int', 5, ['main'], false, false, 1, 1, 10, allowedValues: [1, 11]));
+    }
+
     public function test_registry_and_inventory_reject_unregistered_or_stale_items(): void
     {
         $settings = new TypedConfiguration;

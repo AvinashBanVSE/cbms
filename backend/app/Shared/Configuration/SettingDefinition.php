@@ -38,7 +38,10 @@ final readonly class SettingDefinition
             || ! in_array($initialCategory, ['fixed', 'system-created', 'development-registered', 'approved-default', 'explicit', 'conditional', 'optional'], true)
             || $authority === ''
             || ($type !== 'int' && ($minimum !== null || $maximum !== null))
-            || ($minimum !== null && $maximum !== null && $minimum > $maximum)) {
+            || ($minimum !== null && $maximum !== null && $minimum > $maximum)
+            || count(array_unique($allowedValues, SORT_REGULAR)) !== count($allowedValues)
+            || array_filter($allowedValues, fn (mixed $value): bool => ! $this->matchesTypeAndRange($value)) !== []
+            || ($allowedValues !== [] && ! in_array($default, $allowedValues, true))) {
             throw new InvalidArgumentException('Invalid setting definition.');
         }
 
@@ -47,19 +50,23 @@ final readonly class SettingDefinition
 
     public function validate(mixed $value): bool|int|string
     {
-        $valid = match ($this->type) {
+        if (! $this->matchesTypeAndRange($value)
+            || ($this->allowedValues !== [] && ! in_array($value, $this->allowedValues, true))) {
+            throw new InvalidArgumentException('Invalid setting value.');
+        }
+
+        /** @var bool|int|string $value */
+        return $value;
+    }
+
+    private function matchesTypeAndRange(mixed $value): bool
+    {
+        return match ($this->type) {
             'bool' => is_bool($value),
             'int' => is_int($value) && ($this->minimum === null || $value >= $this->minimum)
                 && ($this->maximum === null || $value <= $this->maximum),
             'string' => is_string($value),
             default => false,
         };
-
-        if (! $valid || ($this->allowedValues !== [] && ! in_array($value, $this->allowedValues, true))) {
-            throw new InvalidArgumentException('Invalid setting value.');
-        }
-
-        /** @var bool|int|string $value */
-        return $value;
     }
 }
