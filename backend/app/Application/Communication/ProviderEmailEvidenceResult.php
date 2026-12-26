@@ -18,8 +18,9 @@ final readonly class ProviderEmailEvidenceResult
             || ($transportStatus !== null && ($transportStatus < 100 || $transportStatus > 599))) {
             throw new \InvalidArgumentException('Provider Email evidence result is unavailable.');
         }
-        if (($state === ProviderEmailEvidenceState::ConfirmedDelivered) !== ($providerReference !== null)) {
-            throw new \InvalidArgumentException('Confirmed Email evidence requires its exact provider reference.');
+        if (in_array($state, [ProviderEmailEvidenceState::ConfirmedDelivered, ProviderEmailEvidenceState::ConfirmedNonDelivery], true)
+            !== ($providerReference !== null)) {
+            throw new \InvalidArgumentException('Terminal Email evidence requires its exact provider reference.');
         }
     }
 }

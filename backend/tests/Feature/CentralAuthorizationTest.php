@@ -3500,19 +3500,27 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 self::assertSame(2, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
                 self::assertSame(RecoveryNoticeAttemptState::AwaitingEvidence->value,
                     DB::table('recovery_notice_delivery_attempts')->where('id', $attemptId->value)->value('state'));
-                $confirmed = new ProviderEmailEvidenceResult($attempt->attempt_reference, ProviderEmailEvidenceState::ConfirmedDelivered, 'fixture-provider-reference');
-                $ledger->reconcile($attemptId, $confirmed);
+                $nonDelivery = new ProviderEmailEvidenceResult($attempt->attempt_reference,
+                    ProviderEmailEvidenceState::ConfirmedNonDelivery, 'fixture-provider-bounce');
+                $ledger->reconcile($attemptId, $nonDelivery);
                 self::assertSame(3, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
+                self::assertSame(RecoveryNoticeAttemptState::Closed->value,
+                    DB::table('recovery_notice_delivery_attempts')->where('id', $attemptId->value)->value('state'));
+                self::assertSame(RecoveryNoticeAttemptOutcome::ConfirmedNonDelivery->value,
+                    DB::table('recovery_notice_delivery_attempts')->where('id', $attemptId->value)->value('outcome'));
+                self::assertSame(RecoveryNoticeDeliveryState::Failed->value,
+                    DB::table('recovery_notice_deliveries')->where('id', $notice->deliveryId)->value('state'));
                 $historyCount = DB::table('recovery_notice_delivery_attempt_history')->where('attempt_id', $attemptId->value)->count();
-                $ledger->reconcile($attemptId, $confirmed);
+                $ledger->reconcile($attemptId, $nonDelivery);
                 self::assertSame($historyCount, DB::table('recovery_notice_delivery_attempt_history')->where('attempt_id', $attemptId->value)->count());
                 self::assertSame(3, DB::table('mandatory_audit')->where('event', RecoveryNoticePurposeContract::PROVIDER_OUTCOME_EVENT)->count());
-                $ledger->reconcile($attemptId, new ProviderEmailEvidenceResult($attempt->attempt_reference, ProviderEmailEvidenceState::ConflictingEvidence));
+                $ledger->reconcile($attemptId, new ProviderEmailEvidenceResult($attempt->attempt_reference,
+                    ProviderEmailEvidenceState::ConflictingEvidence));
                 $closed = DB::table('recovery_notice_delivery_attempts')->where('id', $attemptId->value)->sole();
                 self::assertSame(RecoveryNoticeAttemptState::Closed->value, $closed->state);
-                self::assertSame(RecoveryNoticeAttemptOutcome::ConfirmedDelivered->value, $closed->outcome);
-                self::assertSame('fixture-provider-reference', $closed->provider_reference);
-                self::assertSame(RecoveryNoticeDeliveryState::Completed->value,
+                self::assertSame(RecoveryNoticeAttemptOutcome::ConfirmedNonDelivery->value, $closed->outcome);
+                self::assertSame('fixture-provider-bounce', $closed->provider_reference);
+                self::assertSame(RecoveryNoticeDeliveryState::Failed->value,
                     DB::table('recovery_notice_deliveries')->where('id', $notice->deliveryId)->value('state'));
                 self::assertSame(RecoveryNoticeAttemptOutcome::ConflictingEvidence->value,
                     DB::table('recovery_notice_delivery_attempt_history')->where('attempt_id', $attemptId->value)->orderByDesc('sequence')->value('outcome'));
@@ -3535,6 +3543,34 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             self::fail('The controlled Recovery Notice Attempt fixture did not roll back.');
         } catch (\RuntimeException $exception) {
             self::assertSame('rollback controlled Recovery Notice Attempt fixture', $exception->getMessage());
+        }
+        try {
+            DB::transaction(function () use ($notice): void {
+                $route = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
+                    RecoveryNoticePurposeContract::PURPOSE, $notice->principal->contextKind,
+                    $notice->principal->contextId, 1, 1, CanonicalIdentifier::generate(), 1, 'fixture.route', 1);
+                $admission = new class implements RecoveryNoticeDispatchAdmission
+                {
+                    public function assertCurrent(RecoveryNoticeIntent $intent,
+                        ProviderRouteSelectionCandidate $route): void {}
+                };
+                $ledger = new RecoveryNoticeAttemptLedger($admission, app(RecoveryNoticeProviderOutcomeAuditor::class));
+                $attemptId = $ledger->prepare($notice, $route);
+                $ledger->beginDispatch($notice, $attemptId, $route);
+                $ledger->recordSubmission($attemptId,
+                    new ProviderEmailSubmissionResult(ProviderEmailSubmissionState::AcceptedWithoutDeliveryConfirmation, 202));
+                $attempt = DB::table('recovery_notice_delivery_attempts')->where('id', $attemptId->value)->sole();
+                $ledger->reconcile($attemptId, new ProviderEmailEvidenceResult($attempt->attempt_reference,
+                    ProviderEmailEvidenceState::ConfirmedDelivered, 'fixture-provider-reference'));
+                self::assertSame(RecoveryNoticeAttemptOutcome::ConfirmedDelivered->value,
+                    DB::table('recovery_notice_delivery_attempts')->where('id', $attemptId->value)->value('outcome'));
+                self::assertSame(RecoveryNoticeDeliveryState::Completed->value,
+                    DB::table('recovery_notice_deliveries')->where('id', $notice->deliveryId)->value('state'));
+                throw new \RuntimeException('rollback controlled delivered Attempt fixture');
+            });
+            self::fail('The controlled delivered Attempt fixture did not roll back.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('rollback controlled delivered Attempt fixture', $exception->getMessage());
         }
         $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $actor->account));
         self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());

@@ -234,6 +234,17 @@ final class ProviderEmailAdapterTest extends TestCase
         self::assertCount(3, Http::recorded());
     }
 
+    public function test_confirmed_non_delivery_evidence_requires_an_exact_provider_reference(): void
+    {
+        $result = new ProviderEmailEvidenceResult(
+            'attempt-04d-1', ProviderEmailEvidenceState::ConfirmedNonDelivery, 'provider-bounce-04d-1');
+
+        self::assertSame(ProviderEmailEvidenceState::ConfirmedNonDelivery, $result->state);
+
+        $this->expectException(\InvalidArgumentException::class);
+        new ProviderEmailEvidenceResult('attempt-04d-1', ProviderEmailEvidenceState::ConfirmedNonDelivery);
+    }
+
     public function test_provider_email_evidence_result_requires_a_valid_attempt_reference(): void
     {
         $result = new ProviderEmailEvidenceResult('attempt-04d-1', ProviderEmailEvidenceState::OutcomeUnknown);

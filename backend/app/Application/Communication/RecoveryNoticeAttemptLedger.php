@@ -145,6 +145,11 @@ final class RecoveryNoticeAttemptLedger
                 && $row['provider_reference'] === $result->providerReference) {
                 return;
             }
+            if ($result->state === ProviderEmailEvidenceState::ConfirmedNonDelivery
+                && $row['outcome'] === RecoveryNoticeAttemptOutcome::ConfirmedNonDelivery->value
+                && $row['provider_reference'] === $result->providerReference) {
+                return;
+            }
             $this->appendObservation($row, RecoveryNoticeAttemptOutcome::ConflictingEvidence, $result->providerReference,
                 'late_terminal_evidence');
             $this->auditOutcome($attempt, RecoveryNoticeAttemptOutcome::ConflictingEvidence);
@@ -161,6 +166,16 @@ final class RecoveryNoticeAttemptLedger
             $this->transitionDelivery($attempt, RecoveryNoticeDeliveryState::AwaitingEvidence, RecoveryNoticeDeliveryState::Completed,
                 'delivery_confirmed');
             $this->auditOutcome($attempt, RecoveryNoticeAttemptOutcome::ConfirmedDelivered);
+
+            return;
+        }
+
+        if ($result->state === ProviderEmailEvidenceState::ConfirmedNonDelivery) {
+            $this->transitionLocked($row, RecoveryNoticeAttemptState::Closed, RecoveryNoticeAttemptOutcome::ConfirmedNonDelivery,
+                $result->providerReference, 'non_delivery_confirmed');
+            $this->transitionDelivery($attempt, RecoveryNoticeDeliveryState::AwaitingEvidence, RecoveryNoticeDeliveryState::Failed,
+                'provider_non_delivery');
+            $this->auditOutcome($attempt, RecoveryNoticeAttemptOutcome::ConfirmedNonDelivery);
 
             return;
         }
