@@ -39,5 +39,29 @@ final class PlatformSettingDefinitions
                 acceptance: 'MPI.R004, SPI.R007, OIP.R008, BUI.R013',
             ));
         }
+
+        foreach ([
+            'platform.date_display_format' => 'DD/MM/YYYY',
+            'platform.time_display_format' => '12-hour AM/PM',
+            'platform.week_start_day' => 'Monday',
+            'platform.general_working_week' => 'Monday-Saturday',
+            'platform.general_weekly_holiday' => 'Sunday',
+            'platform.financial_year' => 'April-March',
+        ] as $key => $value) {
+            $configuration->register(new SettingDefinition(
+                key: $key,
+                owner: 'platform',
+                source: 'Master §6B.3(B), §6B.3(F)',
+                type: 'string',
+                default: $value,
+                contexts: ['main', 'provider', 'organization', 'unit'],
+                inheritable: false,
+                overridable: false,
+                version: 1,
+                initialCategory: 'approved-default',
+                authority: 'Stable Core',
+                acceptance: 'MPI.R004, MPI.R006–R007',
+            ));
+        }
     }
 }
