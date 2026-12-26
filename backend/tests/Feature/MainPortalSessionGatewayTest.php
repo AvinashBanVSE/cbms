@@ -126,6 +126,28 @@ final class MainPortalSessionGatewayTest extends TestCase
         (new MainPortalSessionGateway($ownerLedger))->assertOwnerSession(
             $fixture['target'], $ingress, $fixture['account'], $session, $secret,
         );
+
+        $sessionLedger = $this->createMock(MainPortalSessionOperations::class);
+        $sessionLedger->expects(self::once())->method('ownActive')->with($fixture['account'], $session, $secret)
+            ->willReturn([['id' => $session->value, 'client' => 'web', 'current' => true]]);
+        self::assertSame([['id' => $session->value, 'client' => 'web', 'current' => true]], (new MainPortalSessionGateway($sessionLedger))->ownSessions(
+            $fixture['target'], $ingress, $fixture['account'], $session, $secret,
+        ));
+
+        $logoutAllLedger = $this->createMock(MainPortalSessionOperations::class);
+        $logoutAllLedger->expects(self::once())->method('logoutAll')->with($fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa');
+        (new MainPortalSessionGateway($logoutAllLedger))->logoutAll(
+            $fixture['target'], $ingress, $fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa',
+        );
+
+        $selected = CanonicalIdentifier::generate();
+        $revokeLedger = $this->createMock(MainPortalSessionOperations::class);
+        $revokeLedger->expects(self::once())->method('revokeOwn')->with(
+            $fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa', [$selected],
+        );
+        (new MainPortalSessionGateway($revokeLedger))->revokeOwn(
+            $fixture['target'], $ingress, $fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa', [$selected],
+        );
     }
 
     public function test_gateway_fails_closed_for_non_platform_or_uninstalled_target(): void

@@ -33,4 +33,29 @@ interface MainPortalSessionOperations
         CanonicalIdentifier $id,
         #[SensitiveParameter] string $secret,
     ): void;
+
+    /** @return list<array{id: string, client?: string, current: bool}> */
+    public function ownActive(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+    ): array;
+
+    public function logoutAll(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+    ): void;
+
+    /** @param non-empty-list<CanonicalIdentifier> $targets */
+    public function revokeOwn(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+        array $targets,
+    ): void;
 }

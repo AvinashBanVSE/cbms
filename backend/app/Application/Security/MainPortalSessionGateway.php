@@ -76,6 +76,47 @@ final readonly class MainPortalSessionGateway
         }
     }
 
+    /** @return list<array{id: string, client?: string, current: bool}> */
+    public function ownSessions(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+    ): array {
+        $this->assertInstalledMainPortal($target, $ingress, $account);
+
+        return $this->sessions->ownActive($account, $session, $secret);
+    }
+
+    public function logoutAll(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode = null,
+    ): void {
+        $this->assertInstalledMainPortal($target, $ingress, $account);
+        $this->sessions->logoutAll($account, $session, $secret, $password, $mfaCode);
+    }
+
+    /** @param non-empty-list<CanonicalIdentifier> $sessions */
+    public function revokeOwn(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+        array $sessions,
+    ): void {
+        $this->assertInstalledMainPortal($target, $ingress, $account);
+        $this->sessions->revokeOwn($account, $current, $secret, $password, $mfaCode, $sessions);
+    }
+
     private function assertInstalledMainPortal(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,
