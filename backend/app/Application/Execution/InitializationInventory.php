@@ -82,4 +82,23 @@ final readonly class InitializationInventory
     {
         return $this->operations->get($operation, $context)->requiredSettings;
     }
+
+    /**
+     * Source-linked registered operation metadata for the exact context.
+     * This is not an authorization, readiness or execution result.
+     *
+     * @return list<array{key:string, owner:string, source:string, contexts:list<string>, requiredSettings:list<string>, authoritySource:string, recordFamily:?string}>
+     */
+    public function operations(string $context): array
+    {
+        return array_map(static fn (RegisteredOperation $operation): array => [
+            'key' => $operation->key,
+            'owner' => $operation->owner,
+            'source' => $operation->source,
+            'contexts' => $operation->contexts,
+            'requiredSettings' => $operation->requiredSettings,
+            'authoritySource' => $operation->authoritySource,
+            'recordFamily' => $operation->recordFamily,
+        ], $this->operations->forContext($context));
+    }
 }

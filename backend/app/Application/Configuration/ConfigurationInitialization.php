@@ -96,6 +96,18 @@ final readonly class ConfigurationInitialization implements CredentialSetupPolic
     }
 
     /**
+     * Return the canonical operation catalogue for a context without granting authority.
+     * The protected overview uses this to identify source-owned contracts; readiness remains
+     * operation-specific and must still be evaluated by the owning operation.
+     *
+     * @return list<array{key:string, owner:string, source:string, contexts:list<string>, requiredSettings:list<string>, authoritySource:string, recordFamily:?string}>
+     */
+    public function operations(string $context): array
+    {
+        return $this->inventory->operations($context);
+    }
+
+    /**
      * The owner reader validates applicability, inheritance, overrides and current qualification.
      * Missing evidence fails closed. Invoke inside the operation's owning transaction.
      *

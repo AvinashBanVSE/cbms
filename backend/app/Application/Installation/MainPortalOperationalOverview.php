@@ -19,7 +19,7 @@ final readonly class MainPortalOperationalOverview
     ) {}
 
     /**
-     * @return array{target: string, portal: string, owner: string, installation: string, generation: int, settings: list<array<string, mixed>>}
+     * @return array{target: string, portal: string, owner: string, installation: string, generation: int, settings: list<array<string, mixed>>, operations: list<array<string, mixed>>}
      */
     public function read(CanonicalIdentifier $target): array
     {
@@ -50,6 +50,7 @@ final readonly class MainPortalOperationalOverview
                 'installation' => 'installed',
                 'generation' => (int) $portal->generation,
                 'settings' => $this->configuration->settings(CanonicalIdentifier::fromString($portal->id)),
+                'operations' => $this->configuration->operations('main'),
             ];
         }, 3);
     }

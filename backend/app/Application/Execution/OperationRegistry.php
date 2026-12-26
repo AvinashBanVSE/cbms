@@ -45,4 +45,22 @@ final class OperationRegistry
 
         return $operation;
     }
+
+    /**
+     * Return the registered metadata applicable to one exact context.
+     * Registration is descriptive only; this does not grant authority or mark an operation ready.
+     *
+     * @return list<RegisteredOperation>
+     */
+    public function forContext(string $context): array
+    {
+        if (! in_array($context, ['main', 'provider', 'organization', 'unit'], true)) {
+            throw new InvalidArgumentException('Invalid operation context.');
+        }
+
+        return array_values(array_filter(
+            $this->operations,
+            static fn (RegisteredOperation $operation): bool => in_array($context, $operation->contexts, true),
+        ));
+    }
 }

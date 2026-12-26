@@ -809,6 +809,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('DD/MM/YYYY', $settings['platform.date_display_format']['effective']);
         self::assertSame('April-March', $settings['platform.financial_year']['effective']);
         self::assertTrue($settings['platform.date_display_format']['currentResolved']);
+        $operations = array_column($overview['operations'], null, 'key');
+        self::assertArrayHasKey('sessions.protected_emergency_revoke', $operations);
+        self::assertSame(['main'], $operations['sessions.protected_emergency_revoke']['contexts']);
+        self::assertSame('protected-owner-console', $operations['sessions.protected_emergency_revoke']['authoritySource']);
+        self::assertArrayHasKey('accounts.recover', $operations);
+        self::assertContains('main', $operations['accounts.recover']['contexts']);
+        self::assertArrayNotHasKey('unit_identity.view', $operations);
         self::assertArrayNotHasKey('secret', $overview);
         self::assertSame($before, DB::table('execution_attempts')->count());
     }
