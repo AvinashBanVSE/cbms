@@ -41,10 +41,26 @@ $requiredFields = [
     'source_refs', 'test_refs', 'integration', 'publication_ci', 'remaining', 'dependency',
     'independent_acceptance', 'closure_criteria',
 ];
+$repositoryRoot = dirname(__DIR__, 2);
 
 $fail = static function (string $message): never {
     fwrite(STDERR, $message."\n");
     exit(2);
+};
+
+$referencePath = static function (mixed $reference): ?string {
+    if (! is_string($reference) || trim($reference) === '') {
+        return null;
+    }
+
+    $path = trim($reference);
+    $path = preg_split('/\s+§/u', $path, 2)[0] ?? $path;
+    $path = preg_split('/::|#/u', $path, 2)[0] ?? $path;
+    if (preg_match('/^(.*\.(?:md|php|sh|json|yml|yaml|xml))(?:\s.*)?$/u', $path, $matches) === 1) {
+        $path = $matches[1];
+    }
+
+    return trim($path) === '' ? null : trim($path);
 };
 
 if (($matrix['version'] ?? null) !== 1 || ! in_array($matrix['inventory_status'] ?? null, $inventoryStates, true)) {
@@ -95,8 +111,28 @@ foreach ($packages as $package) {
             || ! is_array($requirement['test_refs'])) {
             $fail("{$packageName} requirement {$id} has invalid ownership, status or references.");
         }
+        foreach (['source_refs', 'test_refs'] as $referenceField) {
+            foreach ($requirement[$referenceField] as $reference) {
+                $path = $referencePath($reference);
+                if ($path === null || str_starts_with($path, '/') || preg_match('#(^|/)\.\.?(/|$)#', $path) === 1) {
+                    $fail("{$packageName} requirement {$id} has an invalid {$referenceField} path.");
+                }
+                $absolutePath = realpath($repositoryRoot.'/'.$path);
+                if ($absolutePath === false || ! str_starts_with($absolutePath, $repositoryRoot.'/')) {
+                    $fail("{$packageName} requirement {$id} references a missing {$referenceField} file: {$path}.");
+                }
+            }
+        }
+        if ($requirement['verification'] === 'VERIFIED'
+            && $requirement['implementation'] !== 'IMPLEMENTED') {
+            $fail("{$packageName} requirement {$id} claims verification without implementation closure.");
+        }
         if ($requirement['acceptance'] === 'ACCEPTED' && $requirement['independent_acceptance'] !== 'RECORDED') {
             $fail("{$packageName} requirement {$id} claims acceptance without recorded independent acceptance.");
+        }
+        if ($requirement['acceptance'] === 'ACCEPTED'
+            && ($requirement['implementation'] !== 'IMPLEMENTED' || $requirement['verification'] !== 'VERIFIED')) {
+            $fail("{$packageName} requirement {$id} claims acceptance before implementation and verification closure.");
         }
         $counts['total']++;
         $counts['implemented'] += $requirement['implementation'] === 'IMPLEMENTED' ? 1 : 0;
