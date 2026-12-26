@@ -805,6 +805,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('installed', $overview['installation']);
         self::assertGreaterThanOrEqual(1, $overview['generation']);
         self::assertArrayHasKey('credential.setup_mode', array_column($overview['settings'], null, 'key'));
+        $settings = array_column($overview['settings'], null, 'key');
+        self::assertSame('DD/MM/YYYY', $settings['platform.date_display_format']['effective']);
+        self::assertSame('April-March', $settings['platform.financial_year']['effective']);
+        self::assertTrue($settings['platform.date_display_format']['currentResolved']);
         self::assertArrayNotHasKey('secret', $overview);
         self::assertSame($before, DB::table('execution_attempts')->count());
     }

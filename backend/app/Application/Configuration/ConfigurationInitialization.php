@@ -41,7 +41,10 @@ final readonly class ConfigurationInitialization implements CredentialSetupPolic
             $nonSessionResolved = 0;
             foreach ($this->inventory->settings($context) as $entry) {
                 $key = $entry['key'];
-                if (! is_string($key) || $entry['owner'] !== 'security') {
+                if (! is_string($key) || ! in_array($entry['owner'], ['platform', 'security'], true)) {
+                    continue;
+                }
+                if ($entry['owner'] === 'platform') {
                     continue;
                 }
                 if (! str_starts_with($key, 'session.')) {
@@ -82,7 +85,9 @@ final readonly class ConfigurationInitialization implements CredentialSetupPolic
             foreach ($this->inventory->settings($context, $effective) as $entry) {
                 $key = $entry['key'];
                 $entries[] = [...$entry, 'scope' => $scope->value,
-                    'currentResolved' => isset($metadata[$key]) || $entry['initialCategory'] === 'fixed',
+                    'currentResolved' => isset($metadata[$key])
+                        || ($entry['owner'] === 'platform'
+                            && in_array($entry['initialCategory'], ['fixed', 'approved-default'], true)),
                     ...($metadata[$key] ?? [])];
             }
 
