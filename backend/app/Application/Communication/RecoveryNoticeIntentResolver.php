@@ -10,6 +10,7 @@ use App\Application\Execution\ExecutionTransaction;
 use App\Application\Security\SecurityAccounts;
 use App\Application\Security\SecurityEventContracts;
 use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -33,6 +34,16 @@ final class RecoveryNoticeIntentResolver
     {
         $rows = DB::table('required_recovery_communication_intents as i')
             ->join('recovery_notice_deliveries as d', 'd.intent_id', '=', 'i.id')
+            ->join('communication_messages as msg', function (JoinClause $join): void {
+                $join->on('msg.id', '=', 'd.message_id')
+                    ->where('msg.template_identity', RecoveryNoticePurposeContract::IDENTITY)
+                    ->where('msg.template_version', RecoveryNoticePurposeContract::VERSION)
+                    ->where('msg.channel', RecoveryNoticePurposeContract::CHANNEL)
+                    ->where('msg.purpose', RecoveryNoticePurposeContract::PURPOSE)
+                    ->where('msg.language', RecoveryNoticePurposeContract::LANGUAGE)
+                    ->where('msg.content_format', 'plain_text')
+                    ->where('msg.content_hash', hash('sha256', RecoveryNoticePurposeContract::CONTENT));
+            })
             ->join('durable_outbox as o', 'o.id', '=', 'i.outbox_event_id')
             ->join('execution_attempts as a', 'a.id', '=', 'o.attempt_id')
             ->join('mandatory_audit as u', 'u.attempt_id', '=', 'a.id')
