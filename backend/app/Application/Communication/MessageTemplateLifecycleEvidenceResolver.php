@@ -263,7 +263,7 @@ final readonly class MessageTemplateLifecycleEvidenceResolver
         $scope = ['communication_message_templates', 'communication_message_template_variants',
             'communication_message_template_variant_versions', 'communication_message_template_effective_versions'];
         $limitations = ['provider registrations are not bound to message templates in the current model',
-            'message and pending-delivery records are not implemented'];
+            'Recovery Notice delivery and attempt records are not bound to message templates in the current model'];
         $snapshot = ['template_id' => $templateId, 'variants' => $variants, 'versions' => $versionRows,
             'effective_selections' => $effective, 'scope' => $scope, 'limitations' => $limitations];
 

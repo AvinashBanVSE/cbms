@@ -73,7 +73,7 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
             ->where('action', 'activated')->value('snapshot'), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame($activation['lifecycle_evidence']['applicability']['reference'], $activation['applicability_reference']);
         self::assertSame('valid', $activation['lifecycle_evidence']['validation']['result']);
-        self::assertContains('message and pending-delivery records are not implemented',
+        self::assertContains('Recovery Notice delivery and attempt records are not bound to message templates in the current model',
             $activation['lifecycle_evidence']['impact_review']['limitations']);
         self::assertSame(3, $store->transition($template, 2, LogicalMessageTemplateState::Inactive, $actor,
             'stop new selection'));
