@@ -54,4 +54,34 @@ final readonly class MainPortalOperationalOverview
             ];
         }, 3);
     }
+
+    /**
+     * Read the current exact setting prerequisites for one registered Main operation.
+     * The owner-supplied reader remains responsible for authoritative current facts.
+     * No authority, route, handler or serving readiness is granted by this projection.
+     *
+     * @return array{target:string, operation:string, context:string, state:string, prerequisites:list<array{key:string, state:string, definitionVersion:int, valueVersion:?int}>}
+     */
+    public function readOperationPrerequisites(CanonicalIdentifier $target, string $operation, callable $readCurrent): array
+    {
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalSetupOverview);
+
+        return DB::transaction(function () use ($target, $operation, $readCurrent): array {
+            $portal = DB::table('main_portal_identity as portal')
+                ->join('installation_controls as control', 'control.target_id', '=', 'portal.target_id')
+                ->where('portal.target_id', $target->value)->where('control.state', 'installed')
+                ->sharedLock()->first(['portal.id']);
+            if ($portal === null || ! is_string($portal->id)) {
+                throw new InvalidArgumentException('Main Portal overview unavailable.');
+            }
+
+            $projection = $this->configuration->prerequisiteProjection(
+                $operation,
+                CanonicalIdentifier::fromString($portal->id),
+                $readCurrent,
+            );
+
+            return ['target' => $target->value, ...$projection];
+        }, 3);
+    }
 }

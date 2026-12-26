@@ -124,6 +124,23 @@ final readonly class ConfigurationInitialization implements CredentialSetupPolic
     }
 
     /**
+     * Return the exact registered prerequisite projection for one operation.
+     * This reports current setting facts only; it does not evaluate authority, route
+     * qualification, installation, or serving readiness.
+     *
+     * @return array{operation:string, context:string, state:string, prerequisites:list<array{key:string, state:string, definitionVersion:int, valueVersion:?int}>}
+     */
+    public function prerequisiteProjection(string $operation, CanonicalIdentifier $scope, callable $readCurrent): array
+    {
+        SessionSettings::serializePolicy();
+        $owner = $this->scopes->resolve($scope);
+        $context = in_array($owner->type, ['distributor', 'shop'], true) ? 'unit' : $owner->type;
+
+        return $this->inventory->prerequisiteProjection($operation, $context,
+            fn (string $key): EffectiveSetting => $readCurrent($key, $scope));
+    }
+
+    /**
      * Resolve the ordinary policy already read by the owning setup operation.
      * Channel qualification and actual delivery remain with the owning adapter.
      *

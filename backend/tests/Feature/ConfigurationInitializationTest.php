@@ -80,4 +80,25 @@ final class ConfigurationInitializationTest extends TestCase
         $inventory->currentPrerequisites('fixture.setup', 'provider',
             static fn (string $key): EffectiveSetting => new EffectiveSetting($key, 'email', 'override', 2, 1));
     }
+
+    public function test_operation_prerequisite_projection_is_fail_closed_and_not_authorization(): void
+    {
+        $configuration = app(TypedConfiguration::class);
+        $operations = new OperationRegistry($configuration);
+        $operations->register(new RegisteredOperation('fixture.setup', 'security', 'Master §15.11.4', ['main'],
+            ['credential.setup_mode', 'credential.setup_channel']));
+        $inventory = new InitializationInventory($configuration, $operations);
+        $resolved = $inventory->prerequisiteProjection('fixture.setup', 'main',
+            static fn (string $key): EffectiveSetting => $configuration->resolve($key, 'main'));
+
+        self::assertSame('satisfied', $resolved['state']);
+        self::assertSame(['credential.setup_mode', 'credential.setup_channel'], array_column($resolved['prerequisites'], 'key'));
+        self::assertSame(['resolved', 'resolved'], array_column($resolved['prerequisites'], 'state'));
+        self::assertSame(1, $resolved['prerequisites'][0]['valueVersion']);
+
+        $unavailable = $inventory->prerequisiteProjection('fixture.setup', 'main',
+            static fn (string $key): EffectiveSetting => throw new InvalidArgumentException('Current fact unavailable.'));
+        self::assertSame('unsatisfied', $unavailable['state']);
+        self::assertSame(['unavailable', 'unavailable'], array_column($unavailable['prerequisites'], 'state'));
+    }
 }

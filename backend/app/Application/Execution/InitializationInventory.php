@@ -77,6 +77,46 @@ final readonly class InitializationInventory
         return $values;
     }
 
+    /**
+     * Project exact registered prerequisites without turning the inventory into an
+     * authorization or execution engine. Invalid or unavailable current facts are
+     * represented as unavailable and keep the dependent operation fail-closed.
+     *
+     * @param  callable(string): EffectiveSetting  $readCurrent
+     * @return array{operation:string, context:string, state:string, prerequisites:list<array{key:string, state:string, definitionVersion:int, valueVersion:?int}>}
+     */
+    public function prerequisiteProjection(string $operation, string $context, callable $readCurrent): array
+    {
+        $registered = $this->operations->get($operation, $context);
+        $prerequisites = [];
+        $satisfied = true;
+        foreach ($registered->requiredSettings as $key) {
+            $state = 'resolved';
+            $valueVersion = null;
+            try {
+                $current = $readCurrent($key);
+                $this->validateCurrent($key, $current);
+                $valueVersion = $current->valueVersion;
+            } catch (InvalidArgumentException) {
+                $state = 'unavailable';
+                $satisfied = false;
+            }
+            $prerequisites[] = [
+                'key' => $key,
+                'state' => $state,
+                'definitionVersion' => $this->configuration->definition($key)->version,
+                'valueVersion' => $valueVersion,
+            ];
+        }
+
+        return [
+            'operation' => $registered->key,
+            'context' => $context,
+            'state' => $satisfied ? 'satisfied' : 'unsatisfied',
+            'prerequisites' => $prerequisites,
+        ];
+    }
+
     /** @return list<string> The exact registered setting dependencies; not an authorization result. */
     public function requiredBefore(string $operation, string $context): array
     {

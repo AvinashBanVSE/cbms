@@ -816,6 +816,13 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertArrayHasKey('accounts.recover', $operations);
         self::assertContains('main', $operations['accounts.recover']['contexts']);
         self::assertArrayNotHasKey('unit_identity.view', $operations);
+        $projection = (new MainPortalOperationalOverview(app(ConfigurationInitialization::class), $console))
+            ->readOperationPrerequisites(CanonicalIdentifier::fromString($target), 'accounts.recover',
+                static fn (string $key, CanonicalIdentifier $scope): mixed => throw new InvalidArgumentException('Missing prerequisite.'));
+        self::assertSame('accounts.recover', $projection['operation']);
+        self::assertSame('main', $projection['context']);
+        self::assertSame('satisfied', $projection['state']);
+        self::assertSame([], $projection['prerequisites']);
         self::assertArrayNotHasKey('secret', $overview);
         self::assertSame($before, DB::table('execution_attempts')->count());
     }
