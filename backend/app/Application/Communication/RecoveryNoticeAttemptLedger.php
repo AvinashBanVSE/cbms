@@ -110,6 +110,18 @@ final class RecoveryNoticeAttemptLedger
         $this->transitionDelivery($attempt, RecoveryNoticeDeliveryState::Pending, RecoveryNoticeDeliveryState::Processing, 'dispatch_admitted');
     }
 
+    /** Permanently closes an exact pre-dispatch Attempt without creating an external effect. */
+    public function cancelPrepared(CanonicalIdentifier $attempt, string $reason = 'dispatch_cutoff'): void
+    {
+        if (! in_array($reason, ['dispatch_cutoff', 'dispatch_not_started'], true)) {
+            throw new InvalidArgumentException('Recovery Notice Attempt cancellation reason is not registered.');
+        }
+
+        $this->requireTransaction();
+        $this->transition($attempt, RecoveryNoticeAttemptState::Prepared, RecoveryNoticeAttemptState::Cancelled,
+            RecoveryNoticeAttemptOutcome::NotDispatched, null, $reason);
+    }
+
     public function recordSubmission(CanonicalIdentifier $attempt, ProviderEmailSubmissionResult $result): void
     {
         $row = $this->lockAttempt($attempt);

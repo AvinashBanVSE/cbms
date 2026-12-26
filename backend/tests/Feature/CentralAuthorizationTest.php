@@ -3572,6 +3572,40 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         } catch (\RuntimeException $exception) {
             self::assertSame('rollback controlled delivered Attempt fixture', $exception->getMessage());
         }
+        try {
+            DB::transaction(function () use ($notice): void {
+                $route = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
+                    RecoveryNoticePurposeContract::PURPOSE, $notice->principal->contextKind,
+                    $notice->principal->contextId, 1, 1, CanonicalIdentifier::generate(), 1, 'fixture.route', 1);
+                $admission = new class implements RecoveryNoticeDispatchAdmission
+                {
+                    public function assertCurrent(RecoveryNoticeIntent $intent,
+                        ProviderRouteSelectionCandidate $route): void {}
+                };
+                $ledger = new RecoveryNoticeAttemptLedger($admission, app(RecoveryNoticeProviderOutcomeAuditor::class));
+                $cancelled = $ledger->prepare($notice, $route);
+                $ledger->cancelPrepared($cancelled, 'dispatch_cutoff');
+                self::assertSame(RecoveryNoticeAttemptState::Cancelled->value,
+                    DB::table('recovery_notice_delivery_attempts')->where('id', $cancelled->value)->value('state'));
+                self::assertSame(RecoveryNoticeAttemptOutcome::NotDispatched->value,
+                    DB::table('recovery_notice_delivery_attempts')->where('id', $cancelled->value)->value('outcome'));
+                self::assertSame('dispatch_cutoff', DB::table('recovery_notice_delivery_attempt_history')
+                    ->where('attempt_id', $cancelled->value)->orderByDesc('sequence')->value('reason'));
+
+                $replacement = $ledger->prepare($notice, $route);
+                self::assertNotSame($cancelled->value, $replacement->value);
+                try {
+                    $ledger->beginDispatch($notice, $cancelled, $route);
+                    self::fail('A cancelled Recovery Notice Attempt became dispatchable.');
+                } catch (InvalidArgumentException $exception) {
+                    self::assertSame('Recovery Notice Attempt is unavailable.', $exception->getMessage());
+                }
+                throw new \RuntimeException('rollback controlled cancelled Attempt fixture');
+            });
+            self::fail('The controlled cancelled Attempt fixture did not roll back.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('rollback controlled cancelled Attempt fixture', $exception->getMessage());
+        }
         $this->deny(fn () => (new RecoveryNoticeIntentResolver)->resolve(CanonicalIdentifier::fromString($intent->id), $actor->account));
         self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
         // A successful administrative recovery cannot produce an unverified
