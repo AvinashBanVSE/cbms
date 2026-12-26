@@ -57,6 +57,25 @@ final readonly class MainPortalSessionGateway
         $this->sessions->logout($account, $session, $secret);
     }
 
+    /** Verify the protected Owner identity after normal session admission; no session is issued here. */
+    public function assertOwnerSession(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+    ): void {
+        $portal = $this->assertInstalledMainPortal($target, $ingress, $account);
+        $this->sessions->assertCurrent($account, $session, $secret);
+
+        $protected = DB::table('protected_root_identity as root')
+            ->join('main_portal_identity as portal', 'portal.id', '=', 'root.portal_id')
+            ->where('portal.id', $portal)->where('root.account_id', $account->value)->exists();
+        if (! $protected) {
+            throw new InvalidArgumentException('Protected Main Portal owner unavailable.');
+        }
+    }
+
     private function assertInstalledMainPortal(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,

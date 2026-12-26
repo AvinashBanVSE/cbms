@@ -27,4 +27,10 @@ interface MainPortalSessionOperations
         CanonicalIdentifier $id,
         #[SensitiveParameter] string $secret,
     ): void;
+
+    public function assertCurrent(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $id,
+        #[SensitiveParameter] string $secret,
+    ): void;
 }

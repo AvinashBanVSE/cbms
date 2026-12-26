@@ -120,6 +120,12 @@ final class MainPortalSessionGatewayTest extends TestCase
         (new MainPortalSessionGateway($logoutLedger))->logout(
             $fixture['target'], $ingress, $fixture['account'], $session, $secret,
         );
+
+        $ownerLedger = $this->createMock(MainPortalSessionOperations::class);
+        $ownerLedger->expects(self::once())->method('assertCurrent')->with($fixture['account'], $session, $secret);
+        (new MainPortalSessionGateway($ownerLedger))->assertOwnerSession(
+            $fixture['target'], $ingress, $fixture['account'], $session, $secret,
+        );
     }
 
     public function test_gateway_fails_closed_for_non_platform_or_uninstalled_target(): void
@@ -151,6 +157,33 @@ final class MainPortalSessionGatewayTest extends TestCase
             $target,
             CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1),
             CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'gateway-session-secret',
+        );
+    }
+
+    public function test_gateway_rejects_an_installed_main_account_without_protected_owner_identity(): void
+    {
+        $fixture = $this->installedMain();
+        $ordinary = CanonicalIdentifier::generate();
+        $now = now();
+        DB::statement('SET CONSTRAINTS ALL DEFERRED');
+        DB::table('user_masters')->insert([
+            'id' => $ordinary->value, 'email' => $ordinary->value.'@example.test',
+            'email_verified' => true, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $portal = DB::table('main_portal_identity')->where('target_id', $fixture['target']->value)->value('id');
+        DB::table('main_account_bindings')->insert([
+            'user_id' => $ordinary->value, 'portal_id' => $portal, 'created_at' => $now,
+        ]);
+
+        $ledger = $this->createMock(MainPortalSessionOperations::class);
+        $ledger->expects(self::once())->method('assertCurrent')->with(
+            $ordinary, self::isInstanceOf(CanonicalIdentifier::class), 'owner-session-secret',
+        );
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Protected Main Portal owner unavailable.');
+        (new MainPortalSessionGateway($ledger))->assertOwnerSession(
+            $fixture['target'], CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1),
+            $ordinary, CanonicalIdentifier::generate(), 'owner-session-secret',
         );
     }
 }
