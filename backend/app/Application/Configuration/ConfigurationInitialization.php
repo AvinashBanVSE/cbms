@@ -128,6 +128,7 @@ final readonly class ConfigurationInitialization implements CredentialSetupPolic
      * This reports current setting facts only; it does not evaluate authority, route
      * qualification, installation, or serving readiness.
      *
+     * @param  callable(string, CanonicalIdentifier): EffectiveSetting  $readCurrent
      * @return array{operation:string, context:string, state:string, prerequisites:list<array{key:string, state:string, definitionVersion:int, valueVersion:?int}>}
      */
     public function prerequisiteProjection(string $operation, CanonicalIdentifier $scope, callable $readCurrent): array
