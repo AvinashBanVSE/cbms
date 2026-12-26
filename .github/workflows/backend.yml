@@ -39,6 +39,17 @@ jobs:
       - uses: ramsey/composer-install@a8d0d959dab41457692a5e2041bd9b757a119e3f
         with:
           working-directory: backend
+      - name: Classify change scope (fail-safe, reporting only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          base_revision="${{ github.event.before }}"
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            base_revision="${{ github.event.pull_request.base.sha }}"
+          fi
+          classification=$(bash tools/classify-change.sh "$base_revision" "$GITHUB_SHA")
+          printf 'Change classification: %s\n' "$classification"
+          printf 'No mandatory qualification gate is skipped by this classification.\n'
       - name: Provision isolated PostgreSQL roles
         shell: bash
         run: |
