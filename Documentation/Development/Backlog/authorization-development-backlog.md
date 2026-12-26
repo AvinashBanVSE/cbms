@@ -16,7 +16,7 @@ The existing Goal remains **ACTIVE**. The Owner-approved performance amendment i
 
 ### Permanent remediation tracking — helper, verification tiers and requirement matrix
 
-The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references and the rule that no row is accepted without recorded independent acceptance or verified implementation. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **31 observed rows across 15 packages**, but every package denominator is explicitly **PROVISIONAL**; the validator therefore emits counts and no unsupported completion percentages.
+The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, forward coverage of every explicit stable ID in the Foundation Map and the rule that no row is accepted without recorded independent acceptance or verified implementation. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **412 rows across 15 packages**, including **387/387 explicit Foundation Map stable IDs** plus exact clause locators; every package denominator is explicitly **PROVISIONAL** because non-ID normative clauses and reverse semantic reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
 
 The external qualification helper is **EXTERNALLY BLOCKED for permanent revision management**, not for the current Goal. Direct inspection identified `/workspace/.cbms-backend-qualification/backend` as the entry point, with `ci-steps.py`, `receipt.py`, `results.py` and the guarded pre-push hook. It hard-codes the trusted `.github/workflows/backend.yml` checksum `3f84a5ebd4e5e13727b3ceb8da067b89c0579e929c9118fe88cd957663c4d50c` and binds receipts to exact source, tree, helper inputs, branch and clean state. No version-controlled source repository, provisioning manifest or maintenance owner for that mounted helper is exposed by the authorized checkout or available environment tools. Therefore no checksum, hook, workflow or trust baseline was edited. The minimum external action is for the helper maintainer to publish a reviewed compatible helper bundle or approved trust-baseline rotation, then verify a fresh environment provisioning, accepted and rejected revision cases, exact-source receipt binding and unchanged mandatory security gates. Current development continues using the unchanged trusted helper and fail-closed provider/serving boundaries.
 
@@ -56,63 +56,10548 @@ The following structured block is part of this sole Status Register; it is not a
       "package": "GF-04D",
       "inventory_status": "PROVISIONAL",
       "requirements": [
-        {"id":"ROADMAP.GF-04D","source":"Greenfield Development Roadmap §4, GF-04D","package":"GF-04D","outcome":"Common Operation Integration Contract with exact writer, reviewer, proof, safety, audit and adverse-path bindings.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-04D","Documentation/Development/Agent-Contracts/agent-contracts.md Common Operation Integration Contract"],"test_refs":["backend/tests/Feature/CentralAuthorizationTest.php","backend/tests/Feature/ApprovalArchitectureTest.php"],"integration":"IN PROGRESS","publication_ci":"Prior exact candidate CI evidence; current source evidence is recorded in this register.","remaining":"Complete requirement-level reconciliation and remaining common operation integrations.","dependency":"GF-04A, GF-04B and GF-04C source contracts and safety gates.","independent_acceptance":"PENDING","closure_criteria":"Every applicable 04D normative obligation has an exact source, test, qualified receipt, exact-head CI and independent review record."}
+        {
+          "id": "AR-01",
+          "source": "[Master §14.8](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#148-trial-and-initial-commercial-activation-1107) AR-01 revised — [Master §14.8](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#148-trial-and-initial-commercial-activation-1107) AR-01 revised",
+          "package": "GF-04D",
+          "outcome": "Initial Trial or valid selected regular Base Plan before first designated account",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "AR-03",
+          "source": "[Master §13.9](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#139-closure-preconditions) AR-03 — [Master §13.9](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#139-closure-preconditions) AR-03",
+          "package": "GF-04D",
+          "outcome": "Pre-activation closure and uncommitted preparation cancellation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "AR-04",
+          "source": "[Master §14.5-A](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#145-a-capacity-lifecycle-and-over-allocation-1106) AR-04 — [Master §14.5-A](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#145-a-capacity-lifecycle-and-over-allocation-1106) AR-04",
+          "package": "GF-04D",
+          "outcome": "Pre-activation allocation and reservation lifecycle",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "BUI.R001",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R002",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R003",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R004",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R005",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R006",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R007",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R008",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R009",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R010",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R011",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R012",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.R016",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030",
+          "package": "GF-04D",
+          "outcome": "Combined capacity, independent commercial/module eligibility and operation readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "BUI.R017",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030",
+          "package": "GF-04D",
+          "outcome": "Combined capacity, independent commercial/module eligibility and operation readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "BUI.R021",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030",
+          "package": "GF-04D",
+          "outcome": "Combined capacity, independent commercial/module eligibility and operation readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "BUI.S001",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S002",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S003",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S004",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S005",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S006",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S007",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S008",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S009",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S010",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R001–R006 / BUI.S001–S010",
+          "package": "GF-04D",
+          "outcome": "Exact Parent, terminal units, identity and ownership; authenticated creation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S011",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S012",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S013",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S014",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S015",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S016",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S017",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S018",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R007–R012 / BUI.S011–S018",
+          "package": "GF-04D",
+          "outcome": "Initial unit role, existing/new Customer account, atomic records and exact authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "BUI.S023",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030",
+          "package": "GF-04D",
+          "outcome": "Combined capacity, independent commercial/module eligibility and operation readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "BUI.S024",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030",
+          "package": "GF-04D",
+          "outcome": "Combined capacity, independent commercial/module eligibility and operation readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "BUI.S025",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030",
+          "package": "GF-04D",
+          "outcome": "Combined capacity, independent commercial/module eligibility and operation readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "BUI.S026",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030",
+          "package": "GF-04D",
+          "outcome": "Combined capacity, independent commercial/module eligibility and operation readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "BUI.S027",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030",
+          "package": "GF-04D",
+          "outcome": "Combined capacity, independent commercial/module eligibility and operation readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "BUI.S030",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R016–R017,R021 / BUI.S023–S027,S030",
+          "package": "GF-04D",
+          "outcome": "Combined capacity, independent commercial/module eligibility and operation readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "OIP.R001",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.R002",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.R003",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.R004",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.R005",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.R006",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.R011",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023",
+          "package": "GF-04D",
+          "outcome": "Organization-first creation, realized network and unit administration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "OIP.R012",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025",
+          "package": "GF-04D",
+          "outcome": "Independent commercial capacity, domain ownership and operation-specific readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "OIP.R013",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023",
+          "package": "GF-04D",
+          "outcome": "Organization-first creation, realized network and unit administration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "OIP.R014",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023",
+          "package": "GF-04D",
+          "outcome": "Organization-first creation, realized network and unit administration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "OIP.R015",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025",
+          "package": "GF-04D",
+          "outcome": "Independent commercial capacity, domain ownership and operation-specific readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "OIP.R019",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025",
+          "package": "GF-04D",
+          "outcome": "Independent commercial capacity, domain ownership and operation-specific readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "OIP.S001",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S002",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S003",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S004",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S005",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S006",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S007",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S008",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S009",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S010",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S011",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S012",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R001–R006 / OIP.S001–S012",
+          "package": "GF-04D",
+          "outcome": "Exact Organization/Tenant, authenticated direct or independent eligible Provider creation, initial account and ordinary proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "OIP.S017",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023",
+          "package": "GF-04D",
+          "outcome": "Organization-first creation, realized network and unit administration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "OIP.S018",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023",
+          "package": "GF-04D",
+          "outcome": "Organization-first creation, realized network and unit administration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "OIP.S019",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025",
+          "package": "GF-04D",
+          "outcome": "Independent commercial capacity, domain ownership and operation-specific readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "OIP.S020",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025",
+          "package": "GF-04D",
+          "outcome": "Independent commercial capacity, domain ownership and operation-specific readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "OIP.S021",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023",
+          "package": "GF-04D",
+          "outcome": "Organization-first creation, realized network and unit administration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "OIP.S022",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023",
+          "package": "GF-04D",
+          "outcome": "Organization-first creation, realized network and unit administration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "OIP.S023",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R011,R013–R014 / OIP.S017–S018,S021–S023",
+          "package": "GF-04D",
+          "outcome": "Organization-first creation, realized network and unit administration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "OIP.S024",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025",
+          "package": "GF-04D",
+          "outcome": "Independent commercial capacity, domain ownership and operation-specific readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "OIP.S025",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R012,R015,R019 / OIP.S019–S020,S024–S025",
+          "package": "GF-04D",
+          "outcome": "Independent commercial capacity, domain ownership and operation-specific readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "ROADMAP.GF-04D",
+          "source": "Greenfield Development Roadmap §4, GF-04D",
+          "package": "GF-04D",
+          "outcome": "Common Operation Integration Contract with exact writer, reviewer, proof, safety, audit and adverse-path bindings.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-04D",
+            "Documentation/Development/Agent-Contracts/agent-contracts.md Common Operation Integration Contract"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/CentralAuthorizationTest.php",
+            "backend/tests/Feature/ApprovalArchitectureTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Prior exact candidate CI evidence; current source evidence is recorded in this register.",
+          "remaining": "Complete requirement-level reconciliation and remaining common operation integrations.",
+          "dependency": "GF-04A, GF-04B and GF-04C source contracts and safety gates.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every applicable 04D normative obligation has an exact source, test, qualified receipt, exact-head CI and independent review record.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        },
+        {
+          "id": "SPI.R001",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.R002",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.R003",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.R004",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.R005",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.R010",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.R011",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.R015",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.R016",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.S001",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.S002",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.S003",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.S004",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.S005",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.S006",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.S007",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.S008",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.S009",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R001–R005 / SPI.S001–S009",
+          "package": "GF-04D",
+          "outcome": "Authenticated creation, required identity; ownership recorded separately, exact initial Provider account, ordinary proof and committed code",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SPI.S016",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.S017",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.S018",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.S019",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.S020",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.S021",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SPI.S027",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R010–R011,R015–R016 / SPI.S016–S021,S027",
+          "package": "GF-04D",
+          "outcome": "Commercial readiness, capacity, authority and customer onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "SUP.R001",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R002",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R003",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R004",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R005",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R006",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R007",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R008",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R009",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R010",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R011",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R012",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R013",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R014",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R015",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R016",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R017",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R018",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R019",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R020",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R021",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R022",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R023",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R024",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R025",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R026",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R027",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R028",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R029",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R030",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R031",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R032",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R033",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R034",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R035",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R036",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R037",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R038",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R039",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R040",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R041",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R042",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R043",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R044",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R045",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R046",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R047",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R048",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R049",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R050",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R051",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R052",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R053",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R054",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R055",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R056",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R057",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.R058",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S001",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S002",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S003",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S004",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S005",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S006",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S007",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S008",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S009",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S010",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S011",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S012",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S013",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S014",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S015",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S016",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S017",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S018",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S019",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S020",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S021",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S022",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S023",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S024",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S025",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S026",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S027",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S028",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S029",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S030",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S031",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S032",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S033",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S034",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S035",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S036",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S037",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S038",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S039",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S040",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S041",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S042",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S043",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S044",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S045",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S046",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S047",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S048",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S049",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S050",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S051",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S052",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S053",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S054",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S055",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S056",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S057",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S058",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S059",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S060",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S061",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S062",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S063",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SUP.S064",
+          "source": "[Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064 — [Group 15](../../Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md) SUP.R001–R058 / SUP.S001–S064",
+          "package": "GF-04D",
+          "outcome": "Ticket, IAR, SLA, intake, complaint, attachment, incident, knowledge, authorization and continuity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Group-15/15-Support-Service-Desk-and-Ticket-Management.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        }
       ]
     },
     {
       "package": "GF-05A",
       "inventory_status": "PROVISIONAL",
       "requirements": [
-        {"id":"AR-02","source":"Foundation Requirement Map, AR-02 / Group 12 §8.1","package":"GF-05A","outcome":"Protected-purpose route qualification and post-commit dispatch remain fail-closed until authentic provider evidence exists.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md AR-02","Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md §8.1"],"test_refs":["backend/tests/Feature/ProviderConfigurationPersistenceTest.php","backend/tests/Feature/MailjetProviderConfigurationQualificationProbeTest.php"],"integration":"IN PROGRESS","publication_ci":"Qualified non-serving evidence exists; provider qualification is not claimed.","remaining":"Persisted route/credential/recipient/dispatch evidence and authentic provider qualification.","dependency":"GF-04D operation bindings and external provider evidence.","independent_acceptance":"PENDING","closure_criteria":"Exact route, provider evidence, secure credential reference and dispatch admission are independently reviewed and qualified."},
-        {"id":"CPR.R023","source":"Group 12 §8, CPR.R023","package":"GF-05A","outcome":"Persist exact Delivery, Message, Attempt, route version, credential generation and idempotency reference before dispatch.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md CPR.R023"],"test_refs":["backend/tests/Feature/CentralAuthorizationTest.php","backend/tests/Feature/ProviderConfigurationPersistenceTest.php"],"integration":"IN PROGRESS","publication_ci":"Exact source qualification and CI are recorded per batch in this register.","remaining":"Complete all protected-purpose route and current dispatch-admission producers.","dependency":"Persisted route, credential-reference and provider qualification records.","independent_acceptance":"PENDING","closure_criteria":"All exact records and pre-dispatch fences are source-bound, regression-tested and independently accepted."},
-        {"id":"CPR.R031","source":"Group 12 §8, CPR.R031","package":"GF-05A","outcome":"Keep initial security communications purpose-specific, no-link and independent from ordinary preferences or provider rules.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md CPR.R031"],"test_refs":["backend/tests/Feature/CentralAuthorizationTest.php","backend/tests/Feature/ProviderConfigurationPersistenceTest.php"],"integration":"IN PROGRESS","publication_ci":"Non-serving source evidence is qualified; live provider delivery is not.","remaining":"Reconcile provider-neutral contract with qualified route and delivery evidence.","dependency":"CPR.R001–R035 exact lifecycle and provider evidence.","independent_acceptance":"PENDING","closure_criteria":"Security communication purpose, recipient, content and route remain exact under all dispatch entry paths."}
+        {
+          "id": "AR-02",
+          "source": "Foundation Requirement Map, AR-02 / Group 12 §8.1",
+          "package": "GF-05A",
+          "outcome": "Protected-purpose route qualification and post-commit dispatch remain fail-closed until authentic provider evidence exists.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md AR-02",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md §8.1"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProviderConfigurationPersistenceTest.php",
+            "backend/tests/Feature/MailjetProviderConfigurationQualificationProbeTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Qualified non-serving evidence exists; provider qualification is not claimed.",
+          "remaining": "Persisted route/credential/recipient/dispatch evidence and authentic provider qualification.",
+          "dependency": "GF-04D operation bindings and external provider evidence.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact route, provider evidence, secure credential reference and dispatch admission are independently reviewed and qualified.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05A",
+            "GF-06C",
+            "GF-06D",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "CPR.R023",
+          "source": "Group 12 §8, CPR.R023",
+          "package": "GF-05A",
+          "outcome": "Persist exact Delivery, Message, Attempt, route version, credential generation and idempotency reference before dispatch.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md CPR.R023"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/CentralAuthorizationTest.php",
+            "backend/tests/Feature/ProviderConfigurationPersistenceTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Exact source qualification and CI are recorded per batch in this register.",
+          "remaining": "Complete all protected-purpose route and current dispatch-admission producers.",
+          "dependency": "Persisted route, credential-reference and provider qualification records.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "All exact records and pre-dispatch fences are source-bound, regression-tested and independently accepted.",
+          "related_packages": [
+            "GF-05A"
+          ]
+        },
+        {
+          "id": "CPR.R031",
+          "source": "Group 12 §8, CPR.R031",
+          "package": "GF-05A",
+          "outcome": "Keep initial security communications purpose-specific, no-link and independent from ordinary preferences or provider rules.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md CPR.R031"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/CentralAuthorizationTest.php",
+            "backend/tests/Feature/ProviderConfigurationPersistenceTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Non-serving source evidence is qualified; live provider delivery is not.",
+          "remaining": "Reconcile provider-neutral contract with qualified route and delivery evidence.",
+          "dependency": "CPR.R001–R035 exact lifecycle and provider evidence.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Security communication purpose, recipient, content and route remain exact under all dispatch entry paths.",
+          "related_packages": [
+            "GF-05A"
+          ]
+        }
       ]
     },
     {
       "package": "GF-05B",
       "inventory_status": "PROVISIONAL",
       "requirements": [
-        {"id":"INS.R001","source":"Group 04 §11, INS.R001","package":"GF-05B","outcome":"Use one protected first-installation singleton with exact target, installation controls and protected-owner boundary.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md §11 INS.R001"],"test_refs":["backend/tests/Feature/ProtectedInstallationFoundationTest.php"],"integration":"IN PROGRESS","publication_ci":"Existing non-serving foundation tests and exact CI evidence are preserved.","remaining":"Complete authorized installation execution, proof and recovery integration.","dependency":"GF-04D, protected communication qualification and authorized console producer.","independent_acceptance":"PENDING","closure_criteria":"Atomic install, protected identity and lifecycle gates pass all INS scenarios with independent review."},
-        {"id":"INS.R018","source":"Group 04 §11, INS.R018","package":"GF-05B","outcome":"Commit required installation identity, owner binding, credentials, MFA, role and evidence as one integrity boundary.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R018"],"test_refs":["backend/tests/Feature/ProtectedInstallationFoundationTest.php","backend/tests/Feature/AtomicCreationContractTest.php"],"integration":"IN PROGRESS","publication_ci":"Foundation contract evidence is separate from actual serving qualification.","remaining":"Implement the authorized atomic installation producer and failure injection scenarios.","dependency":"Authorized protected console producer and qualified protected-purpose route.","independent_acceptance":"PENDING","closure_criteria":"No partial live owner exists after any injected failure; successful install has every required record."},
-        {"id":"INS.R023","source":"Group 04 §11, INS.R023","package":"GF-05B","outcome":"Hand over or retrieve the committed immutable User Code only to the verified intended Owner, without issuing a session.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R023"],"test_refs":["backend/tests/Feature/ProtectedInstallationFoundationTest.php","backend/tests/Feature/MainPortalSessionGatewayTest.php"],"integration":"IN PROGRESS","publication_ci":"Non-serving handover boundary evidence is retained; console serving is open.","remaining":"Connect verified console handover/retrieval to the qualified installation outcome.","dependency":"INS.R018, INS.R021 and protected console authorization.","independent_acceptance":"PENDING","closure_criteria":"Wrong subject, lost response and replay cases deny safely; no secret or normal session is exposed."},
-        {"id":"INS.R024","source":"Group 04 §11, INS.R024","package":"GF-05B","outcome":"Allow only existing protected-owner console recovery; never create, replace or reinstall the owner.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R024"],"test_refs":["backend/tests/Feature/ProtectedInstallationFoundationTest.php","backend/tests/Feature/CentralAuthorizationTest.php"],"integration":"IN PROGRESS","publication_ci":"Existing recovery boundaries remain non-serving and independently unaccepted.","remaining":"Complete authorized recovery producer and session/history effects.","dependency":"Protected installation integrity and separately authorized console entry.","independent_acceptance":"PENDING","closure_criteria":"Missing/foreign owner recovery is denied; existing identity and history are preserved."},
-        {"id":"INS.R025","source":"Group 04 §11, INS.R025","package":"GF-05B","outcome":"Record installation/recovery actor, target, authorization, state, reason and outcome without secrets.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R025"],"test_refs":["backend/tests/Feature/ProtectedInstallationFoundationTest.php","backend/tests/Feature/ExecutionIntegrityTest.php"],"integration":"IN PROGRESS","publication_ci":"Audit/integrity tests are covered by qualified candidate suites.","remaining":"Bind actual console installation and recovery records to final operation evidence.","dependency":"INS.R018–R024 and Group 13 retention contracts.","independent_acceptance":"PENDING","closure_criteria":"Required success and rejection evidence is durable, safe and independently reviewed."}
+        {
+          "id": "INS.R001",
+          "source": "Group 04 §11, INS.R001",
+          "package": "GF-05B",
+          "outcome": "Use one protected first-installation singleton with exact target, installation controls and protected-owner boundary.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md §11 INS.R001"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProtectedInstallationFoundationTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Existing non-serving foundation tests and exact CI evidence are preserved.",
+          "remaining": "Complete authorized installation execution, proof and recovery integration.",
+          "dependency": "GF-04D, protected communication qualification and authorized console producer.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Atomic install, protected identity and lifecycle gates pass all INS scenarios with independent review.",
+          "related_packages": [
+            "GF-05B"
+          ]
+        },
+        {
+          "id": "INS.R018",
+          "source": "Group 04 §11, INS.R018",
+          "package": "GF-05B",
+          "outcome": "Commit required installation identity, owner binding, credentials, MFA, role and evidence as one integrity boundary.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R018"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
+            "backend/tests/Feature/AtomicCreationContractTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Foundation contract evidence is separate from actual serving qualification.",
+          "remaining": "Implement the authorized atomic installation producer and failure injection scenarios.",
+          "dependency": "Authorized protected console producer and qualified protected-purpose route.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "No partial live owner exists after any injected failure; successful install has every required record.",
+          "related_packages": [
+            "GF-05B"
+          ]
+        },
+        {
+          "id": "INS.R023",
+          "source": "Group 04 §11, INS.R023",
+          "package": "GF-05B",
+          "outcome": "Hand over or retrieve the committed immutable User Code only to the verified intended Owner, without issuing a session.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R023"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
+            "backend/tests/Feature/MainPortalSessionGatewayTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Non-serving handover boundary evidence is retained; console serving is open.",
+          "remaining": "Connect verified console handover/retrieval to the qualified installation outcome.",
+          "dependency": "INS.R018, INS.R021 and protected console authorization.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Wrong subject, lost response and replay cases deny safely; no secret or normal session is exposed.",
+          "related_packages": [
+            "GF-05B"
+          ]
+        },
+        {
+          "id": "INS.R024",
+          "source": "Group 04 §11, INS.R024",
+          "package": "GF-05B",
+          "outcome": "Allow only existing protected-owner console recovery; never create, replace or reinstall the owner.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R024"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
+            "backend/tests/Feature/CentralAuthorizationTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Existing recovery boundaries remain non-serving and independently unaccepted.",
+          "remaining": "Complete authorized recovery producer and session/history effects.",
+          "dependency": "Protected installation integrity and separately authorized console entry.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Missing/foreign owner recovery is denied; existing identity and history are preserved.",
+          "related_packages": [
+            "GF-05B"
+          ]
+        },
+        {
+          "id": "INS.R025",
+          "source": "Group 04 §11, INS.R025",
+          "package": "GF-05B",
+          "outcome": "Record installation/recovery actor, target, authorization, state, reason and outcome without secrets.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R025"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
+            "backend/tests/Feature/ExecutionIntegrityTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Audit/integrity tests are covered by qualified candidate suites.",
+          "remaining": "Bind actual console installation and recovery records to final operation evidence.",
+          "dependency": "INS.R018–R024 and Group 13 retention contracts.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Required success and rejection evidence is durable, safe and independently reviewed.",
+          "related_packages": [
+            "GF-05B"
+          ]
+        }
       ]
     },
     {
       "package": "GF-05C",
       "inventory_status": "PROVISIONAL",
       "requirements": [
-        {"id":"MPI.R001","source":"Master §15.14, MPI.R001","package":"GF-05C","outcome":"Validate exact Main Portal installation inputs using canonical identity, ownership, account and protected security contracts.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R001"],"test_refs":["backend/tests/Feature/ProtectedInstallationFoundationTest.php","backend/tests/Feature/MainPortalSessionGatewayTest.php"],"integration":"IN PROGRESS","publication_ci":"Internal gateway qualification is current; installation producer remains unavailable.","remaining":"Complete actual atomic Main Portal installation and required input collection.","dependency":"GF-05B installation and protected communication prerequisites.","independent_acceptance":"PENDING","closure_criteria":"All required and conditional inputs are validated without invented legal/profile facts."},
-        {"id":"MPI.R003","source":"Master §15.14, MPI.R003","package":"GF-05C","outcome":"Atomically initialize the singleton Main Portal and make only the committed installed outcome available.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R003"],"test_refs":["backend/tests/Feature/ProtectedInstallationFoundationTest.php","backend/tests/Feature/AtomicCreationContractTest.php"],"integration":"IN PROGRESS","publication_ci":"Non-serving installation foundation evidence is qualified; real installation execution is open.","remaining":"Implement protected producer, duplicate/concurrent install and uncertain outcome reconciliation.","dependency":"GF-05B and qualified operation contract.","independent_acceptance":"PENDING","closure_criteria":"Required records, owner authority, credential/MFA, configuration evidence and Installed marker commit atomically."},
-        {"id":"MPI.R006","source":"Master §15.14, MPI.R006","package":"GF-05C","outcome":"Provide a source-linked first-login setup overview using current registered prerequisites without a global setup flag.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R006","backend/app/Application/Installation/MainPortalOperationalOverview.php"],"test_refs":["backend/tests/Feature/CentralAuthorizationTest.php","backend/tests/Feature/MainPortalSessionGatewayTest.php"],"integration":"IN PROGRESS","publication_ci":"Overview and prerequisite projection are qualified as non-serving internal contracts.","remaining":"Expose only after qualified protected HTTP/API producer exists and preserve client boundary for later pass.","dependency":"Installed Main Portal, owner session and operation-specific readiness.","independent_acceptance":"PENDING","closure_criteria":"Overview is persisted/fresh, English, source-linked, resumable and exposes no unqualified operation."},
-        {"id":"MPI.R007","source":"Master §15.14, MPI.R007","package":"GF-05C","outcome":"Evaluate readiness only for the requested exact operation through the existing common operation contract.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R007","backend/app/Application/Configuration/ConfigurationInitialization.php"],"test_refs":["backend/tests/Feature/ConfigurationInitializationTest.php","backend/tests/Feature/CentralAuthorizationTest.php"],"integration":"IN PROGRESS","publication_ci":"Prerequisite projection is exact-source qualified; serving bindings remain open.","remaining":"Bind each eligible operation to actual owner-domain readiness and protected API exposure.","dependency":"GF-04D registered operation contracts and owning package readiness.","independent_acceptance":"PENDING","closure_criteria":"Only affected operations are non-serving when prerequisites fail; no global gate or authority bypass exists."},
-        {"id":"MPI.R008","source":"Master §15.14, MPI.R008","package":"GF-05C","outcome":"Preserve initialization configuration and source-linked readiness across restart and restore.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R008"],"test_refs":["backend/tests/Feature/ProtectedInstallationFoundationTest.php","backend/tests/Feature/ConfigurationInitializationTest.php"],"integration":"IN PROGRESS","publication_ci":"Migration and integrity gates pass; restore/recovery integration remains open.","remaining":"Add authorized restart/restore evidence after installation producer exists.","dependency":"MPI.R003 and GF-10D recovery evidence.","independent_acceptance":"PENDING","closure_criteria":"Committed values and identities survive qualified restart/restore without boot reset or stale serving."},
-        {"id":"IAP.S001","source":"Master §15.13, IAP.S001","package":"GF-05C","outcome":"Verify sole protected Super Administrator identity, installation authority and root safety.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.13 IAP.S001"],"test_refs":["backend/tests/Feature/ProtectedInstallationFoundationTest.php","backend/tests/Feature/CentralAuthorizationTest.php"],"integration":"IN PROGRESS","publication_ci":"Protected root identity and ordinary-account denial are regression-tested; installation completion is open.","remaining":"Complete automatic root qualification at actual installation and future permission exposure.","dependency":"INS.R018 and central evaluator integration.","independent_acceptance":"PENDING","closure_criteria":"Exactly one protected root is installed, ordinary grants cannot substitute, and future registered authority remains governed."},
-        {"id":"SES.R001","source":"Group 04 §8, SES.R001","package":"GF-05C","outcome":"Use one central session/token service across protected Main Portal authentication and self-service session management.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R001","backend/app/Application/Security/SessionLedger.php"],"test_refs":["backend/tests/Feature/AuthenticationSecurityTest.php","backend/tests/Feature/MainPortalSessionGatewayTest.php"],"integration":"IN PROGRESS","publication_ci":"SessionLedger and Main Portal gateway are exact-source qualified; no serving route is claimed.","remaining":"Connect qualified protected HTTP/API and all applicable entry paths.","dependency":"Trusted ingress producer and installed Main Portal.","independent_acceptance":"PENDING","closure_criteria":"Every eligible Main Portal session path uses the same central lifecycle and security evidence."},
-        {"id":"SES.R007","source":"Group 04 §8, SES.R007","package":"GF-05C","outcome":"Provide own active-session projection, current marker and security activity operations for the eligible authenticated user.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R007","backend/app/Application/Security/MainPortalSessionGateway.php"],"test_refs":["backend/tests/Feature/MainPortalSessionGatewayTest.php","backend/tests/Feature/AuthenticationSecurityTest.php"],"integration":"IN PROGRESS","publication_ci":"Gateway delegation is locally qualified; exact-source CI for the current batch is pending.","remaining":"Complete protected API exposure and security-history projection when ingress/installation producers qualify.","dependency":"SES.R008, trusted ingress and owner session.","independent_acceptance":"PENDING","closure_criteria":"Projection is account-bound, server-derived and excludes secrets/foreign sessions."},
-        {"id":"SES.R008","source":"Group 04 §8, SES.R008","package":"GF-05C","outcome":"Require current session and fresh account-bound factors for own-session revocation while preserving current logout semantics.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R008","backend/app/Application/Security/SessionLedger.php"],"test_refs":["backend/tests/Feature/AuthenticationSecurityTest.php","backend/tests/Feature/MainPortalSessionGatewayTest.php"],"integration":"IN PROGRESS","publication_ci":"Canonical SessionLedger operations and gateway delegation are qualified/non-serving.","remaining":"Complete HTTP/API producer and cumulative protected security scenarios.","dependency":"Trusted ingress and exact installed Main binding.","independent_acceptance":"PENDING","closure_criteria":"Stale, foreign, missing-factor and current-session boundary cases deny without extending session lifetime."},
-        {"id":"SES.R029","source":"Group 04 §8, SES.R029","package":"GF-05C","outcome":"Register committed login, revocation and security events with exact purpose and qualified communication contracts.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R029","Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"],"test_refs":["backend/tests/Feature/AuthenticationSecurityTest.php","backend/tests/Feature/ProviderConfigurationPersistenceTest.php"],"integration":"IN PROGRESS","publication_ci":"Event registration and non-serving communication contracts are qualified; provider delivery is open.","remaining":"Bind all Main Portal session events to qualified protected-purpose route evidence.","dependency":"GF-05A provider-neutral route qualification and current sender evidence.","independent_acceptance":"PENDING","closure_criteria":"Events reflect actual committed outcomes, deduplicate safely and never expose secrets or unqualified delivery success."}
+        {
+          "id": "IAP.R001",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R002",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R003",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R004",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R005",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R006",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R007",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012",
+          "package": "GF-05C",
+          "outcome": "Initial Provider/Customer designated account and entity-owned Role, template, scope, grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R008",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012",
+          "package": "GF-05C",
+          "outcome": "Initial Provider/Customer designated account and entity-owned Role, template, scope, grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R009",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012",
+          "package": "GF-05C",
+          "outcome": "Initial Provider/Customer designated account and entity-owned Role, template, scope, grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R010",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.R011",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012",
+          "package": "GF-05C",
+          "outcome": "Initial Provider/Customer designated account and entity-owned Role, template, scope, grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.R012",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012",
+          "package": "GF-05C",
+          "outcome": "Initial Provider/Customer designated account and entity-owned Role, template, scope, grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.R013",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.R014",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.R015",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.R016",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.S001",
+          "source": "Master §15.13, IAP.S001",
+          "package": "GF-05C",
+          "outcome": "Verify sole protected Super Administrator identity, installation authority and root safety.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.13 IAP.S001"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
+            "backend/tests/Feature/CentralAuthorizationTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Protected root identity and ordinary-account denial are regression-tested; installation completion is open.",
+          "remaining": "Complete automatic root qualification at actual installation and future permission exposure.",
+          "dependency": "INS.R018 and central evaluator integration.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exactly one protected root is installed, ordinary grants cannot substitute, and future registered authority remains governed.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.S002",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.S003",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.S004",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.S005",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012",
+          "package": "GF-05C",
+          "outcome": "Initial Provider/Customer designated account and entity-owned Role, template, scope, grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.S006",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012",
+          "package": "GF-05C",
+          "outcome": "Initial Provider/Customer designated account and entity-owned Role, template, scope, grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "IAP.S007",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.S008",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.S009",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.S010",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012",
+          "package": "GF-05C",
+          "outcome": "Initial Provider/Customer designated account and entity-owned Role, template, scope, grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.S011",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.S012",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R007–R009,R011–R012 / IAP.S005–S006,S010,S012",
+          "package": "GF-05C",
+          "outcome": "Initial Provider/Customer designated account and entity-owned Role, template, scope, grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.S013",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R010,R012–R016 / IAP.S007–S013",
+          "package": "GF-05C",
+          "outcome": "Distributor/Shop creation, eligible existing/new Organization holder, independent complete provisioning, capacity and readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "IAP.S014",
+          "source": "[Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014 — [Master §15.13](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1513-initial-administrative-authority-default-administrative-roles-and-business-entity-provisioning-governance-approved) IAP.R001–R006 / IAP.S001–S004,S014",
+          "package": "GF-05C",
+          "outcome": "Protected Super Administrator, installation, central authority, root safety",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "MPI.R001",
+          "source": "Master §15.14, MPI.R001",
+          "package": "GF-05C",
+          "outcome": "Validate exact Main Portal installation inputs using canonical identity, ownership, account and protected security contracts.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R001"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
+            "backend/tests/Feature/MainPortalSessionGatewayTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Internal gateway qualification is current; installation producer remains unavailable.",
+          "remaining": "Complete actual atomic Main Portal installation and required input collection.",
+          "dependency": "GF-05B installation and protected communication prerequisites.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "All required and conditional inputs are validated without invented legal/profile facts.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "MPI.R002",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R003 / MPI.S001–S003 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R003 / MPI.S001–S003",
+          "package": "GF-05C",
+          "outcome": "Protected installation inputs, effective policy, verified User Code handover",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "MPI.R003",
+          "source": "Master §15.14, MPI.R003",
+          "package": "GF-05C",
+          "outcome": "Atomically initialize the singleton Main Portal and make only the committed installed outcome available.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R003"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
+            "backend/tests/Feature/AtomicCreationContractTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Non-serving installation foundation evidence is qualified; real installation execution is open.",
+          "remaining": "Implement protected producer, duplicate/concurrent install and uncertain outcome reconciliation.",
+          "dependency": "GF-05B and qualified operation contract.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Required records, owner authority, credential/MFA, configuration evidence and Installed marker commit atomically.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "MPI.R006",
+          "source": "Master §15.14, MPI.R006",
+          "package": "GF-05C",
+          "outcome": "Provide a source-linked first-login setup overview using current registered prerequisites without a global setup flag.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R006",
+            "backend/app/Application/Installation/MainPortalOperationalOverview.php"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/CentralAuthorizationTest.php",
+            "backend/tests/Feature/MainPortalSessionGatewayTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Overview and prerequisite projection are qualified as non-serving internal contracts.",
+          "remaining": "Expose only after qualified protected HTTP/API producer exists and preserve client boundary for later pass.",
+          "dependency": "Installed Main Portal, owner session and operation-specific readiness.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Overview is persisted/fresh, English, source-linked, resumable and exposes no unqualified operation.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "MPI.R007",
+          "source": "Master §15.14, MPI.R007",
+          "package": "GF-05C",
+          "outcome": "Evaluate readiness only for the requested exact operation through the existing common operation contract.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R007",
+            "backend/app/Application/Configuration/ConfigurationInitialization.php"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ConfigurationInitializationTest.php",
+            "backend/tests/Feature/CentralAuthorizationTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Prerequisite projection is exact-source qualified; serving bindings remain open.",
+          "remaining": "Bind each eligible operation to actual owner-domain readiness and protected API exposure.",
+          "dependency": "GF-04D registered operation contracts and owning package readiness.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Only affected operations are non-serving when prerequisites fail; no global gate or authority bypass exists.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "MPI.R008",
+          "source": "Master §15.14, MPI.R008",
+          "package": "GF-05C",
+          "outcome": "Preserve initialization configuration and source-linked readiness across restart and restore.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R008"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
+            "backend/tests/Feature/ConfigurationInitializationTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Migration and integrity gates pass; restore/recovery integration remains open.",
+          "remaining": "Add authorized restart/restore evidence after installation producer exists.",
+          "dependency": "MPI.R003 and GF-10D recovery evidence.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Committed values and identities survive qualified restart/restore without boot reset or stale serving.",
+          "related_packages": [
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06E",
+            "GF-07A",
+            "GF-07B",
+            "GF-07C",
+            "GF-07D"
+          ]
+        },
+        {
+          "id": "MPI.S001",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R003 / MPI.S001–S003 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R003 / MPI.S001–S003",
+          "package": "GF-05C",
+          "outcome": "Protected installation inputs, effective policy, verified User Code handover",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "MPI.S002",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R003 / MPI.S001–S003 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R003 / MPI.S001–S003",
+          "package": "GF-05C",
+          "outcome": "Protected installation inputs, effective policy, verified User Code handover",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "MPI.S003",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R003 / MPI.S001–S003 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R001–R003 / MPI.S001–S003",
+          "package": "GF-05C",
+          "outcome": "Protected installation inputs, effective policy, verified User Code handover",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "SES.R001",
+          "source": "Group 04 §8, SES.R001",
+          "package": "GF-05C",
+          "outcome": "Use one central session/token service across protected Main Portal authentication and self-service session management.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R001",
+            "backend/app/Application/Security/SessionLedger.php"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/AuthenticationSecurityTest.php",
+            "backend/tests/Feature/MainPortalSessionGatewayTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "SessionLedger and Main Portal gateway are exact-source qualified; no serving route is claimed.",
+          "remaining": "Connect qualified protected HTTP/API and all applicable entry paths.",
+          "dependency": "Trusted ingress producer and installed Main Portal.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every eligible Main Portal session path uses the same central lifecycle and security evidence.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R002",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R003",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R004",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R005",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R006",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R007",
+          "source": "Group 04 §8, SES.R007",
+          "package": "GF-05C",
+          "outcome": "Provide own active-session projection, current marker and security activity operations for the eligible authenticated user.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R007",
+            "backend/app/Application/Security/MainPortalSessionGateway.php"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/MainPortalSessionGatewayTest.php",
+            "backend/tests/Feature/AuthenticationSecurityTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Gateway delegation is locally qualified; exact-source CI for the current batch is pending.",
+          "remaining": "Complete protected API exposure and security-history projection when ingress/installation producers qualify.",
+          "dependency": "SES.R008, trusted ingress and owner session.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Projection is account-bound, server-derived and excludes secrets/foreign sessions.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R008",
+          "source": "Group 04 §8, SES.R008",
+          "package": "GF-05C",
+          "outcome": "Require current session and fresh account-bound factors for own-session revocation while preserving current logout semantics.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R008",
+            "backend/app/Application/Security/SessionLedger.php"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/AuthenticationSecurityTest.php",
+            "backend/tests/Feature/MainPortalSessionGatewayTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Canonical SessionLedger operations and gateway delegation are qualified/non-serving.",
+          "remaining": "Complete HTTP/API producer and cumulative protected security scenarios.",
+          "dependency": "Trusted ingress and exact installed Main binding.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Stale, foreign, missing-factor and current-session boundary cases deny without extending session lifetime.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R009",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R010",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R011",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R012",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R013",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R014",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R015",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R016",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R017",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R018",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R019",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R020",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R021",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R022",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R023",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R024",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R025",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R026",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R027",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R028",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R029",
+          "source": "Group 04 §8, SES.R029",
+          "package": "GF-05C",
+          "outcome": "Register committed login, revocation and security events with exact purpose and qualified communication contracts.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R029",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/AuthenticationSecurityTest.php",
+            "backend/tests/Feature/ProviderConfigurationPersistenceTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Event registration and non-serving communication contracts are qualified; provider delivery is open.",
+          "remaining": "Bind all Main Portal session events to qualified protected-purpose route evidence.",
+          "dependency": "GF-05A provider-neutral route qualification and current sender evidence.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Events reflect actual committed outcomes, deduplicate safely and never expose secrets or unqualified delivery success.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R030",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R031",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R032",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.R033",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S001",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S002",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S003",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S004",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S005",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S006",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S007",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S008",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S009",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S010",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S011",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S012",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S013",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S014",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S015",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S016",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S017",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S018",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S019",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S020",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S021",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S022",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S023",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S024",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S025",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S026",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S027",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S028",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S029",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S030",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S031",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S032",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S033",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S034",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S035",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S036",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S037",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S038",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S039",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S040",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S041",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "SES.S042",
+          "source": "[04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11 — [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.08 / SES.R001–R033, SES.S001–S042; Master 15.11",
+          "package": "GF-05C",
+          "outcome": "Own and admin session management, limits, lifecycle, token rotation, bulk and security history",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B",
+            "GF-05C",
+            "GF-06C",
+            "GF-06D"
+          ]
+        }
       ]
     },
     {
       "package": "GF-06A",
       "inventory_status": "PROVISIONAL",
       "requirements": [
-        {"id":"MPI.R004","source":"Master §15.14, MPI.R004","package":"GF-06A","outcome":"Maintain one source-linked initialization inventory for settings, operations, authority and readiness.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R004","backend/app/Application/Execution/InitializationInventory.php"],"test_refs":["backend/tests/Feature/ConfigurationInitializationTest.php","backend/tests/Feature/CentralAuthorizationTest.php"],"integration":"IN PROGRESS","publication_ci":"Source-approved defaults and overview projections have qualified checkpoints.","remaining":"Complete applicable settings/reference-data obligations and owner APIs.","dependency":"GF-05C installed Main Portal and operation contracts.","independent_acceptance":"PENDING","closure_criteria":"Inventory entries resolve to canonical owners, versions, applicability and evidence without duplicate definitions."},
-        {"id":"MPI.R009","source":"Master §15.14, MPI.R009","package":"GF-06A","outcome":"Expose only implemented, qualified and eligible configuration capabilities from the Main Portal inventory.","implementation":"PARTIAL","verification":"PARTIALLY VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R009"],"test_refs":["backend/tests/Feature/ConfigurationInitializationTest.php","backend/tests/Feature/CentralAuthorizationTest.php"],"integration":"IN PROGRESS","publication_ci":"Non-serving configuration inventory evidence is preserved.","remaining":"Complete effective settings and source-approved reference-data integration.","dependency":"GF-05C overview/readiness and GF-04D authorized setting operations.","independent_acceptance":"PENDING","closure_criteria":"No unqualified or unregistered capability appears as serving or writable."}
+        {
+          "id": "BUI.R013",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022",
+          "package": "GF-06A",
+          "outcome": "Canonical settings, common overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06A"
+          ]
+        },
+        {
+          "id": "BUI.R014",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022",
+          "package": "GF-06A",
+          "outcome": "Canonical settings, common overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06A"
+          ]
+        },
+        {
+          "id": "BUI.R015",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022",
+          "package": "GF-06A",
+          "outcome": "Canonical settings, common overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06A"
+          ]
+        },
+        {
+          "id": "BUI.S019",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022",
+          "package": "GF-06A",
+          "outcome": "Canonical settings, common overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06A"
+          ]
+        },
+        {
+          "id": "BUI.S020",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022",
+          "package": "GF-06A",
+          "outcome": "Canonical settings, common overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06A"
+          ]
+        },
+        {
+          "id": "BUI.S021",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022",
+          "package": "GF-06A",
+          "outcome": "Canonical settings, common overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06A"
+          ]
+        },
+        {
+          "id": "BUI.S022",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R013–R015 / BUI.S019–S022",
+          "package": "GF-06A",
+          "outcome": "Canonical settings, common overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06A"
+          ]
+        },
+        {
+          "id": "MPI.R004",
+          "source": "Master §15.14, MPI.R004",
+          "package": "GF-06A",
+          "outcome": "Maintain one source-linked initialization inventory for settings, operations, authority and readiness.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R004",
+            "backend/app/Application/Execution/InitializationInventory.php"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ConfigurationInitializationTest.php",
+            "backend/tests/Feature/CentralAuthorizationTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Source-approved defaults and overview projections have qualified checkpoints.",
+          "remaining": "Complete applicable settings/reference-data obligations and owner APIs.",
+          "dependency": "GF-05C installed Main Portal and operation contracts.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Inventory entries resolve to canonical owners, versions, applicability and evidence without duplicate definitions.",
+          "related_packages": [
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06E",
+            "GF-07A",
+            "GF-07B",
+            "GF-07C",
+            "GF-07D"
+          ]
+        },
+        {
+          "id": "MPI.R005",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R005,R008 / MPI.S004–S006 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R005,R008 / MPI.S004–S006",
+          "package": "GF-06A",
+          "outcome": "Initial configuration and record inventory, registration, defaults and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06E",
+            "GF-07A",
+            "GF-07B",
+            "GF-07C",
+            "GF-07D"
+          ]
+        },
+        {
+          "id": "MPI.R009",
+          "source": "Master §15.14, MPI.R009",
+          "package": "GF-06A",
+          "outcome": "Expose only implemented, qualified and eligible configuration capabilities from the Main Portal inventory.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R009"
+          ],
+          "test_refs": [
+            "backend/tests/Feature/ConfigurationInitializationTest.php",
+            "backend/tests/Feature/CentralAuthorizationTest.php"
+          ],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Non-serving configuration inventory evidence is preserved.",
+          "remaining": "Complete effective settings and source-approved reference-data integration.",
+          "dependency": "GF-05C overview/readiness and GF-04D authorized setting operations.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "No unqualified or unregistered capability appears as serving or writable.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "MPI.S004",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R005,R008 / MPI.S004–S006 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R005,R008 / MPI.S004–S006",
+          "package": "GF-06A",
+          "outcome": "Initial configuration and record inventory, registration, defaults and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06E",
+            "GF-07A",
+            "GF-07B",
+            "GF-07C",
+            "GF-07D"
+          ]
+        },
+        {
+          "id": "MPI.S005",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R005,R008 / MPI.S004–S006 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R005,R008 / MPI.S004–S006",
+          "package": "GF-06A",
+          "outcome": "Initial configuration and record inventory, registration, defaults and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06E",
+            "GF-07A",
+            "GF-07B",
+            "GF-07C",
+            "GF-07D"
+          ]
+        },
+        {
+          "id": "MPI.S006",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R005,R008 / MPI.S004–S006 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R004–R005,R008 / MPI.S004–S006",
+          "package": "GF-06A",
+          "outcome": "Initial configuration and record inventory, registration, defaults and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06E",
+            "GF-07A",
+            "GF-07B",
+            "GF-07C",
+            "GF-07D"
+          ]
+        },
+        {
+          "id": "MPI.S007",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R006–R007,R009 / MPI.S007–S010 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R006–R007,R009 / MPI.S007–S010",
+          "package": "GF-06A",
+          "outcome": "First-login setup overview and operation-specific readiness through onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "MPI.S008",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R006–R007,R009 / MPI.S007–S010 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R006–R007,R009 / MPI.S007–S010",
+          "package": "GF-06A",
+          "outcome": "First-login setup overview and operation-specific readiness through onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "MPI.S009",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R006–R007,R009 / MPI.S007–S010 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R006–R007,R009 / MPI.S007–S010",
+          "package": "GF-06A",
+          "outcome": "First-login setup overview and operation-specific readiness through onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "MPI.S010",
+          "source": "[Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R006–R007,R009 / MPI.S007–S010 — [Master §15.14](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1514-main-portal-initialization-and-operational-configuration-governance-approved) MPI.R006–R007,R009 / MPI.S007–S010",
+          "package": "GF-06A",
+          "outcome": "First-login setup overview and operation-specific readiness through onboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C",
+            "GF-06A",
+            "GF-06B",
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "OIP.R007",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016",
+          "package": "GF-06A",
+          "outcome": "Canonical inventory, settings, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "OIP.R008",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016",
+          "package": "GF-06A",
+          "outcome": "Canonical inventory, settings, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "OIP.R009",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016",
+          "package": "GF-06A",
+          "outcome": "Canonical inventory, settings, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "OIP.R010",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016",
+          "package": "GF-06A",
+          "outcome": "Canonical inventory, settings, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "OIP.S013",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016",
+          "package": "GF-06A",
+          "outcome": "Canonical inventory, settings, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "OIP.S014",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016",
+          "package": "GF-06A",
+          "outcome": "Canonical inventory, settings, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "OIP.S015",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016",
+          "package": "GF-06A",
+          "outcome": "Canonical inventory, settings, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "OIP.S016",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R007–R010 / OIP.S013–S016",
+          "package": "GF-06A",
+          "outcome": "Canonical inventory, settings, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "SPI.R006",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026",
+          "package": "GF-06A",
+          "outcome": "Source-linked inventory, defaults, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "SPI.R007",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026",
+          "package": "GF-06A",
+          "outcome": "Source-linked inventory, defaults, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "SPI.R008",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026",
+          "package": "GF-06A",
+          "outcome": "Source-linked inventory, defaults, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "SPI.R009",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026",
+          "package": "GF-06A",
+          "outcome": "Source-linked inventory, defaults, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "SPI.S010",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026",
+          "package": "GF-06A",
+          "outcome": "Source-linked inventory, defaults, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "SPI.S011",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026",
+          "package": "GF-06A",
+          "outcome": "Source-linked inventory, defaults, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "SPI.S012",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026",
+          "package": "GF-06A",
+          "outcome": "Source-linked inventory, defaults, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "SPI.S013",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026",
+          "package": "GF-06A",
+          "outcome": "Source-linked inventory, defaults, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "SPI.S026",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R006–R009 / SPI.S010–S013,S026",
+          "package": "GF-06A",
+          "outcome": "Source-linked inventory, defaults, first-login overview and synchronization",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06A",
+            "GF-06B"
+          ]
+        }
       ]
     },
-    {"package":"GF-06B","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-06B","source":"Greenfield Development Roadmap §4, GF-06B","package":"GF-06B","outcome":"Provider-neutral file, storage, metadata and shared projection infrastructure.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-06B"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable until package entry prerequisites are met.","remaining":"Create validated requirement inventory and implementation after GF-05C/GF-06A prerequisites.","dependency":"GF-04B and GF-05C.","independent_acceptance":"PENDING","closure_criteria":"Roadmap deliverable and every applicable normative storage/projection obligation are implemented and independently reviewed."}]},
-    {"package":"GF-06C","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-06C","source":"Greenfield Development Roadmap §4, GF-06C","package":"GF-06C","outcome":"Provider-neutral communication and notification services for eligible operations.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-06C"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable until GF-05A and GF-06A/B prerequisites qualify.","remaining":"Reconcile atomic communication inventory and expand the validated requirement set.","dependency":"GF-05A, GF-06A and GF-06B.","independent_acceptance":"PENDING","closure_criteria":"Eligible communication operations use qualified contracts and authentic evidence."}]},
-    {"package":"GF-06D","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-06D","source":"Greenfield Development Roadmap §4, GF-06D","package":"GF-06D","outcome":"Operational communication/support infrastructure and qualified failure/recovery behavior.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-06D"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable until documented prerequisites qualify.","remaining":"Expand atomic inventory before implementation.","dependency":"GF-05A, GF-06A and GF-06C.","independent_acceptance":"PENDING","closure_criteria":"All applicable operational communication and recovery obligations are source-bound and verified."}]},
-    {"package":"GF-06E","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-06E","source":"Greenfield Development Roadmap §4, GF-06E","package":"GF-06E","outcome":"Protected Support implementation and operation contracts.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-06E"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable until Support prerequisites qualify.","remaining":"Expand Group 15 atomic requirement inventory.","dependency":"GF-05C, GF-06D and documented support prerequisites.","independent_acceptance":"PENDING","closure_criteria":"Support operations, isolation and evidence are implemented and independently reviewed."}]},
-    {"package":"GF-07A","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-07A","source":"Greenfield Development Roadmap §4, GF-07A","package":"GF-07A","outcome":"Earliest eligible commercial/platform capability after prerequisites.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07A"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable.","remaining":"Establish exact normative package inventory after GF-04D/GF-06A prerequisites.","dependency":"GF-04D and GF-06A.","independent_acceptance":"PENDING","closure_criteria":"All applicable GF-07A obligations are atomically implemented, verified and reviewed."}]},
-    {"package":"GF-07B","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-07B","source":"Greenfield Development Roadmap §4, GF-07B","package":"GF-07B","outcome":"Commercial/catalogue capability under approved prerequisites.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07B"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable.","remaining":"Reconcile exact commercial/catalogue requirements.","dependency":"GF-07A and roadmap commercial prerequisites.","independent_acceptance":"PENDING","closure_criteria":"All applicable catalogue/commercial obligations are source-bound and reviewed."}]},
-    {"package":"GF-07C","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-07C","source":"Greenfield Development Roadmap §4, GF-07C","package":"GF-07C","outcome":"Subscription and entitlement capability under approved prerequisites.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07C"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable.","remaining":"Reconcile exact subscription/entitlement requirements.","dependency":"GF-07A/B and roadmap subscription prerequisites.","independent_acceptance":"PENDING","closure_criteria":"All applicable subscription/entitlement obligations are implemented and independently reviewed."}]},
-    {"package":"GF-07D","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-07D","source":"Greenfield Development Roadmap §4, GF-07D","package":"GF-07D","outcome":"Module and capacity capability under approved prerequisites.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07D"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable.","remaining":"Reconcile exact module/capacity requirements.","dependency":"GF-07A–GF-07C and capacity contracts.","independent_acceptance":"PENDING","closure_criteria":"All applicable module/capacity obligations are implemented and independently reviewed."}]},
-    {"package":"GF-07E","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-07E","source":"Greenfield Development Roadmap §4, GF-07E","package":"GF-07E","outcome":"Eligible integrated platform/commercial operations.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07E"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable.","remaining":"Reconcile exact integration requirements after GF-07A–D.","dependency":"GF-07A–GF-07D, GF-06D and integration evidence.","independent_acceptance":"PENDING","closure_criteria":"Integrated operations and cross-package evidence pass all applicable gates."}]},
-    {"package":"GF-07F","inventory_status":"PROVISIONAL","requirements":[{"id":"ROADMAP.GF-07F","source":"Greenfield Development Roadmap §4, GF-07F","package":"GF-07F","outcome":"Support/operational readiness and final eligible GF-07 Backend obligations.","implementation":"NOT STARTED","verification":"NOT VERIFIED","acceptance":"PENDING","source_refs":["Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07F"],"test_refs":[],"integration":"NOT STARTED","publication_ci":"Not applicable.","remaining":"Reconcile exact Support/operations requirements after preceding packages.","dependency":"GF-07E, GF-06E and support/operational prerequisites.","independent_acceptance":"PENDING","closure_criteria":"All applicable GF-07F obligations, integration, verification and independent review are recorded."}]}
+    {
+      "package": "GF-06B",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "CLAUSE.GROUP10.04-05",
+          "source": "Group 10 §§4–5 — protected view/write/search/count/export and alternate-route obligations",
+          "package": "GF-06B",
+          "outcome": "GF-06B resource and protected data-operation obligations require exact field, record, route and disclosure safeguards.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/10-Sensitive-Data-Classification-and-Protection.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06B"
+          ]
+        },
+        {
+          "id": "ROADMAP.GF-06B",
+          "source": "Greenfield Development Roadmap §4, GF-06B",
+          "package": "GF-06B",
+          "outcome": "Provider-neutral file, storage, metadata and shared projection infrastructure.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-06B"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable until package entry prerequisites are met.",
+          "remaining": "Create validated requirement inventory and implementation after GF-05C/GF-06A prerequisites.",
+          "dependency": "GF-04B and GF-05C.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Roadmap deliverable and every applicable normative storage/projection obligation are implemented and independently reviewed.",
+          "related_packages": [
+            "GF-06B"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "GF-06C",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "BUI.R020",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036",
+          "package": "GF-06C",
+          "outcome": "Communication, branding, clients, Support and integrated acceptance",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "BUI.R022",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036",
+          "package": "GF-06C",
+          "outcome": "Communication, branding, clients, Support and integrated acceptance",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "BUI.S034",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036",
+          "package": "GF-06C",
+          "outcome": "Communication, branding, clients, Support and integrated acceptance",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "BUI.S035",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036",
+          "package": "GF-06C",
+          "outcome": "Communication, branding, clients, Support and integrated acceptance",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "BUI.S036",
+          "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036",
+          "package": "GF-06C",
+          "outcome": "Communication, branding, clients, Support and integrated acceptance",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "OIP.R016",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028",
+          "package": "GF-06C",
+          "outcome": "Communication, optional host/brand, clients and Support",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "OIP.R017",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028",
+          "package": "GF-06C",
+          "outcome": "Communication, optional host/brand, clients and Support",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "OIP.S026",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028",
+          "package": "GF-06C",
+          "outcome": "Communication, optional host/brand, clients and Support",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "OIP.S027",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028",
+          "package": "GF-06C",
+          "outcome": "Communication, optional host/brand, clients and Support",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "OIP.S028",
+          "source": "[Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028 — [Master §15.16](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1516-organization-initialization-and-operational-configuration-governance-approved) OIP.R016–R017 / OIP.S026–S028",
+          "package": "GF-06C",
+          "outcome": "Communication, optional host/brand, clients and Support",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06E"
+          ]
+        },
+        {
+          "id": "ROADMAP.GF-06C",
+          "source": "Greenfield Development Roadmap §4, GF-06C",
+          "package": "GF-06C",
+          "outcome": "Provider-neutral communication and notification services for eligible operations.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-06C"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable until GF-05A and GF-06A/B prerequisites qualify.",
+          "remaining": "Reconcile atomic communication inventory and expand the validated requirement set.",
+          "dependency": "GF-05A, GF-06A and GF-06B.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Eligible communication operations use qualified contracts and authentic evidence.",
+          "related_packages": [
+            "GF-06C"
+          ]
+        },
+        {
+          "id": "SPI.R012",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022",
+          "package": "GF-06C",
+          "outcome": "Communication, domain and support readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SPI.R013",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022",
+          "package": "GF-06C",
+          "outcome": "Communication, domain and support readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SPI.R014",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022",
+          "package": "GF-06C",
+          "outcome": "Communication, domain and support readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SPI.S014",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022",
+          "package": "GF-06C",
+          "outcome": "Communication, domain and support readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SPI.S015",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022",
+          "package": "GF-06C",
+          "outcome": "Communication, domain and support readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        },
+        {
+          "id": "SPI.S022",
+          "source": "[Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022 — [Master §15.15](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1515-sub-portal-initialization-and-operational-configuration-governance-approved) SPI.R012–R014 / SPI.S014–S015,S022",
+          "package": "GF-06C",
+          "outcome": "Communication, domain and support readiness",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06C",
+            "GF-06D",
+            "GF-06E",
+            "GF-07F"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "GF-06D",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "CLAUSE.GROUP12.12.08-12.14",
+          "source": "Group 12 Decisions 12.08–12.14 — template, consent, delivery, reliability, security and integrated communication obligations",
+          "package": "GF-06D",
+          "outcome": "GF-06D delivery lifecycle and recovery obligations require exact provider-neutral contracts and fail-closed operational evidence.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "ROADMAP.GF-06D",
+          "source": "Greenfield Development Roadmap §4, GF-06D",
+          "package": "GF-06D",
+          "outcome": "Operational communication/support infrastructure and qualified failure/recovery behavior.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-06D"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable until documented prerequisites qualify.",
+          "remaining": "Expand atomic inventory before implementation.",
+          "dependency": "GF-05A, GF-06A and GF-06C.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "All applicable operational communication and recovery obligations are source-bound and verified.",
+          "related_packages": [
+            "GF-06D"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "GF-06E",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "ROADMAP.GF-06E",
+          "source": "Greenfield Development Roadmap §4, GF-06E",
+          "package": "GF-06E",
+          "outcome": "Protected Support implementation and operation contracts.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-06E"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable until Support prerequisites qualify.",
+          "remaining": "Expand Group 15 atomic requirement inventory.",
+          "dependency": "GF-05C, GF-06D and documented support prerequisites.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Support operations, isolation and evidence are implemented and independently reviewed.",
+          "related_packages": [
+            "GF-06E"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "GF-07A",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "CLAUSE.GROUP11.11.01-11.06",
+          "source": "Group 11 Decisions 11.01–11.06 — catalogue, price/policy, base plans, add-ons, entitlements and capacity",
+          "package": "GF-07A",
+          "outcome": "GF-07A commercial catalogue and capacity obligations.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-07A"
+          ]
+        },
+        {
+          "id": "ROADMAP.GF-07A",
+          "source": "Greenfield Development Roadmap §4, GF-07A",
+          "package": "GF-07A",
+          "outcome": "Earliest eligible commercial/platform capability after prerequisites.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07A"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable.",
+          "remaining": "Establish exact normative package inventory after GF-04D/GF-06A prerequisites.",
+          "dependency": "GF-04D and GF-06A.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "All applicable GF-07A obligations are atomically implemented, verified and reviewed.",
+          "related_packages": [
+            "GF-07A"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "GF-07B",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "CLAUSE.GROUP11.11.07-11.09",
+          "source": "Group 11 Decisions 11.07–11.09 — trial, activation, renewal, upgrade, downgrade, amendment and cancellation",
+          "package": "GF-07B",
+          "outcome": "GF-07B subscription lifecycle obligations.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-07B"
+          ]
+        },
+        {
+          "id": "ROADMAP.GF-07B",
+          "source": "Greenfield Development Roadmap §4, GF-07B",
+          "package": "GF-07B",
+          "outcome": "Commercial/catalogue capability under approved prerequisites.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07B"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable.",
+          "remaining": "Reconcile exact commercial/catalogue requirements.",
+          "dependency": "GF-07A and roadmap commercial prerequisites.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "All applicable catalogue/commercial obligations are source-bound and reviewed.",
+          "related_packages": [
+            "GF-07B"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "GF-07C",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "CLAUSE.GROUP11.11.10-11.12",
+          "source": "Group 11 Decisions 11.10–11.12 — order, invoice, payment, allocation, reconciliation and double-entry ledger",
+          "package": "GF-07C",
+          "outcome": "GF-07C financial ledger and commercial reconciliation obligations.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-07C"
+          ]
+        },
+        {
+          "id": "ROADMAP.GF-07C",
+          "source": "Greenfield Development Roadmap §4, GF-07C",
+          "package": "GF-07C",
+          "outcome": "Subscription and entitlement capability under approved prerequisites.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07C"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable.",
+          "remaining": "Reconcile exact subscription/entitlement requirements.",
+          "dependency": "GF-07A/B and roadmap subscription prerequisites.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "All applicable subscription/entitlement obligations are implemented and independently reviewed.",
+          "related_packages": [
+            "GF-07C"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "GF-07D",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "CLAUSE.GROUP11.11.13-11.14",
+          "source": "Group 11 Decisions 11.13–11.14 — migration, continuity, integrated commercial architecture and financial-period governance",
+          "package": "GF-07D",
+          "outcome": "GF-07D commercial delivery and continuity obligations.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-07D"
+          ]
+        },
+        {
+          "id": "ROADMAP.GF-07D",
+          "source": "Greenfield Development Roadmap §4, GF-07D",
+          "package": "GF-07D",
+          "outcome": "Module and capacity capability under approved prerequisites.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07D"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable.",
+          "remaining": "Reconcile exact module/capacity requirements.",
+          "dependency": "GF-07A–GF-07C and capacity contracts.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "All applicable module/capacity obligations are implemented and independently reviewed.",
+          "related_packages": [
+            "GF-07D"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "GF-07E",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "CLAUSE.GROUP11.11.14A.INTEGRATION",
+          "source": "Group 11 Decision 11.14-A — integrated commercial and financial-period acceptance",
+          "package": "GF-07E",
+          "outcome": "GF-07E cross-package commercial integration obligation.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact implementation, negative/boundary/lifecycle scenarios, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable scenarios, implementation, regression tests, mandatory qualification and independent review are source-bound and recorded.",
+          "related_packages": [
+            "GF-07E"
+          ]
+        },
+        {
+          "id": "ROADMAP.GF-07E",
+          "source": "Greenfield Development Roadmap §4, GF-07E",
+          "package": "GF-07E",
+          "outcome": "Eligible integrated platform/commercial operations.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07E"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable.",
+          "remaining": "Reconcile exact integration requirements after GF-07A–D.",
+          "dependency": "GF-07A–GF-07D, GF-06D and integration evidence.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Integrated operations and cross-package evidence pass all applicable gates.",
+          "related_packages": [
+            "GF-07E"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "GF-07F",
+      "inventory_status": "PROVISIONAL",
+      "requirements": [
+        {
+          "id": "ROADMAP.GF-07F",
+          "source": "Greenfield Development Roadmap §4, GF-07F",
+          "package": "GF-07F",
+          "outcome": "Support/operational readiness and final eligible GF-07 Backend obligations.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md §4 GF-07F"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "Not applicable.",
+          "remaining": "Reconcile exact Support/operations requirements after preceding packages.",
+          "dependency": "GF-07E, GF-06E and support/operational prerequisites.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "All applicable GF-07F obligations, integration, verification and independent review are recorded.",
+          "related_packages": [
+            "GF-07F"
+          ]
+        }
+      ]
+    }
   ]
 }
 ```
@@ -136,7 +10621,7 @@ The Mailjet read-only provider-configuration probe recorded at the end of this r
 
 **GF-05C protected Main Portal own-session activity — exact-source qualified and published.** The installed Main Portal gateway delegates the existing canonical `SessionLedger` own-session projection, account-wide logout and selected own-session revocation operations only after the exact installed Main Portal/account binding. Fresh-factor and current-session checks remain owned by `SessionLedger`; no new authority, session policy, route or public serving path is introduced. `MainPortalSessionGatewayTest` covers the three delegations and preserves the protected negative-path coverage. Focused L1 verification passed **4 tests / 46 assertions**, and the batch is included in exact-source receipt `fdebc2f3216d4c50b0e88f297936eedb` for `184d0314f52da0c1395af725ca8a7483df667ea9`. It is published on the authorized branch; exact-head CI #686 is still in progress and independent Management acceptance remains open.
 
-**Targeted permanent remediation — current batch.** The sole Status Register now contains the machine-validated requirement-level inventory, and `backend/tools/validate-requirement-matrix.php` is wired into `backend/tools/prepublish.sh` so malformed, duplicate, incomplete, stale-file or falsely accepted rows fail the engineering gate. `backend/tools/verify-level.sh` is the repository-owned L1/L2 execution path: L1 runs matrix validation, changed-file formatting, PHPStan and a focused PHPUnit filter; L2 additionally requires the attested PostgreSQL testing environment and migration/database checks. The external helper remains the trusted L3 path and is intentionally unchanged. The first remediation checkpoint `e68ec05c4eb4b4c06e5ee9d11052bb9c4ac729d7` / tree `dbc78f0f54c81b08591fdfbe79c867dd38fda5ab` passed exact-source receipt `a1d178efc75c415aa59f1ef7305dfeeb` with 500 tests / 8,871 assertions, 90.43% coverage and restricted runtime 2 / 60; the candidate branch was guarded-published and CI #687 is the exact-head remote check. This follow-up correction is engineering-affecting and requires its own exact-source qualification; no provider route, external send, serving boundary or independent Management acceptance is claimed.
+**Targeted permanent remediation — current batch.** The sole Status Register now contains the machine-validated requirement-level inventory, and `backend/tools/validate-requirement-matrix.php` is wired into `backend/tools/prepublish.sh` so malformed, duplicate, incomplete, stale-file or falsely accepted rows fail the engineering gate. The validator now performs forward coverage against every explicit stable ID extracted from the Foundation Requirement Map; the matrix contains 387 such stable-ID rows plus exact clause-locator rows across all 15 authorized packages. The inventory remains **PROVISIONAL** because non-ID normative clauses and reverse semantic reconciliation still require review; no unsupported completion percentage is reported. `backend/tools/verify-level.sh` remains the repository-owned L1/L2 path, while the unchanged external helper remains mandatory for L3. The follow-up checkpoint `89b95b7ee547298e47507aa4e99fa03b414e39f8` / tree `9bb5b7a9af4adbe7ed82e3a689abe9e12796ee11` is bound to exact receipt `cf8e1e64d70c43a4860813ae1fd37f25`, recording 500 tests / 8,871 assertions, 90.43% coverage and restricted runtime 2 / 60. The normal guarded publication completed, and [CI #688](https://github.com/AvinashBanVSE/cbms/actions/runs/52023686827) is SUCCESS on the exact SHA with 39 recorded quality steps successful. This remains developer qualification/publication evidence only; no provider route, external send, serving boundary or independent Management acceptance is claimed.
 
 **Observed qualification timing evidence.** Actual helper output recorded full / PCOV / restricted execution times of **147.838s / 166.776s / 0.027s** for `184d031`, compared with **151.641s / 187.291s / 0.033s** for the preceding `5449493` checkpoint. These are comparable observations, not a causal performance claim; total elapsed time, CI waiting time, documentation time and overlap were not emitted and are not estimated. The new L1 focused run completed in **243ms** for the PHPUnit portion; no before/after optimization percentage is asserted until representative L1/L2/L3 samples are recorded.
 

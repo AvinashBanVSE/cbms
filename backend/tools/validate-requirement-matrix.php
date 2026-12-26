@@ -14,15 +14,21 @@ if ($contents === false) {
     exit(2);
 }
 
-$pattern = '/<!-- BEGIN CBMS_REQUIREMENT_MATRIX -->\s*```json\s*(.*?)\s*```\s*<!-- END CBMS_REQUIREMENT_MATRIX -->/s';
-if (preg_match($pattern, $contents, $matches) !== 1) {
+$beginMarker = '<!-- BEGIN CBMS_REQUIREMENT_MATRIX -->';
+$endMarker = '<!-- END CBMS_REQUIREMENT_MATRIX -->';
+$beginOffset = strpos($contents, $beginMarker);
+$jsonFence = $beginOffset === false ? false : strpos($contents, '```json', $beginOffset + strlen($beginMarker));
+$jsonStart = $jsonFence === false ? false : $jsonFence + strlen('```json');
+$jsonEnd = $jsonStart === false ? false : strpos($contents, '```', $jsonStart);
+$endOffset = $jsonEnd === false ? false : strpos($contents, $endMarker, $jsonEnd + 3);
+if ($beginOffset === false || $jsonStart === false || $jsonEnd === false || $endOffset === false) {
     fwrite(STDERR, "Requirement matrix block is missing from the sole Status Register.\n");
     exit(2);
 }
 
 try {
     /** @var array{version:int, inventory_status:string, packages:list<array<string,mixed>>} $matrix */
-    $matrix = json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR);
+    $matrix = json_decode(trim(substr($contents, $jsonStart, $jsonEnd - $jsonStart)), true, 512, JSON_THROW_ON_ERROR);
 } catch (JsonException $exception) {
     fwrite(STDERR, "Requirement matrix JSON is invalid: {$exception->getMessage()}\n");
     exit(2);
@@ -62,6 +68,59 @@ $referencePath = static function (mixed $reference): ?string {
 
     return trim($path) === '' ? null : trim($path);
 };
+
+$foundationMap = $repositoryRoot.'/Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md';
+$foundationRequirementIds = [];
+if (is_readable($foundationMap)) {
+    foreach (file($foundationMap, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        if (! str_starts_with($line, '|') || substr_count($line, '|') < 4 || str_contains($line, 'Canonical source')) {
+            continue;
+        }
+        $columns = array_map('trim', explode('|', trim($line, '|')));
+        if (count($columns) < 4) {
+            continue;
+        }
+        $scope = $columns[0];
+        $deliveryPackages = preg_split('/\s*,\s*/u', $columns[2]) ?: [];
+        $deliveryPackages = array_map(static function (string $package): string {
+            $package = trim($package);
+
+            return preg_match('/^0[4-7][A-F]$/', $package) === 1 ? 'GF-'.$package : $package;
+        }, $deliveryPackages);
+        if (! array_intersect($requiredPackages, $deliveryPackages)) {
+            continue;
+        }
+
+        $prefix = null;
+        if (preg_match_all('/\b(?:(?<explicit>[A-Z][A-Z0-9]{1,8})\.)?(?<type>[RS])(?<start>\d{1,3})(?:–(?<end>(?:[RS])?\d{1,3}))?/u', $scope, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $match) {
+                $explicit = $match['explicit'] ?? '';
+                if ($explicit !== '') {
+                    $prefix = $explicit;
+                }
+                if ($prefix === null) {
+                    continue;
+                }
+                $start = (int) $match['start'];
+                $endValue = $match['end'] ?? '';
+                $end = $endValue === '' ? $start : (int) preg_replace('/^[RS]/', '', $endValue);
+                for ($number = $start; $number <= $end; $number++) {
+                    $foundationRequirementIds[$prefix.'.'.$match['type'].str_pad((string) $number, 3, '0', STR_PAD_LEFT)] = true;
+                }
+            }
+        }
+        if (preg_match_all('/\b([A-Z][A-Z0-9]*-)(\d{1,3})(?:–\2?([0-9]{1,3}))?/u', $scope, $matches, PREG_SET_ORDER)) {
+            foreach ($matches as $match) {
+                $start = (int) $match[2];
+                $endValue = $match[3] ?? '';
+                $end = $endValue === '' ? $start : (int) $endValue;
+                for ($number = $start; $number <= $end; $number++) {
+                    $foundationRequirementIds[$match[1].str_pad((string) $number, strlen($match[2]), '0', STR_PAD_LEFT)] = true;
+                }
+            }
+        }
+    }
+}
 
 if (($matrix['version'] ?? null) !== 1 || ! in_array($matrix['inventory_status'] ?? null, $inventoryStates, true)) {
     $fail('Requirement matrix version or inventory status is invalid.');
@@ -147,7 +206,13 @@ if (array_diff($requiredPackages, array_keys($seenPackages)) !== []) {
     $fail('Requirement matrix does not cover every authorized package.');
 }
 
-echo 'Requirement matrix: valid; '.count($seenRequirements).' rows across '.count($seenPackages)." packages.\n";
+$missingFoundationRequirements = array_values(array_diff(array_keys($foundationRequirementIds), array_keys($seenRequirements)));
+if ($missingFoundationRequirements !== []) {
+    $sample = implode(', ', array_slice($missingFoundationRequirements, 0, 12));
+    $fail('Requirement matrix is missing Foundation Map stable IDs: '.$sample.(count($missingFoundationRequirements) > 12 ? ', ...' : ''));
+}
+
+echo 'Requirement matrix: valid; '.count($seenRequirements).' rows across '.count($seenPackages).' packages; Foundation Map stable-ID coverage '.count($foundationRequirementIds).'/'.count($foundationRequirementIds).".\n";
 foreach ($requiredPackages as $package) {
     [$inventory, $counts] = $summary[$package];
     $progress = $inventory === 'VALIDATED'
