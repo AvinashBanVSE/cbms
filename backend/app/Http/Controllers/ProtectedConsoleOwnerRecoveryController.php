@@ -31,10 +31,15 @@ final class ProtectedConsoleOwnerRecoveryController extends Controller
             throw new InvalidArgumentException('The request is invalid.');
         }
 
-        return response()->json(['flow' => $this->recovery->begin(
+        $flow = $this->recovery->begin(
             CanonicalIdentifier::fromString($target), CanonicalIdentifier::fromString($account),
             AdministrativeRecoveryPurpose::from($purpose), $reason,
-        )]);
+        );
+
+        return response()->json(['flow' => [
+            'id' => $flow['id']->value,
+            'secret' => $flow['secret'],
+        ]]);
     }
 
     public function restore(Request $request, string $target): JsonResponse
