@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\MainPortalOverviewController;
 use App\Http\Controllers\MainPortalSessionController;
+use App\Http\Controllers\ProtectedConsoleOperationPrerequisitesController;
 use App\Http\Controllers\ProtectedConsoleOwnerHandoverController;
 use App\Http\Controllers\ProtectedConsoleOwnerRecoveryController;
-use App\Http\Controllers\ProtectedConsoleOperationPrerequisitesController;
 use App\Http\Controllers\ProtectedConsoleSessionController;
 use App\Http\Controllers\ProtectedConsoleStatusController;
 use Illuminate\Support\Facades\Route;

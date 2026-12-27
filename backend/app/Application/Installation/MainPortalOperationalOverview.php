@@ -110,7 +110,7 @@ final readonly class MainPortalOperationalOverview implements MainPortalOperatio
             $scope = CanonicalIdentifier::fromString($portal->id);
             $current = [];
             foreach ($this->configuration->settings($scope) as $entry) {
-                if (! is_string($entry['key'] ?? null) || ! array_key_exists('effective', $entry)
+                if (! array_key_exists('effective', $entry)
                     || ! is_string($entry['effectiveSource'] ?? null) || ! is_int($entry['definitionVersion'] ?? null)
                     || ! is_int($entry['valueVersion'] ?? null)
                     || ! is_bool($entry['effective']) && ! is_int($entry['effective']) && ! is_string($entry['effective'])) {
