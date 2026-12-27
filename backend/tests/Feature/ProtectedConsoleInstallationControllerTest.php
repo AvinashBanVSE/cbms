@@ -48,6 +48,85 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
             ->assertJsonMissingPath('verifier_key');
     }
 
+    public function test_verify_route_delegates_edge_context_and_exposes_only_non_secret_proof_reference(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $verification = new InstallationSecretVerification(
+            $target,
+            CanonicalIdentifier::generate()->value,
+            2,
+            'qualified-operator',
+        );
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::once())->method('verify')->with(
+            $target,
+            'qualified-operator',
+            'one-time-installation-secret',
+            'protected-verifier-key',
+            'Verify protected installation',
+            'verify-request-01',
+        )->willReturn($verification);
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->method('operatorReference')->willReturn('qualified-operator');
+        $context->method('verifierKey')->willReturn('protected-verifier-key');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/verify', [
+            'secret' => 'one-time-installation-secret',
+            'reason' => 'Verify protected installation',
+            'request_key' => 'verify-request-01',
+        ])->assertOk()->assertExactJson([
+            'target' => $target->value,
+            'secret_id' => $verification->secretId,
+            'generation' => 2,
+            'operator_reference' => 'qualified-operator',
+        ])->assertJsonMissingPath('secret')
+            ->assertJsonMissingPath('verifier_key');
+    }
+
+    public function test_abort_route_delegates_the_protected_operator_context_and_returns_bounded_status(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::once())->method('abort')->with(
+            $target,
+            'qualified-operator',
+            'Cancel stale installation attempt',
+            'abort-request-01',
+        );
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::once())->method('operatorReference')->willReturn('qualified-operator');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/abort', [
+            'request_key' => 'abort-request-01',
+            'reason' => 'Cancel stale installation attempt',
+        ])->assertOk()->assertExactJson(['status' => 'aborted']);
+    }
+
+    public function test_reconcile_expired_route_delegates_the_protected_operator_context_and_returns_bounded_status(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::once())->method('reconcileExpired')->with(
+            $target,
+            'qualified-operator',
+            'Reconcile expired installation attempt',
+            'reconcile-request-01',
+        );
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::once())->method('operatorReference')->willReturn('qualified-operator');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/reconcile-expired', [
+            'request_key' => 'reconcile-request-01',
+            'reason' => 'Reconcile expired installation attempt',
+        ])->assertOk()->assertExactJson(['status' => 'reconciled']);
+    }
+
     public function test_stage_route_reverifies_the_secret_and_returns_bounded_non_serving_evidence(): void
     {
         $target = CanonicalIdentifier::generate();
