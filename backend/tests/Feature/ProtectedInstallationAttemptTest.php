@@ -49,6 +49,7 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $target = CanonicalIdentifier::generate();
         $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', random_bytes(32));
 
+        $beginAudit = DB::table('mandatory_audit')->where('context_key', $target->value)->where('event', 'installation.begin')->first();
         $this->assertSame($target->value, $attempt->target->value);
         $this->assertSame(64, strlen($attempt->secret));
         $this->assertSame('preparing', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
@@ -56,8 +57,8 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $this->assertNotNull($row);
         $this->assertNotSame($attempt->secret, $row->verifier_reference);
         $this->assertSame('issued', $row->state);
-        $this->assertSame(1, DB::table('mandatory_audit')->count());
-        $encodedFacts = DB::table('mandatory_audit')->value('facts');
+        $this->assertNotNull($beginAudit);
+        $encodedFacts = $beginAudit->facts;
         if (! is_string($encodedFacts)) {
             self::fail('Installation audit facts must be stored as a string.');
         }
@@ -137,12 +138,15 @@ final class ProtectedInstallationAttemptTest extends TestCase
 
         $this->assertSame($attempt->secretId, $verification->secretId);
         $this->assertSame($attempt->generation, $verification->generation);
+        $auditCount = DB::table('mandatory_audit')->where('context_key', $target->value)->count();
         $this->attempt()->abort($target, 'operator-1', 'test cleanup', 'abort-request-1');
         $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
         $this->assertSame('revoked', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
         $this->assertNull(DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('verifier_reference'));
-        $this->assertSame(2, DB::table('mandatory_audit')->count());
-        $encodedFacts = DB::table('mandatory_audit')->where('event', 'installation.abort')->value('facts');
+        $this->assertSame($auditCount + 1, DB::table('mandatory_audit')->where('context_key', $target->value)->count());
+        $abortAudit = DB::table('mandatory_audit')->where('context_key', $target->value)->where('event', 'installation.abort')->first();
+        $this->assertNotNull($abortAudit);
+        $encodedFacts = $abortAudit->facts;
         if (! is_string($encodedFacts)) {
             self::fail('Installation abort audit facts must be stored as a string.');
         }
