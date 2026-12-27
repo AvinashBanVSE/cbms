@@ -71,9 +71,10 @@ $referencePath = static function (mixed $reference): ?string {
 
 $foundationMap = $repositoryRoot.'/Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md';
 $foundationRequirementIds = [];
+$foundationClauseLocators = [];
 if (is_readable($foundationMap)) {
-    foreach (file($foundationMap, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        if (! str_starts_with($line, '|') || substr_count($line, '|') < 4 || str_contains($line, 'Canonical source')) {
+    foreach (file($foundationMap, FILE_IGNORE_NEW_LINES) as $lineNumber => $line) {
+        if (trim($line) === '' || ! str_starts_with($line, '|') || substr_count($line, '|') < 4 || str_contains($line, 'Canonical source')) {
             continue;
         }
         $columns = array_map('trim', explode('|', trim($line, '|')));
@@ -91,6 +92,7 @@ if (is_readable($foundationMap)) {
             continue;
         }
 
+        $lineRequirementIds = [];
         $prefix = null;
         if (preg_match_all('/\b(?:(?<explicit>[A-Z][A-Z0-9]{1,8})\.)?(?<type>[RS])(?<start>\d{1,3})(?:–(?<end>(?:[RS])?\d{1,3}))?/u', $scope, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $match) {
@@ -105,7 +107,9 @@ if (is_readable($foundationMap)) {
                 $endValue = $match['end'] ?? '';
                 $end = $endValue === '' ? $start : (int) preg_replace('/^[RS]/', '', $endValue);
                 for ($number = $start; $number <= $end; $number++) {
-                    $foundationRequirementIds[$prefix.'.'.$match['type'].str_pad((string) $number, 3, '0', STR_PAD_LEFT)] = true;
+                    $id = $prefix.'.'.$match['type'].str_pad((string) $number, 3, '0', STR_PAD_LEFT);
+                    $foundationRequirementIds[$id] = true;
+                    $lineRequirementIds[$id] = true;
                 }
             }
         }
@@ -115,9 +119,14 @@ if (is_readable($foundationMap)) {
                 $endValue = $match[3] ?? '';
                 $end = $endValue === '' ? $start : (int) $endValue;
                 for ($number = $start; $number <= $end; $number++) {
-                    $foundationRequirementIds[$match[1].str_pad((string) $number, strlen($match[2]), '0', STR_PAD_LEFT)] = true;
+                    $id = $match[1].str_pad((string) $number, strlen($match[2]), '0', STR_PAD_LEFT);
+                    $foundationRequirementIds[$id] = true;
+                    $lineRequirementIds[$id] = true;
                 }
             }
+        }
+        if ($lineRequirementIds === []) {
+            $foundationClauseLocators['FOUNDATION.ROW.'.($lineNumber + 1)] = true;
         }
     }
 }
@@ -211,8 +220,13 @@ if ($missingFoundationRequirements !== []) {
     $sample = implode(', ', array_slice($missingFoundationRequirements, 0, 12));
     $fail('Requirement matrix is missing Foundation Map stable IDs: '.$sample.(count($missingFoundationRequirements) > 12 ? ', ...' : ''));
 }
+$missingFoundationClauses = array_values(array_diff(array_keys($foundationClauseLocators), array_keys($seenRequirements)));
+if ($missingFoundationClauses !== []) {
+    $sample = implode(', ', array_slice($missingFoundationClauses, 0, 12));
+    $fail('Requirement matrix is missing Foundation Map clause locators: '.$sample.(count($missingFoundationClauses) > 12 ? ', ...' : ''));
+}
 
-echo 'Requirement matrix: valid; '.count($seenRequirements).' rows across '.count($seenPackages).' packages; Foundation Map stable-ID coverage '.count($foundationRequirementIds).'/'.count($foundationRequirementIds).".\n";
+echo 'Requirement matrix: valid; '.count($seenRequirements).' rows across '.count($seenPackages).' packages; Foundation Map coverage '.count($foundationRequirementIds).' stable IDs + '.count($foundationClauseLocators)." clause locators.\n";
 foreach ($requiredPackages as $package) {
     [$inventory, $counts] = $summary[$package];
     $progress = $inventory === 'VALIDATED'

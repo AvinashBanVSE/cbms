@@ -16,7 +16,7 @@ The existing Goal remains **ACTIVE**. The Owner-approved performance amendment i
 
 ### Permanent remediation tracking — helper, verification tiers and requirement matrix
 
-The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, forward coverage of every explicit stable ID in the Foundation Map and the rule that no row is accepted without recorded independent acceptance or verified implementation. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **412 rows across 15 packages**, including **387/387 explicit Foundation Map stable IDs** plus exact clause locators; every package denominator is explicitly **PROVISIONAL** because non-ID normative clauses and reverse semantic reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
+The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, forward coverage of every explicit stable ID and non-ID Foundation Map row locator, and the rule that no row is accepted without recorded independent acceptance or verified implementation. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **437 rows across 15 packages**, including **387/387 explicit Foundation Map stable IDs and 25/25 non-ID clause locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
 
 The external qualification helper is **EXTERNALLY BLOCKED for permanent revision management**, not for the current Goal. Direct inspection identified `/workspace/.cbms-backend-qualification/backend` as the entry point, with `ci-steps.py`, `receipt.py`, `results.py` and the guarded pre-push hook. It hard-codes the trusted `.github/workflows/backend.yml` checksum `3f84a5ebd4e5e13727b3ceb8da067b89c0579e929c9118fe88cd957663c4d50c` and binds receipts to exact source, tree, helper inputs, branch and clean state. No version-controlled source repository, provisioning manifest or maintenance owner for that mounted helper is exposed by the authorized checkout or available environment tools. Therefore no checksum, hook, workflow or trust baseline was edited. The minimum external action is for the helper maintainer to publish a reviewed compatible helper bundle or approved trust-baseline rotation, then verify a fresh environment provisioning, accepted and rejected revision cases, exact-source receipt binding and unchanged mandatory security gates. Current development continues using the unchanged trusted helper and fail-closed provider/serving boundaries.
 
@@ -56,6 +56,300 @@ The following structured block is part of this sole Status Register; it is not a
       "package": "GF-04D",
       "inventory_status": "PROVISIONAL",
       "requirements": [
+        {
+          "id": "FOUNDATION.ROW.36",
+          "source": "Foundation Requirement Map row 36: [02](../../Normative/Groups-01-14/02-Ownership-Model.md) 02.01–02.03; Master 5,7",
+          "package": "GF-04D",
+          "outcome": "Register/correct owner; create/change independent ownership links; governed read",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/02-Ownership-Model.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.45",
+          "source": "Foundation Requirement Map row 45: [05](../../Normative/Groups-01-14/05-Account-Governance-and-Lifecycle.md) §§3–4; Master 15.12",
+          "package": "GF-04D",
+          "outcome": "Self-service/admin recovery; account lifecycle and effect on credentials/sessions",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/05-Account-Governance-and-Lifecycle.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05B"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.47",
+          "source": "Foundation Requirement Map row 47: [06](../../Normative/Groups-01-14/06-Resource-Action-Permission-and-Role.md) §§3–5; Master §9.5.2",
+          "package": "GF-04D",
+          "outcome": "Template/version, role lifecycle, assign/unassign, freeze",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/06-Resource-Action-Permission-and-Role.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.48",
+          "source": "Foundation Requirement Map row 48: [07](../../Normative/Groups-01-14/07-Scope-and-Delegation.md) §§1,4; Master §§7, 9.3, 9.7 and 8.4–8.8",
+          "package": "GF-04D",
+          "outcome": "Resolve available/assigned scope and effective grants",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/07-Scope-and-Delegation.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.49",
+          "source": "Foundation Requirement Map row 49: [07](../../Normative/Groups-01-14/07-Scope-and-Delegation.md) §§2–3; Master 8.8",
+          "package": "GF-04D",
+          "outcome": "Create, suspend, restore, expire, revoke and terminate Operational/Administrative Delegation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/07-Scope-and-Delegation.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.50",
+          "source": "Foundation Requirement Map row 50: [08](../../Normative/Groups-01-14/08-Direct-Deny-and-Record-Level-Authorization.md) §§1–3; Master 8.10–8.16",
+          "package": "GF-04D",
+          "outcome": "Deny/exception creation, precedence, lifecycle, restoration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/08-Direct-Deny-and-Record-Level-Authorization.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.51",
+          "source": "Foundation Requirement Map row 51: [08](../../Normative/Groups-01-14/08-Direct-Deny-and-Record-Level-Authorization.md) §4; D1–D2; Master 8.10–8.16",
+          "package": "GF-04D",
+          "outcome": "Exact Mapping/Support/Session target binding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/08-Direct-Deny-and-Record-Level-Authorization.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06E"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.52",
+          "source": "Foundation Requirement Map row 52: [09](../../Normative/Groups-01-14/09-Approval-Architecture.md) §§1–2; Master 11.6–11.15",
+          "package": "GF-04D",
+          "outcome": "Configure policy; request, review, reject, expire, approve and execute",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/09-Approval-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.53",
+          "source": "Foundation Requirement Map row 53: [09](../../Normative/Groups-01-14/09-Approval-Architecture.md) §3; D3; Master 11.6–11.15",
+          "package": "GF-04D",
+          "outcome": "Reconcile unknown execution outcome",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/09-Approval-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D",
+            "GF-07D"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.54",
+          "source": "Foundation Requirement Map row 54: [10](../../Normative/Groups-01-14/10-Sensitive-Data-Classification-and-Protection.md) §§1–3,6; Master 11.16–11.23",
+          "package": "GF-04D",
+          "outcome": "Classify and create/revoke/suspend/expire clearance; fixed/dynamic scope",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/10-Sensitive-Data-Classification-and-Protection.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.55",
+          "source": "Foundation Requirement Map row 55: [10](../../Normative/Groups-01-14/10-Sensitive-Data-Classification-and-Protection.md) §§4–5; Master 11.16–11.23",
+          "package": "GF-04D",
+          "outcome": "View/write/search/count/export/alternate routes",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/10-Sensitive-Data-Classification-and-Protection.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D",
+            "GF-06B"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.65",
+          "source": "Foundation Requirement Map row 65: [Group 14](../../Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md) 14.05–14.12, BA, ED",
+          "package": "GF-04D",
+          "outcome": "Reliability, frontend, validation, concurrency/security, tests, release and final acceptance",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/14-Development-Standards-and-Final-Acceptance.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-04D",
+            "GF-05C"
+          ]
+        }
+,
         {
           "id": "AR-01",
           "source": "[Master §14.8](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#148-trial-and-initial-commercial-activation-1107) AR-01 revised — [Master §14.8](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#148-trial-and-initial-commercial-activation-1107) AR-01 revised",
@@ -5573,6 +5867,158 @@ The following structured block is part of this sole Status Register; it is not a
       "inventory_status": "PROVISIONAL",
       "requirements": [
         {
+          "id": "FOUNDATION.ROW.39",
+          "source": "Foundation Requirement Map row 39: [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.01–04.02; Master 15.11",
+          "package": "GF-05A",
+          "outcome": "Issue/resend/verify OTP; password validate/store/history/breach check",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.41",
+          "source": "Foundation Requirement Map row 41: [04](../../Normative/Groups-01-14/04-Authentication-and-Security.md) 04.05–04.06; 04.09; Master 15.11",
+          "package": "GF-05A",
+          "outcome": "Initial setup modes; temporary password/OTP; MFA enrollment/challenge/policy; shared persistence",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05C"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.60",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.61",
+          "source": "Foundation Requirement Map row 61: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.08–12.14",
+          "package": "GF-05A",
+          "outcome": "Templates/language, consent, timing, delivery/retry, security and inventories",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D",
+            "GF-07D"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.62",
+          "source": "Foundation Requirement Map row 62: [Group 12 §9.4](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md#94-lifecycles-and-matrices), §12.9 G12.V004–V013 / G12.L12.01–.16",
+          "package": "GF-05A",
+          "outcome": "Logical Message Template and Variant Version lifecycles, audit, exact source contract and fail-closed publication boundary",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A"
+          ]
+        }
+,
+        {
+          "id": "FOUNDATION.ROW.69",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Authorization/authorization-policy-decisions.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        }
+,
+        {
           "id": "AR-02",
           "source": "Foundation Requirement Map, AR-02 / Group 12 §8.1",
           "package": "GF-05A",
@@ -5658,6 +6104,31 @@ The following structured block is part of this sole Status Register; it is not a
       "package": "GF-05B",
       "inventory_status": "PROVISIONAL",
       "requirements": [
+        {
+          "id": "FOUNDATION.ROW.44",
+          "source": "Foundation Requirement Map row 44: [05](../../Normative/Groups-01-14/05-Account-Governance-and-Lifecycle.md) §§1–2; Master 15.12",
+          "package": "GF-05B",
+          "outcome": "Designate/replace administrator; lockout checks",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/05-Account-Governance-and-Lifecycle.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05B",
+            "GF-05C"
+          ]
+        }
+,
         {
           "id": "INS.R001",
           "source": "Group 04 §11, INS.R001",
@@ -9766,6 +10237,30 @@ The following structured block is part of this sole Status Register; it is not a
       "inventory_status": "PROVISIONAL",
       "requirements": [
         {
+          "id": "FOUNDATION.ROW.63",
+          "source": "Foundation Requirement Map row 63: [Group 13](../../Normative/Groups-01-14/13-Data-Retention-Archival-Historical-Records-and-Data-Disposal-Governance.md) 13.01–13.12",
+          "package": "GF-06B",
+          "outcome": "Record purpose, history/audit, retention/hold, archive, restore, backup, disposal and offboarding",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/13-Data-Retention-Archival-Historical-Records-and-Data-Disposal-Governance.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-06B"
+          ]
+        }
+,
+        {
           "id": "CLAUSE.GROUP10.04-05",
           "source": "Group 10 §§4–5 — protected view/write/search/count/export and alternate-route obligations",
           "package": "GF-06B",
@@ -9816,6 +10311,32 @@ The following structured block is part of this sole Status Register; it is not a
       "package": "GF-06C",
       "inventory_status": "PROVISIONAL",
       "requirements": [
+        {
+          "id": "FOUNDATION.ROW.67",
+          "source": "Foundation Requirement Map row 67: [DWL](../../Normative/Master/CBMS-Domain-and-White-Label-Governance.md)",
+          "package": "GF-06C",
+          "outcome": "Host/domain registry, lifecycle, entitlement, branding, sender, migration and client boundaries",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Master/CBMS-Domain-and-White-Label-Governance.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-06C",
+            "GF-07A",
+            "GF-07E"
+          ]
+        }
+,
         {
           "id": "BUI.R020",
           "source": "[Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036 — [Master §15.17](../../Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md#1517-business-unit-initialization-and-operational-configuration-governance-approved) BUI.R020,R022 / BUI.S034–S036",
@@ -10320,6 +10841,32 @@ The following structured block is part of this sole Status Register; it is not a
       "inventory_status": "PROVISIONAL",
       "requirements": [
         {
+          "id": "FOUNDATION.ROW.56",
+          "source": "Foundation Requirement Map row 56: [11](../../Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md) 11.01–11.06; Master 14",
+          "package": "GF-07A",
+          "outcome": "Catalogue, price/policy, base plans/add-ons, entitlement/capacity",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-07A",
+            "GF-07B",
+            "GF-07E"
+          ]
+        }
+,
+        {
           "id": "CLAUSE.GROUP11.11.01-11.06",
           "source": "Group 11 Decisions 11.01–11.06 — catalogue, price/policy, base plans, add-ons, entitlements and capacity",
           "package": "GF-07A",
@@ -10371,6 +10918,31 @@ The following structured block is part of this sole Status Register; it is not a
       "inventory_status": "PROVISIONAL",
       "requirements": [
         {
+          "id": "FOUNDATION.ROW.57",
+          "source": "Foundation Requirement Map row 57: [11](../../Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md) 11.07–11.09; §16; Master 14",
+          "package": "GF-07B",
+          "outcome": "Trial, activate/renew, upgrade/downgrade/amend/cancel/expire",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-07B",
+            "GF-07E"
+          ]
+        }
+,
+        {
           "id": "CLAUSE.GROUP11.11.07-11.09",
           "source": "Group 11 Decisions 11.07–11.09 — trial, activation, renewal, upgrade, downgrade, amendment and cancellation",
           "package": "GF-07B",
@@ -10421,6 +10993,32 @@ The following structured block is part of this sole Status Register; it is not a
       "package": "GF-07C",
       "inventory_status": "PROVISIONAL",
       "requirements": [
+        {
+          "id": "FOUNDATION.ROW.58",
+          "source": "Foundation Requirement Map row 58: [11](../../Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md) 11.10–11.12; 11.14-A; Master 14",
+          "package": "GF-07C",
+          "outcome": "Order, invoice, payment, allocation, reconciliation, revenue and ledger/period operations",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-07C",
+            "GF-07D",
+            "GF-07E"
+          ]
+        }
+,
         {
           "id": "CLAUSE.GROUP11.11.10-11.12",
           "source": "Group 11 Decisions 11.10–11.12 — order, invoice, payment, allocation, reconciliation and double-entry ledger",
@@ -10523,6 +11121,30 @@ The following structured block is part of this sole Status Register; it is not a
       "package": "GF-07E",
       "inventory_status": "PROVISIONAL",
       "requirements": [
+        {
+          "id": "FOUNDATION.ROW.59",
+          "source": "Foundation Requirement Map row 59: [11](../../Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md) 11.13–11.14; §§17–18; Master 14",
+          "package": "GF-07E",
+          "outcome": "Migration, continuity, 176 lifecycle checks and 40 integrated scenarios",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Normative/Groups-01-14/11-Module-Subscription-and-Commercial-Architecture.md",
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-07E"
+          ]
+        }
+,
         {
           "id": "CLAUSE.GROUP11.11.14A.INTEGRATION",
           "source": "Group 11 Decision 11.14-A — integrated commercial and financial-period acceptance",
