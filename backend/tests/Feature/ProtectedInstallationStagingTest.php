@@ -10,6 +10,7 @@ use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\InstallationInput;
+use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedInstallationAttempt;
@@ -109,6 +110,65 @@ final class ProtectedInstallationStagingTest extends TestCase
             $this->addToAssertionCount(1);
         } finally {
             CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_reconciliation_rechecks_exact_plan_integrity_without_installing(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $plan = $this->staging()->prepare($this->input($target), $verification);
+
+        $reconciled = $this->staging()->reconcile($plan, $verification);
+
+        $this->assertSame($plan->target->value, $reconciled->target->value);
+        $this->assertSame($plan->secretId, $reconciled->secretId);
+        $this->assertSame($plan->generation, $reconciled->generation);
+        $this->assertSame($plan->inputFingerprint, $reconciled->inputFingerprint);
+        $this->assertSame(0, DB::table('main_portal_identity')->count());
+        $this->assertSame('preparing', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
+    }
+
+    public function test_reconciliation_rejects_tampered_or_stale_plan(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $plan = $this->staging()->prepare($this->input($target), $verification);
+
+        $tampered = new InstallationStagingPlan(
+            $plan->target,
+            $plan->secretId,
+            $plan->generation,
+            $plan->ingress,
+            $plan->operatorAuthorization,
+            'Tampered name',
+            $plan->legalForm,
+            $plan->professionalName,
+            $plan->professionalAssociationReference,
+            $plan->owners,
+            $plan->accountSubject,
+            $plan->email,
+            $plan->credentialMode,
+            $plan->inputFingerprint,
+        );
+
+        try {
+            $this->staging()->reconcile($tampered, $verification);
+            self::fail('A tampered staging plan must be rejected.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame('Installation staging plan integrity is unavailable.', $exception->getMessage());
+        }
+
+        $this->attempt()->abort($target, 'operator-1', 'test cleanup', 'abort-request-1');
+        try {
+            $this->staging()->reconcile($plan, $verification);
+            self::fail('A stale staging plan must be rejected.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame('Installation staging reconciliation prerequisites are unavailable.', $exception->getMessage());
         }
     }
 }

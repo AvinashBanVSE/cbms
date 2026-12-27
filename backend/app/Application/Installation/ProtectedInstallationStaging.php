@@ -27,21 +27,7 @@ final class ProtectedInstallationStaging
             throw new InvalidArgumentException('Installation staging target mismatch.');
         }
         $this->console->assertAuthorized($input->target, ProtectedConsolePurpose::MainPortalInstallation);
-        $fingerprint = hash('sha256', json_encode([
-            'target' => $input->target->value,
-            'ingress' => [$input->ingress->host, $input->ingress->kind, $input->ingress->generation],
-            'operator_authorization' => $input->operatorAuthorization,
-            'legal_name' => $input->legalName,
-            'legal_form' => $input->legalForm,
-            'professional_name' => $input->professionalName,
-            'professional_association_reference' => $input->professionalAssociationReference,
-            'owners' => array_map(static fn (CanonicalIdentifier $owner): string => $owner->value, $input->owners),
-            'account_subject' => $input->accountSubject->value,
-            'email' => $input->email,
-            'credential_mode' => $input->credentialMode,
-            'secret_id' => $verification->secretId,
-            'generation' => $verification->generation,
-        ], JSON_THROW_ON_ERROR));
+        $fingerprint = self::fingerprintInput($input, $verification);
 
         return $this->transactions->protectedInstallation(function () use ($input, $verification, $fingerprint): InstallationStagingPlan {
             /** @var object{state:string,generation:int|string}|null $control */
@@ -76,5 +62,89 @@ final class ProtectedInstallationStaging
                 $fingerprint,
             );
         });
+    }
+
+    /**
+     * Reconciles a previously returned plan immediately before a later producer.
+     * It does not consume proof, create installation records or authorize serving.
+     */
+    public function reconcile(
+        InstallationStagingPlan $plan,
+        InstallationSecretVerification $verification,
+    ): InstallationStagingReconciliation {
+        if ($plan->target->value !== $verification->target->value
+            || $plan->secretId !== $verification->secretId
+            || $plan->generation !== $verification->generation) {
+            throw new InvalidArgumentException('Installation staging reconciliation binding mismatch.');
+        }
+        $this->console->assertAuthorized($plan->target, ProtectedConsolePurpose::MainPortalInstallation);
+        $fingerprint = self::fingerprintPlan($plan);
+        if (! hash_equals($plan->inputFingerprint, $fingerprint)) {
+            throw new InvalidArgumentException('Installation staging plan integrity is unavailable.');
+        }
+
+        return $this->transactions->protectedInstallation(function () use ($plan, $verification, $fingerprint): InstallationStagingReconciliation {
+            /** @var object{state:string,generation:int|string}|null $control */
+            $control = DB::table('installation_controls')->where('target_id', $plan->target->value)
+                ->sharedLock()->first(['state', 'generation']);
+            /** @var object{id:string,state:string,generation:int|string,expires_at:string}|null $secret */
+            $secret = DB::table('deployment_secrets')->where('id', $verification->secretId)
+                ->where('target_id', $plan->target->value)->sharedLock()
+                ->first(['id', 'state', 'generation', 'expires_at']);
+            if ($control === null || $control->state !== 'preparing'
+                || (int) $control->generation !== $verification->generation
+                || $secret === null || $secret->id !== $plan->secretId || $secret->state !== 'issued'
+                || (int) $secret->generation !== $verification->generation
+                || CarbonImmutable::now()->gte(CarbonImmutable::parse($secret->expires_at))
+                || DB::table('main_portal_identity')->where('target_id', $plan->target->value)->exists()) {
+                throw new InvalidArgumentException('Installation staging reconciliation prerequisites are unavailable.');
+            }
+
+            return new InstallationStagingReconciliation(
+                $plan->target,
+                $plan->secretId,
+                $plan->generation,
+                $fingerprint,
+                CarbonImmutable::now(),
+            );
+        });
+    }
+
+    private static function fingerprintInput(InstallationInput $input, InstallationSecretVerification $verification): string
+    {
+        return hash('sha256', json_encode([
+            'target' => $input->target->value,
+            'ingress' => [$input->ingress->host, $input->ingress->kind, $input->ingress->generation],
+            'operator_authorization' => $input->operatorAuthorization,
+            'legal_name' => $input->legalName,
+            'legal_form' => $input->legalForm,
+            'professional_name' => $input->professionalName,
+            'professional_association_reference' => $input->professionalAssociationReference,
+            'owners' => array_map(static fn (CanonicalIdentifier $owner): string => $owner->value, $input->owners),
+            'account_subject' => $input->accountSubject->value,
+            'email' => $input->email,
+            'credential_mode' => $input->credentialMode,
+            'secret_id' => $verification->secretId,
+            'generation' => $verification->generation,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    private static function fingerprintPlan(InstallationStagingPlan $plan): string
+    {
+        return hash('sha256', json_encode([
+            'target' => $plan->target->value,
+            'ingress' => [$plan->ingress->host, $plan->ingress->kind, $plan->ingress->generation],
+            'operator_authorization' => $plan->operatorAuthorization,
+            'legal_name' => $plan->legalName,
+            'legal_form' => $plan->legalForm,
+            'professional_name' => $plan->professionalName,
+            'professional_association_reference' => $plan->professionalAssociationReference,
+            'owners' => array_map(static fn (CanonicalIdentifier $owner): string => $owner->value, $plan->owners),
+            'account_subject' => $plan->accountSubject->value,
+            'email' => $plan->email,
+            'credential_mode' => $plan->credentialMode,
+            'secret_id' => $plan->secretId,
+            'generation' => $plan->generation,
+        ], JSON_THROW_ON_ERROR));
     }
 }
