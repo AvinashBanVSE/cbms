@@ -16,7 +16,7 @@ The existing Goal remains **ACTIVE**. The Owner-approved performance amendment i
 
 ### Permanent remediation tracking — helper, verification tiers and requirement matrix
 
-The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, forward coverage of every explicit stable ID and non-ID Foundation Map row locator, and the rule that no row is accepted without recorded independent acceptance or verified implementation. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **437 rows across 15 packages**, including **387/387 explicit Foundation Map stable IDs and 25/25 non-ID clause locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
+The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, and the rule that no row is accepted without recorded independent acceptance or verified implementation. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **554 rows across 15 packages**, including **511 explicit Foundation Map stable IDs and 23 non-ID clause locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
 
 The external qualification helper is **EXTERNALLY BLOCKED for permanent revision management**, not for the current Goal. Direct inspection identified `/workspace/.cbms-backend-qualification/backend` as the entry point, with `ci-steps.py`, `receipt.py`, `results.py` and the guarded pre-push hook. It hard-codes the trusted `.github/workflows/backend.yml` checksum `3f84a5ebd4e5e13727b3ceb8da067b89c0579e929c9118fe88cd957663c4d50c` and binds receipts to exact source, tree, helper inputs, branch and clean state. No version-controlled source repository, provisioning manifest or maintenance owner for that mounted helper is exposed by the authorized checkout or available environment tools. Therefore no checksum, hook, workflow or trust baseline was edited. The minimum external action is for the helper maintainer to publish a reviewed compatible helper bundle or approved trust-baseline rotation, then verify a fresh environment provisioning, accepted and rejected revision cases, exact-source receipt binding and unchanged mandatory security gates. Current development continues using the unchanged trusted helper and fail-closed provider/serving boundaries.
 
@@ -6096,6 +6096,2882 @@ The following structured block is part of this sole Status Register; it is not a
           "closure_criteria": "Security communication purpose, recipient, content and route remain exact under all dispatch entry paths.",
           "related_packages": [
             "GF-05A"
+          ]
+        },
+        {
+          "id": "CPR.R001",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R001",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R002",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R002",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R003",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R003",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R004",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R004",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R005",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R005",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R006",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R006",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R007",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R007",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R008",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R008",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R009",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R009",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R010",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R010",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R011",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R011",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R012",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R012",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R013",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R013",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R014",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R014",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R015",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R015",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R016",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R016",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R017",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R017",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R018",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R018",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R019",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R019",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R020",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R020",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R021",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R021",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R022",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R022",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R024",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R024",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R025",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R025",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R026",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R026",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R027",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R027",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R028",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R028",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R029",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R029",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R030",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R030",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R032",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R032",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R033",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R033",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R034",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R034",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.R035",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.R035",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S001",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S001",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S002",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S002",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S003",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S003",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S004",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S004",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S005",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S005",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S006",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S006",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S007",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S007",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S008",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S008",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S009",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S009",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S010",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S010",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S011",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S011",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S012",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S012",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S013",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S013",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S014",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S014",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S015",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S015",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S016",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S016",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S017",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S017",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S018",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S018",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S019",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S019",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S020",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S020",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S021",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S021",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S022",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S022",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S023",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S023",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S024",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S024",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S025",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S025",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S026",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S026",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S027",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S027",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S028",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S028",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S029",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S029",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S030",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S030",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S031",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S031",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S032",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S032",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S033",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S033",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S034",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S034",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "CPR.S035",
+          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07 — CPR.S035",
+          "package": "GF-05A",
+          "outcome": "Event, policy, condition, selector, channel and route contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
+            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-06C",
+            "GF-06D"
+          ]
+        },
+        {
+          "id": "INS.R002",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R002",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R003",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R003",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R004",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R004",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R005",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R005",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R006",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R006",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R007",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R007",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R008",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R008",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R009",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R009",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R010",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R010",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R011",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R011",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R012",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R012",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R013",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R013",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R014",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R014",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R015",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R015",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R016",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R016",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R017",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R017",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R019",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R019",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R020",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R020",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R021",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R021",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R022",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R022",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R026",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R026",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.R027",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R027",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S001",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S001",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S002",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S002",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S003",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S003",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S004",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S004",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S005",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S005",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S006",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S006",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S007",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S007",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S008",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S008",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S009",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S009",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S010",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S010",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S011",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S011",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S012",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S012",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S013",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S013",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S014",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S014",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S015",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S015",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S016",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S016",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S017",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S017",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S018",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S018",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S019",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S019",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S020",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S020",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S021",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S021",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S022",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S022",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S023",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S023",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S024",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S024",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S025",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S025",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S026",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S026",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
+          ]
+        },
+        {
+          "id": "INS.S027",
+          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.S027",
+          "package": "GF-05A",
+          "outcome": "Protected installation, initial authority and owner proof",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
+          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
+          "related_packages": [
+            "GF-05A",
+            "GF-05B",
+            "GF-05C"
           ]
         }
       ]

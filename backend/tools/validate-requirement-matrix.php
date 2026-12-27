@@ -81,7 +81,11 @@ if (is_readable($foundationMap)) {
         if (count($columns) < 4) {
             continue;
         }
-        $scope = $columns[0];
+        // Stable IDs can be declared in the canonical scope, outcome or
+        // verification column. Inspect the complete Foundation row so the
+        // forward-coverage check cannot silently miss a binding that is
+        // already authoritative in this map.
+        $scope = implode(' | ', $columns);
         $deliveryPackages = preg_split('/\s*,\s*/u', $columns[2]) ?: [];
         $deliveryPackages = array_map(static function (string $package): string {
             $package = trim($package);
@@ -113,7 +117,7 @@ if (is_readable($foundationMap)) {
                 }
             }
         }
-        if (preg_match_all('/\b([A-Z][A-Z0-9]*-)(\d{1,3})(?:–\2?([0-9]{1,3}))?/u', $scope, $matches, PREG_SET_ORDER)) {
+        if (preg_match_all('/\b(AR-)(\d{1,3})(?:–\2?([0-9]{1,3}))?/u', $scope, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $match) {
                 $start = (int) $match[2];
                 $endValue = $match[3] ?? '';
