@@ -206,6 +206,6 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $this->assertSame('uninitialized', $aborted->state);
         $this->assertSame('revoked', $aborted->secretState);
         $this->assertSame($attempt->generation, $aborted->generation);
-        $this->assertNull($aborted->expiresAt);
+        $this->assertSame($attempt->expiresAt->toIso8601String(), $aborted->expiresAt?->toIso8601String());
     }
 }
