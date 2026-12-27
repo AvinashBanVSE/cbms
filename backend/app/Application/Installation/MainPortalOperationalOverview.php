@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /** Read-only protected GF-05C overview; it does not install, configure or expose a route. */
-final readonly class MainPortalOperationalOverview
+final readonly class MainPortalOperationalOverview implements MainPortalOperationalOverviewContract
 {
     public function __construct(
         private ConfigurationInitialization $configuration,

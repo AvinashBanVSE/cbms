@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\MainPortalOverviewController;
 use App\Http\Controllers\MainPortalSessionController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,4 +23,5 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/logout-all', [MainPortalSessionController::class, 'logoutAll']);
         Route::post('/revoke-own', [MainPortalSessionController::class, 'revokeOwn']);
     });
+    Route::get('/main-portal/{target}/overview', [MainPortalOverviewController::class, 'show']);
 });

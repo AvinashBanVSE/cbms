@@ -6,6 +6,10 @@ namespace Tests\Feature;
 
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\TrustedIngressProvider;
+use App\Application\Installation\MainPortalOperationalOverviewContract;
+use App\Application\Installation\ProtectedConsoleAuthority;
+use App\Application\Installation\ProtectedConsolePurpose;
+use App\Application\Installation\RequestAttributeProtectedConsoleAuthority;
 use App\Application\Security\MainPortalSessionGatewayContract;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -119,5 +123,59 @@ final class MainPortalSessionControllerTest extends TestCase
             'account' => $account->value, 'session' => $session->value, 'secret' => 'session-secret',
             'password' => 'password', 'mfa_code' => '654321', 'sessions' => [$revoked->value],
         ])->assertOk()->assertExactJson(['status' => 'revoked']);
+    }
+
+    public function test_protected_main_portal_overview_requires_platform_ingress(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4);
+        $this->app->instance(TrustedIngressProvider::class, new class($ingress) implements TrustedIngressProvider
+        {
+            public function __construct(private readonly CanonicalIngress $ingress) {}
+
+            public function resolve(Request $request): CanonicalIngress
+            {
+                return $this->ingress;
+            }
+        });
+        $overview = $this->createMock(MainPortalOperationalOverviewContract::class);
+        $overview->expects(self::once())->method('read')->with($target)->willReturn([
+            'target' => $target->value, 'portal' => CanonicalIdentifier::generate()->value,
+            'owner' => CanonicalIdentifier::generate()->value, 'installation' => 'installed',
+            'generation' => 2, 'settings' => [], 'operations' => [],
+        ]);
+        $this->app->instance(MainPortalOperationalOverviewContract::class, $overview);
+
+        $this->getJson('/api/v1/main-portal/'.$target->value.'/overview')
+            ->assertOk()->assertJsonPath('installation', 'installed');
+    }
+
+    public function test_protected_main_portal_overview_rejects_non_platform_ingress_before_read(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $this->app->instance(TrustedIngressProvider::class, new class implements TrustedIngressProvider
+        {
+            public function resolve(Request $request): CanonicalIngress
+            {
+                return CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'external', 1);
+            }
+        });
+        $overview = $this->createMock(MainPortalOperationalOverviewContract::class);
+        $overview->expects(self::never())->method('read');
+        $this->app->instance(MainPortalOperationalOverviewContract::class, $overview);
+
+        $this->getJson('/api/v1/main-portal/'.$target->value.'/overview')
+            ->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
+    }
+
+    public function test_request_attribute_console_adapter_delegates_only_to_prequalified_authority(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $authority = $this->createMock(ProtectedConsoleAuthority::class);
+        $authority->expects(self::once())->method('assertAuthorized')->with($target, ProtectedConsolePurpose::MainPortalSetupOverview);
+        $request = Request::create('/api/v1/main-portal/'.$target->value.'/overview');
+        $request->attributes->set(RequestAttributeProtectedConsoleAuthority::ATTRIBUTE, $authority);
+
+        (new RequestAttributeProtectedConsoleAuthority($request))->assertAuthorized($target, ProtectedConsolePurpose::MainPortalSetupOverview);
     }
 }

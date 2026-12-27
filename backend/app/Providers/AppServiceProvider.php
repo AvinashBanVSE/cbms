@@ -36,6 +36,10 @@ use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\DeploymentSecretVerifier;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
+use App\Application\Installation\MainPortalOperationalOverview;
+use App\Application\Installation\MainPortalOperationalOverviewContract;
+use App\Application\Installation\ProtectedConsoleAuthority;
+use App\Application\Installation\RequestAttributeProtectedConsoleAuthority;
 use App\Application\Security\CredentialSetupDefinitions;
 use App\Application\Security\CredentialSetupPolicyResolver;
 use App\Application\Security\DatabaseSessionAdministrationSafeguards;
@@ -101,9 +105,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(RecoveryNoticeDispatchAdmission::class, DatabaseRecoveryNoticeDispatchAdmission::class);
         $this->app->bind(ProviderEmailCredentialResolver::class, RuntimeProviderEmailCredentialResolver::class);
         $this->app->bind(TrustedIngressProvider::class, RequestAttributeTrustedIngressProvider::class);
+        $this->app->bind(ProtectedConsoleAuthority::class, RequestAttributeProtectedConsoleAuthority::class);
         $this->app->bind(SessionBindingProvider::class, RequestAttributeSessionBindingProvider::class);
         $this->app->bind(MainPortalSessionOperations::class, SessionLedger::class);
         $this->app->bind(MainPortalSessionGatewayContract::class, MainPortalSessionGateway::class);
+        $this->app->bind(MainPortalOperationalOverviewContract::class, MainPortalOperationalOverview::class);
         $this->app->singleton(RecoveryNoticeProviderOutcomeAuditor::class);
         $this->app->singleton(EventRegistry::class, static function (): EventRegistry {
             $events = new EventRegistry;
