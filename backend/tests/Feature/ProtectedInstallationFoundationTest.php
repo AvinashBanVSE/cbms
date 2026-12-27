@@ -91,6 +91,34 @@ final class ProtectedInstallationFoundationTest extends TestCase
             'Trading name', 'verified-association', [$owner, $owner], CanonicalIdentifier::generate(), 'owner@example.test', 'both_required');
     }
 
+    public function test_installation_input_rejects_values_that_cannot_fit_the_persisted_identity_contract(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $owner = CanonicalIdentifier::generate();
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1);
+
+        foreach ([
+            ['operator', str_repeat('a', 151), 'Legal name', 'Private Limited', 'Trading name', 'verified-association', 'owner@example.test'],
+            ['legal name', 'authorized-console', str_repeat('a', 256), 'Private Limited', 'Trading name', 'verified-association', 'owner@example.test'],
+            ['legal form', 'authorized-console', 'Legal name', str_repeat('a', 101), 'Trading name', 'verified-association', 'owner@example.test'],
+            ['professional name', 'authorized-console', 'Legal name', 'Private Limited', str_repeat('a', 256), 'verified-association', 'owner@example.test'],
+            ['association', 'authorized-console', 'Legal name', 'Private Limited', 'Trading name', str_repeat('a', 151), 'owner@example.test'],
+            ['email', 'authorized-console', 'Legal name', 'Private Limited', 'Trading name', 'verified-association', str_repeat('a', 250).'@example.test'],
+        ] as [$field, $operator, $legalName, $legalForm, $professionalName, $association, $email]) {
+            try {
+                new InstallationInput($target, $ingress, $operator, $legalName, $legalForm,
+                    $professionalName, $association, [$owner], CanonicalIdentifier::generate(), $email, 'both_required');
+                self::fail("Oversized {$field} was accepted.");
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Incomplete installation input.', $exception->getMessage());
+            }
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        new InstallationInput($target, $ingress, 'authorized-console', 'Legal name', 'Private Limited',
+            'Trading name', 'verified-association', [$owner], CanonicalIdentifier::generate(), ' owner@example.test', 'both_required');
+    }
+
     public function test_recorded_owner_set_requires_at_least_one_owner_at_commit(): void
     {
         try {
