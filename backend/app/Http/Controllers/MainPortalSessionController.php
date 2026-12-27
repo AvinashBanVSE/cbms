@@ -65,6 +65,25 @@ final class MainPortalSessionController extends Controller
         return response()->json(['status' => 'logged_out']);
     }
 
+    public function owner(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'account' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'session' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'secret' => ['required', 'string', 'max:4096'],
+        ]);
+
+        $this->sessions->assertOwnerSession(
+            CanonicalIdentifier::fromString($target),
+            $this->ingress->resolve($request),
+            CanonicalIdentifier::fromString($this->string($data, 'account')),
+            CanonicalIdentifier::fromString($this->string($data, 'session')),
+            $this->string($data, 'secret'),
+        );
+
+        return response()->json(['status' => 'owner_verified']);
+    }
+
     public function ownSessions(Request $request, string $target): JsonResponse
     {
         $data = $request->validate([

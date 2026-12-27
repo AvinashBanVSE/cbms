@@ -33,6 +33,14 @@ interface MainPortalSessionGatewayContract
         #[SensitiveParameter] string $secret,
     ): void;
 
+    public function assertOwnerSession(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+    ): void;
+
     /** @return list<array{id: string, client?: string, current: bool}> */
     public function ownSessions(
         CanonicalIdentifier $target,
