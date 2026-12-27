@@ -11,9 +11,9 @@ use App\Application\Installation\InstallationAttemptStatus;
 use App\Application\Installation\InstallationInput;
 use App\Application\Installation\InstallationSecretVerification;
 use App\Application\Installation\InstallationStagingPlan;
-use App\Application\Installation\ProtectedInstallationAttempt;
+use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
-use App\Application\Installation\ProtectedInstallationStaging;
+use App\Application\Installation\ProtectedInstallationStagingContract;
 use App\Application\Installation\RequestAttributeProtectedInstallationContext;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -25,7 +25,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
     public function test_begin_route_uses_edge_context_and_returns_only_the_new_secret_once(): void
     {
         $target = CanonicalIdentifier::generate();
-        $attempt = $this->createMock(ProtectedInstallationAttempt::class);
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
         $context = $this->createMock(ProtectedInstallationContext::class);
         $context->expects(self::once())->method('operatorReference')->willReturn('qualified-operator');
         $context->expects(self::once())->method('verifierKey')->willReturn('protected-verifier-key');
@@ -35,7 +35,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
             $target, 'qualified-operator', 'Prepare isolated installation', 'install-request-01',
             'protected-verifier-key', 15,
         )->willReturn($issued);
-        $this->app->instance(ProtectedInstallationAttempt::class, $attempt);
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
         $this->app->instance(ProtectedInstallationContext::class, $context);
 
         $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/begin', [
@@ -60,11 +60,11 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
             'association-01', [$owner], $account, 'owner@example.test', 'both_required',
             hash('sha256', 'installation-input'),
         );
-        $attempt = $this->createMock(ProtectedInstallationAttempt::class);
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
         $attempt->expects(self::once())->method('verify')->with(
             $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key',
         )->willReturn($verification);
-        $staging = $this->createMock(ProtectedInstallationStaging::class);
+        $staging = $this->createMock(ProtectedInstallationStagingContract::class);
         $staging->expects(self::once())->method('prepare')->with(
             self::callback(static fn (mixed $input): bool => $input instanceof InstallationInput
                 && $input->target->value === $target->value
@@ -77,8 +77,8 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         $context->method('verifierKey')->willReturn('protected-verifier-key');
         $ingress = $this->createMock(TrustedIngressProvider::class);
         $ingress->expects(self::once())->method('resolve')->willReturn($plan->ingress);
-        $this->app->instance(ProtectedInstallationAttempt::class, $attempt);
-        $this->app->instance(ProtectedInstallationStaging::class, $staging);
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationStagingContract::class, $staging);
         $this->app->instance(ProtectedInstallationContext::class, $context);
         $this->app->instance(TrustedIngressProvider::class, $ingress);
 
@@ -97,11 +97,11 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
     public function test_status_route_exposes_no_secret_or_verifier_material(): void
     {
         $target = CanonicalIdentifier::generate();
-        $attempt = $this->createMock(ProtectedInstallationAttempt::class);
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
         $attempt->expects(self::once())->method('status')->with($target)->willReturn(new InstallationAttemptStatus(
             $target, 'preparing', 2, 'issued', CarbonImmutable::now()->addMinutes(10), 1, null,
         ));
-        $this->app->instance(ProtectedInstallationAttempt::class, $attempt);
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
 
         $this->getJson('/api/v1/protected-console/'.$target->value.'/installation/status')
             ->assertOk()->assertJsonPath('state', 'preparing')

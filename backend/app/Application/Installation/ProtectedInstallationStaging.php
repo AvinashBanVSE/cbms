@@ -14,7 +14,7 @@ use InvalidArgumentException;
  * Source-owned, non-serving staging boundary for one verified installation attempt.
  * It returns a bounded plan only; atomic installation remains a later package.
  */
-final class ProtectedInstallationStaging
+final class ProtectedInstallationStaging implements ProtectedInstallationStagingContract
 {
     public function __construct(
         private readonly DomainTransactionBoundary $transactions,

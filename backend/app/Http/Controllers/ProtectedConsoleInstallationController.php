@@ -6,9 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\InstallationInput;
-use App\Application\Installation\ProtectedInstallationAttempt;
+use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
-use App\Application\Installation\ProtectedInstallationStaging;
+use App\Application\Installation\ProtectedInstallationStagingContract;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,8 +22,8 @@ use InvalidArgumentException;
 final class ProtectedConsoleInstallationController extends Controller
 {
     public function __construct(
-        private readonly ProtectedInstallationAttempt $attempts,
-        private readonly ProtectedInstallationStaging $staging,
+        private readonly ProtectedInstallationAttemptContract $attempts,
+        private readonly ProtectedInstallationStagingContract $staging,
         private readonly ProtectedInstallationContext $context,
         private readonly TrustedIngressProvider $ingress,
     ) {}

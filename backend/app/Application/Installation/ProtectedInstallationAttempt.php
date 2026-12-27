@@ -17,7 +17,7 @@ use SensitiveParameter;
  * Source-owned protected installation attempt lifecycle. It never creates an
  * installed portal, owner, role, credential or provider configuration.
  */
-final class ProtectedInstallationAttempt
+final class ProtectedInstallationAttempt implements ProtectedInstallationAttemptContract
 {
     private const OWNER = 'protected-installation';
 
