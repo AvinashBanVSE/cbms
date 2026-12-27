@@ -98,7 +98,6 @@ final readonly class MainPortalOperationalOverview implements MainPortalOperatio
         $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalSetupOverview);
 
         return DB::transaction(function () use ($target, $operation): array {
-            /** @var object{id: string}|null $portal */
             $portal = DB::table('main_portal_identity as portal')
                 ->join('installation_controls as control', 'control.target_id', '=', 'portal.target_id')
                 ->where('portal.target_id', $target->value)->where('control.state', 'installed')
@@ -110,16 +109,8 @@ final readonly class MainPortalOperationalOverview implements MainPortalOperatio
             $scope = CanonicalIdentifier::fromString($portal->id);
             $current = [];
             foreach ($this->configuration->settings($scope) as $entry) {
-                if (! array_key_exists('effective', $entry)
-                    || ! is_string($entry['effectiveSource'] ?? null) || ! is_int($entry['definitionVersion'] ?? null)
-                    || ! is_int($entry['valueVersion'] ?? null)
-                    || ! is_bool($entry['effective']) && ! is_int($entry['effective']) && ! is_string($entry['effective'])) {
-                    throw new InvalidArgumentException('Current configuration inventory unavailable.');
-                }
-                $current[$entry['key']] = new EffectiveSetting(
-                    $entry['key'], $entry['effective'], $entry['effectiveSource'],
-                    $entry['definitionVersion'], $entry['valueVersion'],
-                );
+                $setting = self::effectiveSetting($entry);
+                $current[$setting->key] = $setting;
             }
 
             $projection = $this->configuration->prerequisiteProjection(
@@ -131,5 +122,21 @@ final readonly class MainPortalOperationalOverview implements MainPortalOperatio
 
             return ['target' => $target->value, ...$projection];
         }, 3);
+    }
+
+    /** @param array<string, mixed> $entry */
+    private static function effectiveSetting(array $entry): EffectiveSetting
+    {
+        $key = $entry['key'] ?? null;
+        $value = $entry['effective'] ?? null;
+        $source = $entry['effectiveSource'] ?? null;
+        $definitionVersion = $entry['definitionVersion'] ?? null;
+        $valueVersion = $entry['valueVersion'] ?? null;
+        if (! is_string($key) || (! is_bool($value) && ! is_int($value) && ! is_string($value))
+            || ! is_string($source) || ! is_int($definitionVersion) || ! is_int($valueVersion)) {
+            throw new InvalidArgumentException('Current configuration inventory unavailable.');
+        }
+
+        return new EffectiveSetting($key, $value, $source, $definitionVersion, $valueVersion);
     }
 }
