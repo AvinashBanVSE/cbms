@@ -33,7 +33,7 @@ final class ProtectedConsoleOperationPrerequisitesControllerTest extends TestCas
 
     public function test_prerequisite_route_fails_closed_without_a_prequalified_console_edge(): void
     {
-        $this->getJson('/api/v1/protected-console/'.CanonicalIdentifier::generate().'/operations/accounts.recover/prerequisites')
+        $this->getJson('/api/v1/protected-console/'.CanonicalIdentifier::generate()->value.'/operations/accounts.recover/prerequisites')
             ->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
     }
 }
