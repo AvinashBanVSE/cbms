@@ -8,6 +8,13 @@ declare(strict_types=1);
  * it never turns missing inventory into completion.
  */
 $register = dirname(__DIR__, 2).'/Documentation/Development/Backlog/authorization-development-backlog.md';
+$arguments = array_slice($argv, 1);
+$jsonOutput = in_array('--json', $arguments, true);
+if (array_diff($arguments, ['--json']) !== []) {
+    fwrite(STDERR, "Usage: php tools/validate-requirement-matrix.php [--json]\n");
+    exit(2);
+}
+
 $contents = file_get_contents($register);
 if ($contents === false) {
     fwrite(STDERR, "Status Register could not be read.\n");
@@ -147,6 +154,7 @@ if (! is_array($packages)) {
 $seenPackages = [];
 $seenRequirements = [];
 $summary = [];
+$packageReports = [];
 foreach ($packages as $package) {
     if (! is_array($package) || ! is_string($package['package'] ?? null)
         || ! in_array($package['package'], $requiredPackages, true)
@@ -213,6 +221,28 @@ foreach ($packages as $package) {
         $counts['accepted'] += $requirement['acceptance'] === 'ACCEPTED' ? 1 : 0;
     }
     $summary[$packageName] = [$package['inventory_status'], $counts];
+    $packageReports[] = [
+        'package' => $packageName,
+        'inventory_status' => $package['inventory_status'],
+        'total' => $counts['total'],
+        'not_started' => count(array_filter($package['requirements'], static fn (array $requirement): bool => $requirement['implementation'] === 'NOT STARTED')),
+        'in_progress' => count(array_filter($package['requirements'], static fn (array $requirement): bool => $requirement['implementation'] === 'IN PROGRESS')),
+        'partial' => $counts['partial'],
+        'implemented' => $counts['implemented'],
+        'verified' => $counts['verified'],
+        'accepted' => $counts['accepted'],
+        // Percentages are deliberately unavailable while the denominator is
+        // provisional. This prevents observed-row counts from being reported
+        // as semantic completion.
+        'implementation_percentage' => $package['inventory_status'] === 'VALIDATED'
+            ? round($counts['implemented'] / $counts['total'] * 100, 2) : null,
+        'verification_percentage' => $package['inventory_status'] === 'VALIDATED'
+            ? round($counts['verified'] / $counts['total'] * 100, 2) : null,
+        'acceptance_percentage' => $package['inventory_status'] === 'VALIDATED'
+            ? round($counts['accepted'] / $counts['total'] * 100, 2) : null,
+        'percentage_status' => $package['inventory_status'] === 'VALIDATED'
+            ? 'VALIDATED_DENOMINATOR' : 'PROVISIONAL_DENOMINATOR',
+    ];
 }
 
 if (array_diff($requiredPackages, array_keys($seenPackages)) !== []) {
@@ -279,6 +309,22 @@ foreach ($packages as $package) {
             $fail("{$package['package']} requirement {$id} claims verification before implementation.");
         }
     }
+}
+
+if ($jsonOutput) {
+    echo json_encode([
+        'status' => 'valid',
+        'matrix_version' => $matrix['version'],
+        'inventory_status' => $matrix['inventory_status'],
+        'total_rows' => count($seenRequirements),
+        'package_count' => count($seenPackages),
+        'foundation_map' => [
+            'stable_ids' => count($foundationRequirementIds),
+            'clause_locators' => count($foundationClauseLocators),
+        ],
+        'packages' => $packageReports,
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).PHP_EOL;
+    exit(0);
 }
 
 echo 'Requirement matrix: valid; '.count($seenRequirements).' rows across '.count($seenPackages).' packages; Foundation Map coverage '.count($foundationRequirementIds).' stable IDs + '.count($foundationClauseLocators)." clause locators.\n";
