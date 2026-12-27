@@ -267,10 +267,34 @@ if ($missingFoundationClauses !== []) {
 // reverse traceability impossible to review.
 $canonicalFoundationIds = array_fill_keys(array_keys($foundationRequirementIds), true)
     + array_fill_keys(array_keys($foundationClauseLocators), true);
+$normativeIdBindings = ['checked' => 0, 'bound' => 0];
 foreach ($packages as $package) {
     foreach ($package['requirements'] as $requirement) {
         $id = $requirement['id'];
         $sourcePaths = array_map($referencePath, $requirement['source_refs']);
+        if (is_string($id) && preg_match('/^[A-Z][A-Z0-9]{1,8}\.[RS]\d{3}$/u', $id) === 1) {
+            $normativeIdBindings['checked']++;
+            $normativePaths = array_values(array_filter(
+                $sourcePaths,
+                static fn (?string $path): bool => $path !== null && str_starts_with($path, 'Documentation/Normative/'),
+            ));
+            if ($normativePaths === []) {
+                $fail("{$package['package']} requirement {$id} has no direct normative source binding.");
+            }
+            $pattern = '/(?<![A-Z0-9])'.preg_quote($id, '/').'(?![A-Z0-9])/u';
+            $bound = false;
+            foreach ($normativePaths as $path) {
+                $normativeSource = file_get_contents($repositoryRoot.'/'.$path);
+                if ($normativeSource !== false && preg_match($pattern, $normativeSource) === 1) {
+                    $bound = true;
+                    break;
+                }
+            }
+            if (! $bound) {
+                $fail("{$package['package']} requirement {$id} is not present in any direct normative source binding.");
+            }
+            $normativeIdBindings['bound']++;
+        }
         $isRoadmap = is_string($id) && str_starts_with($id, 'ROADMAP.');
         $isClause = is_string($id) && str_starts_with($id, 'CLAUSE.');
         if (! isset($canonicalFoundationIds[$id]) && ! $isRoadmap && ! $isClause) {
@@ -322,6 +346,7 @@ if ($jsonOutput) {
             'stable_ids' => count($foundationRequirementIds),
             'clause_locators' => count($foundationClauseLocators),
         ],
+        'normative_id_bindings' => $normativeIdBindings,
         'packages' => $packageReports,
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).PHP_EOL;
     exit(0);
@@ -329,6 +354,7 @@ if ($jsonOutput) {
 
 echo 'Requirement matrix: valid; '.count($seenRequirements).' rows across '.count($seenPackages).' packages; Foundation Map coverage '.count($foundationRequirementIds).' stable IDs + '.count($foundationClauseLocators)." clause locators.\n";
 echo 'Reverse traceability: every row has a canonical identity and authoritative source binding.\n';
+echo 'Normative ID bindings: '.$normativeIdBindings['bound'].'/'.$normativeIdBindings['checked']." explicit IDs resolve to their direct normative source.\n";
 foreach ($requiredPackages as $package) {
     [$inventory, $counts] = $summary[$package];
     $progress = $inventory === 'VALIDATED'

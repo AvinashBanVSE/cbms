@@ -16,7 +16,7 @@ The existing Goal remains **ACTIVE**. The Owner-approved performance amendment i
 
 ### Permanent remediation tracking — helper, verification tiers and requirement matrix
 
-The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, canonical identity/source binding, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, and the rule that no row is accepted without recorded independent acceptance or verified implementation. Its `--json` mode emits deterministic package counts and implementation/verification/acceptance percentages only for packages whose denominator is `VALIDATED`; provisional inventories emit `null` percentages and an explicit provisional-denominator status. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **552 rows across 15 packages**, including **511 explicit Foundation Map stable IDs and 23 non-ID clause locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
+The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, canonical identity/source binding, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, direct normative-source existence for every explicit `R`/`S` identifier, and the rule that no row is accepted without recorded independent acceptance or verified implementation. Its `--json` mode emits deterministic package counts and implementation/verification/acceptance percentages only for packages whose denominator is `VALIDATED`; provisional inventories emit `null` percentages and an explicit provisional-denominator status. The current matrix check resolves **507/507 explicit normative IDs** to their direct authoritative documents. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **552 rows across 15 packages**, including **511 explicit Foundation Map stable IDs and 23 non-ID clause locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
 
 The external qualification helper is **EXTERNALLY BLOCKED for permanent revision management**, not for the current Goal. Direct inspection identified `/workspace/.cbms-backend-qualification/backend` as the entry point, with `ci-steps.py`, `receipt.py`, `results.py` and the guarded pre-push hook. It hard-codes the trusted `.github/workflows/backend.yml` checksum `3f84a5ebd4e5e13727b3ceb8da067b89c0579e929c9118fe88cd957663c4d50c` and binds receipts to exact source, tree, helper inputs, branch and clean state. No version-controlled source repository, provisioning manifest or maintenance owner for that mounted helper is exposed by the authorized checkout or available environment tools. Therefore no checksum, hook, workflow or trust baseline was edited. The minimum external action is for the helper maintainer to publish a reviewed compatible helper bundle or approved trust-baseline rotation, then verify a fresh environment provisioning, accepted and rejected revision cases, exact-source receipt binding and unchanged mandatory security gates. Current development continues using the unchanged trusted helper and fail-closed provider/serving boundaries.
 
@@ -7757,6 +7757,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7781,6 +7782,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7805,6 +7807,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7829,6 +7832,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7853,6 +7857,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7877,6 +7882,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7901,6 +7907,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7925,6 +7932,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7949,6 +7957,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7973,6 +7982,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -7997,6 +8007,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8021,6 +8032,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8045,6 +8057,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8069,6 +8082,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8093,6 +8107,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8117,6 +8132,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8141,6 +8157,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8165,6 +8182,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8189,6 +8207,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8213,6 +8232,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8237,6 +8257,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8261,6 +8282,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8285,6 +8307,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8309,6 +8332,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8333,6 +8357,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8357,6 +8382,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8381,6 +8407,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8405,6 +8432,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8429,6 +8457,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8453,6 +8482,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8477,6 +8507,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8501,6 +8532,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8525,6 +8557,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8549,6 +8582,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8573,6 +8607,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8597,6 +8632,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8621,6 +8657,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8645,6 +8682,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8669,6 +8707,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8693,6 +8732,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8717,6 +8757,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8741,6 +8782,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8765,6 +8807,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8789,6 +8832,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8813,6 +8857,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8837,6 +8882,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8861,6 +8907,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8885,6 +8932,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
@@ -8909,6 +8957,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "NOT VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
           "test_refs": [],
