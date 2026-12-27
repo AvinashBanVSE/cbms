@@ -16,7 +16,7 @@ The existing Goal remains **ACTIVE**. The Owner-approved performance amendment i
 
 ### Permanent remediation tracking — helper, verification tiers and requirement matrix
 
-The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, canonical identity/source binding, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, direct normative-source existence for every explicit `R`/`S` identifier, and the rule that no row is accepted without recorded independent acceptance or verified implementation. Its `--json` mode emits deterministic package counts and implementation/verification/acceptance percentages only for packages whose denominator is `VALIDATED`; provisional inventories emit `null` percentages and an explicit provisional-denominator status. The current matrix check resolves **507/507 explicit normative IDs** to their direct authoritative documents. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **552 rows across 15 packages**, including **511 explicit Foundation Map stable IDs and 23 non-ID clause locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
+The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, canonical identity/source binding, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, direct normative-source existence for every explicit `R`/`S` identifier, current Group 12 verification-locator coverage, and the rule that no row is accepted without recorded independent acceptance or verified implementation. Its `--json` mode emits deterministic package counts and implementation/verification/acceptance percentages only for packages whose denominator is `VALIDATED`; provisional inventories emit `null` percentages and an explicit provisional-denominator status. The current matrix check resolves **517/517 explicit normative IDs** to their direct authoritative documents and **133/133 current Group 12 locators** to the current specification. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **685 rows across 15 packages**, including **511 explicit Foundation Map stable IDs, 23 non-ID clause locators and 133 current Group 12 verification locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
 
 The external qualification helper is **EXTERNALLY BLOCKED for permanent revision management**, not for the current Goal. Direct inspection identified `/workspace/.cbms-backend-qualification/backend` as the entry point, with `ci-steps.py`, `receipt.py`, `results.py` and the guarded pre-push hook. It hard-codes the trusted `.github/workflows/backend.yml` checksum `3f84a5ebd4e5e13727b3ceb8da067b89c0579e929c9118fe88cd957663c4d50c` and binds receipts to exact source, tree, helper inputs, branch and clean state. No version-controlled source repository, provisioning manifest or maintenance owner for that mounted helper is exposed by the authorized checkout or available environment tools. Therefore no checksum, hook, workflow or trust baseline was edited. The minimum external action is for the helper maintainer to publish a reviewed compatible helper bundle or approved trust-baseline rotation, then verify a fresh environment provisioning, accepted and rejected revision cases, exact-source receipt binding and unchanged mandatory security gates. Current development continues using the unchanged trusted helper and fail-closed provider/serving boundaries.
 
@@ -8972,6 +8972,1084 @@ The following structured block is part of this sole Status Register; it is not a
             "GF-05B",
             "GF-05C"
           ]
+        },
+        {
+          "id": "G12.A001",
+          "source": "Group 12 current verification locator G12.A001, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "§2 bullet 1 — Common service responsibility and dependency contract",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.A002",
+          "source": "Group 12 current verification locator G12.A002, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "§2 bullet 2 — Owner-domain operation and event consumption",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.A003",
+          "source": "Group 12 current verification locator G12.A003, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "§2 bullet 3 — Intent planning / dispatch",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.A004",
+          "source": "Group 12 current verification locator G12.A004, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "§2 bullet 4 — Register capability / configure integration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.A005",
+          "source": "Group 12 current verification locator G12.A005, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "§2 bullet 5 — Protected proof / optional notification / disclosure",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.A007",
+          "source": "Group 12 current verification locator G12.A007, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "§2 Service scope and responsibility boundary — Registered service applicability and owner contracts",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.A014",
+          "source": "Group 12 current verification locator G12.A014, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "§§3.3–3.4 — Module Event Inventory",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H001",
+          "source": "Group 12 current verification locator G12.H001, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Register channel — Development-controlled registered adapter/capability and immutable identity; no live dispatch",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H002",
+          "source": "Group 12 current verification locator G12.H002, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Edit catalogue metadata — Authorized metadata only; no executable capability by runtime config",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H003",
+          "source": "Group 12 current verification locator G12.H003, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Create/edit version — Registered capabilities, destination/content and evidence contract; no published version mutation or parent activation",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H004",
+          "source": "Group 12 current verification locator G12.H004, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Validate version — Actual compatible registered capability; published verification read-only",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H005",
+          "source": "Group 12 current verification locator G12.H005, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Publish version — Valid contract, applicable approval/impact review and existing catalogue applicability; no publication under Archived Channel, no parent activation or independent serving authority",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H006",
+          "source": "Group 12 current verification locator G12.H006, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Discard version — Authorized discard; no use",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H007",
+          "source": "Group 12 current verification locator G12.H007, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Select effective version — Compatible qualified version, exact authorized configuration; retain prior historical references; selection alone does not activate or permit dispatch",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H008",
+          "source": "Group 12 current verification locator G12.H008, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Activate/reactivate channel — Qualified current version and applicability; no implicit provider activation or resend",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H009",
+          "source": "Group 12 current verification locator G12.H009, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Deactivate channel — Impact review, fence pending new dispatch; reconcile in-flight outcomes",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H010",
+          "source": "Group 12 current verification locator G12.H010, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Archive channel — Review dependencies; terminal, preserve references; no automatic replacement",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H011",
+          "source": "Group 12 current verification locator G12.H011, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "View/history — Exact scope/clearance and safe projections",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H012",
+          "source": "Group 12 current verification locator G12.H012, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Plan and dispatch — Independent purpose/recipient/channel/template/consent/entitlement/validity; applicable external sender/route/provider gates or registered internal In-app persistence contract; no URLs",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H013",
+          "source": "Group 12 current verification locator G12.H013, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Receive callback/reconcile — Authenticate and bind exact context; support in-flight reconciliation even after deactivation; never authorize new send",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.H014",
+          "source": "Group 12 current verification locator G12.H014, §16.6: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Hard delete/reactivate terminal — Only Group 13 governed disposal; no terminal revival",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P001",
+          "source": "Group 12 current verification locator G12.P001, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Candidate contract — Only registered explicit eligible routes in exact purpose/channel/context; current generation, version, connection, sender, provider, external registration, template, endpoint, authorization, consent, entitlement and budgets required.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P002",
+          "source": "Group 12 current verification locator G12.P002, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Eligibility before ordering — Remove ineligible candidates before comparing configured priority. Unknown authority, contradictory configuration, incompatible contract or uncertain prior attempt cannot be made eligible by sorting.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P003",
+          "source": "Group 12 current verification locator G12.P003, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Ordering — Use configured priority and only a registered stable tie-break for otherwise equivalent eligible candidates. Missing or ambiguous ordering contract blocks dispatch; never rely on DB order.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P004",
+          "source": "Group 12 current verification locator G12.P004, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Qualification — Check actual credential references, adapter/version capability and current provider registration, sender rights, tenant isolation and supported delivery evidence. Shared connection does not share arbitrary credentials or usage rights.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P005",
+          "source": "Group 12 current verification locator G12.P005, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Attempt creation — Bind exact logical Delivery, immutable Message, authorized Route, provider connection/version and unique attempt identity; reserve applicable usage under Group 11. Persist before external dispatch under reliability contract.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P006",
+          "source": "Group 12 current verification locator G12.P006, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Known failure — Retry or alternate route only on trustworthy evidence the prior attempt cannot subsequently deliver and all independent configured recovery gates pass; automatic external retry/failover/fallback defaults remain Disabled.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P007",
+          "source": "Group 12 current verification locator G12.P007, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Unknown outcome — No blind resend, retry or failover; reconcile authenticated provider evidence. Unknown is not failure, delivered or zero-cost; preserve attempt evidence.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P008",
+          "source": "Group 12 current verification locator G12.P008, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Failover — Same channel, new Attempt under same Delivery, same eligible recipient; revalidate sender rights and budget. No cross-brand fallback or unauthorized provider activation.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P009",
+          "source": "Group 12 current verification locator G12.P009, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Fallback — Separate related Delivery and channel-compatible Message, same finalized eligible recipient, independently allowed channel/consent/sender; prevent cycles and duplicate destinations under 12.12.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P010",
+          "source": "Group 12 current verification locator G12.P010, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Health — Health is current operational evidence, not catalogue state or independent authority. Outage does not auto-activate replacement or restore credentials.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P011",
+          "source": "Group 12 current verification locator G12.P011, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Callback — Verify authenticity, exact connection and correlation; deduplicate and reject foreign/stale callback effects, reconcile late evidence without duplicate business mutation.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P012",
+          "source": "Group 12 current verification locator G12.P012, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Billing — Separate provider actual usage/charge, reservation and customer billable usage. No inferred charge or no-cost from failed/unknown outcome.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P013",
+          "source": "Group 12 current verification locator G12.P013, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Change/revocation — Revalidate affected pending work against current authority, qualification and generation. Preserve actual in-flight evidence; no resurrection of revoked credential or silent re-route.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.P014",
+          "source": "Group 12 current verification locator G12.P014, §16.7: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "No eligible route — Durable non-serving outcome and authorized operational alert, no foreign sender or automatic canonical platform disclosure.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V001",
+          "source": "Group 12 current verification locator G12.V001, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.08 — Verify common rendering ownership and separate identity, no duplicate engine, supported runtime content changes and registered extensions; template cannot trigger or grant authority.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V002",
+          "source": "Group 12 current verification locator G12.V002, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.08 — Inventory field/type/source/classification and required/optional/prohibited content; UUIDv7, unique code, independent copy and exact applicability; registration does not activate.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V003",
+          "source": "Group 12 current verification locator G12.V003, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.08 — Verify all three governance modes, authorized overrides, per-channel selection and safe missing/conflicting configuration; no arbitrary fallback.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V004",
+          "source": "Group 12 current verification locator G12.V004, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.08 — Verify all registered components, variant independence, no silent truncation or unauthorized attachment, registration distinct from internal validity.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V005",
+          "source": "Group 12 current verification locator G12.V005, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.08 — Reject non-English default/preference and automatic translation; permit only eligible explicit purpose variant, independent validation and publication.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V006",
+          "source": "Group 12 current verification locator G12.V006, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.08 — Verify declared event/current source, field authority, optional omission versus invalid/unauthorized values, exact regional formatting and final output.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V007",
+          "source": "Group 12 current verification locator G12.V007, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.08 — Preserve protected proof content/channel, secret handling, all No-URL forms, truthful branding and exact provider registration/parameter compatibility.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V008",
+          "source": "Group 12 current verification locator G12.V008, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.08 — Verify all eight transitions and every allowed/denied operation cell; independent variants, immutable published versions, exact current references, safe preview, no automatic resend, rendering outcome distinct from lifecycle.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V009",
+          "source": "Group 12 current verification locator G12.V009, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.09 — Verify mandatory inventory and purpose classification; ordinary security is not protected solely by label; consent, preference and other independent gates never grant rights.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V010",
+          "source": "Group 12 current verification locator G12.V010, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.09 — Verify every supported preference scope, broad Disable precedence, independent accounts and secure external management; fixed English preference.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V011",
+          "source": "Group 12 current verification locator G12.V011, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.09 — Verify exact consent evidence and scope dimensions, independent lawful basis, authorized representation and no transfer or enlargement.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V012",
+          "source": "Group 12 current verification locator G12.V012, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.09 — Verify secure inspection/withdrawal, broad withdrawal, expiry cutoff, new grant, evidence retention, all seven consent outcomes and safe non-link opt-out.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V013",
+          "source": "Group 12 current verification locator G12.V013, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.09 — Verify security event and audit remain when optional notice disabled, warning/confirmation/audit, exact recovery intent and eligible attempt, no secrets or state-based blanket permission; device exposure.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.V014",
+          "source": "Group 12 current verification locator G12.V014, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "12.09 — Exercise consent/dispatch race, actual prior evidence, no resend on regrant, every preference/consent matrix row with authorized and unauthorized actor; version, audit, privacy, no-effect preview.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
         }
       ]
     },
@@ -13645,6 +14723,1854 @@ The following structured block is part of this sole Status Register; it is not a
             "GF-06D",
             "GF-06E",
             "GF-07F"
+          ]
+        },
+        {
+          "id": "G12.A006",
+          "source": "Group 12 current verification locator G12.A006, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§2 bullet 6 — Persist event, intent, message, delivery, attempt and actual evidence",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A008",
+          "source": "Group 12 current verification locator G12.A008, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§3.1 bullet 1 — Event catalogue and consumer registration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A009",
+          "source": "Group 12 current verification locator G12.A009, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§3.1 bullet 2 — Event identity and definition",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A010",
+          "source": "Group 12 current verification locator G12.A010, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§3.1 bullet 3 — Register/update contract",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A011",
+          "source": "Group 12 current verification locator G12.A011, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§3.1 bullet 4 — Publish/consume fields",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A012",
+          "source": "Group 12 current verification locator G12.A012, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§3.1 bullet 5 — Record occurrence / publish / replay",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A013",
+          "source": "Group 12 current verification locator G12.A013, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§3.2 — Event Definition lifecycle and operation matrix",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A015",
+          "source": "Group 12 current verification locator G12.A015, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§4.1 bullet 1 — Create policy / bind event and configuration",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A016",
+          "source": "Group 12 current verification locator G12.A016, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§4.1 bullet 2 — Configure within jurisdiction",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A017",
+          "source": "Group 12 current verification locator G12.A017, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§4.1 bullet 3 — Configure applicability / resolve membership",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A018",
+          "source": "Group 12 current verification locator G12.A018, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§4.1 bullet 4 — Inherit / override / reset / migrate",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A019",
+          "source": "Group 12 current verification locator G12.A019, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§4.1 bullet 5 — Resolve effective policy / independent policies",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.A020",
+          "source": "Group 12 current verification locator G12.A020, §16.1: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "§4.2 — Policy and Policy Version lifecycle / operation matrices",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C001",
+          "source": "Group 12 current verification locator G12.C001, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Mode selection — Exactly one explicit mode per policy version; Unconditional default; Conditional requires a valid nonempty expression.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C002",
+          "source": "Group 12 current verification locator G12.C002, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Configuration jurisdiction — Only authorized policy editors may select registered fields, operators and sources under exact event/purpose/context; approval where applicable.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C003",
+          "source": "Group 12 current verification locator G12.C003, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Expression representation — Use typed declarative expression tree, bounded depth, nodes, list cardinality and value sizes; bound actual limits at package entry before serving. Reject unknown nodes and arbitrary executable text.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C004",
+          "source": "Group 12 current verification locator G12.C004, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Boolean groups — AND/OR require nonempty supported children; NOT exactly one child. Validate entire expression before evaluation.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C005",
+          "source": "Group 12 current verification locator G12.C005, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Operator registration — Each field type registers its allowed operators and operands. Equality, ordering, membership or null test may be used only where registered; no universal operators.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C006",
+          "source": "Group 12 current verification locator G12.C006, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Boolean and numeric values — Strict Boolean and integer/decimal representations; no implicit casts or floating-point money comparison.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C007",
+          "source": "Group 12 current verification locator G12.C007, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Money — Use exact INR amount and registered precision/scale semantics under Master §6B. Reject non-INR monetary operands, mismatched currency and conversion in the condition engine.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C008",
+          "source": "Group 12 current verification locator G12.C008, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Text and enum — Use field contract's explicitly registered equality, case and normalization rules; enum values must be registered. No arbitrary regex/query execution.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C009",
+          "source": "Group 12 current verification locator G12.C009, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Temporal values — Use typed DATE vs UTC instant and duration semantics; approved IST display is not an implicit comparison conversion.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C010",
+          "source": "Group 12 current verification locator G12.C010, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "References and collections — UUID/reference type must bind registered target and context; collections use bounded supported membership semantics and do not become query capabilities.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C011",
+          "source": "Group 12 current verification locator G12.C011, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Null and missing — Explicit null differs from absent value, zero, false and empty. Null tests require registered nullable capability; absent required value is Indeterminate.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C012",
+          "source": "Group 12 current verification locator G12.C012, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Logical outcomes — For valid expressions use three-valued logic: NOT unknown=unknown; AND false dominates otherwise unknown; OR true dominates otherwise unknown. Independently reject any security/contract validation failure before matching; unknown never grants authority.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C013",
+          "source": "Group 12 current verification locator G12.C013, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Data source — Event-time default; current-data source only if registered, exact authorized context and required read eligibility. No automatic source substitution.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C014",
+          "source": "Group 12 current verification locator G12.C014, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Evaluation — Evaluate only eligible policy and event under the registered condition contract. Preserve the actual predicate outcome separately from the independent delivery gates: Matched alone cannot authorize a notification or dispatch. No side effects or business mutation; preserve actual version, input reference and outcome without exposing protected evaluation detail.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C015",
+          "source": "Group 12 current verification locator G12.C015, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Draft, validate, publish — Conditions follow Policy Version lifecycle; edit draft only, validate all references, type and compatibility before publish/activation; immutable published versions.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C016",
+          "source": "Group 12 current verification locator G12.C016, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Preview — Use authorized sample or minimized eligible data; preview never sends, charges, schedules, changes policy or discloses hidden counts.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C017",
+          "source": "Group 12 current verification locator G12.C017, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Retry and re-evaluation — Technical retry retains original evaluation/version and revalidates independent current restrictions; new occurrence is a separate evaluation; no repeated send solely because predicate stays true.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C018",
+          "source": "Group 12 current verification locator G12.C018, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Capability changes — Impact review affected published policies and pending work before incompatible field/operator/source removal; fail closed without conversion to Unconditional.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.C019",
+          "source": "Group 12 current verification locator G12.C019, §16.4: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Evidence — Record actual outcome, rule/version, reason, actor/context and non-secret evidence; classify Indeterminate separately; no inferred success.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.F001",
+          "source": "Group 12 current verification locator G12.F001, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Specific/Selected User — Explicit exact account identities; no arbitrary person or endpoint reference.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.F002",
+          "source": "Group 12 current verification locator G12.F002, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Role — Registered eligible role and authorized scope evaluated through declared source contract; role membership alone not disclosure authority.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.F003",
+          "source": "Group 12 current verification locator G12.F003, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Designated Administrator — Exact registered designated account of eligible entity/context, not any legal Owner or arbitrary administrator.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.F004",
+          "source": "Group 12 current verification locator G12.F004, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Actor/Subject — Registered occurrence actor or subject reference; system actor is not a human recipient by inference.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.F005",
+          "source": "Group 12 current verification locator G12.F005, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Record — Registered record-linked recipient relationship with mandatory exact-target/context validation under Master §8.16 and Group 08; Selective Independent Record Binding applies only to already registered applicable operations. No arbitrary joins or unrestricted record data.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.F006",
+          "source": "Group 12 current verification locator G12.F006, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Assignment — Registered assignment relationship, exact version and current eligible assignee; no inference from team membership.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.F007",
+          "source": "Group 12 current verification locator G12.F007, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Context — Registered eligible context relationship only; hierarchy, ownership and service-provider relationship confer no disclosure authority.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.F008",
+          "source": "Group 12 current verification locator G12.F008, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Workflow — Registered workflow participant/eligible stage relationship; approval candidate and actual decision actor are distinct.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.F009",
+          "source": "Group 12 current verification locator G12.F009, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "External — Explicit registered purpose, independent identity/destination verification and consent; no login or business authority created.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R001",
+          "source": "Group 12 current verification locator G12.R001, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Register capability — Development-controlled event contract; exact family, source, allowed operands, purpose, context, classification, disclosure and supported cardinality. No runtime code.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R002",
+          "source": "Group 12 current verification locator G12.R002, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Configure selector — Authorized policy draft writer selects only registered compatible capability; validate explicit references and source; no implicit hierarchy expansion.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R003",
+          "source": "Group 12 current verification locator G12.R003, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Publish/activate — Validate exact policy version and current capability compatibility, independent approval and impact review; no automatic activation.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R004",
+          "source": "Group 12 current verification locator G12.R004, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Resolve candidates — For each explicit selector use declared event-time/current basis. Evaluate independently; absent/ambiguous references fail safe for affected selector; no invented fallback.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R005",
+          "source": "Group 12 current verification locator G12.R005, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Eligibility filter — Apply current exact recipient authorization, scope, deny, clearance, account/context, purpose, entitlement and lawful disclosure before finalizing. Denial overrides candidate selection.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R006",
+          "source": "Group 12 current verification locator G12.R006, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Deduplicate — Union eligible candidates for same intended policy/purpose/channel under approved deduplication contract. Preserve distinct legitimate purposes and separate accounts; no precedence inferred from family order.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R007",
+          "source": "Group 12 current verification locator G12.R007, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Finalize delivery plan — Bind recipient identity, verified endpoint eligibility, channel and immutable intent. Distinct authorized channels stay separate. No ambiguous destination substitution.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R008",
+          "source": "Group 12 current verification locator G12.R008, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Retry/revalidate — No recipient expansion on retry/fallback; revalidate current eligibility, consent, endpoint and context; omit or block ineligible delivery rather than redirect.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R009",
+          "source": "Group 12 current verification locator G12.R009, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Preview/report — Filter before count/list; no unauthorized inference, dispatch, cost or state change; safe diagnostic outcomes.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.R010",
+          "source": "Group 12 current verification locator G12.R010, §16.5: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Capability withdrawal — Review dependents, fence unsupported pending work; new occurrence may resolve current eligible candidates anew; preserve actual history.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V015",
+          "source": "Group 12 current verification locator G12.V015, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.10 — Verify common engine, six timing types, one main type, separate policies, registered capabilities and no arbitrary executable behavior or business mutation.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V016",
+          "source": "Group 12 current verification locator G12.V016, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.10 — Verify authorized source, fixed/event-relative dates, offsets, recurrence/calendar rules, timezone and exact instants, no fictitious business event or worker drift.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V017",
+          "source": "Group 12 current verification locator G12.V017, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.10 — Verify bounded count/duration, current eligibility and business stop/continuation semantics, no count reset and separate new series vs retry.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V018",
+          "source": "Group 12 current verification locator G12.V018, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.10 — Verify collection/recipient/grouping/aggregation contract, window boundary, duplicate handling, field-level and derived authorization, size and segments, late/empty handling.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V019",
+          "source": "Group 12 current verification locator G12.V019, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.10 — Verify approved windows and Skip/Defer, protected purpose exclusions, expiry, all three recurring misfire modes and no backlog flood.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V020",
+          "source": "Group 12 current verification locator G12.V020, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.10 — Verify every timing operation row, immutable policy version, retain/cancel/reschedule history, original evaluation basis, claims, deduplication, safe previews and no technical commercial quota.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V021",
+          "source": "Group 12 current verification locator G12.V021, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.11 — Verify independent records and state ownership; every Schedule Occurrence transition and operation cell; actual materialization and Reminder Count, uncertain commit and deadline.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V022",
+          "source": "Group 12 current verification locator G12.V022, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.11 — Verify Digest Collection membership boundary and every operation cell; terminality and current disclosure filtering.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V023",
+          "source": "Group 12 current verification locator G12.V023, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.11 — Verify every Intent transition and operation cell, no partial-plan dispatch, immutable recipient set and independent delivery.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V024",
+          "source": "Group 12 current verification locator G12.V024, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.11 — Verify immutable Message semantics, exact version, independent new work vs retry, no independent lifecycle, protected secret retention.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V025",
+          "source": "Group 12 current verification locator G12.V025, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.11 — Verify every Delivery transition and operation cell, independent Recipient–Channel work, current final dispatch gates, authorized linked recovery and terminality.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V026",
+          "source": "Group 12 current verification locator G12.V026, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.11 — Verify every Attempt transition and operation cell; persist before send, exact claim, all six outcomes, no unknown-outcome close or blind resubmission.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V027",
+          "source": "Group 12 current verification locator G12.V027, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.11 — Verify truthful evidence categories, completion rule, effective event order, cancellation/expiry/revocation race, late/conflicting/duplicate callbacks, no terminal rewrite.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V028",
+          "source": "Group 12 current verification locator G12.V028, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.11 — Verify read/unread independence, current In-app authorization, derived aggregate and attempt vs logical-delivery counts, no inference leak.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V029",
+          "source": "Group 12 current verification locator G12.V029, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.11 — Verify UUIDv7, each logical deduplication boundary, atomic claims and fencing, independent actor, authority, audit, commercial evidence and all sixteen points for each definition.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V030",
+          "source": "Group 12 current verification locator G12.V030, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.12 — Verify common registered engine, durable event/work, error taxonomy and normalized provider evidence; unknown not retryable by assumption.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V031",
+          "source": "Group 12 current verification locator G12.V031, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.12 — Verify independent retry categories/counts, all supported strategies, approved defaults, persisted schedule, bounded budget and deadline.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V032",
+          "source": "Group 12 current verification locator G12.V032, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.12 — Verify trustworthy non-delivery, provider idempotency/inquiry limits, no blind recovery, independent counters, same-channel and fallback boundaries, alternative already pending/succeeded/unknown.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V033",
+          "source": "Group 12 current verification locator G12.V033, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.12 — Verify circuit modes independent of lifecycle, exact outage scope, controlled probe, backpressure/fairness/priority and cumulative budget.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V034",
+          "source": "Group 12 current verification locator G12.V034, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.12 — Verify review queue/dead-letter/quarantine not permission or state; safe linked reprocessing, no force-send or secret storage, unchanged OTP proof policy.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V035",
+          "source": "Group 12 current verification locator G12.V035, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.12 — Verify independent financial effects, immutable configuration and budgets, no added lifecycle; all reliability operation matrix cells including unknown outcome and terminal cases.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V036",
+          "source": "Group 12 current verification locator G12.V036, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.13 — Verify separate permission/scope for every operation, purpose-bound system execution, current authority and mandatory security inventory.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V037",
+          "source": "Group 12 current verification locator G12.V037, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.13 — Verify exact independent provider rights, connection sharing, secret lifecycle, endpoint/transport, controlled test effect, external qualification including legal and commercial applicability.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V038",
+          "source": "Group 12 current verification locator G12.V038, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.13 — Verify every registered field/purpose/channel disclosure, inferred data, shared devices, all prohibited link forms, English language and final independent gates.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V039",
+          "source": "Group 12 current verification locator G12.V039, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.13 — Verify authentic bounded callback, exact record/account/context, replay and outcome reconciliation; inbound content cannot approve/mutate; opt-out independently governed.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V040",
+          "source": "Group 12 current verification locator G12.V040, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.13 — Verify required audit operation coverage, separate evidence/history/logs/ledger, safe redaction, retention, read-only and denied operations for each matrix actor.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V041",
+          "source": "Group 12 current verification locator G12.V041, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.14 — Verify common logical responsibilities and actual ordered dependencies without forcing a single physical sequence; protected purposes independent of optional policy.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V042",
+          "source": "Group 12 current verification locator G12.V042, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.14 — Verify every final default in the existing table individually, including disabled external recovery, default-zero retries, no auto-activation and no independent security/consent bypass.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V043",
+          "source": "Group 12 current verification locator G12.V043, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.14 — Verify each of eleven inventory rows and every listed cross-impact, plus Group 15 and supplements referenced below; justified applicability and independent controls.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V044",
+          "source": "Group 12 current verification locator G12.V044, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.14 — Verify all preserved scenario identities and expectations, full applicable rule/operation mapping and independent concept, documentary, implementation, verification, provider and production gates.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V045",
+          "source": "Group 12 current verification locator G12.V045, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.14 — Verify current authorized domain/brand/generation and truthful sender; reject cross-brand substitution, linkable hostname/QR and unauthorized disclosure; preserve eligible machine endpoint distinction.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V046",
+          "source": "Group 12 current verification locator G12.V046, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.14 — Verify all applicable support event families and eleven inventories; applicable resolution reminders on days 3 and 6 follow approved Support timing and stop conditions, not notification-driven closure; no automatic customer disclosure of internal notes, no cross-brand sender, no URL.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.V047",
+          "source": "Group 12 current verification locator G12.V047, §16.9: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "12.14 — Verify registered actual committed session/security event, approved default-enabled purposes and normal idle expiry exception per Group 04, independent preference/consent/proof gates, deduplication, current brand, no secret/link or rollback of revocation.",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Implement the applicable Group 12 contract and reconcile its operation/scenario coverage; bind focused tests, qualification evidence and independent review.",
+          "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
           ]
         }
       ]
