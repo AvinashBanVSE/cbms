@@ -23,6 +23,8 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
 
     private const BEGIN_OPERATION = 'installation.begin';
 
+    private const VERIFY_OPERATION = 'installation.verify';
+
     public function __construct(
         private readonly DomainTransactionBoundary $transactions,
         private readonly ExecutionTransaction $execution,
@@ -124,61 +126,105 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
         string $operatorReference,
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $protectedKey,
+        ?string $reason = null,
+        ?string $requestKey = null,
     ): InstallationSecretVerification {
         $this->validateReference($operatorReference, 150);
         $this->validateProtectedKey($protectedKey);
+        $reason ??= 'Protected installation secret verification';
+        $requestKey ??= 'verify-'.CanonicalIdentifier::generate()->value;
+        $this->validateReference($reason, 255);
+        $this->validateReference($requestKey, 255);
         $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalInstallation);
 
-        $result = $this->transactions->protectedInstallation(function () use ($target, $operatorReference, $secret, $protectedKey): array {
-            $now = CarbonImmutable::now();
-            /** @var object{state:string,generation:int|string,blocked_until:?string}|null $control */
-            $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
-            if ($control === null || $control->state !== 'preparing'
-                || ($control->blocked_until !== null && $now->lt(CarbonImmutable::parse($control->blocked_until)))) {
-                return ['state' => 'unavailable'];
-            }
-            /** @var object{id:string,generation:int|string,operator_reference:string,verifier_reference:?string,state:string,expires_at:string,wrong_attempts:int|string}|null $row */
-            $row = DB::table('deployment_secrets')->where('target_id', $target->value)
-                ->where('generation', $control->generation)->where('state', 'issued')->lockForUpdate()->first();
-            if ($row === null || $row->operator_reference !== $operatorReference) {
-                return ['state' => 'unavailable'];
-            }
-            if ($now->gte(CarbonImmutable::parse($row->expires_at))) {
-                DB::table('deployment_secrets')->where('id', $row->id)->update([
-                    'state' => 'expired', 'verifier_reference' => null,
-                ]);
-                DB::table('installation_controls')->where('target_id', $target->value)->update([
-                    'state' => 'uninitialized', 'operator_reference' => null, 'updated_at' => $now,
-                ]);
+        $secretDigest = hash('sha256', $secret);
+        $fingerprint = hash('sha256', json_encode([
+            'target' => $target->value, 'operator' => $operatorReference,
+            'secret_digest' => $secretDigest, 'reason' => $reason,
+        ], JSON_THROW_ON_ERROR));
+        $binding = hash('sha256', json_encode([
+            'target' => $target->value, 'operator' => $operatorReference,
+        ], JSON_THROW_ON_ERROR));
 
-                return ['state' => 'expired'];
-            }
-            if (! is_string($row->verifier_reference) || ! $this->verifier->matches($secret, $protectedKey, $row->verifier_reference)) {
-                $attempts = (int) $row->wrong_attempts + 1;
-                if ($attempts >= 5) {
-                    DB::table('deployment_secrets')->where('id', $row->id)->update([
-                        'state' => 'revoked', 'verifier_reference' => null, 'wrong_attempts' => 5,
-                    ]);
-                    DB::table('installation_controls')->where('target_id', $target->value)->update([
-                        'state' => 'uninitialized', 'operator_reference' => null,
-                        'blocked_until' => $now->addHour(), 'updated_at' => $now,
-                    ]);
-                } else {
-                    DB::table('deployment_secrets')->where('id', $row->id)->update(['wrong_attempts' => $attempts]);
-                }
+        $outcome = $this->execution->execute(
+            self::OWNER,
+            self::VERIFY_OPERATION,
+            $target->value,
+            $requestKey,
+            $fingerprint,
+            $operatorReference,
+            function () use ($target, $operatorReference, $secret, $protectedKey, $reason): ExecutionOutcome {
+                return $this->transactions->protectedInstallation(function () use ($target, $operatorReference, $secret,
+                    $protectedKey, $reason): ExecutionOutcome {
+                    $now = CarbonImmutable::now();
+                    /** @var object{state:string,generation:int|string,blocked_until:?string}|null $control */
+                    $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
+                    if ($control === null || $control->state !== 'preparing'
+                        || ($control->blocked_until !== null && $now->lt(CarbonImmutable::parse($control->blocked_until)))) {
+                        return new ExecutionOutcome('rejected:unavailable', [
+                            'target' => $target->value, 'operator_reference' => $operatorReference,
+                            'reason' => $reason, 'outcome' => 'unavailable', 'state' => 'uninitialized',
+                        ]);
+                    }
+                    /** @var object{id:string,generation:int|string,operator_reference:string,verifier_reference:?string,state:string,expires_at:string,wrong_attempts:int|string}|null $row */
+                    $row = DB::table('deployment_secrets')->where('target_id', $target->value)
+                        ->where('generation', $control->generation)->where('state', 'issued')->lockForUpdate()->first();
+                    if ($row === null || $row->operator_reference !== $operatorReference) {
+                        return new ExecutionOutcome('rejected:unavailable', [
+                            'target' => $target->value, 'operator_reference' => $operatorReference,
+                            'reason' => $reason, 'outcome' => 'unavailable', 'state' => $control->state,
+                        ]);
+                    }
+                    $baseFacts = [
+                        'target' => $target->value, 'operator_reference' => $operatorReference,
+                        'secret_id' => $row->id, 'generation' => (int) $row->generation,
+                        'reason' => $reason,
+                    ];
+                    if ($now->gte(CarbonImmutable::parse($row->expires_at))) {
+                        DB::table('deployment_secrets')->where('id', $row->id)->update([
+                            'state' => 'expired', 'verifier_reference' => null,
+                        ]);
+                        DB::table('installation_controls')->where('target_id', $target->value)->update([
+                            'state' => 'uninitialized', 'operator_reference' => null, 'updated_at' => $now,
+                        ]);
 
-                return ['state' => $attempts >= 5 ? 'revoked' : 'invalid'];
-            }
+                        return new ExecutionOutcome('rejected:expired', [...$baseFacts,
+                            'outcome' => 'expired', 'state' => 'uninitialized']);
+                    }
+                    if (! is_string($row->verifier_reference) || ! $this->verifier->matches($secret, $protectedKey, $row->verifier_reference)) {
+                        $attempts = (int) $row->wrong_attempts + 1;
+                        if ($attempts >= 5) {
+                            DB::table('deployment_secrets')->where('id', $row->id)->update([
+                                'state' => 'revoked', 'verifier_reference' => null, 'wrong_attempts' => 5,
+                            ]);
+                            DB::table('installation_controls')->where('target_id', $target->value)->update([
+                                'state' => 'uninitialized', 'operator_reference' => null,
+                                'blocked_until' => $now->addHour(), 'updated_at' => $now,
+                            ]);
+                        } else {
+                            DB::table('deployment_secrets')->where('id', $row->id)->update(['wrong_attempts' => $attempts]);
+                        }
+                        $state = $attempts >= 5 ? 'revoked' : 'invalid';
 
-            return ['state' => 'verified', 'id' => $row->id, 'generation' => (int) $row->generation,
-                'operator_reference' => $row->operator_reference];
-        });
+                        return new ExecutionOutcome('rejected:'.$state, [...$baseFacts,
+                            'outcome' => $state, 'state' => $attempts >= 5 ? 'uninitialized' : 'preparing',
+                            'wrong_attempts' => $attempts]);
+                    }
 
-        if ($result['state'] !== 'verified') {
+                    return new ExecutionOutcome('verified:'.$row->id.':'.$row->generation, [...$baseFacts,
+                        'outcome' => 'verified', 'state' => 'preparing']);
+                });
+            },
+            requestBinding: $binding,
+        );
+
+        if (! str_starts_with($outcome, 'verified:')) {
             throw new InvalidArgumentException('Installation secret verification failed.');
         }
 
-        return new InstallationSecretVerification($target, $result['id'], $result['generation'], $result['operator_reference']);
+        [, $secretId, $generation] = explode(':', $outcome, 3);
+
+        return new InstallationSecretVerification($target, $secretId, (int) $generation, $operatorReference);
     }
 
     /** Read-only status for the authorized protected console; no secret material is returned. */

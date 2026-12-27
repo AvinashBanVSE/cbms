@@ -58,12 +58,18 @@ final class ProtectedConsoleInstallationController extends Controller
 
     public function verify(Request $request, string $target): JsonResponse
     {
-        $data = $request->validate(['secret' => ['required', 'string', 'max:4096']]);
+        $data = $request->validate([
+            'secret' => ['required', 'string', 'max:4096'],
+            'reason' => ['sometimes', 'string', 'max:255'],
+            'request_key' => ['sometimes', 'string', 'max:255'],
+        ]);
         $verification = $this->attempts->verify(
             CanonicalIdentifier::fromString($target),
             $this->context->operatorReference(),
             $this->string($data, 'secret'),
             $this->context->verifierKey(),
+            $this->optionalString($data, 'reason'),
+            $this->optionalString($data, 'request_key'),
         );
 
         return response()->json([
@@ -187,6 +193,8 @@ final class ProtectedConsoleInstallationController extends Controller
             $this->context->operatorReference(),
             $this->string($data, 'secret'),
             $this->context->verifierKey(),
+            $this->optionalString($data, 'reason'),
+            $this->optionalString($data, 'request_key'),
         );
         $plan = $this->staging->prepare($input, $verification);
 
@@ -213,6 +221,14 @@ final class ProtectedConsoleInstallationController extends Controller
         }
 
         return $value;
+    }
+
+    /** @param array<mixed> $data */
+    private function optionalString(array $data, string $key): ?string
+    {
+        $value = $data[$key] ?? null;
+
+        return $value === null ? null : $this->string($data, $key);
     }
 
     /**

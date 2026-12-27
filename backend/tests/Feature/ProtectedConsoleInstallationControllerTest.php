@@ -63,7 +63,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         );
         $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
         $attempt->expects(self::once())->method('verify')->with(
-            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key',
+            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key', null, null,
         )->willReturn($verification);
         $staging = $this->createMock(ProtectedInstallationStagingContract::class);
         $staging->expects(self::once())->method('prepare')->with(
@@ -113,7 +113,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         );
         $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
         $attempt->expects(self::once())->method('verify')->with(
-            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key',
+            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key', null, null,
         )->willReturn($verification);
         $staging = $this->createMock(ProtectedInstallationStagingContract::class);
         $staging->expects(self::once())->method('prepare')->with(

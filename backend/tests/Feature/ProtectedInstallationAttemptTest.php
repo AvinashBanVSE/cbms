@@ -157,6 +157,41 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $this->assertSame('test cleanup', $facts['reason'] ?? null);
     }
 
+    public function test_secret_verification_records_secret_free_success_and_rejected_outcomes(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key);
+
+        try {
+            $this->attempt()->verify($target, 'operator-1', 'wrong-secret', $key,
+                'verify rejected secret', 'verify-request-1');
+            self::fail('Invalid installation secret must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $rejected = DB::table('mandatory_audit')->where('context_key', $target->value)
+            ->where('event', 'installation.verify')->where('attempt_id', '!=', $attempt->secretId)->first();
+        $this->assertNotNull($rejected);
+        $rejectedFacts = json_decode((string) $rejected->facts, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('invalid', $rejectedFacts['outcome'] ?? null);
+        $this->assertArrayNotHasKey('secret', $rejectedFacts);
+        $this->assertArrayNotHasKey('protected_key', $rejectedFacts);
+
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key,
+            'verify accepted secret', 'verify-request-2');
+        $this->assertSame($attempt->secretId, $verification->secretId);
+        $accepted = DB::table('mandatory_audit')->where('context_key', $target->value)
+            ->where('event', 'installation.verify')->orderByDesc('occurred_at')->first();
+        $this->assertNotNull($accepted);
+        $acceptedFacts = json_decode((string) $accepted->facts, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('verified', $acceptedFacts['outcome'] ?? null);
+        $this->assertSame($attempt->secretId, $acceptedFacts['secret_id'] ?? null);
+        $this->assertArrayNotHasKey('secret', $acceptedFacts);
+        $this->assertArrayNotHasKey('protected_key', $acceptedFacts);
+    }
+
     public function test_expired_attempt_reconciliation_cleans_stale_preparing_state_without_installing(): void
     {
         $target = CanonicalIdentifier::generate();

@@ -24,6 +24,8 @@ interface ProtectedInstallationAttemptContract
         string $operatorReference,
         #[SensitiveParameter] string $secret,
         #[SensitiveParameter] string $protectedKey,
+        ?string $reason = null,
+        ?string $requestKey = null,
     ): InstallationSecretVerification;
 
     public function status(CanonicalIdentifier $target): InstallationAttemptStatus;
