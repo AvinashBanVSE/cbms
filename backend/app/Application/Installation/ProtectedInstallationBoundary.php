@@ -48,9 +48,6 @@ final class ProtectedInstallationBoundary
 
             return CanonicalIdentifier::fromString($account);
         });
-        if (! $result instanceof CanonicalIdentifier) {
-            throw new InvalidArgumentException('Protected recovery integrity failure.');
-        }
 
         return $result;
     }
@@ -84,9 +81,6 @@ final class ProtectedInstallationBoundary
 
             return $code;
         });
-        if (! is_string($code)) {
-            throw new InvalidArgumentException('Handover unavailable.');
-        }
 
         return $code;
     }

@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Execution\DomainTransactionBoundary;
+use App\Application\Execution\EventRegistry;
+use App\Application\Execution\ExecutionTransaction;
+use App\Application\Installation\HmacDeploymentSecretVerifier;
+use App\Application\Installation\ProtectedConsoleAuthority;
+use App\Application\Installation\ProtectedConsolePurpose;
+use App\Application\Installation\ProtectedInstallationAttempt;
+use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class ProtectedInstallationAttemptTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private function attempt(bool $authorized = true): ProtectedInstallationAttempt
+    {
+        $authority = new class($authorized) implements ProtectedConsoleAuthority
+        {
+            public function __construct(private readonly bool $authorized) {}
+
+            public function assertAuthorized(CanonicalIdentifier $target, ProtectedConsolePurpose $purpose): void
+            {
+                if (! $this->authorized || $purpose !== ProtectedConsolePurpose::MainPortalInstallation) {
+                    throw new InvalidArgumentException('Protected installation authority unavailable.');
+                }
+            }
+        };
+
+        return new ProtectedInstallationAttempt(
+            new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)),
+            new ExecutionTransaction(new EventRegistry),
+            $authority,
+            new HmacDeploymentSecretVerifier,
+        );
+    }
+
+    public function test_begin_issues_one_non_reversible_secret_and_records_non_secret_audit(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', random_bytes(32));
+
+        $this->assertSame($target->value, $attempt->target->value);
+        $this->assertSame(64, strlen($attempt->secret));
+        $this->assertSame('preparing', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
+        $row = DB::table('deployment_secrets')->where('id', $attempt->secretId)->first();
+        $this->assertNotNull($row);
+        $this->assertNotSame($attempt->secret, $row->verifier_reference);
+        $this->assertSame('issued', $row->state);
+        $this->assertSame(1, DB::table('mandatory_audit')->count());
+        $encodedFacts = DB::table('mandatory_audit')->value('facts');
+        if (! is_string($encodedFacts)) {
+            self::fail('Installation audit facts must be stored as a string.');
+        }
+        $facts = json_decode($encodedFacts, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($facts)) {
+            self::fail('Installation audit facts must decode to an array.');
+        }
+        $this->assertSame('authorized isolated test', $facts['reason'] ?? null);
+    }
+
+    public function test_duplicate_begin_and_unauthorized_begin_fail_closed(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', random_bytes(32));
+
+        try {
+            $this->attempt()->begin($target, 'operator-1', 'duplicate', 'request-2', random_bytes(32));
+            self::fail('A duplicate installation attempt must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $unauthorizedTarget = CanonicalIdentifier::generate();
+        try {
+            $this->attempt(false)->begin($unauthorizedTarget, 'operator-2', 'unauthorized', 'request-3', random_bytes(32));
+            self::fail('An unauthorized installation attempt must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+    }
+
+    public function test_wrong_secret_revokes_after_five_attempts_and_blocks_target(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', random_bytes(32));
+        $key = random_bytes(32);
+        for ($i = 0; $i < 5; $i++) {
+            try {
+                $this->attempt()->verify($target, 'operator-1', 'wrong-secret', $key);
+                $this->fail('Invalid installation secret must be rejected.');
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->assertSame('revoked', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
+        $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
+        $this->assertNotNull(DB::table('installation_controls')->where('target_id', $target->value)->value('blocked_until'));
+    }
+
+    public function test_expiry_is_terminal_and_cleans_preparing_state(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key, 1);
+
+        CarbonImmutable::setTestNow($attempt->expiresAt->addSecond());
+        try {
+            $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+            self::fail('An expired installation secret must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+
+        $this->assertSame('expired', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
+        $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
+        $this->assertNull(DB::table('installation_controls')->where('target_id', $target->value)->value('operator_reference'));
+    }
+
+    public function test_valid_secret_can_be_verified_and_abort_cleans_only_preparing_attempt(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+
+        $this->assertSame($attempt->secretId, $verification->secretId);
+        $this->assertSame($attempt->generation, $verification->generation);
+        $this->attempt()->abort($target, 'operator-1', 'test cleanup', 'abort-request-1');
+        $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
+        $this->assertSame('revoked', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
+        $this->assertNull(DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('verifier_reference'));
+        $this->assertSame(2, DB::table('mandatory_audit')->count());
+        $encodedFacts = DB::table('mandatory_audit')->where('event', 'installation.abort')->value('facts');
+        if (! is_string($encodedFacts)) {
+            self::fail('Installation abort audit facts must be stored as a string.');
+        }
+        $facts = json_decode($encodedFacts, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($facts)) {
+            self::fail('Installation abort audit facts must decode to an array.');
+        }
+        $this->assertSame('test cleanup', $facts['reason'] ?? null);
+    }
+}

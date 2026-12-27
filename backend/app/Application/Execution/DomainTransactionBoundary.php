@@ -32,7 +32,14 @@ final class DomainTransactionBoundary
             }, $requestBinding, controlledRetry: $controlledRetry, onCommittedReplay: $replay);
     }
 
-    /** Console-only installation guard; sole identity and authority records arrive at GF-02A/05C. */
+    /**
+     * Console-only installation guard; sole identity and authority records arrive at GF-02A/05C.
+     *
+     * @template TResult
+     *
+     * @param  callable(): TResult  $assertEligibleAndWrite
+     * @return TResult
+     */
     public function protectedInstallation(callable $assertEligibleAndWrite): mixed
     {
         return $this->locked('protected-installation-singleton', $assertEligibleAndWrite);

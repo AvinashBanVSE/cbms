@@ -1,0 +1,241 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Installation;
+
+use App\Application\Execution\DomainTransactionBoundary;
+use App\Application\Execution\ExecutionOutcome;
+use App\Application\Execution\ExecutionTransaction;
+use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use SensitiveParameter;
+
+/**
+ * Source-owned protected installation attempt lifecycle. It never creates an
+ * installed portal, owner, role, credential or provider configuration.
+ */
+final class ProtectedInstallationAttempt
+{
+    private const OWNER = 'protected-installation';
+
+    private const BEGIN_OPERATION = 'installation.begin';
+
+    public function __construct(
+        private readonly DomainTransactionBoundary $transactions,
+        private readonly ExecutionTransaction $execution,
+        private readonly ProtectedConsoleAuthority $console,
+        private readonly DeploymentSecretVerifier $verifier,
+    ) {}
+
+    public function begin(
+        CanonicalIdentifier $target,
+        string $operatorReference,
+        string $reason,
+        string $requestKey,
+        #[SensitiveParameter] string $protectedKey,
+        int $lifetimeMinutes = 15,
+    ): InstallationAttempt {
+        $this->validateReference($operatorReference, 150);
+        $this->validateReference($reason, 255);
+        $this->validateReference($requestKey, 255);
+        $this->validateProtectedKey($protectedKey);
+        if ($lifetimeMinutes < 1 || $lifetimeMinutes > 15) {
+            throw new InvalidArgumentException('Installation secret lifetime is unavailable.');
+        }
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalInstallation);
+
+        $secret = bin2hex(random_bytes(32));
+        $secretId = CanonicalIdentifier::generate();
+        $issuedAt = CarbonImmutable::now();
+        $expiresAt = $issuedAt->addMinutes($lifetimeMinutes);
+        $fingerprint = hash('sha256', json_encode([
+            'target' => $target->value, 'operator' => $operatorReference, 'reason' => $reason,
+            'lifetime' => $lifetimeMinutes,
+        ], JSON_THROW_ON_ERROR));
+        $binding = hash('sha256', json_encode([
+            'target' => $target->value, 'operator' => $operatorReference, 'reason' => $reason,
+        ], JSON_THROW_ON_ERROR));
+        $issued = null;
+
+        $this->execution->execute(
+            self::OWNER,
+            self::BEGIN_OPERATION,
+            $target->value,
+            $requestKey,
+            $fingerprint,
+            $operatorReference,
+            function (string $attemptId) use ($target, $operatorReference, $reason, $secret, $secretId, $issuedAt, $expiresAt,
+                $protectedKey, &$issued): ExecutionOutcome {
+                return $this->transactions->protectedInstallation(function () use ($target, $operatorReference, $reason, $secret,
+                    $secretId, $issuedAt, $expiresAt, $protectedKey, &$issued): ExecutionOutcome {
+                    /** @var object{state:string,generation:int|string,blocked_until:?string}|null $control */
+                    $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
+                    if ($control === null) {
+                        DB::table('installation_controls')->insert([
+                            'target_id' => $target->value, 'state' => 'uninitialized', 'generation' => 1,
+                            'created_at' => $issuedAt, 'updated_at' => $issuedAt,
+                        ]);
+                        /** @var object{state:string,generation:int|string,blocked_until:?string}|null $control */
+                        $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
+                    }
+                    if ($control === null || $control->state !== 'uninitialized'
+                        || ($control->blocked_until !== null && $issuedAt->lt(CarbonImmutable::parse($control->blocked_until)))) {
+                        throw new InvalidArgumentException('Installation attempt is unavailable.');
+                    }
+                    if (DB::table('deployment_secrets')->where('target_id', $target->value)->where('state', 'issued')->exists()) {
+                        throw new InvalidArgumentException('Installation secret is already issued.');
+                    }
+
+                    $generation = (int) $control->generation + 1;
+                    DB::table('installation_controls')->where('target_id', $target->value)->update([
+                        'state' => 'preparing', 'generation' => $generation,
+                        'operator_reference' => $operatorReference, 'blocked_until' => null,
+                        'installed_at' => null, 'updated_at' => $issuedAt,
+                    ]);
+                    DB::table('deployment_secrets')->insert([
+                        'id' => $secretId->value, 'target_id' => $target->value, 'generation' => $generation,
+                        'operator_reference' => $operatorReference,
+                        'verifier_reference' => $this->verifier->issueVerifier($secret, $protectedKey),
+                        'state' => 'issued', 'issued_at' => $issuedAt, 'expires_at' => $expiresAt,
+                    ]);
+                    $issued = new InstallationAttempt($target, $secretId->value, $generation, $secret, $expiresAt);
+
+                    return new ExecutionOutcome($secretId->value, [
+                        'target' => $target->value, 'generation' => $generation, 'operator_reference' => $operatorReference,
+                        'reason' => $reason, 'state' => 'preparing',
+                    ]);
+                });
+            },
+            requestBinding: $binding,
+        );
+
+        if (! $issued instanceof InstallationAttempt) {
+            throw new InvalidArgumentException('Installation attempt replay cannot disclose a secret.');
+        }
+
+        return $issued;
+    }
+
+    public function verify(
+        CanonicalIdentifier $target,
+        string $operatorReference,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $protectedKey,
+    ): InstallationSecretVerification {
+        $this->validateReference($operatorReference, 150);
+        $this->validateProtectedKey($protectedKey);
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalInstallation);
+
+        $result = $this->transactions->protectedInstallation(function () use ($target, $operatorReference, $secret, $protectedKey): array {
+            $now = CarbonImmutable::now();
+            /** @var object{state:string,generation:int|string,blocked_until:?string}|null $control */
+            $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
+            if ($control === null || $control->state !== 'preparing'
+                || ($control->blocked_until !== null && $now->lt(CarbonImmutable::parse($control->blocked_until)))) {
+                return ['state' => 'unavailable'];
+            }
+            /** @var object{id:string,generation:int|string,operator_reference:string,verifier_reference:?string,state:string,expires_at:string,wrong_attempts:int|string}|null $row */
+            $row = DB::table('deployment_secrets')->where('target_id', $target->value)
+                ->where('generation', $control->generation)->where('state', 'issued')->lockForUpdate()->first();
+            if ($row === null || $row->operator_reference !== $operatorReference) {
+                return ['state' => 'unavailable'];
+            }
+            if ($now->gte(CarbonImmutable::parse($row->expires_at))) {
+                DB::table('deployment_secrets')->where('id', $row->id)->update([
+                    'state' => 'expired', 'verifier_reference' => null,
+                ]);
+                DB::table('installation_controls')->where('target_id', $target->value)->update([
+                    'state' => 'uninitialized', 'operator_reference' => null, 'updated_at' => $now,
+                ]);
+
+                return ['state' => 'expired'];
+            }
+            if (! is_string($row->verifier_reference) || ! $this->verifier->matches($secret, $protectedKey, $row->verifier_reference)) {
+                $attempts = (int) $row->wrong_attempts + 1;
+                if ($attempts >= 5) {
+                    DB::table('deployment_secrets')->where('id', $row->id)->update([
+                        'state' => 'revoked', 'verifier_reference' => null, 'wrong_attempts' => 5,
+                    ]);
+                    DB::table('installation_controls')->where('target_id', $target->value)->update([
+                        'state' => 'uninitialized', 'operator_reference' => null,
+                        'blocked_until' => $now->addHour(), 'updated_at' => $now,
+                    ]);
+                } else {
+                    DB::table('deployment_secrets')->where('id', $row->id)->update(['wrong_attempts' => $attempts]);
+                }
+
+                return ['state' => $attempts >= 5 ? 'revoked' : 'invalid'];
+            }
+
+            return ['state' => 'verified', 'id' => $row->id, 'generation' => (int) $row->generation];
+        });
+
+        if ($result['state'] !== 'verified') {
+            throw new InvalidArgumentException('Installation secret verification failed.');
+        }
+
+        return new InstallationSecretVerification($target, $result['id'], $result['generation']);
+    }
+
+    /** Abort only a Preparing attempt; it never reopens an Installed target. */
+    public function abort(CanonicalIdentifier $target, string $operatorReference, string $reason, string $requestKey): void
+    {
+        $this->validateReference($operatorReference, 150);
+        $this->validateReference($reason, 255);
+        $this->validateReference($requestKey, 255);
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalInstallation);
+        $now = CarbonImmutable::now();
+        $fingerprint = hash('sha256', json_encode([
+            'target' => $target->value, 'operator' => $operatorReference, 'reason' => $reason,
+        ], JSON_THROW_ON_ERROR));
+        $binding = hash('sha256', json_encode([
+            'target' => $target->value, 'operator' => $operatorReference,
+        ], JSON_THROW_ON_ERROR));
+
+        $this->execution->execute(
+            self::OWNER,
+            'installation.abort',
+            $target->value,
+            $requestKey,
+            $fingerprint,
+            $operatorReference,
+            function () use ($target, $operatorReference, $reason, $now): ExecutionOutcome {
+                return $this->transactions->protectedInstallation(function () use ($target, $operatorReference, $reason, $now): ExecutionOutcome {
+                    $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
+                    if ($control === null || $control->state !== 'preparing' || $control->operator_reference !== $operatorReference) {
+                        throw new InvalidArgumentException('Installation abort is unavailable.');
+                    }
+                    DB::table('deployment_secrets')->where('target_id', $target->value)->where('state', 'issued')->update([
+                        'state' => 'revoked', 'verifier_reference' => null,
+                    ]);
+                    DB::table('installation_controls')->where('target_id', $target->value)->update([
+                        'state' => 'uninitialized', 'operator_reference' => null, 'installed_at' => null, 'updated_at' => $now,
+                    ]);
+
+                    return new ExecutionOutcome($target->value, [
+                        'target' => $target->value, 'operator_reference' => $operatorReference,
+                        'reason' => $reason, 'state' => 'uninitialized',
+                    ]);
+                });
+            },
+            requestBinding: $binding,
+        );
+    }
+
+    private function validateReference(string $value, int $maxLength): void
+    {
+        if (trim($value) === '' || strlen($value) > $maxLength) {
+            throw new InvalidArgumentException('Installation reference is unavailable.');
+        }
+    }
+
+    private function validateProtectedKey(string $key): void
+    {
+        if ($key === '') {
+            throw new InvalidArgumentException('Installation verifier key is unavailable.');
+        }
+    }
+}
