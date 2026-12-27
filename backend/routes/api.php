@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MainPortalOverviewController;
 use App\Http\Controllers\MainPortalSessionController;
+use App\Http\Controllers\ProtectedConsoleOwnerRecoveryController;
 use App\Http\Controllers\ProtectedConsoleSessionController;
 use Illuminate\Support\Facades\Route;
 
