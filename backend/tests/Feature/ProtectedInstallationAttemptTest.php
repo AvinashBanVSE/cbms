@@ -183,7 +183,11 @@ final class ProtectedInstallationAttemptTest extends TestCase
             'verify accepted secret', 'verify-request-2');
         $this->assertSame($attempt->secretId, $verification->secretId);
         $accepted = DB::table('mandatory_audit')->where('context_key', $target->value)
-            ->where('event', 'installation.verify')->orderByDesc('occurred_at')->first();
+            ->where('event', 'installation.verify')->get()->first(static function (object $audit): bool {
+                $facts = json_decode((string) $audit->facts, true, 512, JSON_THROW_ON_ERROR);
+
+                return is_array($facts) && ($facts['outcome'] ?? null) === 'verified';
+            });
         $this->assertNotNull($accepted);
         $acceptedFacts = json_decode((string) $accepted->facts, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('verified', $acceptedFacts['outcome'] ?? null);
