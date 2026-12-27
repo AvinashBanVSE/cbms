@@ -7860,23 +7860,22 @@ The following structured block is part of this sole Status Register; it is not a
           "id": "INS.R006",
           "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R006",
           "package": "GF-05A",
-          "outcome": "Protected installation, initial authority and owner proof",
-          "implementation": "NOT STARTED",
-          "verification": "NOT VERIFIED",
+          "outcome": "Serialize one protected installation control per target and permit only bounded lifecycle transitions.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
-          "test_refs": [],
-          "integration": "NOT STARTED",
-          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
-          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
-          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "test_refs": ["backend/tests/Feature/ProtectedInstallationAttemptTest.php"],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Commit 14c00d88fdf194bf809ce019983fa06341cb3fd7 / tree b0e350c13a5183e15204e22b5673698854c1295f; receipt 1557a645a02a49c8b056ff8950c1b122; CI #721 SUCCESS.",
+          "remaining": "Integrate the qualified protected-console producer and atomic installation finalizer; this batch covers only attempt lifecycle control.",
+          "dependency": "Qualified protected console authority, installation prerequisite qualification and the later atomic producer remain required.",
           "independent_acceptance": "PENDING",
           "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
           "related_packages": [
-            "GF-05A",
             "GF-05B",
             "GF-05C"
           ]
@@ -7885,23 +7884,22 @@ The following structured block is part of this sole Status Register; it is not a
           "id": "INS.R007",
           "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R007",
           "package": "GF-05A",
-          "outcome": "Protected installation, initial authority and owner proof",
-          "implementation": "NOT STARTED",
-          "verification": "NOT VERIFIED",
+          "outcome": "Issue one bound 256-bit deployment secret with a maximum 15-minute lifetime and one effective issued secret.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
-          "test_refs": [],
-          "integration": "NOT STARTED",
-          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
-          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
-          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "test_refs": ["backend/tests/Feature/ProtectedInstallationAttemptTest.php"],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Commit 14c00d88fdf194bf809ce019983fa06341cb3fd7 / tree b0e350c13a5183e15204e22b5673698854c1295f; receipt 1557a645a02a49c8b056ff8950c1b122; CI #721 SUCCESS.",
+          "remaining": "Connect issuance to the qualified console admission and later installation finalizer; no live secret issuance is exposed by this batch.",
+          "dependency": "Qualified protected console authority and verified installation prerequisites remain required.",
           "independent_acceptance": "PENDING",
           "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
           "related_packages": [
-            "GF-05A",
             "GF-05B",
             "GF-05C"
           ]
@@ -7910,23 +7908,22 @@ The following structured block is part of this sole Status Register; it is not a
           "id": "INS.R008",
           "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R008",
           "package": "GF-05A",
-          "outcome": "Protected installation, initial authority and owner proof",
-          "implementation": "NOT STARTED",
-          "verification": "NOT VERIFIED",
+          "outcome": "Enforce irreversible Issued-to-Consumed/Expired/Revoked deployment-secret lifecycle and effective expiry.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
-          "test_refs": [],
-          "integration": "NOT STARTED",
-          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
-          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
-          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "test_refs": ["backend/tests/Feature/ProtectedInstallationAttemptTest.php"],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Commit 14c00d88fdf194bf809ce019983fa06341cb3fd7 / tree b0e350c13a5183e15204e22b5673698854c1295f; receipt 1557a645a02a49c8b056ff8950c1b122; CI #721 SUCCESS.",
+          "remaining": "Bind consumed state to the successful atomic installation commit and complete later reconciliation paths.",
+          "dependency": "Atomic installation producer and qualified protected console remain required.",
           "independent_acceptance": "PENDING",
           "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
           "related_packages": [
-            "GF-05A",
             "GF-05B",
             "GF-05C"
           ]
@@ -7935,23 +7932,22 @@ The following structured block is part of this sole Status Register; it is not a
           "id": "INS.R009",
           "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R009",
           "package": "GF-05A",
-          "outcome": "Protected installation, initial authority and owner proof",
-          "implementation": "NOT STARTED",
-          "verification": "NOT VERIFIED",
+          "outcome": "Deliver the deployment secret only through the protected-console boundary and persist only a non-reversible verifier.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
-          "test_refs": [],
-          "integration": "NOT STARTED",
-          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
-          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
-          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "test_refs": ["backend/tests/Feature/ProtectedInstallationAttemptTest.php"],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Commit 14c00d88fdf194bf809ce019983fa06341cb3fd7 / tree b0e350c13a5183e15204e22b5673698854c1295f; receipt 1557a645a02a49c8b056ff8950c1b122; CI #721 SUCCESS.",
+          "remaining": "Connect the single-display console producer and complete memory/channel/process leakage verification at the owning package boundary.",
+          "dependency": "Qualified protected console authority and final secret-channel integration remain required.",
           "independent_acceptance": "PENDING",
           "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
           "related_packages": [
-            "GF-05A",
             "GF-05B",
             "GF-05C"
           ]
@@ -7960,23 +7956,22 @@ The following structured block is part of this sole Status Register; it is not a
           "id": "INS.R010",
           "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15 — INS.R010",
           "package": "GF-05A",
-          "outcome": "Protected installation, initial authority and owner proof",
-          "implementation": "NOT STARTED",
-          "verification": "NOT VERIFIED",
+          "outcome": "Bind verification to operator, target and purpose; revoke after five wrong attempts and block issuance for one hour.",
+          "implementation": "PARTIAL",
+          "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
             "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
           ],
-          "test_refs": [],
-          "integration": "NOT STARTED",
-          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
-          "remaining": "Reconcile the exact normative obligation, applicable scenarios, implementation, verification evidence and independent acceptance.",
-          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
+          "test_refs": ["backend/tests/Feature/ProtectedInstallationAttemptTest.php"],
+          "integration": "IN PROGRESS",
+          "publication_ci": "Commit 14c00d88fdf194bf809ce019983fa06341cb3fd7 / tree b0e350c13a5183e15204e22b5673698854c1295f; receipt 1557a645a02a49c8b056ff8950c1b122; CI #721 SUCCESS.",
+          "remaining": "Integrate the qualified authenticated console producer and complete concurrent attempt/reconciliation evidence.",
+          "dependency": "Qualified protected console authority and later atomic installation/reconciliation producers remain required.",
           "independent_acceptance": "PENDING",
           "closure_criteria": "The exact source obligation, applicable positive, negative, boundary, lifecycle, concurrency and recovery scenarios are mapped to implementation, regression tests, qualification evidence and independent review.",
           "related_packages": [
-            "GF-05A",
             "GF-05B",
             "GF-05C"
           ]
@@ -20025,3 +20020,13 @@ The current uncommitted GF-04D batch adds exact configuration-field inventory an
 **GF-05A provider-neutral Recovery Notice attempt preparation — exact-source qualified, published and CI verified.** Commit `f7b6da59103259b3cf2f891f03727c45faba455f`, tree `ee2602bff4bd8fedee37239525a38fb77271d1b6`, adds `backend/app/Application/Communication/RecoveryNoticeAttemptPreparation.php`. This source-owned, non-serving producer now combines the committed Recovery Notice intent resolver with the persisted currently-eligible route resolver and prepares the exact Attempt inside the database transaction through `RecoveryNoticeAttemptLedger`; it never invokes a provider adapter or enables dispatch. `CentralAuthorizationTest` now exercises this application-level entry point and retains the fail-closed no-qualified-route assertions, including no recipient disclosure and no provider/outcome creation. Trusted exact-source qualification receipt run `eae85a63885f48e9b9d1e73d85b43313` passed: full PostgreSQL suite **500 tests / 8,875 assertions**, PCOV **500 tests / 8,875 assertions**, coverage **12,926/14,297 lines (90.41%, 318 files)**, restricted runtime **2 tests / 60 assertions**, Composer validation/locked audit, migration preservation/application, exact-source attestation, database integrity, Pint and PHPStan all passed. Guarded fast-forward published the evidence checkpoint `2fa6bf5c3fd700244c012ec30d7601e7d03047f8`; Backend CI [#695](https://github.com/AvinashBanVSE/cbms/actions/runs/52038124847) completed **SUCCESS** on that exact SHA with the quality job's 39 steps successful. This closes only the provider-neutral pre-dispatch preparation gap. Persisted runtime route/credential binding, authentic provider qualification, external delivery and independent Management acceptance remain open; no provider send, probe or route activation was performed. The existing external helper provenance/revision-management blocker remains unchanged and fail-closed.
 
 **Requirement traceability progress report — exact-source qualified and published.** Code checkpoint `782564472b0de6b3ea5f9c5921411e48b826a722`, tree `d7181c2e0ed09945c047a95526c96a2e7797aec7`, adds deterministic `backend/tools/validate-requirement-matrix.php --json` reporting. The default validator remains fail-safe; JSON output reports package counts and emits implementation/verification/acceptance percentages only for `VALIDATED` denominators, with explicit `null` percentages and `PROVISIONAL_DENOMINATOR` for provisional inventories. Exact local qualification receipt `d2c622573ec743148cffc9d4687951c5` bound the code checkpoint and passed both PostgreSQL suites (**500 tests / 8,875 assertions each**), PCOV (**12,926/14,297 lines, 90.41%, 318 files**), restricted runtime (**2 tests / 60 assertions**), Composer validation/locked audit, migration preservation/application, exact-source attestation, database integrity, Pint and PHPStan. The guarded fast-forward advanced the authorized branch from `2cde62bf57eff8d68ee64c6542b816b77efaab59` to this checkpoint. This improves reproducible progress reporting; it does not change any requirement status, and the 552-row, 15-package inventory remains **PROVISIONAL** pending semantic atomic expansion and reverse reconciliation. No provider route, credential, dispatch, external delivery or independent Management acceptance is claimed. Exact-head CI for the subsequent Status Register checkpoint remains to be inspected.
+
+**Current active Goal continuation — GF-05B protected installation attempt lifecycle (27 December 2026).** The existing CBMS Backend Goal is **ACTIVE** on `AvinashBanVSE/cbms`, branch `candidate/gf04d-gf05c-continuous`. Source commit `14c00d88fdf194bf809ce019983fa06341cb3fd7` / tree `b0e350c13a5183e15204e22b5673698854c1295f` implements the first source-owned protected-installation batch for Group 04 §11 `INS.R006–INS.R010`: serialized Uninitialized→Preparing admission through the existing protected-console authority contract; one exact target/operator-bound 256-bit deployment secret; maximum 15-minute lifetime; verifier-only persistence with HMAC and constant-time comparison; terminal expiry/revocation; five-failure revoke plus one-hour issuance/verification block; authorized abort cleanup back to Uninitialized; and non-secret begin/abort audit facts. `ProtectedInstallationAttempt` is an internal producer boundary only: no HTTP/API/public wizard, live provider delivery, installed Main Portal, owner account, credential, MFA, route activation or production exposure was added. `ProtectedInstallationBoundary::finalize()` remains fail-closed until the later atomic installation package.
+
+The batch changed `backend/app/Application/Installation/ProtectedInstallationAttempt.php`, `InstallationAttempt.php`, `InstallationSecretVerification.php`, `ProtectedConsolePurpose.php`, the generic return contract in `backend/app/Application/Execution/DomainTransactionBoundary.php`, and the related integrity typing in `ProtectedInstallationBoundary.php`; regressions are in `backend/tests/Feature/ProtectedInstallationAttemptTest.php`. Focused integration passed **19 tests / 96 assertions**; static checks passed Composer locked audit, requirement-matrix validation, Pint and PHPStan. Exact local qualification receipt `1557a645a02a49c8b056ff8950c1b122` binds the exact source/tree and passed **526 tests / 9,122 assertions**, PCOV **13,277/14,713 lines (90.24%, 338 files)**, restricted runtime **2 tests / 60 assertions**, PostgreSQL migration/integrity and committed-source gates. Guarded fast-forward publication advanced only this candidate branch from `f56e8cf1127ae7d260e7f8ae770bc2bcd77804c9`; remote HEAD and local HEAD match. Backend CI [#721](https://github.com/AvinashBanVSE/cbms/actions/runs/52088693763) completed SUCCESS on the exact commit; the quality job's 39 workflow steps passed.
+
+The machine matrix rows `INS.R006–INS.R010` now record the qualified attempt-lifecycle portion as `PARTIAL / PARTIALLY VERIFIED / PENDING` and link the owning integration to GF-05B; the current matrix keeps these Foundation rows under its existing GF-05A inventory block to preserve canonical row ownership. This batch does not complete installation. `INS.R001`, `INS.R018`, `INS.R023–INS.R025`, `MPI.R001`, `MPI.R003` and the remaining GF-05C obligations remain partial and unaccepted. Developer qualification, provider qualification, publication/CI and independent Management acceptance remain separate; no independent acceptance is claimed.
+
+**External dependency report for the current batch:** application-owned lifecycle, verifier, fencing and audit boundary now exist. The remaining operation-specific dependencies are (1) a qualified authenticated protected-console producer and authorized installation operator, (2) verified target database/schema/migration/ingress/secret-management prerequisites, (3) the later atomic installation producer that creates the singleton, owner identity, binding, credentials/MFA, protected role and consumes the secret, (4) protected-purpose provider qualification where required by INS.R005, and (5) independent Management review. These dependencies affect live admission/finalization and installation acceptance only; they do not block further source-owned provider-neutral installation staging and regression work. No real credentials, provider evidence or production authority is fabricated.
+
+**Next eligible functional batch:** continue GF-05B with source-owned bounded staging/attempt reconciliation and then the atomic installation producer only where the exact protected-console and prerequisite contracts are available. Keep finalization, serving and provider-dependent effects fail-closed; do not begin GF-06 until the documented GF-05B/GF-05C implementation prerequisites are satisfied.
