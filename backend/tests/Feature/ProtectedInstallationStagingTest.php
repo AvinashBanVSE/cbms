@@ -10,6 +10,7 @@ use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\InstallationInput;
+use App\Application\Installation\InstallationSecretVerification;
 use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedConsolePurpose;
@@ -110,6 +111,48 @@ final class ProtectedInstallationStagingTest extends TestCase
             $this->addToAssertionCount(1);
         } finally {
             CarbonImmutable::setTestNow();
+        }
+    }
+
+    public function test_staging_rejects_a_prospective_operator_that_differs_from_the_verified_operator(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+
+        try {
+            $input = new InstallationInput(
+                $target,
+                CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
+                'operator-2',
+                'Legal name',
+                'Private Limited',
+                'Trading name',
+                'verified-association',
+                [CanonicalIdentifier::generate()],
+                CanonicalIdentifier::generate(),
+                'owner@example.test',
+                'both_required',
+            );
+            $this->staging()->prepare($input, $verification);
+            self::fail('Staging accepted an operator different from the verified operator.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Installation staging operator binding mismatch.', $exception->getMessage());
+        }
+
+        $validPlan = $this->staging()->prepare($this->input($target), $verification);
+        $mismatchedVerification = new InstallationSecretVerification(
+            $target,
+            $verification->secretId,
+            $verification->generation,
+            'operator-2',
+        );
+        try {
+            $this->staging()->reconcile($validPlan, $mismatchedVerification);
+            self::fail('Reconciliation accepted a verification for a different operator.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Installation staging reconciliation binding mismatch.', $exception->getMessage());
         }
     }
 

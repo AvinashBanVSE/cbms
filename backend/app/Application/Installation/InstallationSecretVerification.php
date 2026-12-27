@@ -13,5 +13,6 @@ final readonly class InstallationSecretVerification
         public CanonicalIdentifier $target,
         public string $secretId,
         public int $generation,
+        public string $operatorReference,
     ) {}
 }

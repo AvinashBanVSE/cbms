@@ -26,6 +26,9 @@ final class ProtectedInstallationStaging
         if ($input->target->value !== $verification->target->value) {
             throw new InvalidArgumentException('Installation staging target mismatch.');
         }
+        if ($input->operatorAuthorization !== $verification->operatorReference) {
+            throw new InvalidArgumentException('Installation staging operator binding mismatch.');
+        }
         $this->console->assertAuthorized($input->target, ProtectedConsolePurpose::MainPortalInstallation);
         $fingerprint = self::fingerprintInput($input, $verification);
 
@@ -74,7 +77,8 @@ final class ProtectedInstallationStaging
     ): InstallationStagingReconciliation {
         if ($plan->target->value !== $verification->target->value
             || $plan->secretId !== $verification->secretId
-            || $plan->generation !== $verification->generation) {
+            || $plan->generation !== $verification->generation
+            || $plan->operatorAuthorization !== $verification->operatorReference) {
             throw new InvalidArgumentException('Installation staging reconciliation binding mismatch.');
         }
         $this->console->assertAuthorized($plan->target, ProtectedConsolePurpose::MainPortalInstallation);

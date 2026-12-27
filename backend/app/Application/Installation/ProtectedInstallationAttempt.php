@@ -170,14 +170,15 @@ final class ProtectedInstallationAttempt
                 return ['state' => $attempts >= 5 ? 'revoked' : 'invalid'];
             }
 
-            return ['state' => 'verified', 'id' => $row->id, 'generation' => (int) $row->generation];
+            return ['state' => 'verified', 'id' => $row->id, 'generation' => (int) $row->generation,
+                'operator_reference' => $row->operator_reference];
         });
 
         if ($result['state'] !== 'verified') {
             throw new InvalidArgumentException('Installation secret verification failed.');
         }
 
-        return new InstallationSecretVerification($target, $result['id'], $result['generation']);
+        return new InstallationSecretVerification($target, $result['id'], $result['generation'], $result['operator_reference']);
     }
 
     /** Read-only status for the authorized protected console; no secret material is returned. */
