@@ -16,7 +16,7 @@ The existing Goal remains **ACTIVE**. The Owner-approved performance amendment i
 
 ### Permanent remediation tracking — helper, verification tiers and requirement matrix
 
-The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, and the rule that no row is accepted without recorded independent acceptance or verified implementation. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **554 rows across 15 packages**, including **511 explicit Foundation Map stable IDs and 23 non-ID clause locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
+The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, canonical identity/source binding, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, and the rule that no row is accepted without recorded independent acceptance or verified implementation. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **552 rows across 15 packages**, including **511 explicit Foundation Map stable IDs and 23 non-ID clause locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
 
 The external qualification helper is **EXTERNALLY BLOCKED for permanent revision management**, not for the current Goal. Direct inspection identified `/workspace/.cbms-backend-qualification/backend` as the entry point, with `ci-steps.py`, `receipt.py`, `results.py` and the guarded pre-push hook. It hard-codes the trusted `.github/workflows/backend.yml` checksum `3f84a5ebd4e5e13727b3ceb8da067b89c0579e929c9118fe88cd957663c4d50c` and binds receipts to exact source, tree, helper inputs, branch and clean state. No version-controlled source repository, provisioning manifest or maintenance owner for that mounted helper is exposed by the authorized checkout or available environment tools. Therefore no checksum, hook, workflow or trust baseline was edited. The minimum external action is for the helper maintainer to publish a reviewed compatible helper bundle or approved trust-baseline rotation, then verify a fresh environment provisioning, accepted and rejected revision cases, exact-source receipt binding and unchanged mandatory security gates. Current development continues using the unchanged trusted helper and fail-closed provider/serving boundaries.
 
@@ -5916,32 +5916,6 @@ The following structured block is part of this sole Status Register; it is not a
         }
 ,
         {
-          "id": "FOUNDATION.ROW.60",
-          "source": "Foundation Requirement Map row 60: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.01–12.07",
-          "package": "GF-05A",
-          "outcome": "Event, policy, condition, selector, channel and route contracts",
-          "implementation": "NOT STARTED",
-          "verification": "NOT VERIFIED",
-          "acceptance": "PENDING",
-          "source_refs": [
-            "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
-            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
-          ],
-          "test_refs": [],
-          "integration": "NOT STARTED",
-          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
-          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
-          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
-          "independent_acceptance": "PENDING",
-          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
-          "related_packages": [
-            "GF-05A",
-            "GF-06C",
-            "GF-06D"
-          ]
-        }
-,
-        {
           "id": "FOUNDATION.ROW.61",
           "source": "Foundation Requirement Map row 61: [Group 12](../../Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md) 12.08–12.14",
           "package": "GF-05A",
@@ -5993,32 +5967,6 @@ The following structured block is part of this sole Status Register; it is not a
         }
 ,
         {
-          "id": "FOUNDATION.ROW.69",
-          "source": "Foundation Requirement Map row 69: [D3](../Authorization/authorization-policy-decisions.md) / Master §15",
-          "package": "GF-05A",
-          "outcome": "Protected installation, initial authority and owner proof",
-          "implementation": "NOT STARTED",
-          "verification": "NOT VERIFIED",
-          "acceptance": "PENDING",
-          "source_refs": [
-            "Documentation/Development/Authorization/authorization-policy-decisions.md",
-            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
-          ],
-          "test_refs": [],
-          "integration": "NOT STARTED",
-          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
-          "remaining": "Expand the exact normative clauses and applicable scenarios, then reconcile implementation, verification and independent acceptance.",
-          "dependency": "Package prerequisites and cross-package dependencies recorded in the Status Register.",
-          "independent_acceptance": "PENDING",
-          "closure_criteria": "Every exact source clause and applicable positive, negative, boundary, lifecycle, concurrency and recovery scenario is mapped to implementation, tests, qualification evidence and independent review.",
-          "related_packages": [
-            "GF-05A",
-            "GF-05B",
-            "GF-05C"
-          ]
-        }
-,
-        {
           "id": "AR-02",
           "source": "Foundation Requirement Map, AR-02 / Group 12 §8.1",
           "package": "GF-05A",
@@ -6057,6 +6005,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md CPR.R023"
           ],
           "test_refs": [
@@ -6082,6 +6031,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md CPR.R031"
           ],
           "test_refs": [
@@ -9014,6 +8964,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md §11 INS.R001"
           ],
           "test_refs": [
@@ -9038,6 +8989,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R018"
           ],
           "test_refs": [
@@ -9063,6 +9015,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R023"
           ],
           "test_refs": [
@@ -9088,6 +9041,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R024"
           ],
           "test_refs": [
@@ -9113,6 +9067,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md INS.R025"
           ],
           "test_refs": [
@@ -9552,6 +9507,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.13 IAP.S001"
           ],
           "test_refs": [
@@ -9916,6 +9872,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R001"
           ],
           "test_refs": [
@@ -9968,6 +9925,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R003"
           ],
           "test_refs": [
@@ -9995,6 +9953,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R006",
             "backend/app/Application/Installation/MainPortalOperationalOverview.php"
           ],
@@ -10029,6 +9988,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R007",
             "backend/app/Application/Configuration/ConfigurationInitialization.php"
           ],
@@ -10063,6 +10023,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R008"
           ],
           "test_refs": [
@@ -10171,6 +10132,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R001",
             "backend/app/Application/Security/SessionLedger.php"
           ],
@@ -10336,6 +10298,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R007",
             "backend/app/Application/Security/MainPortalSessionGateway.php"
           ],
@@ -10366,6 +10329,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R008",
             "backend/app/Application/Security/SessionLedger.php"
           ],
@@ -10936,6 +10900,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md SES.R029",
             "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
           ],
@@ -12375,6 +12340,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R004",
             "backend/app/Application/Execution/InitializationInventory.php"
           ],
@@ -12440,6 +12406,7 @@ The following structured block is part of this sole Status Register; it is not a
           "verification": "PARTIALLY VERIFIED",
           "acceptance": "PENDING",
           "source_refs": [
+            "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md",
             "Documentation/Normative/Master/CBM_MASTER_BUSINESS_AND_ARCHITECTURE_DECISIONS..md §15.14 MPI.R009"
           ],
           "test_refs": [
@@ -14119,7 +14086,7 @@ The Mailjet read-only provider-configuration probe recorded at the end of this r
 
 **GF-05C protected Main Portal own-session activity — exact-source qualified and published.** The installed Main Portal gateway delegates the existing canonical `SessionLedger` own-session projection, account-wide logout and selected own-session revocation operations only after the exact installed Main Portal/account binding. Fresh-factor and current-session checks remain owned by `SessionLedger`; no new authority, session policy, route or public serving path is introduced. `MainPortalSessionGatewayTest` covers the three delegations and preserves the protected negative-path coverage. Focused L1 verification passed **4 tests / 46 assertions**, and the batch is included in exact-source receipt `fdebc2f3216d4c50b0e88f297936eedb` for `184d0314f52da0c1395af725ca8a7483df667ea9`. It is published on the authorized branch; exact-head CI #686 is still in progress and independent Management acceptance remains open.
 
-**Targeted permanent remediation — current batch.** The sole Status Register now contains the machine-validated requirement-level inventory, and `backend/tools/validate-requirement-matrix.php` is wired into `backend/tools/prepublish.sh` so malformed, duplicate, incomplete, stale-file or falsely accepted rows fail the engineering gate. The validator now performs forward coverage against every explicit stable ID extracted from the Foundation Requirement Map; the matrix contains 387 such stable-ID rows plus exact clause-locator rows across all 15 authorized packages. The inventory remains **PROVISIONAL** because non-ID normative clauses and reverse semantic reconciliation still require review; no unsupported completion percentage is reported. `backend/tools/verify-level.sh` remains the repository-owned L1/L2 path, while the unchanged external helper remains mandatory for L3. Implementation checkpoint `20fe80cc1da696007ae6021b2544113196a055e1` / tree `b02299e743bd04c970be197d5829f0e1b411e7fb` is bound to exact receipt `010c8e72a5fe4f6ea4cd35e8b00ebdff`, recording full and PCOV 500 tests / 8,871 assertions, 90.43% coverage (12,924/14,291 lines, 317 files) and restricted runtime 2 / 60. The normal guarded publication completed, and [CI #689](https://github.com/AvinashBanVSE/cbms/actions/runs/52026657444) is SUCCESS on the exact SHA with all 39 recorded quality steps successful. This remains developer qualification/publication evidence only; no provider route, external send, serving boundary or independent Management acceptance is claimed.
+**Targeted permanent remediation — current batch.** The sole Status Register now contains the machine-validated requirement-level inventory, and `backend/tools/validate-requirement-matrix.php` is wired into `backend/tools/prepublish.sh` so malformed, duplicate, incomplete, stale-file or falsely accepted rows fail the engineering gate. The validator now performs forward coverage against every explicit stable ID extracted from the complete Foundation Requirement Map and reverse-checks every matrix row's canonical identity and source binding; the matrix contains **552 rows across all 15 authorized packages**, including **511 explicit stable IDs and 23 clause locators**. The inventory remains **PROVISIONAL** because semantic atomic expansion and reverse semantic reconciliation still require review; no unsupported completion percentage is reported. `backend/tools/verify-level.sh` remains the repository-owned L1/L2 path, while the unchanged external helper remains mandatory for L3. This working-tree batch is not yet published or externally qualified; exact-source qualification and exact-head CI evidence will be recorded before it is treated as a checkpoint. This remains developer work only; no provider route, external send, serving boundary or independent Management acceptance is claimed.
 
 **Observed qualification timing evidence.** Actual helper output recorded full / PCOV / restricted execution times of **147.838s / 166.776s / 0.027s** for `184d031`, compared with **151.641s / 187.291s / 0.033s** for the preceding `5449493` checkpoint. These are comparable observations, not a causal performance claim; total elapsed time, CI waiting time, documentation time and overlap were not emitted and are not estimated. The new L1 focused run completed in **243ms** for the PHPUnit portion; no before/after optimization percentage is asserted until representative L1/L2/L3 samples are recorded.
 

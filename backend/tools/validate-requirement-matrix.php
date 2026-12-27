@@ -230,7 +230,59 @@ if ($missingFoundationClauses !== []) {
     $fail('Requirement matrix is missing Foundation Map clause locators: '.$sample.(count($missingFoundationClauses) > 12 ? ', ...' : ''));
 }
 
+// Every row must point back to an authoritative requirement identity.  The
+// Foundation Map is the canonical allocation source; ROADMAP rows preserve a
+// package-level roadmap obligation and CLAUSE rows preserve a named
+// authoritative clause group.  A free-form matrix-only identifier would make
+// reverse traceability impossible to review.
+$canonicalFoundationIds = array_fill_keys(array_keys($foundationRequirementIds), true)
+    + array_fill_keys(array_keys($foundationClauseLocators), true);
+foreach ($packages as $package) {
+    foreach ($package['requirements'] as $requirement) {
+        $id = $requirement['id'];
+        $sourcePaths = array_map($referencePath, $requirement['source_refs']);
+        $isRoadmap = is_string($id) && str_starts_with($id, 'ROADMAP.');
+        $isClause = is_string($id) && str_starts_with($id, 'CLAUSE.');
+        if (! isset($canonicalFoundationIds[$id]) && ! $isRoadmap && ! $isClause) {
+            $fail("{$package['package']} requirement {$id} has no canonical Foundation, Roadmap or clause identity.");
+        }
+        if (isset($canonicalFoundationIds[$id]) && ! in_array(
+            'Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md',
+            $sourcePaths,
+            true,
+        )) {
+            $fail("{$package['package']} requirement {$id} is not bound to the Foundation Requirement Map.");
+        }
+        if ($isRoadmap && ! in_array(
+            'Documentation/Development/Architecture/CBMS-Greenfield-Development-Roadmap.md',
+            $sourcePaths,
+            true,
+        )) {
+            $fail("{$package['package']} requirement {$id} is not bound to the Greenfield Roadmap.");
+        }
+        if ($isClause && ! in_array(
+            'Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md',
+            $sourcePaths,
+            true,
+        )) {
+            $fail("{$package['package']} requirement {$id} is not bound to the Foundation Requirement Map.");
+        }
+        if ($requirement['implementation'] === 'IMPLEMENTED' && $requirement['test_refs'] === []) {
+            $fail("{$package['package']} requirement {$id} claims implementation without test references.");
+        }
+        if ($requirement['verification'] === 'VERIFIED'
+            && ($requirement['test_refs'] === [] || str_contains($requirement['publication_ci'], 'No requirement-specific'))) {
+            $fail("{$package['package']} requirement {$id} claims verification without test and publication evidence.");
+        }
+        if ($requirement['implementation'] === 'NOT STARTED'
+            && in_array($requirement['verification'], ['PARTIALLY VERIFIED', 'VERIFIED'], true)) {
+            $fail("{$package['package']} requirement {$id} claims verification before implementation.");
+        }
+    }
+}
+
 echo 'Requirement matrix: valid; '.count($seenRequirements).' rows across '.count($seenPackages).' packages; Foundation Map coverage '.count($foundationRequirementIds).' stable IDs + '.count($foundationClauseLocators)." clause locators.\n";
+echo 'Reverse traceability: every row has a canonical identity and authoritative source binding.\n';
 foreach ($requiredPackages as $package) {
     [$inventory, $counts] = $summary[$package];
     $progress = $inventory === 'VALIDATED'
