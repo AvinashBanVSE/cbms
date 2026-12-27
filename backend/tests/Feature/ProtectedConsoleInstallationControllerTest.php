@@ -127,6 +127,52 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         ])->assertOk()->assertExactJson(['status' => 'reconciled']);
     }
 
+    public function test_verify_route_rejects_a_missing_secret_before_reaching_the_installation_boundary(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('verify');
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::never())->method('operatorReference');
+        $context->expects(self::never())->method('verifierKey');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/verify', [
+            'reason' => 'Verify protected installation',
+        ])->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
+    }
+
+    public function test_abort_route_rejects_a_missing_reason_before_reaching_the_installation_boundary(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('abort');
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::never())->method('operatorReference');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/abort', [
+            'request_key' => 'abort-request-01',
+        ])->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
+    }
+
+    public function test_reconcile_expired_route_rejects_a_missing_request_key_before_reaching_the_installation_boundary(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('reconcileExpired');
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::never())->method('operatorReference');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/reconcile-expired', [
+            'reason' => 'Reconcile expired installation attempt',
+        ])->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
+    }
+
     public function test_stage_route_reverifies_the_secret_and_returns_bounded_non_serving_evidence(): void
     {
         $target = CanonicalIdentifier::generate();
