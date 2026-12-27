@@ -18,7 +18,7 @@ use SensitiveParameter;
  * the gateway additionally binds the account to the installed Main Portal
  * before delegating credential and session policy to the canonical ledger.
  */
-final readonly class MainPortalSessionGateway
+final readonly class MainPortalSessionGateway implements MainPortalSessionGatewayContract
 {
     public function __construct(private MainPortalSessionOperations $sessions) {}
 
