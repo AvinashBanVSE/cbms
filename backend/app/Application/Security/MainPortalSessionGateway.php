@@ -20,7 +20,10 @@ use SensitiveParameter;
  */
 final readonly class MainPortalSessionGateway implements MainPortalSessionGatewayContract
 {
-    public function __construct(private MainPortalSessionOperations $sessions) {}
+    public function __construct(
+        private MainPortalSessionOperations $sessions,
+        private MainPortalInstallationAccess $installation,
+    ) {}
 
     /** @return array{id: string, secret: string, restricted?: true, purpose?: 'password-change'} */
     public function login(
@@ -35,7 +38,7 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         #[SensitiveParameter] ?string $mfaCode = null,
         bool $requestRestrictedAdmission = false,
     ): array {
-        $portal = $this->assertInstalledMainPortal($target, $ingress, $account);
+        $portal = $this->installation->resolve($target, $ingress, $account);
 
         // The target check above is deliberately separate from the ledger's
         // account/session checks: a valid account must not authenticate through
@@ -53,7 +56,7 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
     ): void {
-        $this->assertInstalledMainPortal($target, $ingress, $account);
+        $this->installation->resolve($target, $ingress, $account);
         $this->sessions->logout($account, $session, $secret);
     }
 
@@ -65,7 +68,7 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
     ): void {
-        $portal = $this->assertInstalledMainPortal($target, $ingress, $account);
+        $portal = $this->installation->resolve($target, $ingress, $account);
         $this->sessions->assertCurrent($account, $session, $secret);
 
         $protected = DB::table('protected_root_identity as root')
@@ -84,7 +87,7 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
     ): array {
-        $this->assertInstalledMainPortal($target, $ingress, $account);
+        $this->installation->resolve($target, $ingress, $account);
 
         return $this->sessions->ownActive($account, $session, $secret);
     }
@@ -98,7 +101,7 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $mfaCode = null,
     ): void {
-        $this->assertInstalledMainPortal($target, $ingress, $account);
+        $this->installation->resolve($target, $ingress, $account);
         $this->sessions->logoutAll($account, $session, $secret, $password, $mfaCode);
     }
 
@@ -113,33 +116,8 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         #[SensitiveParameter] ?string $mfaCode,
         array $sessions,
     ): void {
-        $this->assertInstalledMainPortal($target, $ingress, $account);
+        $this->installation->resolve($target, $ingress, $account);
         $this->sessions->revokeOwn($account, $current, $secret, $password, $mfaCode, $sessions);
     }
 
-    private function assertInstalledMainPortal(
-        CanonicalIdentifier $target,
-        CanonicalIngress $ingress,
-        CanonicalIdentifier $account,
-    ): string {
-        if ($ingress->kind !== 'platform') {
-            throw new InvalidArgumentException('Main Portal ingress unavailable.');
-        }
-
-        $portal = DB::table('main_portal_identity as portal')
-            ->join('installation_controls as control', 'control.target_id', '=', 'portal.target_id')
-            ->where('portal.target_id', $target->value)
-            ->where('control.state', 'installed')
-            ->sharedLock()
-            ->value('portal.id');
-        if (! is_string($portal)) {
-            throw new InvalidArgumentException('Main Portal is not installed.');
-        }
-        if (! DB::table('main_account_bindings')->where('user_id', $account->value)
-            ->where('portal_id', $portal)->exists()) {
-            throw new InvalidArgumentException('Main Portal account binding unavailable.');
-        }
-
-        return $portal;
-    }
 }

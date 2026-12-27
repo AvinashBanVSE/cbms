@@ -55,6 +55,8 @@ use App\Application\Installation\RequestAttributeProtectedOwnerHandover;
 use App\Application\Security\CredentialSetupDefinitions;
 use App\Application\Security\CredentialSetupPolicyResolver;
 use App\Application\Security\DatabaseSessionAdministrationSafeguards;
+use App\Application\Security\MainPortalSessionAdministrationGateway;
+use App\Application\Security\MainPortalSessionAdministrationGatewayContract;
 use App\Application\Security\MainPortalSessionGateway;
 use App\Application\Security\MainPortalSessionGatewayContract;
 use App\Application\Security\MainPortalSessionOperations;
@@ -127,6 +129,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SessionBindingProvider::class, RequestAttributeSessionBindingProvider::class);
         $this->app->bind(MainPortalSessionOperations::class, SessionLedger::class);
         $this->app->bind(MainPortalSessionGatewayContract::class, MainPortalSessionGateway::class);
+        $this->app->bind(MainPortalSessionAdministrationGatewayContract::class, MainPortalSessionAdministrationGateway::class);
         $this->app->bind(MainPortalOperationalOverviewContract::class, MainPortalOperationalOverview::class);
         $this->app->singleton(RecoveryNoticeProviderOutcomeAuditor::class);
         $this->app->singleton(EventRegistry::class, static function (): EventRegistry {

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MainPortalOverviewController;
 use App\Http\Controllers\MainPortalSessionController;
+use App\Http\Controllers\MainPortalSessionAdministrationController;
 use App\Http\Controllers\ProtectedConsoleInstallationController;
 use App\Http\Controllers\ProtectedConsoleOperationPrerequisitesController;
 use App\Http\Controllers\ProtectedConsoleOwnerHandoverController;
@@ -29,6 +30,10 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/own', [MainPortalSessionController::class, 'ownSessions']);
         Route::post('/logout-all', [MainPortalSessionController::class, 'logoutAll']);
         Route::post('/revoke-own', [MainPortalSessionController::class, 'revokeOwn']);
+    });
+    Route::prefix('main-portal/{target}/sessions')->group(function (): void {
+        Route::post('/revoke-other', [MainPortalSessionAdministrationController::class, 'revokeOther']);
+        Route::post('/bulk-revoke', [MainPortalSessionAdministrationController::class, 'bulkRevoke']);
     });
     Route::get('/main-portal/{target}/overview', [MainPortalOverviewController::class, 'show']);
     Route::post('/protected-console/{target}/sessions/emergency-revoke', [ProtectedConsoleSessionController::class, 'emergencyRevoke']);

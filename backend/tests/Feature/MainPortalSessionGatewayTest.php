@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Execution\CanonicalIngress;
+use App\Application\Security\MainPortalInstallationAccess;
 use App\Application\Security\MainPortalSessionGateway;
 use App\Application\Security\MainPortalSessionOperations;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -109,7 +110,7 @@ final class MainPortalSessionGatewayTest extends TestCase
             'gateway-password', null, false,
         )->willReturn(['id' => $session->value, 'secret' => $secret]);
 
-        $gateway = new MainPortalSessionGateway($ledger);
+        $gateway = new MainPortalSessionGateway($ledger, new MainPortalInstallationAccess);
         self::assertSame(['id' => $session->value, 'secret' => $secret], $gateway->login(
             $fixture['target'], $ingress, $fixture['account'], $fixture['identity'], $fixture['code'],
             'email', $fixture['email'], 'gateway-password',
@@ -117,26 +118,26 @@ final class MainPortalSessionGatewayTest extends TestCase
 
         $logoutLedger = $this->createMock(MainPortalSessionOperations::class);
         $logoutLedger->expects(self::once())->method('logout')->with($fixture['account'], $session, $secret);
-        (new MainPortalSessionGateway($logoutLedger))->logout(
+        (new MainPortalSessionGateway($logoutLedger, new MainPortalInstallationAccess))->logout(
             $fixture['target'], $ingress, $fixture['account'], $session, $secret,
         );
 
         $ownerLedger = $this->createMock(MainPortalSessionOperations::class);
         $ownerLedger->expects(self::once())->method('assertCurrent')->with($fixture['account'], $session, $secret);
-        (new MainPortalSessionGateway($ownerLedger))->assertOwnerSession(
+        (new MainPortalSessionGateway($ownerLedger, new MainPortalInstallationAccess))->assertOwnerSession(
             $fixture['target'], $ingress, $fixture['account'], $session, $secret,
         );
 
         $sessionLedger = $this->createMock(MainPortalSessionOperations::class);
         $sessionLedger->expects(self::once())->method('ownActive')->with($fixture['account'], $session, $secret)
             ->willReturn([['id' => $session->value, 'client' => 'web', 'current' => true]]);
-        self::assertSame([['id' => $session->value, 'client' => 'web', 'current' => true]], (new MainPortalSessionGateway($sessionLedger))->ownSessions(
+        self::assertSame([['id' => $session->value, 'client' => 'web', 'current' => true]], (new MainPortalSessionGateway($sessionLedger, new MainPortalInstallationAccess))->ownSessions(
             $fixture['target'], $ingress, $fixture['account'], $session, $secret,
         ));
 
         $logoutAllLedger = $this->createMock(MainPortalSessionOperations::class);
         $logoutAllLedger->expects(self::once())->method('logoutAll')->with($fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa');
-        (new MainPortalSessionGateway($logoutAllLedger))->logoutAll(
+        (new MainPortalSessionGateway($logoutAllLedger, new MainPortalInstallationAccess))->logoutAll(
             $fixture['target'], $ingress, $fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa',
         );
 
@@ -145,7 +146,7 @@ final class MainPortalSessionGatewayTest extends TestCase
         $revokeLedger->expects(self::once())->method('revokeOwn')->with(
             $fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa', [$selected],
         );
-        (new MainPortalSessionGateway($revokeLedger))->revokeOwn(
+        (new MainPortalSessionGateway($revokeLedger, new MainPortalInstallationAccess))->revokeOwn(
             $fixture['target'], $ingress, $fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa', [$selected],
         );
     }
@@ -153,7 +154,7 @@ final class MainPortalSessionGatewayTest extends TestCase
     public function test_gateway_fails_closed_for_non_platform_or_uninstalled_target(): void
     {
         $ledger = $this->createMock(MainPortalSessionOperations::class);
-        $gateway = new MainPortalSessionGateway($ledger);
+        $gateway = new MainPortalSessionGateway($ledger, new MainPortalInstallationAccess);
         $target = CanonicalIdentifier::generate();
         $account = CanonicalIdentifier::generate();
         $identity = CanonicalIdentifier::generate();
@@ -170,7 +171,7 @@ final class MainPortalSessionGatewayTest extends TestCase
     public function test_gateway_rejects_platform_ingress_before_session_ledger_when_not_installed(): void
     {
         $ledger = $this->createMock(MainPortalSessionOperations::class);
-        $gateway = new MainPortalSessionGateway($ledger);
+        $gateway = new MainPortalSessionGateway($ledger, new MainPortalInstallationAccess);
         $target = CanonicalIdentifier::generate();
 
         $this->expectException(InvalidArgumentException::class);
@@ -203,7 +204,7 @@ final class MainPortalSessionGatewayTest extends TestCase
         );
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Protected Main Portal owner unavailable.');
-        (new MainPortalSessionGateway($ledger))->assertOwnerSession(
+        (new MainPortalSessionGateway($ledger, new MainPortalInstallationAccess))->assertOwnerSession(
             $fixture['target'], CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1),
             $ordinary, CanonicalIdentifier::generate(), 'owner-session-secret',
         );
