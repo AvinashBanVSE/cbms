@@ -188,6 +188,32 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         ])->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
     }
 
+    public function test_abort_route_fails_closed_without_the_qualified_installation_context(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('abort');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/abort', [
+            'request_key' => 'abort-request-01',
+            'reason' => 'Cancel stale installation attempt',
+        ])->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
+    }
+
+    public function test_reconcile_expired_route_fails_closed_without_the_qualified_installation_context(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('reconcileExpired');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/reconcile-expired', [
+            'request_key' => 'reconcile-request-01',
+            'reason' => 'Reconcile expired installation attempt',
+        ])->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
+    }
+
     public function test_stage_route_rejects_missing_input_before_reaching_the_staging_boundary(): void
     {
         $target = CanonicalIdentifier::generate();
