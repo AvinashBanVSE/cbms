@@ -173,6 +173,49 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         ])->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
     }
 
+    public function test_stage_route_rejects_missing_input_before_reaching_the_staging_boundary(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('verify');
+        $staging = $this->createMock(ProtectedInstallationStagingContract::class);
+        $staging->expects(self::never())->method('prepare');
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::never())->method('operatorReference');
+        $context->expects(self::never())->method('verifierKey');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::never())->method('resolve');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationStagingContract::class, $staging);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/stage', [])
+            ->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
+    }
+
+    public function test_stage_and_reconcile_route_rejects_missing_input_before_reaching_the_staging_boundary(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('verify');
+        $staging = $this->createMock(ProtectedInstallationStagingContract::class);
+        $staging->expects(self::never())->method('prepare');
+        $staging->expects(self::never())->method('reconcile');
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::never())->method('operatorReference');
+        $context->expects(self::never())->method('verifierKey');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::never())->method('resolve');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationStagingContract::class, $staging);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/stage-and-reconcile', [])
+            ->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
+    }
+
     public function test_stage_route_reverifies_the_secret_and_returns_bounded_non_serving_evidence(): void
     {
         $target = CanonicalIdentifier::generate();
