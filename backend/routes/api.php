@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MainPortalOverviewController;
 use App\Http\Controllers\MainPortalSessionController;
+use App\Http\Controllers\ProtectedConsoleSessionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -25,4 +26,5 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/revoke-own', [MainPortalSessionController::class, 'revokeOwn']);
     });
     Route::get('/main-portal/{target}/overview', [MainPortalOverviewController::class, 'show']);
+    Route::post('/protected-console/{target}/sessions/emergency-revoke', [ProtectedConsoleSessionController::class, 'emergencyRevoke']);
 });
