@@ -7,6 +7,7 @@ namespace App\Application\Security;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\TrustedContext;
 use App\Shared\Identity\CanonicalIdentifier;
+use InvalidArgumentException;
 use SensitiveParameter;
 
 /** Protected Main Portal HTTP adapter for GF-04D Session administration. */
