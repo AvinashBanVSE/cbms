@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Installation;
 
 use App\Application\Configuration\ConfigurationInitialization;
+use App\Shared\Configuration\EffectiveSetting;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -79,6 +80,53 @@ final readonly class MainPortalOperationalOverview implements MainPortalOperatio
                 $operation,
                 CanonicalIdentifier::fromString($portal->id),
                 $readCurrent,
+            );
+
+            return ['target' => $target->value, ...$projection];
+        }, 3);
+    }
+
+    /**
+     * Expose the same source-owned prerequisite projection through the protected
+     * read-only boundary. The canonical configuration resolver supplies current
+     * facts; this method does not grant authority or mark an operation serving.
+     *
+     * @return array{target:string, operation:string, context:string, state:string, prerequisites:list<array{key:string, state:string, definitionVersion:int, valueVersion:?int}>}
+     */
+    public function readRegisteredOperationPrerequisites(CanonicalIdentifier $target, string $operation): array
+    {
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalSetupOverview);
+
+        return DB::transaction(function () use ($target, $operation): array {
+            /** @var object{id: string}|null $portal */
+            $portal = DB::table('main_portal_identity as portal')
+                ->join('installation_controls as control', 'control.target_id', '=', 'portal.target_id')
+                ->where('portal.target_id', $target->value)->where('control.state', 'installed')
+                ->sharedLock()->first(['portal.id']);
+            if ($portal === null || ! is_string($portal->id)) {
+                throw new InvalidArgumentException('Main Portal overview unavailable.');
+            }
+
+            $scope = CanonicalIdentifier::fromString($portal->id);
+            $current = [];
+            foreach ($this->configuration->settings($scope) as $entry) {
+                if (! is_string($entry['key'] ?? null) || ! array_key_exists('effective', $entry)
+                    || ! is_string($entry['effectiveSource'] ?? null) || ! is_int($entry['definitionVersion'] ?? null)
+                    || ! is_int($entry['valueVersion'] ?? null)
+                    || ! is_bool($entry['effective']) && ! is_int($entry['effective']) && ! is_string($entry['effective'])) {
+                    throw new InvalidArgumentException('Current configuration inventory unavailable.');
+                }
+                $current[$entry['key']] = new EffectiveSetting(
+                    $entry['key'], $entry['effective'], $entry['effectiveSource'],
+                    $entry['definitionVersion'], $entry['valueVersion'],
+                );
+            }
+
+            $projection = $this->configuration->prerequisiteProjection(
+                $operation,
+                $scope,
+                static fn (string $key): EffectiveSetting => $current[$key]
+                    ?? throw new InvalidArgumentException('Current prerequisite unavailable.'),
             );
 
             return ['target' => $target->value, ...$projection];

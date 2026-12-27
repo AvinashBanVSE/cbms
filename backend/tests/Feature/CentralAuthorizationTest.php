@@ -824,6 +824,11 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame('main', $projection['context']);
         self::assertSame('satisfied', $projection['state']);
         self::assertSame([], $projection['prerequisites']);
+        $registeredProjection = (new MainPortalOperationalOverview(app(ConfigurationInitialization::class), $console))
+            ->readRegisteredOperationPrerequisites(CanonicalIdentifier::fromString($target), 'accounts.recover');
+        self::assertSame('accounts.recover', $registeredProjection['operation']);
+        self::assertSame('main', $registeredProjection['context']);
+        self::assertSame('satisfied', $registeredProjection['state']);
         self::assertArrayNotHasKey('secret', $overview);
         self::assertSame($before, DB::table('execution_attempts')->count());
     }

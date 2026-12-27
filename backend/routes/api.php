@@ -4,6 +4,7 @@ use App\Http\Controllers\MainPortalOverviewController;
 use App\Http\Controllers\MainPortalSessionController;
 use App\Http\Controllers\ProtectedConsoleOwnerHandoverController;
 use App\Http\Controllers\ProtectedConsoleOwnerRecoveryController;
+use App\Http\Controllers\ProtectedConsoleOperationPrerequisitesController;
 use App\Http\Controllers\ProtectedConsoleSessionController;
 use App\Http\Controllers\ProtectedConsoleStatusController;
 use Illuminate\Support\Facades\Route;
@@ -34,4 +35,5 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/protected-console/{target}/owner-recovery/restore', [ProtectedConsoleOwnerRecoveryController::class, 'restore']);
     Route::post('/protected-console/{target}/owner-code', [ProtectedConsoleOwnerHandoverController::class, 'show']);
     Route::get('/protected-console/{target}/status', [ProtectedConsoleStatusController::class, 'show']);
+    Route::get('/protected-console/{target}/operations/{operation}/prerequisites', [ProtectedConsoleOperationPrerequisitesController::class, 'show']);
 });
