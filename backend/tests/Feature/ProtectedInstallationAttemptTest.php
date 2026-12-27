@@ -156,4 +156,56 @@ final class ProtectedInstallationAttemptTest extends TestCase
         }
         $this->assertSame('test cleanup', $facts['reason'] ?? null);
     }
+
+    public function test_protected_status_projection_contains_lifecycle_facts_without_secret_material(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $before = $this->attempt()->status($target);
+
+        $this->assertSame('uninitialized', $before->state);
+        $this->assertSame(0, $before->generation);
+        $this->assertNull($before->secretState);
+        $this->assertNull($before->expiresAt);
+        $this->assertNull($before->blockedUntil);
+
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key);
+        $status = $this->attempt()->status($target);
+
+        $this->assertSame('preparing', $status->state);
+        $this->assertSame($attempt->generation, $status->generation);
+        $this->assertSame('issued', $status->secretState);
+        $this->assertSame($attempt->expiresAt->toIso8601String(), $status->expiresAt?->toIso8601String());
+        $this->assertSame(0, $status->wrongAttempts);
+        $this->assertNull($status->blockedUntil);
+        self::assertObjectNotHasProperty('secret', $status);
+        self::assertObjectNotHasProperty('verifierReference', $status);
+    }
+
+    public function test_status_projection_reports_wrong_attempts_and_terminal_cleanup(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key);
+
+        try {
+            $this->attempt()->verify($target, 'operator-1', 'wrong-secret', $key);
+            self::fail('Invalid installation secret must be rejected.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $failed = $this->attempt()->status($target);
+        $this->assertSame('preparing', $failed->state);
+        $this->assertSame('issued', $failed->secretState);
+        $this->assertSame(1, $failed->wrongAttempts);
+        $this->assertSame($attempt->generation, $failed->generation);
+
+        $this->attempt()->abort($target, 'operator-1', 'test cleanup', 'abort-request-1');
+        $aborted = $this->attempt()->status($target);
+        $this->assertSame('uninitialized', $aborted->state);
+        $this->assertSame('revoked', $aborted->secretState);
+        $this->assertSame($attempt->generation, $aborted->generation);
+        $this->assertNull($aborted->expiresAt);
+    }
 }

@@ -180,6 +180,36 @@ final class ProtectedInstallationAttempt
         return new InstallationSecretVerification($target, $result['id'], $result['generation']);
     }
 
+    /** Read-only status for the authorized protected console; no secret material is returned. */
+    public function status(CanonicalIdentifier $target): InstallationAttemptStatus
+    {
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalInstallation);
+
+        return $this->transactions->protectedInstallation(function () use ($target): InstallationAttemptStatus {
+            /** @var object{state:string,generation:int|string,blocked_until:?string}|null $control */
+            $control = DB::table('installation_controls')->where('target_id', $target->value)
+                ->sharedLock()->first(['state', 'generation', 'blocked_until']);
+            if ($control === null) {
+                return new InstallationAttemptStatus($target, 'uninitialized', 0, null, null, 0, null);
+            }
+
+            /** @var object{state:string,expires_at:string,wrong_attempts:int|string}|null $secret */
+            $secret = DB::table('deployment_secrets')->where('target_id', $target->value)
+                ->where('generation', $control->generation)->sharedLock()
+                ->first(['state', 'expires_at', 'wrong_attempts']);
+
+            return new InstallationAttemptStatus(
+                $target,
+                $control->state,
+                (int) $control->generation,
+                $secret?->state,
+                $secret === null ? null : CarbonImmutable::parse($secret->expires_at),
+                $secret === null ? 0 : (int) $secret->wrong_attempts,
+                $control->blocked_until === null ? null : CarbonImmutable::parse($control->blocked_until),
+            );
+        });
+    }
+
     /** Abort only a Preparing attempt; it never reopens an Installed target. */
     public function abort(CanonicalIdentifier $target, string $operatorReference, string $reason, string $requestKey): void
     {
