@@ -15,6 +15,7 @@ final readonly class InstallationStagingPlan
         public CanonicalIdentifier $target,
         public string $secretId,
         public int $generation,
+        public string $operatorReference,
         public CanonicalIngress $ingress,
         public string $operatorAuthorization,
         public string $legalName,

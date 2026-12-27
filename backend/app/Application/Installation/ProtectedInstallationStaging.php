@@ -26,9 +26,6 @@ final class ProtectedInstallationStaging
         if ($input->target->value !== $verification->target->value) {
             throw new InvalidArgumentException('Installation staging target mismatch.');
         }
-        if ($input->operatorAuthorization !== $verification->operatorReference) {
-            throw new InvalidArgumentException('Installation staging operator binding mismatch.');
-        }
         $this->console->assertAuthorized($input->target, ProtectedConsolePurpose::MainPortalInstallation);
         $fingerprint = self::fingerprintInput($input, $verification);
 
@@ -52,6 +49,7 @@ final class ProtectedInstallationStaging
                 $input->target,
                 $verification->secretId,
                 $verification->generation,
+                $verification->operatorReference,
                 $input->ingress,
                 $input->operatorAuthorization,
                 $input->legalName,
@@ -78,7 +76,7 @@ final class ProtectedInstallationStaging
         if ($plan->target->value !== $verification->target->value
             || $plan->secretId !== $verification->secretId
             || $plan->generation !== $verification->generation
-            || $plan->operatorAuthorization !== $verification->operatorReference) {
+            || $plan->operatorReference !== $verification->operatorReference) {
             throw new InvalidArgumentException('Installation staging reconciliation binding mismatch.');
         }
         $this->console->assertAuthorized($plan->target, ProtectedConsolePurpose::MainPortalInstallation);
@@ -118,6 +116,7 @@ final class ProtectedInstallationStaging
     {
         return hash('sha256', json_encode([
             'target' => $input->target->value,
+            'operator_reference' => $verification->operatorReference,
             'ingress' => [$input->ingress->host, $input->ingress->kind, $input->ingress->generation],
             'operator_authorization' => $input->operatorAuthorization,
             'legal_name' => $input->legalName,
@@ -137,6 +136,7 @@ final class ProtectedInstallationStaging
     {
         return hash('sha256', json_encode([
             'target' => $plan->target->value,
+            'operator_reference' => $plan->operatorReference,
             'ingress' => [$plan->ingress->host, $plan->ingress->kind, $plan->ingress->generation],
             'operator_authorization' => $plan->operatorAuthorization,
             'legal_name' => $plan->legalName,

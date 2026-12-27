@@ -114,34 +114,16 @@ final class ProtectedInstallationStagingTest extends TestCase
         }
     }
 
-    public function test_staging_rejects_a_prospective_operator_that_differs_from_the_verified_operator(): void
+    public function test_staging_preserves_verified_operator_separately_from_authorization_reference(): void
     {
         $target = CanonicalIdentifier::generate();
         $key = random_bytes(32);
         $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key);
         $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
 
-        try {
-            $input = new InstallationInput(
-                $target,
-                CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
-                'operator-2',
-                'Legal name',
-                'Private Limited',
-                'Trading name',
-                'verified-association',
-                [CanonicalIdentifier::generate()],
-                CanonicalIdentifier::generate(),
-                'owner@example.test',
-                'both_required',
-            );
-            $this->staging()->prepare($input, $verification);
-            self::fail('Staging accepted an operator different from the verified operator.');
-        } catch (InvalidArgumentException $exception) {
-            self::assertSame('Installation staging operator binding mismatch.', $exception->getMessage());
-        }
-
         $validPlan = $this->staging()->prepare($this->input($target), $verification);
+        self::assertSame('operator-1', $validPlan->operatorReference);
+        self::assertSame('authorized-console', $validPlan->operatorAuthorization);
         $mismatchedVerification = new InstallationSecretVerification(
             $target,
             $verification->secretId,
@@ -186,6 +168,7 @@ final class ProtectedInstallationStagingTest extends TestCase
             $plan->target,
             $plan->secretId,
             $plan->generation,
+            $plan->operatorReference,
             $plan->ingress,
             $plan->operatorAuthorization,
             'Tampered name',
