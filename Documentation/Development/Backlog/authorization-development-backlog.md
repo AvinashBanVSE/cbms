@@ -16,7 +16,11 @@ The existing Goal remains **ACTIVE**. The Owner-approved performance amendment i
 
 ### Permanent remediation tracking — helper, verification tiers and requirement matrix
 
-The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, canonical identity/source binding, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, direct normative-source existence for every explicit `R`/`S` identifier, current Group 12 verification-locator coverage, and the rule that no row is accepted without recorded independent acceptance or verified implementation. Its `--json` mode emits deterministic package counts and implementation/verification/acceptance percentages only for packages whose denominator is `VALIDATED`; provisional inventories emit `null` percentages and an explicit provisional-denominator status. The current matrix check resolves **517/517 explicit normative IDs** to their direct authoritative documents, **133/133 current Group 12 locators** to the current specification and **80/80 supplementary/integrated scenarios** to Group 12. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **765 rows across 15 packages**, including **511 explicit Foundation Map stable IDs, 23 non-ID clause locators, 133 current Group 12 verification locators and 80 supplementary/integrated scenarios**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
+The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, canonical identity/source binding, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, direct normative-source existence for every explicit `R`/`S` identifier, current Group 12 verification-locator coverage, and the rule that no row is accepted without recorded independent acceptance or verified implementation. Its `--json` mode emits deterministic package counts and implementation/verification/acceptance percentages only for packages whose denominator is `VALIDATED`; provisional inventories emit `null` percentages and an explicit provisional-denominator status. The current matrix check resolves **517/517 explicit normative IDs** to their direct authoritative documents, **133/133 current Group 12 locators** to the current specification and **80/80 supplementary/integrated scenarios** to Group 12. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **770 rows across 15 packages**, including **511 explicit Foundation Map stable IDs, 23 non-ID clause locators, 133 current Group 12 verification locators, 80 supplementary/integrated scenarios and 5 GF-05A Group 04 decision locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
+
+### Latest exact-source traceability evidence
+
+The two latest published traceability checkpoints are independently bound to their own local qualification receipts and remote CI runs: `f001a2f92ad104513c7d913c4371a1e3de7b7eae` / tree `d3f4f1ab26c3cf5a122a0311bcc4cf326b19caea`, receipt `c6cc2008223f46cfb714490115191bfe`, CI [#700](https://github.com/AvinashBanVSE/cbms/actions/runs/52045759509) SUCCESS; and `bb91eca69bce421cc917574372886f6508b90048` / tree `acc134a6e165c620ce8a583e31b387e959a1fb09`, receipt `7827eded20eb42e6be7a8c744175b060`, CI [#701](https://github.com/AvinashBanVSE/cbms/actions/runs/52046967756) SUCCESS. These are developer qualification, guarded publication and exact-head CI evidence only; they do not establish provider qualification or independent Management acceptance.
 
 The external qualification helper is **EXTERNALLY BLOCKED for permanent revision management**, not for the current Goal. Direct inspection identified `/workspace/.cbms-backend-qualification/backend` as the entry point, with `ci-steps.py`, `receipt.py`, `results.py` and the guarded pre-push hook. It hard-codes the trusted `.github/workflows/backend.yml` checksum `3f84a5ebd4e5e13727b3ceb8da067b89c0579e929c9118fe88cd957663c4d50c` and binds receipts to exact source, tree, helper inputs, branch and clean state. No version-controlled source repository, provisioning manifest or maintenance owner for that mounted helper is exposed by the authorized checkout or available environment tools. Therefore no checksum, hook, workflow or trust baseline was edited. The minimum external action is for the helper maintainer to publish a reviewed compatible helper bundle or approved trust-baseline rotation, then verify a fresh environment provisioning, accepted and rejected revision cases, exact-source receipt binding and unchanged mandatory security gates. Current development continues using the unchanged trusted helper and fail-closed provider/serving boundaries.
 
@@ -10225,6 +10229,131 @@ The following structured block is part of this sole Status Register; it is not a
           "closure_criteria": "Group 12 I17 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
           "related_packages": [
               "GF-05A"
+          ]
+        },
+        {
+          "id": "CLAUSE.G04.04.01",
+          "source": "Group 04 Decision 04.01 — Delivered OTP (Foundation Map rows 39/41): Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+          "package": "GF-05A",
+          "outcome": "Delivered OTP",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+              "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact Group 04 decision obligations and applicable authentication/security scenarios; bind source-owned implementation, focused regressions, qualification evidence and independent review.",
+          "dependency": "GF-05A protected communication and authentication integration prerequisites; provider-backed proof delivery remains fail-closed until qualified.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 04 Decision 04.01 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review.",
+          "related_packages": [
+              "GF-05A",
+              "GF-05B",
+              "GF-05C"
+          ]
+        },
+        {
+          "id": "CLAUSE.G04.04.02",
+          "source": "Group 04 Decision 04.02 — Password Policy (Foundation Map rows 39/41): Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+          "package": "GF-05A",
+          "outcome": "Password Policy",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+              "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact Group 04 decision obligations and applicable authentication/security scenarios; bind source-owned implementation, focused regressions, qualification evidence and independent review.",
+          "dependency": "GF-05A protected communication and authentication integration prerequisites; provider-backed proof delivery remains fail-closed until qualified.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 04 Decision 04.02 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review.",
+          "related_packages": [
+              "GF-05A",
+              "GF-05B",
+              "GF-05C"
+          ]
+        },
+        {
+          "id": "CLAUSE.G04.04.05",
+          "source": "Group 04 Decision 04.05 — Initial credential establishment (Foundation Map rows 39/41): Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+          "package": "GF-05A",
+          "outcome": "Initial credential establishment",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+              "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact Group 04 decision obligations and applicable authentication/security scenarios; bind source-owned implementation, focused regressions, qualification evidence and independent review.",
+          "dependency": "GF-05A protected communication and authentication integration prerequisites; provider-backed proof delivery remains fail-closed until qualified.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 04 Decision 04.05 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review.",
+          "related_packages": [
+              "GF-05A",
+              "GF-05B",
+              "GF-05C"
+          ]
+        },
+        {
+          "id": "CLAUSE.G04.04.06",
+          "source": "Group 04 Decision 04.06 — MFA governance (Foundation Map rows 39/41): Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+          "package": "GF-05A",
+          "outcome": "MFA governance",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+              "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact Group 04 decision obligations and applicable authentication/security scenarios; bind source-owned implementation, focused regressions, qualification evidence and independent review.",
+          "dependency": "GF-05A protected communication and authentication integration prerequisites; provider-backed proof delivery remains fail-closed until qualified.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 04 Decision 04.06 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review.",
+          "related_packages": [
+              "GF-05A",
+              "GF-05B",
+              "GF-05C"
+          ]
+        },
+        {
+          "id": "CLAUSE.G04.04.09",
+          "source": "Group 04 Decision 04.09 — Unified Credential Setup Persistence (Foundation Map rows 39/41): Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+          "package": "GF-05A",
+          "outcome": "Unified Credential Setup Persistence",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/04-Authentication-and-Security.md",
+              "Documentation/Development/Architecture/CBMS-Foundation-Requirement-Map.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Expand the exact Group 04 decision obligations and applicable authentication/security scenarios; bind source-owned implementation, focused regressions, qualification evidence and independent review.",
+          "dependency": "GF-05A protected communication and authentication integration prerequisites; provider-backed proof delivery remains fail-closed until qualified.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 04 Decision 04.09 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review.",
+          "related_packages": [
+              "GF-05A",
+              "GF-05B",
+              "GF-05C"
           ]
         }
       ]
