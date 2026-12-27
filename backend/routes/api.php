@@ -44,5 +44,6 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/abort', [ProtectedConsoleInstallationController::class, 'abort']);
         Route::post('/reconcile-expired', [ProtectedConsoleInstallationController::class, 'reconcileExpired']);
         Route::post('/stage', [ProtectedConsoleInstallationController::class, 'stage']);
+        Route::post('/stage-and-reconcile', [ProtectedConsoleInstallationController::class, 'stageAndReconcile']);
     });
 });

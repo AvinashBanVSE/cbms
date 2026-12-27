@@ -6,6 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\InstallationInput;
+use App\Application\Installation\InstallationSecretVerification;
+use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
 use App\Application\Installation\ProtectedInstallationStagingContract;
@@ -121,6 +123,39 @@ final class ProtectedConsoleInstallationController extends Controller
 
     public function stage(Request $request, string $target): JsonResponse
     {
+        [$plan] = $this->prepareStage($request, $target);
+
+        return response()->json([
+            'target' => $plan->target->value,
+            'secret_id' => $plan->secretId,
+            'generation' => $plan->generation,
+            'input_fingerprint' => $plan->inputFingerprint,
+            'serving' => false,
+        ]);
+    }
+
+    /**
+     * Reconciles the bounded plan in the same protected-console request.
+     * It remains non-serving and does not finalize installation.
+     */
+    public function stageAndReconcile(Request $request, string $target): JsonResponse
+    {
+        [$plan, $verification] = $this->prepareStage($request, $target);
+        $reconciliation = $this->staging->reconcile($plan, $verification);
+
+        return response()->json([
+            'target' => $reconciliation->target->value,
+            'secret_id' => $reconciliation->secretId,
+            'generation' => $reconciliation->generation,
+            'input_fingerprint' => $reconciliation->inputFingerprint,
+            'reconciled_at' => $reconciliation->reconciledAt->toIso8601String(),
+            'serving' => false,
+        ]);
+    }
+
+    /** @return array{0: InstallationStagingPlan, 1: InstallationSecretVerification} */
+    private function prepareStage(Request $request, string $target): array
+    {
         $data = $request->validate([
             'secret' => ['required', 'string', 'max:4096'],
             'operator_authorization' => ['required', 'string', 'max:150'],
@@ -155,13 +190,7 @@ final class ProtectedConsoleInstallationController extends Controller
         );
         $plan = $this->staging->prepare($input, $verification);
 
-        return response()->json([
-            'target' => $plan->target->value,
-            'secret_id' => $plan->secretId,
-            'generation' => $plan->generation,
-            'input_fingerprint' => $plan->inputFingerprint,
-            'serving' => false,
-        ]);
+        return [$plan, $verification];
     }
 
     /** @param array<mixed> $data */

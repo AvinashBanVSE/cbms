@@ -11,6 +11,7 @@ use App\Application\Installation\InstallationAttemptStatus;
 use App\Application\Installation\InstallationInput;
 use App\Application\Installation\InstallationSecretVerification;
 use App\Application\Installation\InstallationStagingPlan;
+use App\Application\Installation\InstallationStagingReconciliation;
 use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
 use App\Application\Installation\ProtectedInstallationStagingContract;
@@ -92,6 +93,54 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
             'target' => $target->value, 'secret_id' => $plan->secretId, 'generation' => 2,
             'input_fingerprint' => $plan->inputFingerprint, 'serving' => false,
         ]);
+    }
+
+    public function test_stage_and_reconcile_route_uses_the_existing_read_only_reconciliation_boundary(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $owner = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $verification = new InstallationSecretVerification($target, CanonicalIdentifier::generate()->value, 2, 'qualified-operator');
+        $plan = new InstallationStagingPlan(
+            $target, $verification->secretId, 2, 'qualified-operator',
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
+            'console-authorization', 'Example Legal', 'Private Limited', 'Example Trading',
+            'association-01', [$owner], $account, 'owner@example.test', 'both_required',
+            hash('sha256', 'installation-input'),
+        );
+        $reconciled = new InstallationStagingReconciliation(
+            $target, $plan->secretId, $plan->generation, $plan->inputFingerprint, CarbonImmutable::now(),
+        );
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::once())->method('verify')->with(
+            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key',
+        )->willReturn($verification);
+        $staging = $this->createMock(ProtectedInstallationStagingContract::class);
+        $staging->expects(self::once())->method('prepare')->with(
+            self::isInstanceOf(InstallationInput::class), $verification,
+        )->willReturn($plan);
+        $staging->expects(self::once())->method('reconcile')->with($plan, $verification)->willReturn($reconciled);
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->method('operatorReference')->willReturn('qualified-operator');
+        $context->method('verifierKey')->willReturn('protected-verifier-key');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->willReturn($plan->ingress);
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationStagingContract::class, $staging);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/stage-and-reconcile', [
+            'secret' => 'one-time-installation-secret', 'operator_authorization' => 'console-authorization',
+            'legal_name' => 'Example Legal', 'legal_form' => 'Private Limited',
+            'professional_name' => 'Example Trading', 'professional_association_reference' => 'association-01',
+            'owners' => [$owner->value], 'account_subject' => $account->value,
+            'email' => 'owner@example.test', 'credential_mode' => 'both_required',
+        ])->assertOk()->assertExactJson([
+            'target' => $target->value, 'secret_id' => $plan->secretId, 'generation' => 2,
+            'input_fingerprint' => $plan->inputFingerprint,
+            'reconciled_at' => $reconciled->reconciledAt->toIso8601String(), 'serving' => false,
+        ])->assertJsonMissingPath('secret')->assertJsonMissingPath('verifier_reference');
     }
 
     public function test_status_route_exposes_no_secret_or_verifier_material(): void
