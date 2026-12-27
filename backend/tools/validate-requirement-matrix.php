@@ -143,10 +143,14 @@ if (is_readable($foundationMap)) {
 }
 $group12Document = $repositoryRoot.'/Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md';
 $group12LocatorIds = [];
+$group12ScenarioIds = [];
 if (is_readable($group12Document)) {
     foreach (file($group12Document, FILE_IGNORE_NEW_LINES) as $line) {
         if (preg_match('/^\|\s*(G12\.[A-Z]\d{3})\s*\|/u', $line, $matches) === 1) {
             $group12LocatorIds[$matches[1]] = true;
+        }
+        if (preg_match('/^\|\s*([LI]\d{2})\s*\|/u', $line, $matches) === 1) {
+            $group12ScenarioIds['G12.'.$matches[1]] = $matches[1];
         }
     }
 }
@@ -273,6 +277,11 @@ if ($missingGroup12Locators !== []) {
     $sample = implode(', ', array_slice($missingGroup12Locators, 0, 12));
     $fail('Requirement matrix is missing current Group 12 verification locators: '.$sample.(count($missingGroup12Locators) > 12 ? ', ...' : ''));
 }
+$missingGroup12Scenarios = array_values(array_diff(array_keys($group12ScenarioIds), array_keys($seenRequirements)));
+if ($missingGroup12Scenarios !== []) {
+    $sample = implode(', ', array_slice($missingGroup12Scenarios, 0, 12));
+    $fail('Requirement matrix is missing Group 12 supplementary/integrated scenarios: '.$sample.(count($missingGroup12Scenarios) > 12 ? ', ...' : ''));
+}
 
 // Every row must point back to an authoritative requirement identity.  The
 // Foundation Map is the canonical allocation source; ROADMAP rows preserve a
@@ -283,6 +292,7 @@ $canonicalFoundationIds = array_fill_keys(array_keys($foundationRequirementIds),
     + array_fill_keys(array_keys($foundationClauseLocators), true);
 $normativeIdBindings = ['checked' => 0, 'bound' => 0];
 $group12LocatorBindings = ['checked' => 0, 'bound' => 0];
+$group12ScenarioBindings = ['checked' => 0, 'bound' => 0];
 foreach ($packages as $package) {
     foreach ($package['requirements'] as $requirement) {
         $id = $requirement['id'];
@@ -327,9 +337,26 @@ foreach ($packages as $package) {
             }
             $group12LocatorBindings['bound']++;
         }
+        $isGroup12Scenario = is_string($id) && isset($group12ScenarioIds[$id]);
+        if ($isGroup12Scenario) {
+            $group12ScenarioBindings['checked']++;
+            if (! in_array(
+                'Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md',
+                $sourcePaths,
+                true,
+            )) {
+                $fail("{$package['package']} requirement {$id} is not bound to the current Group 12 specification.");
+            }
+            $pattern = '/^\|\s*'.preg_quote($group12ScenarioIds[$id], '/').'\s*\|/mu';
+            $group12Source = file_get_contents($group12Document);
+            if ($group12Source === false || preg_match($pattern, $group12Source) !== 1) {
+                $fail("{$package['package']} requirement {$id} is not present in the current Group 12 scenario tables.");
+            }
+            $group12ScenarioBindings['bound']++;
+        }
         $isRoadmap = is_string($id) && str_starts_with($id, 'ROADMAP.');
         $isClause = is_string($id) && str_starts_with($id, 'CLAUSE.');
-        if (! isset($canonicalFoundationIds[$id]) && ! $isRoadmap && ! $isClause && ! $isGroup12Locator) {
+        if (! isset($canonicalFoundationIds[$id]) && ! $isRoadmap && ! $isClause && ! $isGroup12Locator && ! $isGroup12Scenario) {
             $fail("{$package['package']} requirement {$id} has no canonical Foundation, Roadmap or clause identity.");
         }
         if (isset($canonicalFoundationIds[$id]) && ! in_array(
@@ -380,6 +407,7 @@ if ($jsonOutput) {
         ],
         'normative_id_bindings' => $normativeIdBindings,
         'group12_locator_bindings' => $group12LocatorBindings,
+        'group12_scenario_bindings' => $group12ScenarioBindings,
         'packages' => $packageReports,
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR).PHP_EOL;
     exit(0);
@@ -389,6 +417,7 @@ echo 'Requirement matrix: valid; '.count($seenRequirements).' rows across '.coun
 echo 'Reverse traceability: every row has a canonical identity and authoritative source binding.\n';
 echo 'Normative ID bindings: '.$normativeIdBindings['bound'].'/'.$normativeIdBindings['checked']." explicit IDs resolve to their direct normative source.\n";
 echo 'Group 12 locator bindings: '.$group12LocatorBindings['bound'].'/'.$group12LocatorBindings['checked']." current verification locators resolve to the current specification.\n";
+echo 'Group 12 scenario bindings: '.$group12ScenarioBindings['bound'].'/'.$group12ScenarioBindings['checked']." supplementary/integrated scenarios resolve to the current specification.\n";
 foreach ($requiredPackages as $package) {
     [$inventory, $counts] = $summary[$package];
     $progress = $inventory === 'VALIDATED'

@@ -16,7 +16,7 @@ The existing Goal remains **ACTIVE**. The Owner-approved performance amendment i
 
 ### Permanent remediation tracking — helper, verification tiers and requirement matrix
 
-The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, canonical identity/source binding, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, direct normative-source existence for every explicit `R`/`S` identifier, current Group 12 verification-locator coverage, and the rule that no row is accepted without recorded independent acceptance or verified implementation. Its `--json` mode emits deterministic package counts and implementation/verification/acceptance percentages only for packages whose denominator is `VALIDATED`; provisional inventories emit `null` percentages and an explicit provisional-denominator status. The current matrix check resolves **517/517 explicit normative IDs** to their direct authoritative documents and **133/133 current Group 12 locators** to the current specification. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **685 rows across 15 packages**, including **511 explicit Foundation Map stable IDs, 23 non-ID clause locators and 133 current Group 12 verification locators**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
+The repository-owned remediation is implemented in this same Status Register and backend tooling. `backend/tools/validate-requirement-matrix.php` machine-validates the single embedded requirement matrix: exact package coverage for all 15 authorized packages, duplicate identifiers, required traceability fields, allowed implementation/verification/acceptance states, real source/test file references, canonical identity/source binding, forward coverage of every explicit stable ID and non-ID Foundation Map row locator across the complete row, direct normative-source existence for every explicit `R`/`S` identifier, current Group 12 verification-locator coverage, and the rule that no row is accepted without recorded independent acceptance or verified implementation. Its `--json` mode emits deterministic package counts and implementation/verification/acceptance percentages only for packages whose denominator is `VALIDATED`; provisional inventories emit `null` percentages and an explicit provisional-denominator status. The current matrix check resolves **517/517 explicit normative IDs** to their direct authoritative documents, **133/133 current Group 12 locators** to the current specification and **80/80 supplementary/integrated scenarios** to Group 12. `backend/tools/verify-level.sh` provides operational Level 1 focused feedback and Level 2 feature-integration paths; Level 3 remains the mandatory external qualification/publication workflow. Level 1 was exercised on the Main Portal session gateway batch: matrix validation, Pint, PHPStan and **4 tests / 46 assertions** passed on an isolated PostgreSQL fixture. The external helper's `ci-steps.py` and `results.py` require separate full and PCOV artifacts with identical test identities but distinct report hashes, so those Level 3 executions are materially different and are not consolidated. The current matrix has **765 rows across 15 packages**, including **511 explicit Foundation Map stable IDs, 23 non-ID clause locators, 133 current Group 12 verification locators and 80 supplementary/integrated scenarios**; every package denominator is explicitly **PROVISIONAL** because semantic atomic expansion and reverse reconciliation remain open, so the validator emits counts and no unsupported completion percentages.
 
 The external qualification helper is **EXTERNALLY BLOCKED for permanent revision management**, not for the current Goal. Direct inspection identified `/workspace/.cbms-backend-qualification/backend` as the entry point, with `ci-steps.py`, `receipt.py`, `results.py` and the guarded pre-push hook. It hard-codes the trusted `.github/workflows/backend.yml` checksum `3f84a5ebd4e5e13727b3ceb8da067b89c0579e929c9118fe88cd957663c4d50c` and binds receipts to exact source, tree, helper inputs, branch and clean state. No version-controlled source repository, provisioning manifest or maintenance owner for that mounted helper is exposed by the authorized checkout or available environment tools. Therefore no checksum, hook, workflow or trust baseline was edited. The minimum external action is for the helper maintainer to publish a reviewed compatible helper bundle or approved trust-baseline rotation, then verify a fresh environment provisioning, accepted and rejected revision cases, exact-source receipt binding and unchanged mandatory security gates. Current development continues using the unchanged trusted helper and fail-closed provider/serving boundaries.
 
@@ -10050,6 +10050,182 @@ The following structured block is part of this sole Status Register; it is not a
           "related_packages": [
               "GF-05A"
           ]
+        },
+        {
+          "id": "G12.I10",
+          "source": "Group 12 §15.5 I10 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "New provider connection — expected: Configurable if adapter supported — canonical locators: §7; §8; CPR.R002–R004",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I10 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.I11",
+          "source": "Group 12 §15.5 I11 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "RCS/Truecaller capability development — expected: Common channel/security contracts — canonical locators: §7; §8; CPR.R002–R004",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I11 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.I12",
+          "source": "Group 12 §15.5 I12 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Authorized shared provider across tenants — expected: Independent sender, data, usage — canonical locators: §7; §8; CPR.R002–R004",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I12 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.I13",
+          "source": "Group 12 §15.5 I13 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Change English default/preferred — expected: Block — canonical locators: §9.2; §10.1",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I13 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.I14",
+          "source": "Group 12 §15.5 I14 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Explicit authorized non-English variant — expected: Eligible per final purpose rules — canonical locators: §9.2; §10.1",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I14 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.I15",
+          "source": "Group 12 §15.5 I15 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "URL in template/media/provider transform — expected: Block — canonical locators: §9.3 bullet 4; §14.3 bullet 2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I15 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.I16",
+          "source": "Group 12 §15.5 I16 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Optional notifications off — expected: Protected OTP/communications remain — canonical locators: §10.1; §10.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I16 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
+        },
+        {
+          "id": "G12.I17",
+          "source": "Group 12 §15.5 I17 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-05A",
+          "outcome": "Administrative Recovery success, eligible destination — expected: Required intent and attempt — canonical locators: §10.1; §10.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I17 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-05A"
+          ]
         }
       ]
     },
@@ -16569,6 +16745,1590 @@ The following structured block is part of this sole Status Register; it is not a
           "dependency": "Package prerequisites and communication integration dependencies; provider-backed operations remain fail-closed until actual route qualification and acceptance evidence exist.",
           "independent_acceptance": "PENDING",
           "closure_criteria": "Exact Group 12 locator is mapped to source-owned implementation, applicable positive/negative/boundary/lifecycle/concurrency/recovery regressions, qualification evidence and independent review; no provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L01",
+          "source": "Group 12 §15.4 L01 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Create eligible schedule occurrence — expected: Pending — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L01 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L02",
+          "source": "Group 12 §15.4 L02 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Claim before due time — expected: Block — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L02 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L03",
+          "source": "Group 12 §15.4 L03 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Due and eligible — expected: Processing — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L03 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L04",
+          "source": "Group 12 §15.4 L04 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Durable required work commit — expected: Completed — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L04 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L05",
+          "source": "Group 12 §15.4 L05 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "No eligible next work — expected: Skipped — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L05 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L06",
+          "source": "Group 12 §15.4 L06 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Authorized pending cancellation — expected: Cancelled — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L06 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L07",
+          "source": "Group 12 §15.4 L07 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Evaluation expiry — expected: Expired — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L07 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L08",
+          "source": "Group 12 §15.4 L08 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Definite failure, recovery exhausted — expected: Failed — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L08 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L09",
+          "source": "Group 12 §15.4 L09 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Uncertain commit — expected: No blind reprocessing — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L09 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L10",
+          "source": "Group 12 §15.4 L10 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Reminder intent materialized — expected: Count once — canonical locators: §12.2; §12.8; §11.2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L10 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L11",
+          "source": "Group 12 §15.4 L11 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "New digest collection — expected: Open — canonical locators: §12.3; §11.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L11 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L12",
+          "source": "Group 12 §15.4 L12 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Eligible item within window — expected: Membership allowed — canonical locators: §12.3; §11.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L12 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L13",
+          "source": "Group 12 §15.4 L13 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Duplicate item — expected: No duplicate membership — canonical locators: §12.3; §11.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L13 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L14",
+          "source": "Group 12 §15.4 L14 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Closing boundary reached — expected: No further ineligible admission — canonical locators: §12.3; §11.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L14 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L15",
+          "source": "Group 12 §15.4 L15 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Authorized close — expected: Closed — canonical locators: §12.3; §11.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L15 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L16",
+          "source": "Group 12 §15.4 L16 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Cancel open collection — expected: Cancelled — canonical locators: §12.3; §11.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L16 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L17",
+          "source": "Group 12 §15.4 L17 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Reopen closed collection — expected: Block — canonical locators: §12.3; §11.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L17 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L18",
+          "source": "Group 12 §15.4 L18 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Collection closed, not sent — expected: No false delivery claim — canonical locators: §12.3; §11.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L18 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L19",
+          "source": "Group 12 §15.4 L19 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Create intent — expected: Pending — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L19 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L20",
+          "source": "Group 12 §15.4 L20 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Eligible planning — expected: Processing — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L20 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L21",
+          "source": "Group 12 §15.4 L21 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Partial batch — expected: Not completed — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L21 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L22",
+          "source": "Group 12 §15.4 L22 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Full plan committed — expected: Completed — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L22 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L23",
+          "source": "Group 12 §15.4 L23 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "No eligible communication recipient — expected: Suppressed — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L23 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L24",
+          "source": "Group 12 §15.4 L24 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Definite planning failure, recovery exhausted — expected: Failed — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L24 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L25",
+          "source": "Group 12 §15.4 L25 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Cancel before materialization — expected: Cancelled — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L25 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L26",
+          "source": "Group 12 §15.4 L26 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Expire before materialization — expected: Expired — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L26 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L27",
+          "source": "Group 12 §15.4 L27 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Modify finalized recipient set — expected: Block unauthorized change — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L27 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L28",
+          "source": "Group 12 §15.4 L28 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Completed intent, pending delivery — expected: Independent states — canonical locators: §12.4; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L28 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L29",
+          "source": "Group 12 §15.4 L29 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "New template version — expected: Original rendered message immutable — canonical locators: §12.5; §9.4",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L29 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L30",
+          "source": "Group 12 §15.4 L30 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Replacement required — expected: Authorized separate reprocessing — canonical locators: §12.5; §9.4",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L30 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L31",
+          "source": "Group 12 §15.4 L31 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "New logical delivery — expected: Pending — canonical locators: §12.6",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L31 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L32",
+          "source": "Group 12 §15.4 L32 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Eligible delivery processing — expected: Processing — canonical locators: §12.6",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L32 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L33",
+          "source": "Group 12 §15.4 L33 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Attempt before dispatch — expected: Prepared — canonical locators: §12.7; CPR.R023",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L33 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L34",
+          "source": "Group 12 §15.4 L34 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Safe cancel prepared attempt — expected: Cancelled — canonical locators: §12.7; CPR.R023",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L34 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L35",
+          "source": "Group 12 §15.4 L35 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Start actual dispatch — expected: Dispatching — canonical locators: §12.7; CPR.R023",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L35 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L36",
+          "source": "Group 12 §15.4 L36 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Uncertain response — expected: Awaiting Evidence — canonical locators: §12.6–12.8; CPR.R025–R029",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L36 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L37",
+          "source": "Group 12 §15.4 L37 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Confirmed rejection — expected: Closed attempt with outcome — canonical locators: §12.6–12.8; CPR.R025–R029",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L37 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L38",
+          "source": "Group 12 §15.4 L38 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Prior attempt demonstrably cannot subsequently deliver; recovery eligible — expected: Approved transition to Pending — canonical locators: §12.6–12.8; CPR.R025–R029",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L38 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L39",
+          "source": "Group 12 §15.4 L39 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Confirmed delivery — expected: Completed — Confirmed Delivered — canonical locators: §12.6; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L39 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L40",
+          "source": "Group 12 §15.4 L40 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Accepted; approved observation completion — expected: Completed — Accepted Without Delivery Confirmation — canonical locators: §12.6; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L40 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L41",
+          "source": "Group 12 §15.4 L41 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Authorized internal persistence — expected: Completed — Internally Persisted — canonical locators: §12.6; §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L41 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L42",
+          "source": "Group 12 §15.4 L42 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Expiry during unknown outcome — expected: Block new dispatch; reconcile evidence — canonical locators: §12.6–12.8; §13.2 bullet 3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L42 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L43",
+          "source": "Group 12 §15.4 L43 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Cancellation during unknown outcome — expected: No false terminal outcome — canonical locators: §12.6–12.8; §13.2 bullet 3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L43 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L44",
+          "source": "Group 12 §15.4 L44 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Consent withdrawn, no outstanding dispatch — expected: Applicable Suppressed transition — canonical locators: §12.6–12.8; §13.2 bullet 3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L44 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L45",
+          "source": "Group 12 §15.4 L45 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Final non-delivery, recovery exhausted — expected: Failed — canonical locators: §12.6–12.8; §13.2 bullet 3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L45 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L46",
+          "source": "Group 12 §15.4 L46 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Reopen terminal — expected: Block — canonical locators: §12.6–12.8; §13.2 bullet 3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L46 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L47",
+          "source": "Group 12 §15.4 L47 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Authentic late evidence — expected: Append, no transition rewrite — canonical locators: §12.6–12.8; §13.2 bullet 3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L47 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L48",
+          "source": "Group 12 §15.4 L48 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Mark as Read — expected: No business approval — canonical locators: §12.1; §14.3 bullet 1",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L48 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L49",
+          "source": "Group 12 §15.4 L49 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "In-app access later revoked — expected: Block current ineligible content — canonical locators: §12.1; §14.3 bullet 1",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L49 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.L50",
+          "source": "Group 12 §15.4 L50 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Mixed delivery results — expected: Independent outcomes and accurate derived summary — canonical locators: §12.8",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 L50 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I01",
+          "source": "Group 12 §15.5 I01 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "New module uses common contracts — expected: No separate notification engine — canonical locators: §2; §3.3; §15.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I01 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I02",
+          "source": "Group 12 §15.5 I02 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Event inventory incomplete — expected: Module acceptance incomplete — canonical locators: §2; §3.3; §15.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I02 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I03",
+          "source": "Group 12 §15.5 I03 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Unconditional, recipient ineligible — expected: Block dispatch — canonical locators: §5; §16.4; §6",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I03 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I04",
+          "source": "Group 12 §15.5 I04 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Conditional not matched — expected: No applicable notification — canonical locators: §5; §16.4; §6",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I04 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I05",
+          "source": "Group 12 §15.5 I05 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Multiple legitimate policies per event — expected: Independent eligible purposes — canonical locators: §4.1",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I05 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I06",
+          "source": "Group 12 §15.5 I06 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Parent changes, valid override — expected: Approved inheritance preserved — canonical locators: §4.1",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I06 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I07",
+          "source": "Group 12 §15.5 I07 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Sub-Portal unauthorized Customer configuration — expected: Block — canonical locators: §4.1",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I07 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I08",
+          "source": "Group 12 §15.5 I08 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Ownership used as permission — expected: Block — canonical locators: §14.1; §15.3; Groups 01–02",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I08 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I09",
+          "source": "Group 12 §15.5 I09 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Mapping terminated — expected: No ineligible mapping-based communication — canonical locators: §14.1; §15.3; Groups 01–02",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I09 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I18",
+          "source": "Group 12 §15.5 I18 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Withdrawal/dispatch race — expected: Current dispatch-boundary checks — canonical locators: §10.3 bullet 4; §11.3; §14.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I18 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I19",
+          "source": "Group 12 §15.5 I19 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Clearance revoked after digest rendering — expected: Block ineligible digest — canonical locators: §10.3 bullet 4; §11.3; §14.3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I19 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I20",
+          "source": "Group 12 §15.5 I20 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Timeout and expiry — expected: No blind retry; reconcile prior evidence — canonical locators: §12.6–12.8; §13.1–13.2; CPR.R023–R029",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I20 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I21",
+          "source": "Group 12 §15.5 I21 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "SMS succeeds, email fails in same purpose — expected: No duplicate SMS fallback — canonical locators: §12.6–12.8; §13.1–13.2; CPR.R023–R029",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I21 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I22",
+          "source": "Group 12 §15.5 I22 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Crash and concurrent recovery — expected: No duplicate event/intent/dispatch — canonical locators: §12.6–12.8; §13.1–13.2; CPR.R023–R029",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I22 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I23",
+          "source": "Group 12 §15.5 I23 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Duplicate callback — expected: Idempotent evidence/usage — canonical locators: §12.6–12.8; §13.1–13.2; CPR.R023–R029",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I23 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I24",
+          "source": "Group 12 §15.5 I24 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Acceptance without confirmation — expected: No false delivered claim — canonical locators: §12.6–12.8; §13.1–13.2; CPR.R023–R029",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I24 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I25",
+          "source": "Group 12 §15.5 I25 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Active policy, entitlement ineligible — expected: Independent commercial restriction — canonical locators: §14.3 bullet 3; Group 11",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I25 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I26",
+          "source": "Group 12 §15.5 I26 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "CPU/RAM operational control — expected: No unapproved customer charge/plan limit — canonical locators: §13.3 bullet 2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I26 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I27",
+          "source": "Group 12 §15.5 I27 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Secret requested in diagnostic export — expected: Backend protection — canonical locators: §14.5 bullet 3",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I27 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I28",
+          "source": "Group 12 §15.5 I28 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "New configuration version — expected: No history/count rewrite — canonical locators: §4.2; §13.4 bullet 2",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I28 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I29",
+          "source": "Group 12 §15.5 I29 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Applicable capability verification incomplete — expected: Module acceptance incomplete — canonical locators: §15.3; §15.6; Group 14",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I29 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
+          "related_packages": [
+              "GF-06C"
+          ]
+        },
+        {
+          "id": "G12.I30",
+          "source": "Group 12 §15.5 I30 supplementary/integrated acceptance scenario: Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md",
+          "package": "GF-06C",
+          "outcome": "Functional pass, coverage/security incomplete — expected: Final development acceptance blocked — canonical locators: §15.3; §15.6; Group 14",
+          "implementation": "NOT STARTED",
+          "verification": "NOT VERIFIED",
+          "acceptance": "PENDING",
+          "source_refs": [
+              "Documentation/Normative/Groups-01-14/12-Notification-and-Communication-Architecture.md"
+          ],
+          "test_refs": [],
+          "integration": "NOT STARTED",
+          "publication_ci": "No requirement-specific qualification or exact-head CI evidence is recorded.",
+          "remaining": "Map the scenario to the applicable Group 12 operation/lifecycle contract and implement the required behavior; bind focused regression, qualification evidence and independent review.",
+          "dependency": "Owning communication/lifecycle integration package prerequisites; external provider effects remain fail-closed where applicable.",
+          "independent_acceptance": "PENDING",
+          "closure_criteria": "Group 12 I30 is mapped to source-owned behavior, applicable positive/negative/boundary/lifecycle/concurrency/recovery tests, qualification evidence and independent review; no historical or provider evidence is inferred.",
           "related_packages": [
               "GF-06C"
           ]
