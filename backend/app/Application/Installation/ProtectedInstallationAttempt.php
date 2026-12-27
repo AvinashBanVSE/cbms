@@ -255,6 +255,58 @@ final class ProtectedInstallationAttempt
         );
     }
 
+    /** Reconciles one expired Preparing attempt without installing or reopening it. */
+    public function reconcileExpired(CanonicalIdentifier $target, string $operatorReference, string $reason, string $requestKey): void
+    {
+        $this->validateReference($operatorReference, 150);
+        $this->validateReference($reason, 255);
+        $this->validateReference($requestKey, 255);
+        $this->console->assertAuthorized($target, ProtectedConsolePurpose::MainPortalInstallation);
+        $now = CarbonImmutable::now();
+        $fingerprint = hash('sha256', json_encode([
+            'target' => $target->value, 'operator' => $operatorReference, 'reason' => $reason,
+        ], JSON_THROW_ON_ERROR));
+        $binding = hash('sha256', json_encode([
+            'target' => $target->value, 'operator' => $operatorReference,
+        ], JSON_THROW_ON_ERROR));
+
+        $this->execution->execute(
+            self::OWNER,
+            'installation.reconcile-expired',
+            $target->value,
+            $requestKey,
+            $fingerprint,
+            $operatorReference,
+            function () use ($target, $operatorReference, $reason, $now): ExecutionOutcome {
+                return $this->transactions->protectedInstallation(function () use ($target, $operatorReference, $reason, $now): ExecutionOutcome {
+                    $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
+                    if ($control === null || $control->state !== 'preparing' || $control->operator_reference !== $operatorReference) {
+                        throw new InvalidArgumentException('Expired installation reconciliation is unavailable.');
+                    }
+                    /** @var object{id:string,expires_at:string}|null $secret */
+                    $secret = DB::table('deployment_secrets')->where('target_id', $target->value)
+                        ->where('generation', $control->generation)->where('state', 'issued')->lockForUpdate()->first();
+                    if ($secret === null || $now->lt(CarbonImmutable::parse($secret->expires_at))) {
+                        throw new InvalidArgumentException('Expired installation reconciliation is unavailable.');
+                    }
+
+                    DB::table('deployment_secrets')->where('id', $secret->id)->update([
+                        'state' => 'expired', 'verifier_reference' => null,
+                    ]);
+                    DB::table('installation_controls')->where('target_id', $target->value)->update([
+                        'state' => 'uninitialized', 'operator_reference' => null, 'installed_at' => null, 'updated_at' => $now,
+                    ]);
+
+                    return new ExecutionOutcome($target->value, [
+                        'target' => $target->value, 'operator_reference' => $operatorReference,
+                        'reason' => $reason, 'state' => 'uninitialized',
+                    ]);
+                });
+            },
+            requestBinding: $binding,
+        );
+    }
+
     private function validateReference(string $value, int $maxLength): void
     {
         if (trim($value) === '' || strlen($value) > $maxLength) {

@@ -157,6 +157,42 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $this->assertSame('test cleanup', $facts['reason'] ?? null);
     }
 
+    public function test_expired_attempt_reconciliation_cleans_stale_preparing_state_without_installing(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key, 1);
+        CarbonImmutable::setTestNow($attempt->expiresAt->addSecond());
+
+        $this->attempt()->reconcileExpired($target, 'operator-1', 'expired test cleanup', 'reconcile-request-1');
+
+        CarbonImmutable::setTestNow();
+        $this->assertSame('expired', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
+        $this->assertNull(DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('verifier_reference'));
+        $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
+        $this->assertNull(DB::table('installation_controls')->where('target_id', $target->value)->value('operator_reference'));
+        $this->assertSame(0, DB::table('main_portal_identity')->count());
+        $audit = DB::table('mandatory_audit')->where('context_key', $target->value)
+            ->where('event', 'installation.reconcile-expired')->first();
+        $this->assertNotNull($audit);
+    }
+
+    public function test_unexpired_attempt_cannot_be_reconciled_as_expired(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', random_bytes(32));
+
+        try {
+            $this->attempt()->reconcileExpired($target, 'operator-1', 'premature cleanup', 'reconcile-request-1');
+            self::fail('An unexpired installation attempt must not be reconciled.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame('Expired installation reconciliation is unavailable.', $exception->getMessage());
+        }
+
+        $this->assertSame('preparing', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
+        $this->assertSame('issued', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
+    }
+
     public function test_protected_status_projection_contains_lifecycle_facts_without_secret_material(): void
     {
         $target = CanonicalIdentifier::generate();
