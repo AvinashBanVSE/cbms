@@ -87,7 +87,10 @@ final class MainPortalSessionAdministrationController extends Controller
         )));
     }
 
-    /** @param array<mixed> $data @return non-empty-list<SessionAdministrationTarget> */
+    /**
+     * @param  array<mixed>  $data
+     * @return non-empty-list<SessionAdministrationTarget>
+     */
     private function targets(array $data): array
     {
         $values = $data['targets'] ?? null;

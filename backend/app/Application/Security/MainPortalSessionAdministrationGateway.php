@@ -64,5 +64,4 @@ final readonly class MainPortalSessionAdministrationGateway implements MainPorta
             ),
         );
     }
-
 }

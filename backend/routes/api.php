@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\MainPortalOverviewController;
-use App\Http\Controllers\MainPortalSessionController;
 use App\Http\Controllers\MainPortalSessionAdministrationController;
+use App\Http\Controllers\MainPortalSessionController;
 use App\Http\Controllers\ProtectedConsoleInstallationController;
 use App\Http\Controllers\ProtectedConsoleOperationPrerequisitesController;
 use App\Http\Controllers\ProtectedConsoleOwnerHandoverController;

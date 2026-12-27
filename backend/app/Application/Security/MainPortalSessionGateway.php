@@ -119,5 +119,4 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         $this->installation->resolve($target, $ingress, $account);
         $this->sessions->revokeOwn($account, $current, $secret, $password, $mfaCode, $sessions);
     }
-
 }
