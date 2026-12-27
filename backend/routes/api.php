@@ -27,4 +27,6 @@ Route::prefix('v1')->group(function (): void {
     });
     Route::get('/main-portal/{target}/overview', [MainPortalOverviewController::class, 'show']);
     Route::post('/protected-console/{target}/sessions/emergency-revoke', [ProtectedConsoleSessionController::class, 'emergencyRevoke']);
+    Route::post('/protected-console/{target}/owner-recovery/begin', [ProtectedConsoleOwnerRecoveryController::class, 'begin']);
+    Route::post('/protected-console/{target}/owner-recovery/restore', [ProtectedConsoleOwnerRecoveryController::class, 'restore']);
 });

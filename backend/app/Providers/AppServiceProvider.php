@@ -39,8 +39,10 @@ use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\MainPortalOperationalOverview;
 use App\Application\Installation\MainPortalOperationalOverviewContract;
 use App\Application\Installation\ProtectedConsoleAuthority;
+use App\Application\Installation\ProtectedConsoleOwnerRecoveryContract;
 use App\Application\Installation\ProtectedConsoleSessionRevocationContract;
 use App\Application\Installation\RequestAttributeProtectedConsoleAuthority;
+use App\Application\Installation\RequestAttributeProtectedConsoleOwnerRecovery;
 use App\Application\Installation\RequestAttributeProtectedConsoleSessionRevocation;
 use App\Application\Security\CredentialSetupDefinitions;
 use App\Application\Security\CredentialSetupPolicyResolver;
@@ -109,6 +111,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(TrustedIngressProvider::class, RequestAttributeTrustedIngressProvider::class);
         $this->app->bind(ProtectedConsoleAuthority::class, RequestAttributeProtectedConsoleAuthority::class);
         $this->app->bind(ProtectedConsoleSessionRevocationContract::class, RequestAttributeProtectedConsoleSessionRevocation::class);
+        $this->app->bind(ProtectedConsoleOwnerRecoveryContract::class, RequestAttributeProtectedConsoleOwnerRecovery::class);
         $this->app->bind(SessionBindingProvider::class, RequestAttributeSessionBindingProvider::class);
         $this->app->bind(MainPortalSessionOperations::class, SessionLedger::class);
         $this->app->bind(MainPortalSessionGatewayContract::class, MainPortalSessionGateway::class);
