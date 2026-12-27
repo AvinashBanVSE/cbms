@@ -244,4 +244,13 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         $this->expectExceptionMessage('Protected installation context unavailable.');
         $adapter->operatorReference();
     }
+
+    public function test_installation_route_fails_closed_without_a_prequalified_console_edge(): void
+    {
+        $target = CanonicalIdentifier::generate();
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/verify', [
+            'secret' => 'one-time-installation-secret',
+        ])->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
+    }
 }
