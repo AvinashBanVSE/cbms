@@ -30,6 +30,9 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         $context = $this->createMock(ProtectedInstallationContext::class);
         $context->expects(self::once())->method('operatorReference')->willReturn('qualified-operator');
         $context->expects(self::once())->method('verifierKey')->willReturn('protected-verifier-key');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->with(self::isInstanceOf(Request::class))
+            ->willReturn(CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4));
         $issued = new InstallationAttempt($target, CanonicalIdentifier::generate()->value, 2,
             'one-time-installation-secret', CarbonImmutable::now()->addMinutes(15));
         $attempt->expects(self::once())->method('begin')->with(
@@ -38,6 +41,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         )->willReturn($issued);
         $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
         $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
 
         $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/begin', [
             'request_key' => 'install-request-01', 'reason' => 'Prepare isolated installation',
@@ -46,6 +50,17 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
             ->assertJsonPath('generation', 2)
             ->assertJsonPath('secret', 'one-time-installation-secret')
             ->assertJsonMissingPath('verifier_key');
+    }
+
+    public function test_begin_route_fails_closed_without_trusted_ingress_before_issuing_a_secret(): void
+    {
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('begin');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+
+        $this->postJson('/api/v1/protected-console/'.CanonicalIdentifier::generate()->value.'/installation/begin', [
+            'request_key' => 'install-request-01', 'reason' => 'Prepare isolated installation',
+        ])->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
     }
 
     public function test_verify_route_delegates_edge_context_and_exposes_only_non_secret_proof_reference(): void

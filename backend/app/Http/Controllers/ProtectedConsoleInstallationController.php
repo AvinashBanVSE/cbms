@@ -37,6 +37,9 @@ final class ProtectedConsoleInstallationController extends Controller
             'reason' => ['required', 'string', 'max:255'],
             'lifetime_minutes' => ['sometimes', 'integer', 'min:1', 'max:15'],
         ]);
+        // INS.R005 requires the canonical trusted ingress to be re-established
+        // before a live installation secret can be issued.
+        $this->ingress->resolve($request);
 
         $issued = $this->attempts->begin(
             CanonicalIdentifier::fromString($target),
