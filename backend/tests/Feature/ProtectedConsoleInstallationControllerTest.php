@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\TrustedIngressProvider;
+use App\Application\Installation\InstallationAttempt;
+use App\Application\Installation\InstallationAttemptStatus;
+use App\Application\Installation\InstallationInput;
+use App\Application\Installation\InstallationSecretVerification;
+use App\Application\Installation\InstallationStagingPlan;
+use App\Application\Installation\ProtectedInstallationAttempt;
+use App\Application\Installation\ProtectedInstallationContext;
+use App\Application\Installation\ProtectedInstallationStaging;
+use App\Application\Installation\RequestAttributeProtectedInstallationContext;
+use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Tests\TestCase;
+
+final class ProtectedConsoleInstallationControllerTest extends TestCase
+{
+    public function test_begin_route_uses_edge_context_and_returns_only_the_new_secret_once(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttempt::class);
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::once())->method('operatorReference')->willReturn('qualified-operator');
+        $context->expects(self::once())->method('verifierKey')->willReturn('protected-verifier-key');
+        $issued = new InstallationAttempt($target, CanonicalIdentifier::generate()->value, 2,
+            'one-time-installation-secret', CarbonImmutable::now()->addMinutes(15));
+        $attempt->expects(self::once())->method('begin')->with(
+            $target, 'qualified-operator', 'Prepare isolated installation', 'install-request-01',
+            'protected-verifier-key', 15,
+        )->willReturn($issued);
+        $this->app->instance(ProtectedInstallationAttempt::class, $attempt);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/begin', [
+            'request_key' => 'install-request-01', 'reason' => 'Prepare isolated installation',
+        ])->assertOk()->assertJsonPath('target', $target->value)
+            ->assertJsonPath('secret_id', $issued->secretId)
+            ->assertJsonPath('generation', 2)
+            ->assertJsonPath('secret', 'one-time-installation-secret')
+            ->assertJsonMissingPath('verifier_key');
+    }
+
+    public function test_stage_route_reverifies_the_secret_and_returns_bounded_non_serving_evidence(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $owner = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $verification = new InstallationSecretVerification($target, CanonicalIdentifier::generate()->value, 2, 'qualified-operator');
+        $plan = new InstallationStagingPlan(
+            $target, $verification->secretId, 2, 'qualified-operator',
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
+            'console-authorization', 'Example Legal', 'Private Limited', 'Example Trading',
+            'association-01', [$owner], $account, 'owner@example.test', 'both_required',
+            hash('sha256', 'installation-input'),
+        );
+        $attempt = $this->createMock(ProtectedInstallationAttempt::class);
+        $attempt->expects(self::once())->method('verify')->with(
+            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key',
+        )->willReturn($verification);
+        $staging = $this->createMock(ProtectedInstallationStaging::class);
+        $staging->expects(self::once())->method('prepare')->with(
+            self::callback(static fn (mixed $input): bool => $input instanceof InstallationInput
+                && $input->target->value === $target->value
+                && $input->ingress->host === 'cbmsys.in'
+                && $input->owners[0]->value === $owner->value),
+            $verification,
+        )->willReturn($plan);
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->method('operatorReference')->willReturn('qualified-operator');
+        $context->method('verifierKey')->willReturn('protected-verifier-key');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->willReturn($plan->ingress);
+        $this->app->instance(ProtectedInstallationAttempt::class, $attempt);
+        $this->app->instance(ProtectedInstallationStaging::class, $staging);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/stage', [
+            'secret' => 'one-time-installation-secret', 'operator_authorization' => 'console-authorization',
+            'legal_name' => 'Example Legal', 'legal_form' => 'Private Limited',
+            'professional_name' => 'Example Trading', 'professional_association_reference' => 'association-01',
+            'owners' => [$owner->value], 'account_subject' => $account->value,
+            'email' => 'owner@example.test', 'credential_mode' => 'both_required',
+        ])->assertOk()->assertExactJson([
+            'target' => $target->value, 'secret_id' => $plan->secretId, 'generation' => 2,
+            'input_fingerprint' => $plan->inputFingerprint, 'serving' => false,
+        ]);
+    }
+
+    public function test_status_route_exposes_no_secret_or_verifier_material(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->createMock(ProtectedInstallationAttempt::class);
+        $attempt->expects(self::once())->method('status')->with($target)->willReturn(new InstallationAttemptStatus(
+            $target, 'preparing', 2, 'issued', CarbonImmutable::now()->addMinutes(10), 1, null,
+        ));
+        $this->app->instance(ProtectedInstallationAttempt::class, $attempt);
+
+        $this->getJson('/api/v1/protected-console/'.$target->value.'/installation/status')
+            ->assertOk()->assertJsonPath('state', 'preparing')
+            ->assertJsonMissingPath('secret')->assertJsonMissingPath('verifier_reference');
+    }
+
+    public function test_installation_context_request_adapter_fails_closed_without_the_qualified_edge(): void
+    {
+        $request = Request::create('/api/v1/protected-console/'.CanonicalIdentifier::generate()->value.'/installation/begin');
+        $adapter = new RequestAttributeProtectedInstallationContext($request);
+
+        $this->expectExceptionMessage('Protected installation context unavailable.');
+        $adapter->operatorReference();
+    }
+}

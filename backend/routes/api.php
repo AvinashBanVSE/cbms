@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MainPortalOverviewController;
 use App\Http\Controllers\MainPortalSessionController;
+use App\Http\Controllers\ProtectedConsoleInstallationController;
 use App\Http\Controllers\ProtectedConsoleOperationPrerequisitesController;
 use App\Http\Controllers\ProtectedConsoleOwnerHandoverController;
 use App\Http\Controllers\ProtectedConsoleOwnerRecoveryController;
@@ -36,4 +37,12 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/protected-console/{target}/owner-code', [ProtectedConsoleOwnerHandoverController::class, 'show']);
     Route::get('/protected-console/{target}/status', [ProtectedConsoleStatusController::class, 'show']);
     Route::get('/protected-console/{target}/operations/{operation}/prerequisites', [ProtectedConsoleOperationPrerequisitesController::class, 'show']);
+    Route::prefix('protected-console/{target}/installation')->group(function (): void {
+        Route::post('/begin', [ProtectedConsoleInstallationController::class, 'begin']);
+        Route::post('/verify', [ProtectedConsoleInstallationController::class, 'verify']);
+        Route::get('/status', [ProtectedConsoleInstallationController::class, 'status']);
+        Route::post('/abort', [ProtectedConsoleInstallationController::class, 'abort']);
+        Route::post('/reconcile-expired', [ProtectedConsoleInstallationController::class, 'reconcileExpired']);
+        Route::post('/stage', [ProtectedConsoleInstallationController::class, 'stage']);
+    });
 });
