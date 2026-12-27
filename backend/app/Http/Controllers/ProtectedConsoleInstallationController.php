@@ -82,6 +82,10 @@ final class ProtectedConsoleInstallationController extends Controller
 
     public function status(string $target): JsonResponse
     {
+        // Even a non-secret lifecycle projection is restricted to the
+        // qualified installation-console edge; it must not become a public
+        // target-state oracle.
+        $this->context->operatorReference();
         $status = $this->attempts->status(CanonicalIdentifier::fromString($target));
 
         return response()->json([

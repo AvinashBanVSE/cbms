@@ -318,11 +318,24 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         $attempt->expects(self::once())->method('status')->with($target)->willReturn(new InstallationAttemptStatus(
             $target, 'preparing', 2, 'issued', CarbonImmutable::now()->addMinutes(10), 1, null,
         ));
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::once())->method('operatorReference')->willReturn('qualified-operator');
         $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
 
         $this->getJson('/api/v1/protected-console/'.$target->value.'/installation/status')
             ->assertOk()->assertJsonPath('state', 'preparing')
             ->assertJsonMissingPath('secret')->assertJsonMissingPath('verifier_reference');
+    }
+
+    public function test_status_route_fails_closed_without_the_qualified_installation_context(): void
+    {
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('status');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+
+        $this->getJson('/api/v1/protected-console/'.CanonicalIdentifier::generate()->value.'/installation/status')
+            ->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
     }
 
     public function test_installation_context_request_adapter_fails_closed_without_the_qualified_edge(): void
