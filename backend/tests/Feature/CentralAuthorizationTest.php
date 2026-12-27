@@ -82,6 +82,7 @@ use App\Application\Communication\ProviderEmailSubmissionState;
 use App\Application\Communication\ProviderRouteSelectionCandidate;
 use App\Application\Communication\RecoveryNoticeAttemptLedger;
 use App\Application\Communication\RecoveryNoticeAttemptOutcome;
+use App\Application\Communication\RecoveryNoticeAttemptPreparation;
 use App\Application\Communication\RecoveryNoticeAttemptState;
 use App\Application\Communication\RecoveryNoticeDeliveryLedger;
 use App\Application\Communication\RecoveryNoticeDeliveryState;
@@ -3649,7 +3650,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame(0, DB::table('execution_attempts')->where('operation', RecoveryNoticePurposeContract::NOT_DISPATCHED_EVENT)->count());
         $resolver = new RecoveryNoticeIntentResolver;
         try {
-            $resolver->resolveWithEligibleRoute(CanonicalIdentifier::fromString($intent->id), $target);
+            app(RecoveryNoticeAttemptPreparation::class)->prepare(CanonicalIdentifier::fromString($intent->id), $target);
             self::fail('A Recovery Notice candidate resolved without an eligible qualified route.');
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Recovery notice intent or qualified route is unavailable.', $exception->getMessage());
