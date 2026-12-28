@@ -31,7 +31,8 @@ final readonly class SupportAttachmentLedger
         $this->requireReference($attachmentReference, 80, 'Support attachment reference is unavailable.');
         if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_.:-]{2,79}$/D', $attachmentReference) !== 1
             || $declaredContentType === '' || trim($declaredContentType) !== $declaredContentType
-            || mb_strlen($declaredContentType) > 150 || $byteSize < 1 || $byteSize > 10485760) {
+            || mb_strlen($declaredContentType) > 150 || preg_match('/[\r\n\x00]/', $declaredContentType)
+            || $byteSize < 1 || $byteSize > 10485760) {
             throw new InvalidArgumentException('Support attachment metadata is unavailable.');
         }
         ObjectStorageFileName::fromString($filename);

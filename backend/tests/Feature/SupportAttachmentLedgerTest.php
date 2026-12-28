@@ -69,6 +69,21 @@ final class SupportAttachmentLedgerTest extends TestCase
         });
     }
 
+    public function test_attachment_rejects_control_characters_in_declared_content_type(): void
+    {
+        $ledger = new SupportAttachmentLedger();
+        $attachment = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($ledger, $attachment, $actor): void {
+            $ledger->materializePendingValidation(
+                $attachment, 'ATT-000003', CanonicalIdentifier::generate(), 'trace.txt', "text/plain\r\nX-Unsafe: 1", 128,
+                null, 'support-attachment-key-3', $actor, 'reject unsafe declared content type',
+            );
+        });
+    }
+
     public function test_attachment_cannot_become_available_without_storage_and_digest_evidence(): void
     {
         $tickets = new SupportTicketLedger();
