@@ -35,6 +35,7 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
     public function begin(InstallationStagingPlan $plan): string
     {
         $session = $this->existingSession($plan) ?? $this->beginRecord($plan);
+        $this->resumeDelivery($plan, 'installation.session');
         $this->resumeDelivery($plan, 'installation.temporary');
 
         return $session;
