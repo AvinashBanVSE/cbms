@@ -17,6 +17,8 @@ use App\Application\Storage\ObjectStorageFileName;
 use App\Application\Storage\ObjectStorageObjectKind;
 use App\Application\Storage\ObjectStorageOperationResult;
 use App\Application\Storage\ObjectStorageOperationState;
+use App\Application\Storage\FailClosedObjectStorageMetadataRepository;
+use App\Application\Storage\ObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStoragePutRequest;
 use App\Application\Storage\ObjectStorageReference;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -162,5 +164,21 @@ final class ObjectStorageContractTest extends TestCase
             CanonicalIdentifier::generate(),
             'archive.retrieve',
         ));
+    }
+
+    public function test_default_metadata_repository_is_fail_closed(): void
+    {
+        $repository = new FailClosedObjectStorageMetadataRepository;
+        self::assertInstanceOf(ObjectStorageMetadataRepository::class, $repository);
+        $this->expectException(InvalidArgumentException::class);
+
+        $repository->registerObject(
+            ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            ObjectStorageObjectKind::Original,
+            'main',
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+            'register test object',
+        );
     }
 }
