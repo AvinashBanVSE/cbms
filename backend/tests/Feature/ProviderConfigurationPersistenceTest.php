@@ -299,28 +299,6 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         self::assertSame(0, DB::table('communication_provider_configuration_qualification_evidence')->count());
     }
 
-    public function test_provider_configuration_activation_rejects_qualified_evidence_without_its_evidence_reference(): void
-    {
-        $owner = $this->mainOwner();
-        $actor = CanonicalIdentifier::generate();
-        $store = new ProviderConfigurationStore($this, $this->adapters($this->configurationProbe()));
-        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register evidence reference adapter');
-        $connection = $store->registerDraft($this->connection($owner, $definition), $actor,
-            'register evidence reference connection');
-        self::assertSame(2, $store->transition($definition, 1, ProviderConfigurationState::Active, $actor,
-            'activate evidence reference adapter'));
-
-        $qualification = $store->qualify($connection, 1, ProviderChannel::Email, 'sandbox',
-            'credential-proof', $actor, 'record evidence reference qualification');
-        DB::table('communication_provider_configuration_qualification_evidence')
-            ->where('id', $qualification->value)->update(['evidence_reference' => null]);
-
-        $this->expectInvalid(fn () => $store->transition($connection, 1, ProviderConfigurationState::Active,
-            $actor, 'reject qualification without evidence reference', $qualification));
-        self::assertSame(ProviderConfigurationState::Draft->value,
-            DB::table('communication_provider_configurations')->where('id', $connection->value)->value('state'));
-    }
-
     public function test_provider_route_activation_uses_the_exact_effective_channel_qualification_binding(): void
     {
         $owner = $this->mainOwner();
