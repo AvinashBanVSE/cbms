@@ -109,6 +109,27 @@ final readonly class InternalAssistanceRequestLedger
     }
 
     /** @return array<string,string|int> */
+    public function snapshot(CanonicalIdentifier $request): array
+    {
+        $this->requireTransaction();
+        $row = DB::table('support_internal_assistance_requests')->where('id', $request->value)
+            ->lockForUpdate()->first();
+        if ($row === null || ! is_numeric($row->revision ?? null)) {
+            throw new InvalidArgumentException('Internal Assistance Request is unavailable.');
+        }
+
+        return [
+            'record_family' => 'support', 'record_type' => 'internal_assistance_request',
+            'record_id' => (string) $row->id, 'request_reference' => (string) $row->request_reference,
+            'source_ticket_id' => (string) $row->source_ticket_id,
+            'submitting_desk_reference' => (string) $row->submitting_desk_reference,
+            'receiving_desk_reference' => (string) $row->receiving_desk_reference,
+            'purpose' => (string) $row->purpose, 'state' => (string) $row->state,
+            'revision' => (int) $row->revision,
+        ];
+    }
+
+    /** @return array<string,string|int> */
     private function snapshot(string $id, string $reference, string $sourceTicket, string $submittingDesk,
         string $receivingDesk, string $purpose, string $state, int $revision): array
     {
