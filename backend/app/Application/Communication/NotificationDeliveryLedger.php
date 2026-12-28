@@ -217,6 +217,100 @@ final class NotificationDeliveryLedger
         return $revision;
     }
 
+    public function recordEvidence(
+        CanonicalIdentifier $attempt,
+        NotificationDeliveryEvidenceType $type,
+        string $evidenceReference,
+        ?string $providerReference,
+        CarbonImmutable $observedAt,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): void {
+        $this->requireTransaction();
+        $this->requireReference($evidenceReference, 200, 'Notification delivery evidence reference is unavailable.');
+        if ($providerReference !== null) {
+            $this->requireReference($providerReference, 180, 'Notification provider reference is unavailable.');
+        }
+        $this->requireReason($reason);
+        $attemptRow = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
+            ->lockForUpdate()->first();
+        if ($attemptRow === null) {
+            throw new InvalidArgumentException('Notification delivery attempt is unavailable.');
+        }
+        $existing = DB::table('communication_notification_delivery_evidence')
+            ->where('attempt_id', $attempt->value)->where('evidence_type', $type->value)
+            ->where('evidence_reference', $evidenceReference)->lockForUpdate()->first();
+        if ($existing !== null) {
+            if ($existing->provider_reference !== $providerReference
+                || ! CarbonImmutable::parse((string) $existing->observed_at)->equalTo($observedAt)) {
+                throw new InvalidArgumentException('Notification delivery evidence replay conflicts.');
+            }
+
+            return;
+        }
+        DB::table('communication_notification_delivery_evidence')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attempt->value,
+            'evidence_type' => $type->value, 'evidence_reference' => $evidenceReference,
+            'provider_reference' => $providerReference, 'observed_at' => $observedAt,
+            'actor_reference' => $actor->value, 'reason' => $reason,
+            'snapshot' => $this->json([
+                'attempt_id' => $attempt->value, 'attempt_reference' => $attemptRow->attempt_reference,
+                'evidence_type' => $type->value, 'evidence_reference' => $evidenceReference,
+                'provider_reference' => $providerReference, 'observed_at' => $observedAt->toIso8601String(),
+            ]),
+            'recorded_at' => now(),
+        ]);
+    }
+
+    /** @return array{attempt_revision:int,delivery_revision:int} */
+    public function reconcileAttemptEvidence(
+        CanonicalIdentifier $attempt,
+        int $expectedAttemptRevision,
+        int $expectedDeliveryRevision,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): array {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $attemptRow = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
+            ->lockForUpdate()->first();
+        if ($attemptRow === null || (int) $attemptRow->revision !== $expectedAttemptRevision
+            || ! in_array($attemptRow->state, [NotificationDeliveryAttemptState::Dispatching->value,
+                NotificationDeliveryAttemptState::AwaitingEvidence->value], true)) {
+            throw new InvalidArgumentException('Notification attempt is unavailable or stale for reconciliation.');
+        }
+        $deliveryRow = DB::table('communication_notification_deliveries')->where('id', $attemptRow->delivery_id)
+            ->lockForUpdate()->first();
+        if ($deliveryRow === null || (int) $deliveryRow->revision !== $expectedDeliveryRevision
+            || ! in_array($deliveryRow->state, [NotificationDeliveryState::Processing->value,
+                NotificationDeliveryState::AwaitingEvidence->value], true)) {
+            throw new InvalidArgumentException('Notification delivery is unavailable or stale for reconciliation.');
+        }
+        $evidence = DB::table('communication_notification_delivery_evidence')
+            ->where('attempt_id', $attempt->value)->orderByDesc('recorded_at')->lockForUpdate()->get();
+        $types = $evidence->pluck('evidence_type')->all();
+        $outcome = match (true) {
+            in_array(NotificationDeliveryEvidenceType::ConfirmedDelivered->value, $types, true)
+                => [NotificationDeliveryAttemptOutcome::ConfirmedDelivered, NotificationDeliveryState::Completed],
+            in_array(NotificationDeliveryEvidenceType::InternalPersistenceConfirmed->value, $types, true)
+                => [NotificationDeliveryAttemptOutcome::InternallyPersisted, NotificationDeliveryState::Completed],
+            in_array(NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value, $types, true)
+                => [NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery, NotificationDeliveryState::Failed],
+            in_array(NotificationDeliveryEvidenceType::ProviderRejected->value, $types, true)
+                => [NotificationDeliveryAttemptOutcome::ConfirmedRejected, NotificationDeliveryState::Failed],
+            default => null,
+        };
+        if ($outcome === null) {
+            throw new InvalidArgumentException('Notification delivery evidence does not establish a terminal outcome.');
+        }
+        $attemptRevision = $this->transitionAttempt($attempt, $expectedAttemptRevision,
+            NotificationDeliveryAttemptState::Closed, $outcome[0], $actor, $reason);
+        $deliveryRevision = $this->transitionDelivery(CanonicalIdentifier::fromString($attemptRow->delivery_id),
+            $expectedDeliveryRevision, $outcome[1], $actor, $reason);
+
+        return ['attempt_revision' => $attemptRevision, 'delivery_revision' => $deliveryRevision];
+    }
+
     private function transitionDeliveryLocked(object $row, NotificationDeliveryState $next,
         CanonicalIdentifier $actor, string $reason): int
     {

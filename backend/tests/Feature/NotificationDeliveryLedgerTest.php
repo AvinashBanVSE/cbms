@@ -8,6 +8,7 @@ use App\Application\Communication\NotificationDeliveryAttemptOutcome;
 use App\Application\Communication\NotificationDeliveryAttemptState;
 use App\Application\Communication\NotificationDeliveryLedger;
 use App\Application\Communication\NotificationDeliveryState;
+use App\Application\Communication\NotificationDeliveryEvidenceType;
 use App\Application\Communication\NotificationTimingLedger;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -75,6 +76,37 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 $actor, 'materialize bound delivery', $intent);
             self::assertSame($intent->value, DB::table('communication_notification_deliveries')
                 ->where('id', $delivery->value)->value('source_intent_id'));
+        });
+    }
+
+    public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'evidence-delivery-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize evidence delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim evidence delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare evidence attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin evidence attempt');
+            $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::AwaitingEvidence,
+                $actor, 'await delivery evidence');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::AwaitingEvidence,
+                null, $actor, 'await attempt evidence');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                'provider-evidence-1', 'provider-message-1', CarbonImmutable::now(), $actor,
+                'record confirmed delivery');
+            $revisions = $ledger->reconcileAttemptEvidence($attempt, 3, 3, $actor,
+                'reconcile confirmed delivery');
+            self::assertSame(4, $revisions['attempt_revision']);
+            self::assertSame(4, $revisions['delivery_revision']);
+            self::assertSame(NotificationDeliveryAttemptState::Closed->value,
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('state'));
+            self::assertSame(NotificationDeliveryState::Completed->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
         });
     }
 }
