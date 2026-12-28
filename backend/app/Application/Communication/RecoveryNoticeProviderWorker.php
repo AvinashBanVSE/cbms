@@ -67,16 +67,16 @@ final readonly class RecoveryNoticeProviderWorker
                 throw new InvalidArgumentException('Recovery Notice payload unavailable.');
             }
 
-            return [$adapter, new ProviderEmailSubmission(
+            $submission = (new RecoveryNoticeProviderSubmissionFactory)->create(
                 $row->attempt_reference,
                 $row->idempotency_key,
-                $source->address,
-                $source->name,
+                $source,
                 $email,
                 '',
-                $source->subject,
-                $resolved['intent']->message->content,
-            ), $connection, $credential];
+                $resolved['intent']->message,
+            );
+
+            return [$adapter, $submission, $connection, $credential];
         });
 
         try {
