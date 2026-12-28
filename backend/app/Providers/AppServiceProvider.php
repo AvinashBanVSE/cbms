@@ -95,7 +95,7 @@ use App\Application\Storage\FailClosedObjectStorageAccessAuthorizer;
 use App\Application\Storage\ObjectStorageAdapter;
 use App\Application\Storage\ObjectStorageAccessAuthorizer;
 use App\Application\Storage\ObjectStorageContentScanner;
-use App\Application\Storage\FailClosedObjectStorageMetadataRepository;
+use App\Application\Storage\DatabaseObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStorageMetadataRepository;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\DataGovernance\DataElementRegistry;
@@ -231,7 +231,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ObjectStorageAdapter::class, FailClosedObjectStorageAdapter::class);
         $this->app->bind(ObjectStorageContentScanner::class, FailClosedObjectStorageContentScanner::class);
         $this->app->bind(ObjectStorageAccessAuthorizer::class, FailClosedObjectStorageAccessAuthorizer::class);
-        $this->app->bind(ObjectStorageMetadataRepository::class, FailClosedObjectStorageMetadataRepository::class);
+        $this->app->bind(ObjectStorageMetadataRepository::class, DatabaseObjectStorageMetadataRepository::class);
     }
 
     /**

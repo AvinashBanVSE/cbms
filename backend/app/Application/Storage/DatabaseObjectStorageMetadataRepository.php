@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Storage;
+
+use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Durable provider-neutral metadata persistence. The access authorizer is
+ * checked before every write; the default composition remains fail-closed.
+ */
+final readonly class DatabaseObjectStorageMetadataRepository implements ObjectStorageMetadataRepository
+{
+    public function __construct(private ObjectStorageAccessAuthorizer $access) {}
+
+    public function registerObject(
+        ObjectStorageReference $reference,
+        ObjectStorageObjectKind $kind,
+        string $contextKind,
+        CanonicalIdentifier $context,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        $this->assertContext($contextKind);
+        $this->assertReason($reason);
+        $this->access->authorize(new ObjectStorageAccessRequest($reference, $actor, $context, 'storage.metadata.register'));
+
+        return DB::transaction(function () use ($reference, $kind, $contextKind, $context): CanonicalIdentifier {
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['object-storage:'.$reference->key()]);
+            if (DB::table('object_storage_objects')->where('scope', $reference->scope)
+                ->where('stable_reference', $reference->stableId)->exists()) {
+                throw new InvalidArgumentException('Object storage metadata already exists.');
+            }
+            $id = CanonicalIdentifier::generate();
+            DB::table('object_storage_objects')->insert([
+                'id' => $id->value,
+                'scope' => $reference->scope,
+                'stable_reference' => $reference->stableId,
+                'kind' => $kind->value,
+                'context_kind' => $contextKind,
+                'context_id' => $context->value,
+                'current_version' => 0,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return $id;
+        }, 3);
+    }
+
+    public function appendVersion(
+        ObjectStorageReference $reference,
+        ObjectStoragePutRequest $request,
+        ObjectStorageOperationResult $operation,
+        ObjectStorageContentScanResult $scan,
+        ?ObjectStorageFileName $fileName,
+        CanonicalIdentifier $context,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        if ($request->reference->key() !== $reference->key()) {
+            throw new InvalidArgumentException('Object storage version reference mismatch.');
+        }
+        $this->assertReason($reason);
+        $this->access->authorize(new ObjectStorageAccessRequest(
+            $reference, $actor, $context, 'storage.metadata.append_version'));
+
+        return DB::transaction(function () use ($reference, $request, $operation, $scan, $fileName): int {
+            /** @var object{id:string,current_version:int|string}|null $object */
+            $object = DB::table('object_storage_objects')->where('scope', $reference->scope)
+                ->where('stable_reference', $reference->stableId)->lockForUpdate()->first();
+            if ($object === null) {
+                throw new InvalidArgumentException('Object storage metadata is unavailable.');
+            }
+            $version = ((int) $object->current_version) + 1;
+            $id = CanonicalIdentifier::generate();
+            DB::table('object_storage_versions')->insert([
+                'id' => $id->value,
+                'object_id' => $object->id,
+                'version' => $version,
+                'file_name' => $fileName?->value,
+                'content_length' => $request->contentLength,
+                'sha256' => $request->sha256,
+                'format_version' => $request->formatVersion,
+                'encrypted' => $request->encrypted,
+                'encryption_key_reference' => $request->encryptionKeyReference,
+                'operation_state' => $operation->state->value,
+                'scan_state' => $scan->state->value,
+                'version_reference' => $operation->versionReference,
+                'evidence_reference' => $operation->evidenceReference ?? $scan->evidenceReference,
+                'created_at' => now(),
+            ]);
+            DB::table('object_storage_objects')->where('id', $object->id)->update([
+                'current_version' => $version,
+                'updated_at' => now(),
+            ]);
+
+            return $version;
+        }, 3);
+    }
+
+    private function assertContext(string $contextKind): void
+    {
+        if (! in_array($contextKind, ['main', 'provider', 'organization', 'unit'], true)) {
+            throw new InvalidArgumentException('Object storage context unavailable.');
+        }
+    }
+
+    private function assertReason(string $reason): void
+    {
+        if ($reason === '' || $reason !== trim($reason) || strlen($reason) > 500) {
+            throw new InvalidArgumentException('Object storage operation reason unavailable.');
+        }
+    }
+}

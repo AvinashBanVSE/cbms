@@ -230,10 +230,10 @@ final class FoundationRecordPurposes
     {
         $registry = new RecordPurposeRegistry;
         foreach ([
-            ['storage.object', 19, 'provider-neutral object identity, kind and version references', 'created'],
-            ['storage.operation', 15, 'bounded storage operation, outcome and uncertainty evidence', 'completed'],
-            ['storage.content_validation', 14, 'non-secret content type, size, filename and scanner evidence', 'created'],
-        ] as [$code, $category, $purpose, $anchor]) {
+            ['storage.object', 19, 'provider-neutral object identity, kind and version references', 'created', ['object_storage_objects', 'object_storage_versions']],
+            ['storage.operation', 15, 'bounded storage operation, outcome and uncertainty evidence', 'completed', ['object_storage_versions']],
+            ['storage.content_validation', 14, 'non-secret content type, size, filename and scanner evidence', 'created', ['object_storage_versions']],
+        ] as [$code, $category, $purpose, $anchor, $tables]) {
             $registry->register(new RecordPurpose(
                 $code,
                 $category,
@@ -247,6 +247,7 @@ final class FoundationRecordPurposes
                 storage: 'provider-neutral metadata boundary',
                 access: 'exact authorized storage operation',
                 acceptance: 'GF-06B and GF-11B',
+                tables: $tables,
             ));
         }
 

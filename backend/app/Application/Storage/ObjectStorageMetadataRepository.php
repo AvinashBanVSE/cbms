@@ -28,6 +28,7 @@ interface ObjectStorageMetadataRepository
         ObjectStorageOperationResult $operation,
         ObjectStorageContentScanResult $scan,
         ?ObjectStorageFileName $fileName,
+        CanonicalIdentifier $context,
         CanonicalIdentifier $actor,
         string $reason,
     ): int;

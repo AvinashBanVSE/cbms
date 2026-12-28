@@ -81,7 +81,7 @@ final class DataGovernanceBoundaryTest extends TestCase
         self::assertSame(19, $object->category);
         self::assertSame(15, $operation->category);
         self::assertSame(14, $validation->category);
-        self::assertSame([], $object->tables);
+        self::assertSame(['object_storage_objects', 'object_storage_versions'], $object->tables);
         self::assertSame('provider-neutral metadata boundary', $object->storage);
         self::assertNull($object->policyCode);
         self::assertFalse($object->disposalEligible);
