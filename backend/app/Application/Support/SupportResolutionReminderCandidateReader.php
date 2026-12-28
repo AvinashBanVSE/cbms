@@ -14,10 +14,10 @@ final readonly class SupportResolutionReminderCandidateReader
 {
     public function __construct(private SupportResolutionReminderSchedule $schedule = new SupportResolutionReminderSchedule()) {}
 
-    /** @return list<array{day:int,due_at:CarbonImmutable,idempotency_key:string,resolution_revision:int,materialized:bool}> */
-    public function due(CanonicalIdentifier $ticket, CarbonImmutable $now): array
+    /** @return list<array{day:int,due_at:CarbonImmutable,valid_until:CarbonImmutable,idempotency_key:string,resolution_revision:int,materialized:bool}> */
+    public function scheduled(CanonicalIdentifier $ticket): array
     {
-        return DB::transaction(function () use ($ticket, $now): array {
+        return DB::transaction(function () use ($ticket): array {
             $row = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first([
                 'state', 'revision',
             ]);
@@ -42,7 +42,6 @@ final readonly class SupportResolutionReminderCandidateReader
 
             try {
                 $resolvedAt = CarbonImmutable::parse($resolution->recorded_at)->utc();
-                $currentTime = $now->utc();
             } catch (\Throwable $exception) {
                 throw new InvalidArgumentException('Support resolution timestamp is unavailable.', previous: $exception);
             }
@@ -55,7 +54,7 @@ final readonly class SupportResolutionReminderCandidateReader
                 $idempotencyKey = 'support_resolution_reminder_'.$ticket->value.'_'.(int) $resolution->revision
                     .'_'.$reminder['day'];
                 $candidates[] = [
-                    'day' => $reminder['day'], 'due_at' => $reminder['due_at'],
+                    'day' => $reminder['day'], 'due_at' => $reminder['due_at'], 'valid_until' => $reminder['valid_until'],
                     'idempotency_key' => $idempotencyKey, 'resolution_revision' => (int) $resolution->revision,
                     'materialized' => DB::table('communication_notification_schedule_occurrences')
                         ->where('idempotency_key', $idempotencyKey)->exists(),
@@ -64,5 +63,16 @@ final readonly class SupportResolutionReminderCandidateReader
 
             return $candidates;
         }, 3);
+    }
+
+    /** @return list<array{day:int,due_at:CarbonImmutable,valid_until:CarbonImmutable,idempotency_key:string,resolution_revision:int,materialized:bool}> */
+    public function due(CanonicalIdentifier $ticket, CarbonImmutable $now): array
+    {
+        $currentTime = $now->utc();
+
+        return array_values(array_filter(
+            $this->scheduled($ticket),
+            static fn (array $candidate): bool => ! $candidate['due_at']->greaterThan($currentTime),
+        ));
     }
 }
