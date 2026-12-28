@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Communication\NotificationDeliveryLedger;
+use App\Application\Communication\NotificationDeliveryState;
 use App\Application\Communication\NotificationIntentState;
 use App\Application\Communication\NotificationScheduleOccurrenceState;
 use App\Application\Communication\NotificationTimingLedger;
@@ -185,6 +186,26 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
                     ->value('state'));
             self::assertSame(NotificationIntentState::Expired->value,
                 DB::table('communication_notification_intents')->where('id', $intent->value)->value('state'));
+        });
+    }
+
+    public function test_coordinator_expires_a_pending_delivery_at_its_validity_boundary(): void
+    {
+        $deliveries = new NotificationDeliveryLedger();
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), $deliveries);
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $now = CarbonImmutable::now()->addMinute();
+
+        DB::transaction(function () use ($coordinator, $deliveries, $delivery, $actor, $now): void {
+            $deliveries->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'coordinator-delivery-expiry-key', $now->subMinute(), $actor,
+                'materialize coordinator delivery expiry');
+            self::assertSame(2, $coordinator->expirePendingDeliveryIfDue(
+                $delivery, 1, $now, $actor, 'expire coordinator delivery',
+            ));
+            self::assertSame(NotificationDeliveryState::Expired->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
         });
     }
 

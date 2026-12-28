@@ -158,6 +158,19 @@ final class NotificationWorkerClaimCoordinator
         return ['occurrence_revision' => $occurrenceRevision, 'intent_revision' => $intentRevision];
     }
 
+    public function expirePendingDeliveryIfDue(
+        CanonicalIdentifier $delivery,
+        int $expectedRevision,
+        CarbonImmutable $now,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+
+        return $this->deliveries->expirePendingIfDue($delivery, $expectedRevision, $now, $actor, $reason);
+    }
+
     public function prepareClaimedAttempt(
         CanonicalIdentifier $delivery,
         int $expectedDeliveryRevision,
