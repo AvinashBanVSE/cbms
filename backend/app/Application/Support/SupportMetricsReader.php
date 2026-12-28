@@ -36,6 +36,7 @@ final readonly class SupportMetricsReader
 
         $windowTicketIds = array_map(static fn (mixed $id): string => (string) $id,
             $windowTickets->pluck('id')->all());
+        $statesAtCutoff = $this->statesAt($allTickets, $toAt);
         $submitted = $windowTickets->count();
 
         return [
@@ -48,11 +49,12 @@ final readonly class SupportMetricsReader
             'tickets' => [
                 'submitted' => $submitted,
                 'terminal' => $windowTickets->filter(fn (object $ticket): bool => in_array(
-                    (string) $ticket->state, ['closed', 'cancelled', 'rejected'], true,
+                    (string) ($statesAtCutoff->get((string) $ticket->id) ?? $ticket->state),
+                    ['closed', 'cancelled', 'rejected'], true,
                 ))->count(),
                 'complaints' => $windowTickets->where('ticket_type', 'complaint')->count(),
             ],
-            'backlog' => $this->backlog($allTickets, $toAt),
+            'backlog' => $this->backlog($allTickets, $statesAtCutoff, $toAt),
             'sla' => $this->sla($scopeReference, $fromAt, $toAt),
             'reopen_rate' => $this->reopenRate($windowTicketIds, $fromAt, $toAt),
             'escalation_rate' => $this->escalationRate($windowTicketIds, $fromAt, $toAt, $submitted),
@@ -63,16 +65,8 @@ final readonly class SupportMetricsReader
     /** @param \Illuminate\Support\Collection<int,object> $tickets
      * @return array<string,int|float>
      */
-    private function backlog(Collection $tickets, CarbonImmutable $asOf): array
+    private function backlog(Collection $tickets, Collection $statesAtCutoff, CarbonImmutable $asOf): array
     {
-        $statesAtCutoff = DB::table('support_ticket_history')
-            ->whereIn('ticket_id', $tickets->pluck('id')->map(static fn (mixed $id): string => (string) $id)->all())
-            ->where('recorded_at', '<=', $asOf)
-            ->orderBy('ticket_id')->orderByDesc('revision')
-            ->get(['ticket_id', 'to_state'])
-            ->groupBy('ticket_id')
-            ->map(static fn (Collection $history): string => (string) $history->first()->to_state);
-
         $ages = $tickets->filter(static fn (object $ticket) use ($statesAtCutoff): bool => ! in_array(
             (string) ($statesAtCutoff->get((string) $ticket->id) ?? $ticket->state),
             ['closed', 'cancelled', 'rejected'], true,
@@ -88,6 +82,17 @@ final readonly class SupportMetricsReader
             'average_age_seconds' => $ages === [] ? 0 : round(array_sum($ages) / count($ages), 2),
             'oldest_age_seconds' => $ages === [] ? 0 : max($ages),
         ];
+    }
+
+    private function statesAt(Collection $tickets, CarbonImmutable $asOf): Collection
+    {
+        return DB::table('support_ticket_history')
+            ->whereIn('ticket_id', $tickets->pluck('id')->map(static fn (mixed $id): string => (string) $id)->all())
+            ->where('recorded_at', '<=', $asOf)
+            ->orderBy('ticket_id')->orderByDesc('revision')
+            ->get(['ticket_id', 'to_state'])
+            ->groupBy('ticket_id')
+            ->map(static fn (Collection $history): string => (string) $history->first()->to_state);
     }
 
     /** @return array<string,array<string,int|float|null>> */

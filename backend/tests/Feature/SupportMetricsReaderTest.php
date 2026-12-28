@@ -109,6 +109,37 @@ final class SupportMetricsReaderTest extends TestCase
         self::assertSame(1, $snapshot['backlog']['open_count']);
     }
 
+    public function test_terminal_count_uses_ticket_state_at_the_window_cutoff(): void
+    {
+        $ticket = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        DB::table('support_tickets')->insert([
+            'id' => $ticket->value, 'ticket_reference' => 'TKT-METRICS-TERMINAL', 'ticket_type' => 'question',
+            'subject' => 'Terminal cutoff ticket', 'description' => 'Terminal cutoff fixture',
+            'requester_reference' => 'requester-terminal', 'account_context_reference' => 'account-terminal',
+            'scope_reference' => 'support-scope-terminal', 'affected_entity_reference' => 'entity-terminal',
+            'original_provider_reference' => 'provider-terminal', 'current_provider_reference' => 'provider-terminal',
+            'state' => 'closed', 'revision' => 2, 'idempotency_key' => 'ticket-metrics-terminal',
+            'actor_reference' => $actor->value, 'reason' => 'record terminal cutoff ticket',
+            'created_at' => '2027-01-01T04:00:00Z', 'updated_at' => '2027-01-03T04:00:00Z',
+        ]);
+        DB::table('support_ticket_history')->insert([
+            ['id' => CanonicalIdentifier::generate()->value, 'ticket_id' => $ticket->value, 'revision' => 1,
+                'from_state' => null, 'to_state' => 'submitted', 'actor_reference' => $actor->value,
+                'reason' => 'submit terminal cutoff ticket', 'snapshot' => '{}', 'recorded_at' => '2027-01-01T04:00:00Z'],
+            ['id' => CanonicalIdentifier::generate()->value, 'ticket_id' => $ticket->value, 'revision' => 2,
+                'from_state' => 'in_progress', 'to_state' => 'closed', 'actor_reference' => $actor->value,
+                'reason' => 'close terminal cutoff ticket', 'snapshot' => '{}', 'recorded_at' => '2027-01-03T04:00:00Z'],
+        ]);
+
+        $snapshot = (new SupportMetricsReader())->snapshot(
+            'support-scope-terminal', CarbonImmutable::parse('2027-01-01T00:00:00Z'),
+            CarbonImmutable::parse('2027-01-02T00:00:00Z'),
+        );
+
+        self::assertSame(0, $snapshot['tickets']['terminal']);
+    }
+
     private function ticket(CanonicalIdentifier $ticket, string $type, string $state, string $createdAt,
         string $reference, CanonicalIdentifier $actor): void
     {
