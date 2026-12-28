@@ -451,7 +451,12 @@ final class NotificationDeliveryLedger
             throw new InvalidArgumentException('Expired claim requires explicit outcome reconciliation.');
         }
 
-        return $this->transitionDeliveryLocked($row, NotificationDeliveryState::Pending, $worker, $reason);
+        $next = $row->valid_until !== null
+            && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now())
+            ? NotificationDeliveryState::Expired
+            : NotificationDeliveryState::Pending;
+
+        return $this->transitionDeliveryLocked($row, $next, $worker, $reason);
     }
 
     private function transitionDeliveryLocked(object $row, NotificationDeliveryState $next,

@@ -410,4 +410,29 @@ final class NotificationDeliveryLedgerTest extends TestCase
             $ledger->releaseExpiredClaim($delivery, 2, $worker, 'release uncertain claim');
         });
     }
+
+    public function test_expired_claim_does_not_requeue_a_delivery_past_its_validity_boundary(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $delivery, $worker): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'expired-claim-validity-key', CarbonImmutable::now()->addHour(), $worker,
+                'materialize expired claim validity delivery');
+            $ledger->claimPending($delivery, $worker, CarbonImmutable::now()->subMinute(),
+                'claim expired validity delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $worker, 'prepare expired validity attempt');
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+                ->update(['valid_until' => CarbonImmutable::now()->subMinute()]);
+
+            self::assertSame(3, $ledger->releaseExpiredClaim($delivery, 2, $worker,
+                'expire delivery after claim lease recovery'));
+            self::assertSame(NotificationDeliveryState::Expired->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+            self::assertSame(NotificationDeliveryAttemptState::Cancelled->value,
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('state'));
+        });
+    }
 }
