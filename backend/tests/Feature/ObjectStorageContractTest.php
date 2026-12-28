@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Storage\FailClosedObjectStorageAdapter;
+use App\Application\Storage\ObjectStorageAdapterDefinition;
+use App\Application\Storage\ObjectStorageCapability;
+use App\Application\Storage\ObjectStorageCapabilityGuard;
+use App\Application\Storage\ObjectStorageObjectKind;
+use App\Application\Storage\ObjectStoragePutRequest;
+use App\Application\Storage\ObjectStorageReference;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+
+final class ObjectStorageContractTest extends TestCase
+{
+    public function test_reference_is_scoped_and_contains_no_physical_locator(): void
+    {
+        $reference = ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST');
+
+        self::assertSame('main.portal', $reference->scope);
+        self::assertSame('object:01JTEST', $reference->stableId);
+        self::assertSame('main.portal:object:01JTEST', $reference->key());
+    }
+
+    public function test_reference_rejects_paths_and_urls(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ObjectStorageReference::fromStrings('main.portal', '../private/object');
+    }
+
+    public function test_put_metadata_requires_digest_and_protected_key_reference_when_encrypted(): void
+    {
+        $reference = ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST');
+
+        $request = new ObjectStoragePutRequest(
+            $reference,
+            ObjectStorageObjectKind::Archive,
+            12,
+            str_repeat('a', 64),
+            'archive.v1',
+            true,
+            'key:archive-01',
+        );
+
+        self::assertSame(ObjectStorageObjectKind::Archive, $request->kind);
+        self::assertTrue($request->encrypted);
+    }
+
+    public function test_encrypted_put_without_key_reference_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new ObjectStoragePutRequest(
+            ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            ObjectStorageObjectKind::Original,
+            12,
+            str_repeat('a', 64),
+            'object.v1',
+            true,
+        );
+    }
+
+    public function test_adapter_definition_rejects_duplicate_capabilities(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new ObjectStorageAdapterDefinition('test.adapter', 1, [
+            ObjectStorageCapability::Create,
+            ObjectStorageCapability::Create,
+        ]);
+    }
+
+    public function test_capability_guard_rejects_an_unsupported_operation(): void
+    {
+        $definition = new ObjectStorageAdapterDefinition('test.adapter', 1, [
+            ObjectStorageCapability::Create,
+            ObjectStorageCapability::Integrity,
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        (new ObjectStorageCapabilityGuard)->require($definition, [ObjectStorageCapability::Retrieve]);
+    }
+
+    public function test_default_adapter_fails_closed_for_storage_operations(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new FailClosedObjectStorageAdapter)->inspect(
+            ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'));
+    }
+}
