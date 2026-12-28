@@ -87,18 +87,7 @@ final readonly class NotificationPolicyConfiguration
     /** @param array<string,mixed> $value */
     private function validateCondition(array $value): void
     {
-        if (array_is_list($value) || ! is_string($value['mode'] ?? null)
-            || ! in_array($value['mode'], ['unconditional', 'conditional'], true)
-            || $this->containsProtectedKey($value)) {
-            throw new InvalidArgumentException('Notification policy condition is unavailable.');
-        }
-        if ($value['mode'] === 'unconditional' && count($value) !== 1) {
-            throw new InvalidArgumentException('Unconditional notification policy cannot contain an expression.');
-        }
-        if ($value['mode'] === 'conditional' && (! isset($value['expression'])
-            || ! is_array($value['expression']) || array_is_list($value['expression']) || $value['expression'] === [])) {
-            throw new InvalidArgumentException('Conditional notification policy requires a registered expression.');
-        }
+        NotificationConditionExpression::validateShape($value);
     }
 
     /** @param array<array-key,mixed> $value */

@@ -256,6 +256,11 @@ final readonly class NotificationPolicyDraftStore
             || ! in_array($configuration->recipientCapability, $eventContract->recipientCapabilities, true)) {
             throw new InvalidArgumentException('Notification policy references an unregistered event capability.');
         }
+        NotificationConditionExpression::validateAgainstEvent(
+            $configuration->condition,
+            $eventContract,
+            $configuration->purpose,
+        );
         $channel = DB::table('communication_channel_catalogues')->where('id', $configuration->channelCatalogue->value)->first(['id', 'state']);
         $template = DB::table('communication_message_templates')->where('id', $configuration->messageTemplate->value)->first(['id', 'state']);
         if ($channel === null || $template === null || ($requireActive
