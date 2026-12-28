@@ -106,7 +106,7 @@ final class ProtectedInstallationFinalizationWriter
                     }
 
                     $this->readiness->assertReady($plan, $reconciliation);
-                    $this->assertCredentialMaterial($material, $expiresAt);
+                    $this->assertCredentialMaterial($material, $expiresAt, $plan);
                     $portal = CanonicalIdentifier::generate();
                     $ownershipSet = CanonicalIdentifier::generate();
                     $professional = CanonicalIdentifier::generate();
@@ -247,10 +247,16 @@ final class ProtectedInstallationFinalizationWriter
         }
     }
 
-    private function assertCredentialMaterial(ProtectedInstallationCredentialMaterial $material, CarbonImmutable $expiresAt): void
-    {
-        if ($material->passwordEstablishedAt->gte($expiresAt) || $material->totpEnrolledAt->gte($expiresAt)) {
-            throw new InvalidArgumentException('Protected installation credential material expired.');
+    private function assertCredentialMaterial(
+        ProtectedInstallationCredentialMaterial $material,
+        CarbonImmutable $expiresAt,
+        InstallationStagingPlan $plan,
+    ): void {
+        if ($material->target->value !== $plan->target->value
+            || $material->generation !== $plan->generation
+            || $material->account->value !== $plan->accountSubject->value
+            || $material->passwordEstablishedAt->gte($expiresAt) || $material->totpEnrolledAt->gte($expiresAt)) {
+            throw new InvalidArgumentException('Protected installation credential material binding is unavailable.');
         }
     }
 

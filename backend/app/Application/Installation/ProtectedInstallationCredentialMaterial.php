@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Installation;
 
+use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
@@ -16,6 +17,9 @@ use InvalidArgumentException;
 final readonly class ProtectedInstallationCredentialMaterial
 {
     public function __construct(
+        public CanonicalIdentifier $target,
+        public int $generation,
+        public CanonicalIdentifier $account,
         public string $passwordHash,
         public CarbonImmutable $passwordEstablishedAt,
         public string $encryptedTotpSecret,
@@ -23,7 +27,7 @@ final readonly class ProtectedInstallationCredentialMaterial
         public CarbonImmutable $totpEnrolledAt,
     ) {
         if (trim($passwordHash) === '' || password_get_info($passwordHash)['algoName'] === 'unknown'
-            || trim($encryptedTotpSecret) === '' || $totpLastStep < 0
+            || $generation < 1 || trim($encryptedTotpSecret) === '' || $totpLastStep < 0
             || $totpLastStep > intdiv(CarbonImmutable::now()->getTimestamp(), 30)
             || $passwordEstablishedAt->isFuture() || $totpEnrolledAt->isFuture()) {
             throw new InvalidArgumentException('Protected installation credential material is unavailable.');

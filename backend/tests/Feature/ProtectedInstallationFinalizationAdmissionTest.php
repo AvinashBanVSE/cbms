@@ -409,6 +409,9 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-commit',
         );
         $material = new ProtectedInstallationCredentialMaterial(
+            $plan->target,
+            $plan->generation,
+            $plan->accountSubject,
             password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID),
             CarbonImmutable::now()->subSecond(),
             Crypt::encryptString(random_bytes(20)),
@@ -507,6 +510,9 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-rollback',
         );
         $material = new ProtectedInstallationCredentialMaterial(
+            $plan->target,
+            $plan->generation,
+            $plan->accountSubject,
             password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID),
             CarbonImmutable::now()->subSecond(), 'not-a-ciphertext', 1, CarbonImmutable::now()->subSecond(),
         );
@@ -541,6 +547,53 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         }
     }
 
+    public function test_credential_material_must_bind_to_the_exact_installation_plan(): void
+    {
+        [$plan, $reconciliation] = $this->stagedPlan();
+        $readiness = $this->validatingReadiness($this->evidence($plan, $reconciliation));
+        $admission = $this->admission($readiness)->admit(
+            $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-binding',
+        );
+        $material = new ProtectedInstallationCredentialMaterial(
+            CanonicalIdentifier::generate(),
+            $plan->generation,
+            $plan->accountSubject,
+            password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID),
+            CarbonImmutable::now()->subSecond(),
+            Crypt::encryptString(random_bytes(20)),
+            intdiv(CarbonImmutable::now()->getTimestamp(), 30),
+            CarbonImmutable::now()->subSecond(),
+        );
+        $provider = new class($material) implements ProtectedInstallationCredentialMaterialProvider
+        {
+            public function __construct(private readonly ProtectedInstallationCredentialMaterial $material) {}
+
+            public function material(
+                InstallationStagingPlan $plan,
+                InstallationFinalizationAdmission $admission,
+            ): ProtectedInstallationCredentialMaterial {
+                return $this->material;
+            }
+        };
+        $writer = new ProtectedInstallationFinalizationWriter(
+            new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)),
+            $this->authority(),
+            new ExecutionTransaction(new EventRegistry),
+            $readiness,
+            $provider,
+        );
+
+        $this->expectExceptionMessage('Protected installation credential material binding is unavailable.');
+        try {
+            $writer->commit($plan, $reconciliation, $admission, 'finalization-binding-write');
+        } finally {
+            self::assertSame('preparing', DB::table('installation_controls')->where('target_id', $plan->target->value)->value('state'));
+            self::assertSame('issued', DB::table('deployment_secrets')->where('id', $plan->secretId)->value('state'));
+            self::assertSame(0, DB::table('main_portal_identity')->where('target_id', $plan->target->value)->count());
+            self::assertSame(0, DB::table('user_masters')->where('id', $plan->accountSubject->value)->count());
+        }
+    }
+
     public function test_writer_revalidates_readiness_after_admission_before_writing(): void
     {
         [$plan, $reconciliation] = $this->stagedPlan();
@@ -560,6 +613,9 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-recheck',
         );
         $material = new ProtectedInstallationCredentialMaterial(
+            $plan->target,
+            $plan->generation,
+            $plan->accountSubject,
             password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID),
             CarbonImmutable::now()->subSecond(),
             Crypt::encryptString(random_bytes(20)),
@@ -604,6 +660,9 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         $this->expectExceptionMessage('Protected installation credential material is unavailable.');
 
         new ProtectedInstallationCredentialMaterial(
+            CanonicalIdentifier::generate(),
+            1,
+            CanonicalIdentifier::generate(),
             password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID),
             CarbonImmutable::now()->subSecond(),
             Crypt::encryptString(random_bytes(20)),
