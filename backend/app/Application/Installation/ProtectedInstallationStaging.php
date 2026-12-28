@@ -103,7 +103,7 @@ final class ProtectedInstallationStaging implements ProtectedInstallationStaging
                 || $secret === null || $secret->id !== $plan->secretId || $secret->state !== 'issued'
                 || (int) $secret->generation !== $verification->generation
                 || CarbonImmutable::now()->gte(CarbonImmutable::parse($secret->expires_at))
-                || DB::table('main_portal_identity')->where('target_id', $plan->target->value)->exists()) {
+                || DB::table('main_portal_identity')->exists()) {
                 throw new InvalidArgumentException('Installation staging reconciliation prerequisites are unavailable.');
             }
 

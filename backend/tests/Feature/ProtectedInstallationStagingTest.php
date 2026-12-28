@@ -243,6 +243,39 @@ final class ProtectedInstallationStagingTest extends TestCase
         $this->assertSame('preparing', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
     }
 
+    public function test_reconciliation_rejects_a_new_target_after_the_main_portal_singleton_is_created(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-reconcile', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $plan = $this->staging()->prepare($this->input($target), $verification);
+
+        $existingTarget = CanonicalIdentifier::generate();
+        $this->attempt()->begin(
+            $existingTarget, 'operator-2', 'authorized isolated test', 'request-existing-reconcile', random_bytes(32),
+        );
+        $existingInput = $this->input($existingTarget);
+        $portal = CanonicalIdentifier::generate();
+        $ownership = CanonicalIdentifier::generate();
+        DB::table('ownership_sets')->insert([
+            'id' => $ownership->value, 'business_type' => 'main', 'business_id' => $portal->value,
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('ownership_links')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'set_id' => $ownership->value,
+            'owner_id' => $existingInput->owners[0]->value, 'created_at' => now(),
+        ]);
+        DB::table('main_portal_identity')->insert([
+            'slot' => 1, 'id' => $portal->value, 'target_id' => $existingTarget->value,
+            'ownership_set_id' => $ownership->value, 'legal_name' => 'Existing Legal',
+            'legal_form' => 'Private Limited', 'created_at' => now(),
+        ]);
+
+        $this->expectExceptionMessage('Installation staging reconciliation prerequisites are unavailable.');
+        $this->staging()->reconcile($plan, $verification);
+    }
+
     public function test_reconciliation_rejects_tampered_or_stale_plan(): void
     {
         $target = CanonicalIdentifier::generate();
