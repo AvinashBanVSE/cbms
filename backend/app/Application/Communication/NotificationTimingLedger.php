@@ -119,6 +119,33 @@ final class NotificationTimingLedger
         return $revision;
     }
 
+    /** Marks a pending occurrence expired only after its immutable validity boundary has passed. */
+    public function expireOccurrenceIfDue(
+        CanonicalIdentifier $occurrence,
+        int $expectedRevision,
+        CarbonImmutable $now,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $row = DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
+            ->lockForUpdate()->first();
+        if ($row === null || ! is_numeric($row->revision ?? null)
+            || (int) $row->revision !== $expectedRevision) {
+            throw new InvalidArgumentException('Notification occurrence is unavailable or stale.');
+        }
+        if ($row->state !== NotificationScheduleOccurrenceState::Pending->value
+            || $row->valid_until === null
+            || CarbonImmutable::parse((string) $row->valid_until)->greaterThan($now->utc())) {
+            return null;
+        }
+
+        return $this->transitionOccurrence(
+            $occurrence, $expectedRevision, NotificationScheduleOccurrenceState::Expired, $actor, $reason,
+        );
+    }
+
     public function materializeIntent(
         CanonicalIdentifier $intent,
         CanonicalIdentifier $occurrence,

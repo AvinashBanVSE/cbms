@@ -68,4 +68,49 @@ final class NotificationTimingLedgerTest extends TestCase
                 CarbonImmutable::now()->addMinute(), 'claim future occurrence');
         });
     }
+
+    public function test_pending_occurrence_expires_only_after_its_validity_boundary(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $now = CarbonImmutable::parse('2027-01-03T10:00:00Z');
+
+        DB::transaction(function () use ($ledger, $occurrence, $policy, $worker, $now): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'expired-schedule-key',
+                $now->subHour(), $now->subMinute(), $worker, 'materialize expiring occurrence');
+
+            self::assertSame(2, $ledger->expireOccurrenceIfDue(
+                $occurrence, 1, $now, $worker, 'expire stale notification occurrence',
+            ));
+            self::assertSame(NotificationScheduleOccurrenceState::Expired->value,
+                DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
+                    ->value('state'));
+            self::assertNull($ledger->expireOccurrenceIfDue(
+                $occurrence, 2, $now, $worker, 'replay expired notification occurrence',
+            ));
+        });
+    }
+
+    public function test_pending_occurrence_before_expiry_remains_pending(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $now = CarbonImmutable::parse('2027-01-03T10:00:00Z');
+
+        DB::transaction(function () use ($ledger, $occurrence, $policy, $worker, $now): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'future-expiry-key',
+                $now->subHour(), $now->addMinute(), $worker, 'materialize pending occurrence');
+
+            self::assertNull($ledger->expireOccurrenceIfDue(
+                $occurrence, 1, $now, $worker, 'retain pending notification occurrence',
+            ));
+            self::assertSame(NotificationScheduleOccurrenceState::Pending->value,
+                DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
+                    ->value('state'));
+        });
+    }
 }
