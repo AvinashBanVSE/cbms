@@ -5970,6 +5970,10 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'actual_generation' => (string) $generation,
             'recorded_at' => $history[0]['recorded_at'],
         ], $history[0]);
+        self::assertMatchesRegularExpression(
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?\+00:00$/',
+            $history[0]['recorded_at'],
+        );
         try {
             DB::transaction(function () use ($result): void {
                 DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->update(['reason' => 'tampered']);

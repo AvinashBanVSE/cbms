@@ -19,6 +19,7 @@ use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\DataProtection;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -146,7 +147,7 @@ final class DataProtectionAccess
                     'outcome' => $row->outcome,
                     'expected_generation' => (string) $row->expected_generation,
                     'actual_generation' => (string) $row->actual_generation,
-                    'recorded_at' => $row->recorded_at,
+                    'recorded_at' => CarbonImmutable::parse($row->recorded_at)->utc()->toIso8601String(),
                 ];
             }
 
