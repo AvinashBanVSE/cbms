@@ -175,6 +175,13 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
     ): CanonicalIdentifier {
         $this->assertContext($contextKind);
         $this->assertReason($reason);
+        if ($logicalReference === null && in_array($kind, [
+            ObjectStorageObjectKind::Replica,
+            ObjectStorageObjectKind::Archive,
+            ObjectStorageObjectKind::Migrated,
+        ], true)) {
+            throw new InvalidArgumentException('Object storage logical lineage is required for this placement.');
+        }
         $this->access->authorize(new ObjectStorageAccessRequest($reference, $actor, $context, 'storage.metadata.register'));
         $logicalReference ??= ObjectStorageLogicalReference::fromReference($reference);
 

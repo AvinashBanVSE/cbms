@@ -98,6 +98,25 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
         );
     }
 
+    public function test_copy_like_storage_placements_require_logical_lineage(): void
+    {
+        $repository = new DatabaseObjectStorageMetadataRepository(new class implements ObjectStorageAccessAuthorizer
+        {
+            public function authorize(ObjectStorageAccessRequest $request): void {}
+        });
+
+        $this->expectExceptionMessage('logical lineage is required');
+
+        $repository->registerObject(
+            ObjectStorageReference::fromStrings('main.portal', 'archive:01JTEST'),
+            ObjectStorageObjectKind::Archive,
+            'main',
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+            'reject unbound archive placement',
+        );
+    }
+
     public function test_version_persistence_is_context_scoped_and_kind_bound(): void
     {
         $reference = ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST');
