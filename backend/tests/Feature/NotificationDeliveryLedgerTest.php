@@ -10,6 +10,8 @@ use App\Application\Communication\NotificationDeliveryLedger;
 use App\Application\Communication\NotificationDeliveryState;
 use App\Application\Communication\NotificationDeliveryEvidenceType;
 use App\Application\Communication\NotificationTimingLedger;
+use App\Application\Communication\ProviderChannel;
+use App\Application\Communication\ProviderRouteSelectionCandidate;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -132,6 +134,30 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 'requeue after confirmed rejection'));
             self::assertSame(NotificationDeliveryState::Pending->value,
                 DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+        });
+    }
+
+    public function test_attempt_route_binding_accepts_only_an_admitted_candidate_for_the_delivery_context(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $route = new ProviderRouteSelectionCandidate(
+            CanonicalIdentifier::generate(), ProviderChannel::Email, 'account.security', 'main',
+            CanonicalIdentifier::generate(), 1, 1, CanonicalIdentifier::generate(), 1,
+            'credential.reference', 1, 'sender.reference',
+        );
+        DB::transaction(function () use ($ledger, $delivery, $actor, $route): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'route-delivery-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize route delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim route delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare admitted route attempt', $route);
+            self::assertSame($route->route->value, DB::table('communication_notification_delivery_attempts')
+                ->where('id', $attempt->value)->value('route_reference'));
+            self::assertSame($route->connectionId?->value, DB::table('communication_notification_delivery_attempts')
+                ->where('id', $attempt->value)->value('connection_reference'));
         });
     }
 }

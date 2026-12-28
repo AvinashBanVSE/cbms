@@ -112,23 +112,22 @@ final class NotificationDeliveryLedger
         return $this->transitionDeliveryLocked($row, $next, $actor, $reason);
     }
 
-    /** @param array{route_reference?:string,route_version?:int,connection_reference?:string,connection_version?:int,credential_generation?:int}|null $route */
     public function prepareAttempt(
         CanonicalIdentifier $delivery,
         int $expectedDeliveryRevision,
         CanonicalIdentifier $actor,
         string $reason,
-        ?array $route = null,
+        ?ProviderRouteSelectionCandidate $route = null,
     ): CanonicalIdentifier {
         $this->requireTransaction();
         $this->requireReason($reason);
-        $this->validateRouteBinding($route);
         $row = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
             ->lockForUpdate()->first();
         if ($row === null || $row->state !== NotificationDeliveryState::Processing->value
             || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedDeliveryRevision) {
             throw new InvalidArgumentException('Processing notification delivery is unavailable or stale.');
         }
+        $this->validateRouteBinding($row, $route);
         $sequence = (int) DB::table('communication_notification_delivery_attempts')
             ->where('delivery_id', $delivery->value)->max('sequence') + 1;
         $attempt = CanonicalIdentifier::generate();
@@ -137,10 +136,10 @@ final class NotificationDeliveryLedger
         DB::table('communication_notification_delivery_attempts')->insert([
             'id' => $attempt->value, 'delivery_id' => $delivery->value, 'sequence' => $sequence,
             'state' => NotificationDeliveryAttemptState::Prepared->value, 'outcome' => null,
-            'route_reference' => $route['route_reference'] ?? null, 'route_version' => $route['route_version'] ?? null,
-            'connection_reference' => $route['connection_reference'] ?? null,
-            'connection_version' => $route['connection_version'] ?? null,
-            'credential_generation' => $route['credential_generation'] ?? null,
+            'route_reference' => $route?->route->value, 'route_version' => $route?->routeVersion,
+            'connection_reference' => $route?->connectionId?->value,
+            'connection_version' => $route?->connectionVersion,
+            'credential_generation' => $route?->credentialGeneration,
             'idempotency_key' => $idempotency, 'attempt_reference' => 'notification-attempt.'.$attempt->value,
             'revision' => 1, 'actor_reference' => $actor->value, 'reason' => $reason,
             'created_at' => $now, 'updated_at' => $now,
@@ -376,19 +375,15 @@ final class NotificationDeliveryLedger
         return $revision;
     }
 
-    /** @param array<string,mixed>|null $route */
-    private function validateRouteBinding(?array $route): void
+    /** @param object{channel:string,purpose:string} $delivery */
+    private function validateRouteBinding(object $delivery, ?ProviderRouteSelectionCandidate $route): void
     {
         if ($route === null) {
             return;
         }
-        $allowed = ['route_reference', 'route_version', 'connection_reference', 'connection_version', 'credential_generation'];
-        if (array_diff(array_keys($route), $allowed) !== [] || count($route) !== count($allowed)
-            || ! is_string($route['route_reference'] ?? null) || trim($route['route_reference']) === ''
-            || ! is_int($route['route_version'] ?? null) || $route['route_version'] < 1
-            || ! is_string($route['connection_reference'] ?? null) || trim($route['connection_reference']) === ''
-            || ! is_int($route['connection_version'] ?? null) || $route['connection_version'] < 1
-            || ! is_int($route['credential_generation'] ?? null) || $route['credential_generation'] < 0) {
+        if ($route->channel->value !== $delivery->channel || $route->purpose !== $delivery->purpose
+            || $route->routeVersion === null || $route->connectionId === null
+            || $route->connectionVersion === null || $route->credentialGeneration === null) {
             throw new InvalidArgumentException('Notification attempt route binding is unavailable.');
         }
     }
