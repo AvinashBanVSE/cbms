@@ -311,6 +311,51 @@ final class NotificationDeliveryLedger
         return ['attempt_revision' => $attemptRevision, 'delivery_revision' => $deliveryRevision];
     }
 
+    public function requeueAfterDefiniteOutcome(
+        CanonicalIdentifier $delivery,
+        int $expectedRevision,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $row = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+            ->lockForUpdate()->first();
+        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
+            || ! in_array($row->state, [NotificationDeliveryState::Processing->value,
+                NotificationDeliveryState::AwaitingEvidence->value], true)) {
+            throw new InvalidArgumentException('Notification delivery is unavailable or stale for controlled retry.');
+        }
+        $attempt = DB::table('communication_notification_delivery_attempts')
+            ->where('delivery_id', $delivery->value)->orderByDesc('sequence')->lockForUpdate()->first();
+        if ($attempt === null || $attempt->state !== NotificationDeliveryAttemptState::Closed->value) {
+            throw new InvalidArgumentException('Notification delivery has no closed attempt for controlled retry.');
+        }
+        $outcome = NotificationDeliveryAttemptOutcome::tryFrom((string) $attempt->outcome);
+        if ($outcome === null || ! in_array($outcome, [NotificationDeliveryAttemptOutcome::NotDispatched,
+            NotificationDeliveryAttemptOutcome::ConfirmedRejected,
+            NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery], true)) {
+            throw new InvalidArgumentException('Notification delivery outcome is uncertain; blind retry is prohibited.');
+        }
+        if ($outcome === NotificationDeliveryAttemptOutcome::NotDispatched
+            && DB::table('communication_notification_delivery_attempt_history')->where('attempt_id', $attempt->id)
+                ->where('to_state', NotificationDeliveryAttemptState::Dispatching->value)->exists()) {
+            throw new InvalidArgumentException('Notification delivery dispatch outcome is uncertain; retry is prohibited.');
+        }
+        if ($outcome === NotificationDeliveryAttemptOutcome::ConfirmedRejected
+            && ! DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->id)
+                ->where('evidence_type', NotificationDeliveryEvidenceType::ProviderRejected->value)->exists()) {
+            throw new InvalidArgumentException('Provider rejection evidence is unavailable for controlled retry.');
+        }
+        if ($outcome === NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery
+            && ! DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->id)
+                ->where('evidence_type', NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value)->exists()) {
+            throw new InvalidArgumentException('Non-delivery evidence is unavailable for controlled retry.');
+        }
+
+        return $this->transitionDeliveryLocked($row, NotificationDeliveryState::Pending, $actor, $reason);
+    }
+
     private function transitionDeliveryLocked(object $row, NotificationDeliveryState $next,
         CanonicalIdentifier $actor, string $reason): int
     {

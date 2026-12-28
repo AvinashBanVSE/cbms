@@ -109,4 +109,29 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
         });
     }
+
+    public function test_controlled_retry_requires_definite_rejection_evidence(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'retry-delivery-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize retry delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim retry delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare retry attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin retry attempt');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::ConfirmedRejected, $actor, 'close rejected attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderRejected,
+                'provider-rejection-1', 'provider-message-2', CarbonImmutable::now(), $actor,
+                'record provider rejection');
+            self::assertSame(3, $ledger->requeueAfterDefiniteOutcome($delivery, 2, $actor,
+                'requeue after confirmed rejection'));
+            self::assertSame(NotificationDeliveryState::Pending->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+        });
+    }
 }
