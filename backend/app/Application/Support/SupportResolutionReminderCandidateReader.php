@@ -48,9 +48,6 @@ final readonly class SupportResolutionReminderCandidateReader
 
             $candidates = [];
             foreach ($this->schedule->reminders($resolvedAt) as $reminder) {
-                if ($reminder['due_at']->greaterThan($currentTime)) {
-                    continue;
-                }
                 $idempotencyKey = 'support_resolution_reminder_'.$ticket->value.'_'.(int) $resolution->revision
                     .'_'.$reminder['day'];
                 $candidates[] = [
