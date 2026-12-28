@@ -17,8 +17,12 @@ use App\Application\Installation\InstallationStagingReconciliation;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedInstallationAttempt;
+use App\Application\Installation\ProtectedInstallationCommitResult;
+use App\Application\Installation\ProtectedInstallationCredentialMaterial;
+use App\Application\Installation\ProtectedInstallationCredentialMaterialProvider;
 use App\Application\Installation\ProtectedInstallationFinalizationAdmission;
 use App\Application\Installation\ProtectedInstallationFinalizationReadiness;
+use App\Application\Installation\ProtectedInstallationFinalizationWriter;
 use App\Application\Installation\ProtectedInstallationReadinessEvidence;
 use App\Application\Installation\ProtectedInstallationReadinessEvidenceProvider;
 use App\Application\Installation\ProtectedInstallationStaging;
@@ -27,6 +31,7 @@ use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Tests\TestCase;
@@ -171,6 +176,32 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         return new ValidatingProtectedInstallationFinalizationReadiness($provider);
     }
 
+    /** @return array<string, mixed> */
+    private function auditFacts(string $event, ?string $contextKey = null): array
+    {
+        $query = DB::table('mandatory_audit')->where('event', $event);
+        if ($contextKey !== null) {
+            $query->where('context_key', $contextKey);
+        }
+        $facts = $query->value('facts');
+        if (! is_string($facts)) {
+            throw new InvalidArgumentException('Audit facts unavailable.');
+        }
+        $decoded = json_decode($facts, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($decoded)) {
+            throw new InvalidArgumentException('Audit facts unavailable.');
+        }
+        $factsByName = [];
+        foreach ($decoded as $key => $value) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Audit facts unavailable.');
+            }
+            $factsByName[$key] = $value;
+        }
+
+        return $factsByName;
+    }
+
     public function test_admits_only_the_exact_reconciled_attempt_without_installing_or_serving(): void
     {
         $target = CanonicalIdentifier::generate();
@@ -205,7 +236,7 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         self::assertSame('issued', DB::table('deployment_secrets')->where('id', $plan->secretId)->value('state'));
         self::assertSame(0, DB::table('main_portal_identity')->count());
         self::assertSame(1, DB::table('mandatory_audit')->where('event', 'installation.finalization-admit')->count());
-        $facts = json_decode((string) DB::table('mandatory_audit')->where('event', 'installation.finalization-admit')->value('facts'), true, 512, JSON_THROW_ON_ERROR);
+        $facts = $this->auditFacts('installation.finalization-admit');
         self::assertSame(false, $facts['serving']);
         self::assertArrayNotHasKey('confirmation', $facts);
     }
@@ -365,5 +396,96 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         }))->admit(
             $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-readiness-db-conflict',
         );
+    }
+
+    public function test_admitted_readiness_commits_one_isolated_atomic_installation_without_serving(): void
+    {
+        [$plan, $reconciliation] = $this->stagedPlan();
+        $readiness = $this->validatingReadiness($this->evidence($plan, $reconciliation));
+        $admission = $this->admission($readiness)->admit(
+            $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-commit',
+        );
+        $material = new ProtectedInstallationCredentialMaterial(
+            password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID),
+            CarbonImmutable::now()->subSecond(),
+            Crypt::encryptString(random_bytes(20)),
+            intdiv(CarbonImmutable::now()->getTimestamp(), 30),
+            CarbonImmutable::now()->subSecond(),
+        );
+        $provider = new class($material) implements ProtectedInstallationCredentialMaterialProvider
+        {
+            public function __construct(private readonly ProtectedInstallationCredentialMaterial $material) {}
+
+            public function material(
+                InstallationStagingPlan $plan,
+                InstallationFinalizationAdmission $admission,
+            ): ProtectedInstallationCredentialMaterial {
+                return $this->material;
+            }
+        };
+        $writer = new ProtectedInstallationFinalizationWriter(
+            new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)),
+            $this->authority(),
+            new ExecutionTransaction(new EventRegistry),
+            $readiness,
+            $provider,
+        );
+
+        $result = $writer->commit($plan, $reconciliation, $admission, 'finalization-commit-write');
+
+        self::assertInstanceOf(ProtectedInstallationCommitResult::class, $result);
+        self::assertSame('installed', DB::table('installation_controls')->where('target_id', $plan->target->value)->value('state'));
+        self::assertSame('consumed', DB::table('deployment_secrets')->where('id', $plan->secretId)->value('state'));
+        self::assertSame($result->portal->value, DB::table('main_portal_identity')->where('target_id', $plan->target->value)->value('id'));
+        self::assertSame($result->account->value, DB::table('protected_root_identity')->where('portal_id', $result->portal->value)->value('account_id'));
+        self::assertSame('Active', DB::table('user_masters')->where('id', $result->account->value)->value('state'));
+        self::assertSame(true, DB::table('user_masters')->where('id', $result->account->value)->value('email_verified'));
+        self::assertSame(0, DB::table('account_session_identities')->where('user_id', $result->account->value)->count());
+        self::assertSame(1, DB::table('mandatory_audit')->where('event', 'installation.finalize')->where('context_key', $plan->target->value)->count());
+        $facts = $this->auditFacts('installation.finalize', $plan->target->value);
+        self::assertSame(false, $facts['serving']);
+        self::assertSame($result->userCode, $facts['user_code']);
+    }
+
+    public function test_invalid_credential_material_rolls_back_the_atomic_installation(): void
+    {
+        [$plan, $reconciliation] = $this->stagedPlan();
+        $readiness = $this->validatingReadiness($this->evidence($plan, $reconciliation));
+        $admission = $this->admission($readiness)->admit(
+            $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-rollback',
+        );
+        $material = new ProtectedInstallationCredentialMaterial(
+            password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID),
+            CarbonImmutable::now()->subSecond(), 'not-a-ciphertext', 1, CarbonImmutable::now()->subSecond(),
+        );
+        $provider = new class($material) implements ProtectedInstallationCredentialMaterialProvider
+        {
+            public function __construct(private readonly ProtectedInstallationCredentialMaterial $material) {}
+
+            public function material(
+                InstallationStagingPlan $plan,
+                InstallationFinalizationAdmission $admission,
+            ): ProtectedInstallationCredentialMaterial {
+                return $this->material;
+            }
+        };
+        $writer = new ProtectedInstallationFinalizationWriter(
+            new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)),
+            $this->authority(),
+            new ExecutionTransaction(new EventRegistry),
+            $readiness,
+            $provider,
+        );
+
+        $this->expectExceptionMessage('Protected installation authenticator is unavailable.');
+        try {
+            $writer->commit($plan, $reconciliation, $admission, 'finalization-rollback-write');
+        } finally {
+            self::assertSame('preparing', DB::table('installation_controls')->where('target_id', $plan->target->value)->value('state'));
+            self::assertSame('issued', DB::table('deployment_secrets')->where('id', $plan->secretId)->value('state'));
+            self::assertSame(0, DB::table('main_portal_identity')->where('target_id', $plan->target->value)->count());
+            self::assertSame(0, DB::table('protected_root_identity')->where('account_id', $plan->accountSubject->value)->count());
+            self::assertSame(0, DB::table('user_masters')->where('id', $plan->accountSubject->value)->count());
+        }
     }
 }
