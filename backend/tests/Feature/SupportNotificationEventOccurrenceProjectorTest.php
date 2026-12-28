@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Communication\NotificationEventCatalogueStore;
+use App\Application\Communication\NotificationEventDefinitionState;
+use App\Application\Communication\NotificationEventOccurrenceStore;
+use App\Application\Communication\SupportNotificationEventOccurrenceProjector;
+use App\Application\Support\SupportNotificationEventCatalog;
+use App\Application\Support\SupportTicketLedger;
+use App\Application\Support\SupportTicketState;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class SupportNotificationEventOccurrenceProjectorTest extends TestCase implements AuthorityChangeGuard
+{
+    use DatabaseTransactions;
+
+    /** @var list<string> */
+    private array $operations = [];
+
+    public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+    {
+        SecurityChangeFence::assertHeld();
+        self::assertNotNull($actor);
+        self::assertNotSame('', trim($reason));
+        $this->operations[] = $operation;
+    }
+
+    public function test_closed_support_history_is_projected_idempotently_without_dispatch(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger();
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.closed'];
+        $event = $catalogue->register(
+            'support.ticket.closed', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register support closed event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'support closed event contract reviewed'], $actor, 'activate support closed event');
+
+        DB::transaction(function () use ($tickets, $ticket, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-001', 'service_request', 'Closed support event', 'Closed event details.',
+                'requester-event', 'account-event', 'scope-event', 'entity-event',
+                'provider-event', 'provider-event', 'support-event-ticket', $actor,
+                'materialize support event ticket',
+            );
+            $tickets->transition($ticket, 1, SupportTicketState::InProgress, $actor, 'start support event ticket');
+            $tickets->transition($ticket, 2, SupportTicketState::Resolved, $actor, 'resolve support event ticket');
+            $tickets->transition($ticket, 3, SupportTicketState::Closed, $actor, 'close support event ticket');
+        });
+
+        $history = DB::table('support_ticket_history')->where('ticket_id', $ticket->value)
+            ->where('to_state', SupportTicketState::Closed->value)->value('id');
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertSame((string) $history,
+            $projector->project(CanonicalIdentifier::fromString((string) $history), $actor,
+                'project support closed event')->value);
+        self::assertSame((string) $history,
+            $projector->project(CanonicalIdentifier::fromString((string) $history), $actor,
+                'replay support closed event')->value);
+
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        self::assertSame('SUP-EVENT-001', $payload['ticket_reference'] ?? null);
+        self::assertSame(4, $payload['close_revision'] ?? null);
+        self::assertSame(['notification_event_definitions.register', 'notification_event_definitions.activate',
+            'notification_event_occurrences.record_committed'], $this->operations);
+    }
+
+    public function test_projection_fails_closed_when_lifecycle_definition_is_not_active(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger();
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.closed'];
+        $catalogue->register(
+            'support.ticket.closed', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register draft support closed event',
+        );
+        DB::transaction(function () use ($tickets, $ticket, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-002', 'question', 'Draft support event', 'Draft event details.',
+                'requester-event-2', 'account-event-2', 'scope-event-2', 'entity-event-2',
+                'provider-event-2', 'provider-event-2', 'support-event-ticket-2', $actor,
+                'materialize draft support event ticket',
+            );
+            $tickets->transition($ticket, 1, SupportTicketState::InProgress, $actor, 'start draft support event ticket');
+            $tickets->transition($ticket, 2, SupportTicketState::Resolved, $actor, 'resolve draft support event ticket');
+            $tickets->transition($ticket, 3, SupportTicketState::Closed, $actor, 'close draft support event ticket');
+        });
+        $history = DB::table('support_ticket_history')->where('ticket_id', $ticket->value)
+            ->where('to_state', SupportTicketState::Closed->value)->value('id');
+
+        $this->expectException(InvalidArgumentException::class);
+        (new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this)))
+            ->project(CanonicalIdentifier::fromString((string) $history), $actor, 'reject draft support event projection');
+    }
+}

@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use JsonException;
+
+/** Projects eligible committed Support lifecycle history into the common occurrence ledger. */
+final readonly class SupportNotificationEventOccurrenceProjector
+{
+    public function __construct(private NotificationEventOccurrenceStore $occurrences) {}
+
+    public function project(CanonicalIdentifier $history, CanonicalIdentifier $actor, string $reason): ?CanonicalIdentifier
+    {
+        return DB::transaction(function () use ($history, $actor, $reason): ?CanonicalIdentifier {
+            $historyRow = DB::table('support_ticket_history')->where('id', $history->value)
+                ->lockForUpdate()->first();
+            if ($historyRow === null || ! is_string($historyRow->ticket_id ?? null)
+                || ! is_numeric($historyRow->revision ?? null) || ! is_string($historyRow->to_state ?? null)
+                || ! is_string($historyRow->recorded_at ?? null) || ! is_string($historyRow->snapshot ?? null)) {
+                throw new InvalidArgumentException('Support notification history is unavailable.');
+            }
+            $ticket = DB::table('support_tickets')->where('id', $historyRow->ticket_id)
+                ->lockForUpdate()->first();
+            if ($ticket === null) {
+                throw new InvalidArgumentException('Support notification ticket is unavailable.');
+            }
+            $snapshot = $this->snapshot($historyRow->snapshot);
+            if (($snapshot['id'] ?? null) !== $ticket->id
+                || (int) ($snapshot['revision'] ?? 0) !== (int) $historyRow->revision
+                || ($snapshot['state'] ?? null) !== $historyRow->to_state) {
+                throw new InvalidArgumentException('Support notification history snapshot is unavailable.');
+            }
+            $event = $this->eventCode((string) $historyRow->from_state, (string) $historyRow->to_state);
+            if ($event === null) {
+                return null;
+            }
+            $definition = DB::table('communication_event_definitions')->where('code', $event)
+                ->lockForUpdate()->first(['id', 'revision', 'state']);
+            if ($definition === null || ! is_string($definition->id ?? null)
+                || ! is_numeric($definition->revision ?? null)
+                || $definition->state !== NotificationEventDefinitionState::Active->value) {
+                throw new InvalidArgumentException('Support notification event definition is unavailable.');
+            }
+            $payload = $this->payload($event, $snapshot, (int) $historyRow->revision);
+
+            return $this->occurrences->recordCommitted(
+                $history, CanonicalIdentifier::fromString($definition->id), (int) $definition->revision,
+                'support.communication', ['type' => 'support.ticket', 'reference' => $ticket->id], $payload,
+                CarbonImmutable::parse($historyRow->recorded_at)->utc(), 'success', $ticket->id,
+                $history->value, null, $event, $actor, $reason,
+            );
+        }, 3);
+    }
+
+    private function eventCode(string $from, string $to): ?string
+    {
+        return match ($to) {
+            'submitted' => 'support.ticket.submitted',
+            'awaiting_customer' => 'support.ticket.awaiting_customer',
+            'resolved' => 'support.ticket.resolved',
+            'closed' => 'support.ticket.closed',
+            'cancelled' => 'support.ticket.cancelled',
+            'rejected' => 'support.ticket.rejected',
+            'in_progress' => $from === 'resolved' ? 'support.ticket.reopened' : null,
+            default => null,
+        };
+    }
+
+    /** @param array<string,mixed> $snapshot
+     * @return array<string,string|int>
+     */
+    private function payload(string $event, array $snapshot, int $revision): array
+    {
+        $state = $snapshot['state'] ?? null;
+        if (! is_string($state) || $state === '' || trim($state) !== $state) {
+            throw new InvalidArgumentException('Support notification ticket state is unavailable.');
+        }
+        $payload = [
+            'ticket_reference' => $this->stringValue($snapshot, 'ticket_reference'),
+            'state' => $state,
+            'support_scope_reference' => $this->stringValue($snapshot, 'scope_reference'),
+        ];
+        if (in_array($event, ['support.ticket.closed', 'support.ticket.cancelled'], true)) {
+            $payload['close_revision'] = $revision;
+        }
+        if ($event === 'support.ticket.rejected') {
+            $payload['rejection_revision'] = $revision;
+        }
+
+        return $payload;
+    }
+
+    /** @return array<string,mixed> */
+    private function snapshot(string $json): array
+    {
+        try {
+            $value = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Support notification history snapshot is unavailable.', previous: $exception);
+        }
+        if (! is_array($value) || array_is_list($value)) {
+            throw new InvalidArgumentException('Support notification history snapshot is unavailable.');
+        }
+
+        return $value;
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function stringValue(array $snapshot, string $key): string
+    {
+        $value = $snapshot[$key] ?? null;
+        if (! is_string($value) || $value === '' || trim($value) !== $value) {
+            throw new InvalidArgumentException('Support notification history snapshot is unavailable.');
+        }
+
+        return $value;
+    }
+}
