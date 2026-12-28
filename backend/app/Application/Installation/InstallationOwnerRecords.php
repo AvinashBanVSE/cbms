@@ -64,12 +64,17 @@ final class InstallationOwnerRecords
             'closed_at' => now(),
             'session_verifier' => null,
             'session_ciphertext' => null,
+            'session_delivery_claimed_at' => null,
             'temporary_verifier' => null,
             'temporary_ciphertext' => null,
+            'temporary_delivery_claimed_at' => null,
             'email_otp_ciphertext' => null,
+            'email_otp_delivery_claimed_at' => null,
             'setup_otp_ciphertext' => null,
+            'setup_otp_delivery_claimed_at' => null,
             'seed_verifier' => null,
             'seed_ciphertext' => null,
+            'totp_delivery_claimed_at' => null,
             'password_ciphertext' => null,
         ];
     }

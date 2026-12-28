@@ -23,6 +23,8 @@ use Throwable;
  */
 final readonly class InstallationOwnerSetup implements ProtectedInstallationOwnerSetupContract
 {
+    private const DELIVERY_CLAIM_LEASE_SECONDS = 300;
+
     public function __construct(
         private InstallationOwnerChannel $channel,
         private DeliveredOtp $otp,
@@ -62,21 +64,26 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         }
     }
 
-    /** Resume one pending private delivery with its stable channel idempotency reference. */
+    /**
+     * Resume one pending private delivery with its stable channel idempotency
+     * reference. A short durable claim prevents concurrent resume requests from
+     * dispatching the same persisted value together; an expired claim remains
+     * recoverable after an interrupted request.
+     */
     public function resumeDelivery(InstallationStagingPlan $plan, string $purpose): void
     {
         $this->independent();
-        /** @var array{0:string,1:string,2:string}|null $pending */
+        /** @var array{setup:string,reference:string,value:string,delivered:string,claim:string}|null $pending */
         $pending = DB::transaction(function () use ($plan, $purpose): ?array {
             $this->lockPlan($plan);
             $row = InstallationOwnerRecords::current($plan);
             $mapping = match ($purpose) {
                 'installation.session' => [$row->session_ciphertext ?? null, $row->session_delivery_reference ?? null,
-                    $row->session_delivered_at ?? null],
+                    $row->session_delivered_at ?? null, 'session_delivery_claimed_at', 'session_delivered_at'],
                 'installation.temporary' => [$row->temporary_ciphertext ?? null, $row->temporary_delivery_reference ?? null,
-                    $row->temporary_delivered_at ?? null],
+                    $row->temporary_delivered_at ?? null, 'temporary_delivery_claimed_at', 'temporary_delivered_at'],
                 'installation.totp' => [$row->seed_ciphertext ?? null, $row->totp_delivery_reference ?? null,
-                    $row->totp_delivered_at ?? null],
+                    $row->totp_delivered_at ?? null, 'totp_delivery_claimed_at', 'totp_delivered_at'],
                 default => throw new InvalidArgumentException('Protected owner delivery purpose unavailable.'),
             };
             if ($mapping[2] !== null) {
@@ -87,6 +94,17 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
             }
             if ($purpose === 'installation.totp' && $row->totp_enrolled_at !== null) {
                 return null;
+            }
+            $claimedAt = $row->{$mapping[3]} ?? null;
+            if ($claimedAt !== null) {
+                try {
+                    if (CarbonImmutable::parse((string) $claimedAt)
+                        ->addSeconds(self::DELIVERY_CLAIM_LEASE_SECONDS)->isFuture()) {
+                        return null;
+                    }
+                } catch (Throwable $exception) {
+                    throw new InvalidArgumentException('Protected owner delivery recovery unavailable.', previous: $exception);
+                }
             }
             if ($purpose === 'installation.temporary'
                 && CredentialSetupMode::requireExplicit($row->mode) === CredentialSetupMode::Otp) {
@@ -101,28 +119,38 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                 throw new InvalidArgumentException('Protected owner delivery recovery unavailable.', previous: $exception);
             }
 
-            return [$row->id, $mapping[1], $value];
+            if (DB::table('installation_owner_setups')->where('id', $row->id)
+                ->whereNull($mapping[4])
+                ->update([$mapping[3] => now()]) !== 1) {
+                throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
+            }
+
+            return [
+                'setup' => $row->id,
+                'reference' => $mapping[1],
+                'value' => $value,
+                'delivered' => $mapping[4],
+                'claim' => $mapping[3],
+            ];
         });
         if ($pending === null) {
             return;
         }
 
         try {
-            $reference = InstallationOwnerDeliveryReference::fromString($pending[1])->value;
-            $this->channel->deliver($plan, $pending[0], $purpose, $pending[2], $reference);
+            $reference = InstallationOwnerDeliveryReference::fromString($pending['reference'])->value;
+            $this->channel->deliver($plan, $pending['setup'], $purpose, $pending['value'], $reference);
         } catch (Throwable $exception) {
+            DB::table('installation_owner_setups')->where('id', $pending['setup'])
+                ->whereNull($pending['delivered'])->whereNotNull($pending['claim'])
+                ->update([$pending['claim'] => null]);
             throw new InvalidArgumentException('Protected owner delivery outcome unavailable.', previous: $exception);
         } finally {
-            self::clearSensitive($pending[2]);
+            self::clearSensitive($pending['value']);
         }
-        $deliveredColumn = match ($purpose) {
-            'installation.session' => 'session_delivered_at',
-            'installation.temporary' => 'temporary_delivered_at',
-            'installation.totp' => 'totp_delivered_at',
-            default => throw new InvalidArgumentException('Protected owner delivery purpose unavailable.'),
-        };
-        if (DB::table('installation_owner_setups')->where('id', $pending[0])->whereNull('closed_at')
-            ->whereNull($deliveredColumn)->update([$deliveredColumn => now()]) !== 1) {
+        if (DB::table('installation_owner_setups')->where('id', $pending['setup'])->whereNull('closed_at')
+            ->whereNull($pending['delivered'])->whereNotNull($pending['claim'])
+            ->update([$pending['delivered'] => now(), $pending['claim'] => null]) !== 1) {
             throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
         }
     }

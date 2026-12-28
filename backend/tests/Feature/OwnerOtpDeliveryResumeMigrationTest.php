@@ -15,4 +15,11 @@ final class OwnerOtpDeliveryResumeMigrationTest extends TestCase
 
         self::assertInstanceOf(Migration::class, $migration);
     }
+
+    public function test_owner_delivery_claim_migration_loads_as_a_laravel_migration(): void
+    {
+        $migration = require database_path('migrations/2026_12_30_000004_add_owner_delivery_claim_state.php');
+
+        self::assertInstanceOf(Migration::class, $migration);
+    }
 }

@@ -77,4 +77,15 @@ final class InstallationOwnerRecordsTest extends TestCase
             'totp_enrolled_at' => '2026-12-29T00:04:00Z',
         ]);
     }
+
+    public function test_erasing_a_setup_also_releases_every_delivery_claim(): void
+    {
+        $erased = InstallationOwnerRecords::erase();
+
+        self::assertSame(null, $erased['session_delivery_claimed_at']);
+        self::assertSame(null, $erased['temporary_delivery_claimed_at']);
+        self::assertSame(null, $erased['totp_delivery_claimed_at']);
+        self::assertSame(null, $erased['email_otp_delivery_claimed_at']);
+        self::assertSame(null, $erased['setup_otp_delivery_claimed_at']);
+    }
 }
