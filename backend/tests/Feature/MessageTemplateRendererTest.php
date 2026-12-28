@@ -44,6 +44,10 @@ final class MessageTemplateRendererTest extends TestCase
         self::assertFalse(RecoveryNoticeEmailEligibility::accepts(false, 'holder@example.test'));
         self::assertFalse(RecoveryNoticeEmailEligibility::accepts(true, ''));
         self::assertFalse(RecoveryNoticeEmailEligibility::accepts(true, null));
+        self::assertFalse(RecoveryNoticeEmailEligibility::accepts(true, ' holder@example.test'));
+        self::assertFalse(RecoveryNoticeEmailEligibility::accepts(true, 'holder@example.test '));
+        self::assertFalse(RecoveryNoticeEmailEligibility::accepts(true, 'holder example.test'));
+        self::assertFalse(RecoveryNoticeEmailEligibility::accepts(true, 'not-an-email'));
     }
 
     public function test_recovery_notice_capability_inventory_binds_owner_approved_required_delivery_rules(): void

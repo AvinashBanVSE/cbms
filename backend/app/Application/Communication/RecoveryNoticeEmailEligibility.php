@@ -9,6 +9,6 @@ final class RecoveryNoticeEmailEligibility
 {
     public static function accepts(mixed $verified, mixed $email): bool
     {
-        return $verified === true && is_string($email) && $email !== '';
+        return $verified === true && EmailEndpointValidator::accepts($email);
     }
 }

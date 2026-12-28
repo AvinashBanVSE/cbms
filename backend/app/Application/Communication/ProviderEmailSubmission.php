@@ -21,8 +21,8 @@ final readonly class ProviderEmailSubmission
     ) {
         if (preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,149}$/D', $attemptReference) !== 1
             || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,99}$/D', $idempotencyKey) !== 1
-            || ! filter_var($senderAddress, FILTER_VALIDATE_EMAIL)
-            || ! filter_var($recipientAddress, FILTER_VALIDATE_EMAIL)
+            || ! EmailEndpointValidator::accepts($senderAddress)
+            || ! EmailEndpointValidator::accepts($recipientAddress)
             || trim($subject) === '' || strlen($subject) > 998 || strlen($plainTextBody) > 100_000
             || preg_match('/[\r\n\x00]/', $subject) === 1
             || preg_match('/[\x00]/', $plainTextBody) === 1) {

@@ -59,6 +59,24 @@ final class ProviderEmailAdapterTest extends TestCase
         self::assertSame([], $registry->get(SmtpEmailProviderAdapter::IDENTITY, 1)->snapshot()['external_registration_not_applicable_for']);
     }
 
+    public function test_provider_email_submission_rejects_noncanonical_email_endpoints(): void
+    {
+        foreach ([
+            [' sender@example.test', 'person@example.test'],
+            ['sender@example.test', 'person example.test'],
+        ] as [$senderAddress, $recipientAddress]) {
+            try {
+                new ProviderEmailSubmission(
+                    'attempt-04d-invalid', 'delivery-04d-invalid', $senderAddress, 'CBMS',
+                    $recipientAddress, 'Account Holder', 'Recovery completed', 'Administrative recovery was completed.'
+                );
+                self::fail('A noncanonical Email endpoint was accepted.');
+            } catch (\InvalidArgumentException $exception) {
+                self::assertSame('Provider Email submission is unavailable.', $exception->getMessage());
+            }
+        }
+    }
+
     public function test_mailjet_submission_uses_exact_basic_auth_request_and_acceptance_is_not_delivery(): void
     {
         Http::preventStrayRequests();
