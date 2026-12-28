@@ -78,6 +78,23 @@ final class InstallationOwnerRecordsTest extends TestCase
         ]);
     }
 
+    public function test_complete_setup_rejects_empty_ciphertext_or_malformed_totp_step(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        InstallationOwnerRecords::requireComplete((object) [
+            'mode' => 'both_required',
+            'email_verified_at' => '2026-12-29T00:00:00Z',
+            'temporary_verified_at' => '2026-12-29T00:01:00Z',
+            'otp_verified_at' => '2026-12-29T00:02:00Z',
+            'password_ciphertext' => ' ',
+            'password_established_at' => '2026-12-29T00:03:00Z',
+            'seed_ciphertext' => 'encrypted-seed',
+            'verified_step' => 'not-a-step',
+            'totp_enrolled_at' => '2026-12-29T00:04:00Z',
+        ]);
+    }
+
     public function test_erasing_a_setup_also_releases_every_delivery_claim(): void
     {
         $erased = InstallationOwnerRecords::erase();

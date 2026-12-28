@@ -29,11 +29,19 @@ final class InstallationOwnerRecords
     public static function requireComplete(object $row): void
     {
         self::requireProofs($row);
+        $verifiedStep = (string) ($row->verified_step ?? '');
         if (! is_string($row->password_ciphertext ?? null)
+            || trim($row->password_ciphertext) === ''
             || ! is_string($row->seed_ciphertext ?? null)
-            || ! is_numeric($row->verified_step ?? null)
+            || trim($row->seed_ciphertext) === ''
+            || preg_match('/^\d+$/D', $verifiedStep) !== 1
+            || (strlen($verifiedStep) > strlen((string) PHP_INT_MAX)
+                || (strlen($verifiedStep) === strlen((string) PHP_INT_MAX)
+                    && strcmp($verifiedStep, (string) PHP_INT_MAX) > 0))
             || ! is_string($row->password_established_at ?? null)
-            || ! is_string($row->totp_enrolled_at ?? null)) {
+            || trim($row->password_established_at) === ''
+            || ! is_string($row->totp_enrolled_at ?? null)
+            || trim($row->totp_enrolled_at) === '') {
             throw new InvalidArgumentException('Incomplete protected setup.');
         }
     }
