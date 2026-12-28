@@ -57,6 +57,7 @@ final readonly class ProtectedInstallationReadinessEvidenceAssembler
             $credentialEstablishment->state,
             $mfaEnrollment->state,
             $providerRoute->state,
+            $sender->state,
             $configuration->state,
             $recovery->state,
             $audit->state,

@@ -143,6 +143,7 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             InstallationReadinessEvidenceState::Verified,
             InstallationReadinessEvidenceState::Verified,
             InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
             CarbonImmutable::now()->addMinutes(5),
             'isolated-db-readiness-v1',
             'isolated-secret-manager-v1',
@@ -164,6 +165,7 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         $states = array_fill_keys([
             'database', 'secretManagement', 'ownerIdentity', 'accountBinding', 'emailVerification',
             'credentialEstablishment', 'mfaEnrollment', 'providerRoute', 'configuration', 'recovery', 'audit',
+            'sender',
         ], InstallationReadinessEvidenceState::Verified);
         $validUntil = CarbonImmutable::now()->addMinutes(5);
 
@@ -194,6 +196,7 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             $states['credentialEstablishment'],
             $states['mfaEnrollment'],
             $states['providerRoute'],
+            $states['sender'],
             $states['configuration'],
             $states['recovery'],
             $states['audit'],
@@ -492,7 +495,7 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
     {
         foreach ([
             'database', 'secretManagement', 'ownerIdentity', 'accountBinding', 'emailVerification',
-            'credentialEstablishment', 'mfaEnrollment', 'providerRoute', 'configuration', 'recovery', 'audit',
+            'credentialEstablishment', 'mfaEnrollment', 'providerRoute', 'sender', 'configuration', 'recovery', 'audit',
         ] as $variant) {
             [$plan, $reconciliation] = $this->stagedPlan();
 
