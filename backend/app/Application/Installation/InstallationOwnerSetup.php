@@ -75,6 +75,29 @@ final readonly class InstallationOwnerSetup
         return $session;
     }
 
+    /** Return only non-secret proof progress for the exact private setup session. */
+    public function status(InstallationStagingPlan $plan, #[SensitiveParameter] string $session): InstallationOwnerSetupStatus
+    {
+        $this->independent();
+
+        return DB::transaction(function () use ($plan, $session): InstallationOwnerSetupStatus {
+            $row = $this->session($plan, $session);
+
+            return new InstallationOwnerSetupStatus(
+                $plan->target,
+                $plan->generation,
+                CredentialSetupMode::requireExplicit($row->mode)->value,
+                $row->email_verified_at !== null,
+                $row->temporary_verified_at !== null,
+                $row->otp_verified_at !== null,
+                $row->password_established_at !== null,
+                $row->totp_enrolled_at !== null,
+                CarbonImmutable::parse($row->expires_at),
+                (int) $row->failures,
+            );
+        });
+    }
+
     public function sendOtp(InstallationStagingPlan $plan, #[SensitiveParameter] string $session, string $purpose): void
     {
         $this->independent();
