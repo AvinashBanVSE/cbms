@@ -17,6 +17,21 @@ interface MainPortalSessionAdministrationGatewayContract
 {
     /**
      * @param  non-empty-list<CanonicalIdentifier>  $selection
+     * @return list<array{id: string, session: string, operation: string, outcome: string,
+     *     expected_generation: string, actual_generation: string, recorded_at: string}>
+     */
+    public function history(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $actorAccount,
+        CanonicalIdentifier $currentSession,
+        #[SensitiveParameter] string $sessionSecret,
+        CanonicalIdentifier $account,
+        array $selection,
+    ): array;
+
+    /**
+     * @param  non-empty-list<CanonicalIdentifier>  $selection
      * @return list<array<string, string>>
      */
     public function view(

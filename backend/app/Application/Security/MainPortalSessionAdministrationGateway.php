@@ -21,6 +21,33 @@ final readonly class MainPortalSessionAdministrationGateway implements MainPorta
     ) {}
 
     /** @param non-empty-list<CanonicalIdentifier> $selection */
+    public function history(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $actorAccount,
+        CanonicalIdentifier $currentSession,
+        #[SensitiveParameter] string $sessionSecret,
+        CanonicalIdentifier $account,
+        array $selection,
+    ): array {
+        $portal = $this->installation->resolve($target, $ingress, $actorAccount);
+        $binding = SecurityAccounts::binding($actorAccount->value);
+        if ($binding['kind'] !== 'main' || $binding['business'] !== $portal) {
+            throw new InvalidArgumentException('Main Portal account binding unavailable.');
+        }
+
+        $actor = TrustedContext::fromVerifiedFacts(
+            $actorAccount,
+            $actorAccount,
+            'main',
+            CanonicalIdentifier::fromString($portal),
+            'security',
+        );
+
+        return $this->protection->sessionHistoryProjection($actor, $currentSession, $sessionSecret, $account, $selection);
+    }
+
+    /** @param non-empty-list<CanonicalIdentifier> $selection */
     public function view(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,

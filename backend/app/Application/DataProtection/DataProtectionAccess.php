@@ -74,6 +74,87 @@ final class DataProtectionAccess
     }
 
     /**
+     * Exact administrative security-history projection. History IDs are selected by the caller;
+     * their owning sessions are resolved before central authorization is evaluated, and only
+     * privacy-safe outcome metadata is returned.
+     *
+     * @param  non-empty-list<CanonicalIdentifier>  $selection
+     * @return list<array{id: string, session: string, operation: string, outcome: string,
+     *     expected_generation: string, actual_generation: string, recorded_at: string}>
+     */
+    public function sessionHistoryProjection(TrustedContext $actor, CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret, CanonicalIdentifier $account, array $selection): array
+    {
+        return DB::transaction(function () use ($actor, $session, $secret, $account, $selection): array {
+            DB::select("SELECT pg_advisory_xact_lock_shared(hashtextextended('cbms-independent-administrative-paths', 0))");
+            /** @var list<object{id: string, session_id: string, operation: string, outcome: string,
+             *     expected_generation: int|string, actual_generation: int|string, recorded_at: string}> $rows */
+            $rows = DB::table('session_security_history')
+                ->where('account_id', $account->value)
+                ->whereIn('id', array_map(static fn (CanonicalIdentifier $id): string => $id->value, $selection))
+                ->orderBy('id')->sharedLock()
+                ->get(['id', 'session_id', 'operation', 'outcome', 'expected_generation', 'actual_generation', 'recorded_at'])
+                ->all();
+            if (count($rows) !== count($selection)) {
+                throw new InvalidArgumentException('Authorization unavailable.');
+            }
+
+            $sessions = [];
+            foreach ($rows as $row) {
+                $sessions[$row->session_id] = CanonicalIdentifier::fromString($row->session_id);
+            }
+            $protected = $this->authorization->sessionRecords(
+                $actor,
+                $session,
+                $secret,
+                'security_history.view_other',
+                $account,
+                array_values($sessions),
+            );
+            $business = (new AuthorityScope)->accountContext($account);
+            ClearanceTarget::sessionAccount($business, $account->value);
+
+            $output = [];
+            foreach ($selection as $history) {
+                $row = null;
+                foreach ($rows as $candidate) {
+                    if ($candidate->id === $history->value) {
+                        $row = $candidate;
+                        break;
+                    }
+                }
+                if ($row === null) {
+                    throw new InvalidArgumentException('Authorization unavailable.');
+                }
+                foreach (['id', 'session_id', 'operation', 'outcome', 'expected_generation', 'actual_generation', 'recorded_at'] as $field) {
+                    $element = $this->elements->get('session_security_history', $field);
+                    $classification = $this->classification->resolve($business->id->value,
+                        'session_security_history', $field, $history->value);
+                    $cleared = $protected !== null || $classification === 'normal'
+                        || $this->clearance->resolve(new ClearanceContext($business->id->value,
+                            'session_security_history', 'security_history.view_other', $field,
+                            $history->value, true, $actor->context->value), $actor->account->value,
+                            new DateTimeImmutable)->sensitive;
+                    if (! DataProtection::canDiscloseElement($element, $classification, true, $cleared)) {
+                        throw new InvalidArgumentException('Authorization unavailable.');
+                    }
+                }
+                $output[] = [
+                    'id' => $row->id,
+                    'session' => $row->session_id,
+                    'operation' => $row->operation,
+                    'outcome' => $row->outcome,
+                    'expected_generation' => (string) $row->expected_generation,
+                    'actual_generation' => (string) $row->actual_generation,
+                    'recorded_at' => $row->recorded_at,
+                ];
+            }
+
+            return $output;
+        }, 3);
+    }
+
+    /**
      * Independent write Clearance for the exact session mutation. The owning operation keeps the
      * transaction and applies the applicable fresh proof and execution safeguards before writing.
      *

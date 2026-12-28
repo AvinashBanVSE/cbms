@@ -17,6 +17,47 @@ use Tests\TestCase;
 
 final class MainPortalSessionAdministrationControllerTest extends TestCase
 {
+    public function test_history_route_binds_exact_history_selection_and_returns_safe_projection(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $current = CanonicalIdentifier::generate();
+        $subject = CanonicalIdentifier::generate();
+        $first = CanonicalIdentifier::generate();
+        $second = CanonicalIdentifier::generate();
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4);
+        $projection = [[
+            'id' => $first->value, 'session' => CanonicalIdentifier::generate()->value,
+            'operation' => 'sessions.revoke_other', 'outcome' => 'revoked',
+            'expected_generation' => '1', 'actual_generation' => '1', 'recorded_at' => '2026-12-28T00:00:00+00:00',
+        ]];
+
+        $gateway = $this->createMock(MainPortalSessionAdministrationGatewayContract::class);
+        $gateway->expects(self::once())->method('history')->with(
+            $target, $ingress, $actor, $current, 'current-session-secret', $subject,
+            self::callback(static fn (array $history): bool => count($history) === 2
+                && $history[0]->value === $first->value
+                && $history[1]->value === $second->value),
+        )->willReturn($projection);
+        $this->app->instance(MainPortalSessionAdministrationGatewayContract::class, $gateway);
+        $ingressProvider = $this->createMock(TrustedIngressProvider::class);
+        $ingressProvider->expects(self::once())->method('resolve')->with(self::isInstanceOf(Request::class))
+            ->willReturn($ingress);
+        $this->app->instance(TrustedIngressProvider::class, $ingressProvider);
+
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/sessions/history', [
+            'account' => $actor->value,
+            'session' => $current->value,
+            'secret' => 'current-session-secret',
+            'target_account' => $subject->value,
+            'history' => [$first->value, $second->value],
+        ])->assertOk()->assertExactJson(['history' => $projection])
+            ->assertJsonMissingPath('secret')
+            ->assertJsonMissingPath('reason')
+            ->assertJsonMissingPath('password')
+            ->assertJsonMissingPath('mfa_code');
+    }
+
     public function test_view_other_route_binds_exact_selection_and_returns_only_bounded_projection(): void
     {
         $target = CanonicalIdentifier::generate();

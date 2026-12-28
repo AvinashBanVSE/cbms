@@ -491,7 +491,7 @@ final class CentralAuthorization
         CanonicalIdentifier $account,
         array $selection,
     ): ?ProtectedRoleIdentity {
-        if ($selection === [] || (! in_array($operation, ['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke'], true)
+        if ($selection === [] || (! in_array($operation, ['sessions.view_other', 'sessions.revoke_other', 'sessions.bulk_revoke', 'security_history.view_other'], true)
             && SessionAdministrationOperation::fromReviewPermission($operation) === null)
             || $actor->account->value === $account->value) {
             $this->reject();

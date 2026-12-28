@@ -33,6 +33,7 @@ Route::prefix('v1')->group(function (): void {
     });
     Route::prefix('main-portal/{target}/sessions')->group(function (): void {
         Route::post('/view-other', [MainPortalSessionAdministrationController::class, 'viewOther']);
+        Route::post('/history', [MainPortalSessionAdministrationController::class, 'history']);
         Route::post('/revoke-other', [MainPortalSessionAdministrationController::class, 'revokeOther']);
         Route::post('/bulk-revoke', [MainPortalSessionAdministrationController::class, 'bulkRevoke']);
     });
