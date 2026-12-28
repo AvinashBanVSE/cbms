@@ -6,6 +6,9 @@ namespace Tests\Feature;
 
 use App\Application\Communication\NotificationDigestCollectionState;
 use App\Application\Communication\NotificationDigestLedger;
+use App\Application\Communication\NotificationDigestExecution;
+use App\Application\Communication\NotificationDeliveryLedger;
+use App\Application\Communication\NotificationTimingLedger;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -89,6 +92,47 @@ final class NotificationDigestLedgerTest extends TestCase
             $ledger->closeCollection($collection, 1, $actor, 'close second digest');
             $ledger->addItem($collection, CanonicalIdentifier::generate(), 'late-item', 'late-membership', $actor,
                 'late digest item');
+        });
+    }
+
+    public function test_closed_digest_materializes_delivery_then_completes_intent_and_occurrence(): void
+    {
+        $digest = new NotificationDigestLedger();
+        $execution = new NotificationDigestExecution(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $collection = CanonicalIdentifier::generate();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        DB::transaction(function () use ($digest, $execution, $collection, $occurrence, $intent, $policy, $delivery, $actor): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'digest-execution-schedule', 'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(), 'valid_until' => CarbonImmutable::now()->addHour(),
+                'state' => 'processing', 'revision' => 2, 'actor_reference' => $actor->value,
+                'reason' => 'digest execution occurrence', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'purpose' => 'account.security', 'idempotency_key' => 'digest-execution-intent',
+                'state' => 'processing', 'revision' => 2, 'actor_reference' => $actor->value,
+                'reason' => 'digest execution intent', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $digest->openCollection($collection, $occurrence, $intent, $policy, 'recipient-reference',
+                CarbonImmutable::now()->subHour(), CarbonImmutable::now()->addHour(),
+                'digest-execution-key', $actor, 'open executable digest');
+            $digest->closeCollection($collection, 1, $actor, 'close executable digest');
+            $execution->materializeClosedCollection($collection, $delivery, 'email',
+                CarbonImmutable::now()->addHour(), $actor, 'materialize executable digest');
+            $execution->materializeClosedCollection($collection, $delivery, 'email',
+                CarbonImmutable::now()->addHour(), $actor, 'replay executable digest');
+            self::assertSame('pending', DB::table('communication_notification_deliveries')
+                ->where('id', $delivery->value)->value('state'));
+            self::assertSame('completed', DB::table('communication_notification_intents')
+                ->where('id', $intent->value)->value('state'));
+            self::assertSame('completed', DB::table('communication_notification_schedule_occurrences')
+                ->where('id', $occurrence->value)->value('state'));
         });
     }
 }
