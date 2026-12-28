@@ -1701,6 +1701,8 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertSame(['account' => $account->value, 'session' => $current->value],
             json_decode((string) $allLogout->payload, true, 512, JSON_THROW_ON_ERROR));
         self::assertStringNotContainsString($holder['secret'], (string) $allLogout->payload);
+        $this->denied(fn () => $ledger->logoutAll($account, $current, $holder['secret'], 'wrong', null), 'Session revocation rejected.');
+        self::assertSame($allLogoutEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL)->count());
         $ledger->logoutAll($account, $current, $holder['secret'], self::PASSWORD, null);
         self::assertSame($allLogoutEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL)->count());
         $next = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);

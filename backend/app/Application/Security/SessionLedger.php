@@ -709,8 +709,8 @@ final class SessionLedger implements MainPortalSessionOperations
             if (! $this->verifiers->matches($current->value, $secret, $holder->secret_verifier)) {
                 return false;
             }
-            if ($holder->state === 'Logged Out') {
-                return $holder->end_reason === 'Holder logout all';
+            if ($holder->state === 'Logged Out' && $holder->end_reason === 'Holder logout all') {
+                return $this->verifyFreshFactors($account, $password, $mfaCode);
             }
             if ($holder->state !== 'Active' || $this->expire($current, $holder, $this->limits($account))
                 || ! $this->verifyFreshFactors($account, $password, $mfaCode)) {
