@@ -43,7 +43,7 @@ final class InstallationOwnerChannelTest extends TestCase
             }
 
             public function deliver(InstallationStagingPlan $plan, string $setup, string $purpose,
-                #[SensitiveParameter] string $value, ?string $deliveryReference = null): void
+                #[SensitiveParameter] string $value, string $deliveryReference): void
             {
                 $this->delivered = true;
                 $this->deliveryReference = $deliveryReference;

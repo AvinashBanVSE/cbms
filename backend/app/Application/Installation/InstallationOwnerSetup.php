@@ -108,9 +108,12 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         }
 
         try {
-            $this->channel->deliver($plan, $pending[0], $purpose, $pending[2], $pending[1]);
+            $reference = InstallationOwnerDeliveryReference::fromString($pending[1])->value;
+            $this->channel->deliver($plan, $pending[0], $purpose, $pending[2], $reference);
         } catch (Throwable $exception) {
             throw new InvalidArgumentException('Protected owner delivery outcome unavailable.', previous: $exception);
+        } finally {
+            self::clearSensitive($pending[2]);
         }
         $deliveredColumn = match ($purpose) {
             'installation.session' => 'session_delivered_at',
@@ -258,9 +261,12 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
             return [$row->id, $reference, $code];
         });
         try {
-            $this->channel->deliver($plan, $pending[0], $purpose, $pending[2], $pending[1]);
+            $reference = InstallationOwnerDeliveryReference::fromString($pending[1])->value;
+            $this->channel->deliver($plan, $pending[0], $purpose, $pending[2], $reference);
         } catch (Throwable $exception) {
             throw new InvalidArgumentException('Installation OTP delivery outcome unavailable.', previous: $exception);
+        } finally {
+            self::clearSensitive($pending[2]);
         }
         $deliveredColumn = $this->otpDeliveryColumns($purpose)[2];
         if (DB::table('installation_owner_setups')->where('id', $pending[0])->whereNull('closed_at')
@@ -481,6 +487,13 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
     {
         if (DB::transactionLevel() !== 0) {
             throw new InvalidArgumentException('Independent setup transaction required.');
+        }
+    }
+
+    private static function clearSensitive(string &$value): void
+    {
+        if (function_exists('sodium_memzero')) {
+            sodium_memzero($value);
         }
     }
 }

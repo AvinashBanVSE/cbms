@@ -22,7 +22,7 @@ final class FailClosedInstallationOwnerChannel implements InstallationOwnerChann
     }
 
     public function deliver(InstallationStagingPlan $plan, string $setup, string $purpose,
-        #[SensitiveParameter] string $value, ?string $deliveryReference = null): void
+        #[SensitiveParameter] string $value, string $deliveryReference): void
     {
         throw new InvalidArgumentException('Protected owner delivery route unavailable.');
     }

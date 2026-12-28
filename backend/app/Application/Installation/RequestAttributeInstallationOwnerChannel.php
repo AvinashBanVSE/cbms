@@ -33,7 +33,7 @@ final readonly class RequestAttributeInstallationOwnerChannel implements Install
         string $setup,
         string $purpose,
         #[SensitiveParameter] string $value,
-        ?string $deliveryReference = null,
+        string $deliveryReference,
     ): void {
         $this->channel()->deliver($plan, $setup, $purpose, $value, $deliveryReference);
     }

@@ -25,6 +25,6 @@ interface InstallationOwnerChannel
         string $setup,
         string $purpose,
         #[SensitiveParameter] string $value,
-        ?string $deliveryReference = null,
+        string $deliveryReference,
     ): void;
 }
