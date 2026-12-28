@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Installation;
 
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 
@@ -26,6 +28,10 @@ final readonly class RequestAttributeProtectedInstallationContext implements Pro
 
     private function context(): ProtectedInstallationContext
     {
+        $ingress = $this->request->attributes->get(RequestAttributeTrustedIngressProvider::ATTRIBUTE);
+        if (! $ingress instanceof CanonicalIngress || $ingress->kind !== 'platform') {
+            throw new InvalidArgumentException('Protected installation ingress unavailable.');
+        }
         $context = $this->request->attributes->get(self::ATTRIBUTE);
         if (! $context instanceof ProtectedInstallationContext || $context === $this) {
             throw new InvalidArgumentException('Protected installation context unavailable.');

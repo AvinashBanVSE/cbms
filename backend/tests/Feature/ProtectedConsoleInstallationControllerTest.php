@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\InstallationAttempt;
 use App\Application\Installation\InstallationAttemptStatus;
@@ -435,6 +436,20 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         $adapter = new RequestAttributeProtectedInstallationContext($request);
 
         $this->expectExceptionMessage('Protected installation context unavailable.');
+        $adapter->operatorReference();
+    }
+
+    public function test_installation_context_adapter_rejects_non_platform_ingress_before_disclosing_context(): void
+    {
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::never())->method('operatorReference');
+        $request = Request::create('/api/v1/protected-console/'.CanonicalIdentifier::generate()->value.'/installation/begin');
+        $request->attributes->set(RequestAttributeTrustedIngressProvider::ATTRIBUTE,
+            CanonicalIngress::fromVerifiedMapping('provider.cbmsys.in', 'provider.cbmsys.in', 'provider', 1));
+        $request->attributes->set(RequestAttributeProtectedInstallationContext::ATTRIBUTE, $context);
+        $adapter = new RequestAttributeProtectedInstallationContext($request);
+
+        $this->expectExceptionMessage('Protected installation ingress unavailable.');
         $adapter->operatorReference();
     }
 
