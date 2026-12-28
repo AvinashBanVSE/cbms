@@ -6,6 +6,7 @@ namespace App\Application\Support;
 
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -58,7 +59,7 @@ final readonly class SupportMetricsReader
             'backlog' => $this->backlog($allTickets, $statesAtCutoff, $toAt),
             'sla' => $sla,
             'first_response' => $this->firstResponse($sla),
-            'mean_resolution' => $this->meanResolution($sla),
+            'mean_resolution' => $this->meanResolution($scopeReference, $fromAt, $toAt),
             'reopen_rate' => $this->reopenRate($windowTicketIds, $fromAt, $toAt),
             'escalation_rate' => $this->escalationRate($windowTicketIds, $fromAt, $toAt, $submitted),
             'satisfaction' => $this->satisfaction($windowTicketIds, $fromAt, $toAt),
@@ -139,17 +140,33 @@ final readonly class SupportMetricsReader
             ?? $this->emptySlaMetric();
     }
 
-    /** @param array<string,array<string,int|float|null>> $sla
-     * @return array{measured:int,mean_elapsed_seconds:float|null}
-     */
-    private function meanResolution(array $sla): array
+    /** @return array{measured:int,mean_elapsed_seconds:float|null} */
+    private function meanResolution(string $scopeReference, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $resolution = $sla[SupportSlaCycleType::Resolution->value] ?? $this->emptySlaMetric();
+        $elapsed = DB::table('support_ticket_sla_measurements as measurement')
+            ->join('support_tickets as ticket', 'ticket.id', '=', 'measurement.ticket_id')
+            ->where('ticket.scope_reference', $scopeReference)
+            ->where('measurement.cycle_type', SupportSlaCycleType::Resolution->value)
+            ->whereIn('measurement.outcome', [
+                SupportSlaMeasurementOutcome::Met->value,
+                SupportSlaMeasurementOutcome::Breached->value,
+            ])
+            ->whereBetween('measurement.event_at', [$from, $to])
+            ->whereNotNull('measurement.elapsed_seconds')
+            ->whereExists(function (Builder $query): void {
+                $query->select(DB::raw('1'))
+                    ->from('support_ticket_history as history')
+                    ->whereColumn('history.ticket_id', 'measurement.ticket_id')
+                    ->where('history.to_state', SupportTicketState::Resolved->value)
+                    ->whereColumn('history.recorded_at', '<=', 'measurement.event_at');
+            })
+            ->pluck('measurement.elapsed_seconds')
+            ->map(static fn (mixed $value): int => (int) $value)
+            ->all();
 
         return [
-            'measured' => (int) ($resolution['measured'] ?? 0),
-            'mean_elapsed_seconds' => isset($resolution['mean_elapsed_seconds'])
-                ? (float) $resolution['mean_elapsed_seconds'] : null,
+            'measured' => count($elapsed),
+            'mean_elapsed_seconds' => $elapsed === [] ? null : round(array_sum($elapsed) / count($elapsed), 2),
         ];
     }
 

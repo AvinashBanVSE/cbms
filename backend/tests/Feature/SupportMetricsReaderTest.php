@@ -64,8 +64,8 @@ final class SupportMetricsReaderTest extends TestCase
         self::assertSame(1, $snapshot['sla']['first_meaningful_response']['unknown']);
         self::assertNull($snapshot['sla']['first_meaningful_response']['compliance_percent']);
         self::assertSame(1, $snapshot['first_response']['unknown']);
-        self::assertSame(2, $snapshot['mean_resolution']['measured']);
-        self::assertSame(180.0, $snapshot['mean_resolution']['mean_elapsed_seconds']);
+        self::assertSame(1, $snapshot['mean_resolution']['measured']);
+        self::assertSame(240.0, $snapshot['mean_resolution']['mean_elapsed_seconds']);
         self::assertSame(1, $snapshot['reopen_rate']['numerator']);
         self::assertSame(1, $snapshot['reopen_rate']['denominator']);
         self::assertSame(50.0, $snapshot['escalation_rate']['percent']);
