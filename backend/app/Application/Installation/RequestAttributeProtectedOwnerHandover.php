@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Installation;
 
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -17,6 +19,7 @@ final readonly class RequestAttributeProtectedOwnerHandover implements Protected
 
     public function assertVerifiedSubject(CanonicalIdentifier $target, CanonicalIdentifier $account): void
     {
+        $this->requirePlatformIngress();
         $handover = $this->handover();
         if ($handover === $this) {
             throw new InvalidArgumentException('Protected owner handover unavailable.');
@@ -26,6 +29,7 @@ final readonly class RequestAttributeProtectedOwnerHandover implements Protected
 
     public function recordAuthorizedDisclosure(CanonicalIdentifier $target, CanonicalIdentifier $account): void
     {
+        $this->requirePlatformIngress();
         $handover = $this->handover();
         if ($handover === $this) {
             throw new InvalidArgumentException('Protected owner handover unavailable.');
@@ -41,5 +45,13 @@ final readonly class RequestAttributeProtectedOwnerHandover implements Protected
         }
 
         return $handover;
+    }
+
+    private function requirePlatformIngress(): void
+    {
+        $ingress = $this->request->attributes->get(RequestAttributeTrustedIngressProvider::ATTRIBUTE);
+        if (! $ingress instanceof CanonicalIngress || $ingress->kind !== 'platform') {
+            throw new InvalidArgumentException('Protected console ingress unavailable.');
+        }
     }
 }

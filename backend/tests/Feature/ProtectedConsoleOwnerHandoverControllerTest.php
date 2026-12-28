@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedOwnerHandover;
@@ -91,11 +93,29 @@ final class ProtectedConsoleOwnerHandoverControllerTest extends TestCase
         $handover->expects(self::once())->method('assertVerifiedSubject')->with($target, $account);
         $handover->expects(self::once())->method('recordAuthorizedDisclosure')->with($target, $account);
         $request = Request::create('/api/v1/protected-console/'.$target->value.'/owner-code');
+        $request->attributes->set(RequestAttributeTrustedIngressProvider::ATTRIBUTE,
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1));
         $request->attributes->set(RequestAttributeProtectedOwnerHandover::ATTRIBUTE, $handover);
 
         $adapter = new RequestAttributeProtectedOwnerHandover($request);
         $adapter->assertVerifiedSubject($target, $account);
         $adapter->recordAuthorizedDisclosure($target, $account);
+    }
+
+    public function test_request_attribute_handover_rejects_non_platform_ingress_before_disclosure(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $handover = $this->createMock(ProtectedOwnerHandover::class);
+        $handover->expects(self::never())->method('assertVerifiedSubject');
+        $handover->expects(self::never())->method('recordAuthorizedDisclosure');
+        $request = Request::create('/api/v1/protected-console/'.$target->value.'/owner-code');
+        $request->attributes->set(RequestAttributeTrustedIngressProvider::ATTRIBUTE,
+            CanonicalIngress::fromVerifiedMapping('provider.cbmsys.in', 'provider.cbmsys.in', 'provider', 1));
+        $request->attributes->set(RequestAttributeProtectedOwnerHandover::ATTRIBUTE, $handover);
+
+        $this->expectExceptionMessage('Protected console ingress unavailable.');
+        (new RequestAttributeProtectedOwnerHandover($request))->assertVerifiedSubject($target, $account);
     }
 
     public function test_owner_code_route_fails_closed_without_a_prequalified_console_edge(): void
