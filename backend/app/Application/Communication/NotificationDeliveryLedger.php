@@ -24,6 +24,7 @@ final class NotificationDeliveryLedger
         ?CarbonImmutable $validUntil,
         CanonicalIdentifier $actor,
         string $reason,
+        ?CanonicalIdentifier $intent = null,
     ): void {
         $this->requireTransaction();
         $this->requireReference($recipientReference, 150, 'Notification delivery recipient is unavailable.');
@@ -35,19 +36,24 @@ final class NotificationDeliveryLedger
             ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
         if ($existing !== null) {
             if ($existing->id !== $delivery->value || $existing->recipient_reference !== $recipientReference
-                || $existing->purpose !== $purpose || $existing->channel !== $channel) {
+                || $existing->purpose !== $purpose || $existing->channel !== $channel
+                || $existing->source_occurrence_id !== $occurrence?->value
+                || $existing->policy_version_id !== $policyVersion?->value
+                || $existing->source_intent_id !== $intent?->value) {
                 throw new InvalidArgumentException('Notification delivery idempotency binding conflicts.');
             }
 
             return;
         }
+        $this->validateIntentBinding($intent, $occurrence, $policyVersion);
         if (DB::table('communication_notification_deliveries')->where('id', $delivery->value)->exists()) {
             throw new InvalidArgumentException('Notification delivery identity already exists.');
         }
         $now = now();
         DB::table('communication_notification_deliveries')->insert([
             'id' => $delivery->value, 'source_occurrence_id' => $occurrence?->value,
-            'policy_version_id' => $policyVersion?->value, 'recipient_reference' => $recipientReference,
+            'policy_version_id' => $policyVersion?->value, 'source_intent_id' => $intent?->value,
+            'recipient_reference' => $recipientReference,
             'purpose' => $purpose, 'channel' => $channel, 'state' => NotificationDeliveryState::Pending->value,
             'idempotency_key' => $idempotencyKey, 'revision' => 1, 'suppression_reason' => null,
             'claimed_by' => null, 'claimed_until' => null, 'actor_reference' => $actor->value,
@@ -55,7 +61,8 @@ final class NotificationDeliveryLedger
         ]);
         $this->deliveryHistory($delivery->value, 1, null, NotificationDeliveryState::Pending->value,
             $actor, $reason, $this->deliverySnapshot($delivery->value, $occurrence?->value, $policyVersion?->value,
-                $recipientReference, $purpose, $channel, NotificationDeliveryState::Pending->value, 1));
+                $intent?->value, $recipientReference, $purpose, $channel,
+                NotificationDeliveryState::Pending->value, 1));
     }
 
     public function claimPending(
@@ -251,18 +258,37 @@ final class NotificationDeliveryLedger
     private function rowSnapshot(object $row, string $state, int $revision): array
     {
         return ['id' => $row->id, 'source_occurrence_id' => $row->source_occurrence_id,
-            'policy_version_id' => $row->policy_version_id, 'recipient_reference' => $row->recipient_reference,
+            'policy_version_id' => $row->policy_version_id, 'source_intent_id' => $row->source_intent_id,
+            'recipient_reference' => $row->recipient_reference,
             'purpose' => $row->purpose, 'channel' => $row->channel, 'state' => $state,
             'idempotency_key' => $row->idempotency_key, 'revision' => $revision];
     }
 
     /** @return array<string,mixed> */
-    private function deliverySnapshot(string $id, ?string $occurrence, ?string $policyVersion, string $recipient,
-        string $purpose, string $channel, string $state, int $revision): array
+    private function deliverySnapshot(string $id, ?string $occurrence, ?string $policyVersion, ?string $intent,
+        string $recipient, string $purpose, string $channel, string $state, int $revision): array
     {
         return ['id' => $id, 'source_occurrence_id' => $occurrence, 'policy_version_id' => $policyVersion,
-            'recipient_reference' => $recipient, 'purpose' => $purpose, 'channel' => $channel,
+            'source_intent_id' => $intent, 'recipient_reference' => $recipient, 'purpose' => $purpose,
+            'channel' => $channel,
             'state' => $state, 'revision' => $revision];
+    }
+
+    private function validateIntentBinding(?CanonicalIdentifier $intent, ?CanonicalIdentifier $occurrence,
+        ?CanonicalIdentifier $policyVersion): void
+    {
+        if ($intent === null) {
+            return;
+        }
+        if ($occurrence === null || $policyVersion === null) {
+            throw new InvalidArgumentException('Notification delivery intent binding is incomplete.');
+        }
+        $row = DB::table('communication_notification_intents')->where('id', $intent->value)
+            ->lockForUpdate()->first();
+        if ($row === null || $row->state !== NotificationIntentState::Processing->value
+            || $row->occurrence_id !== $occurrence->value || $row->policy_version_id !== $policyVersion->value) {
+            throw new InvalidArgumentException('Processing notification intent binding is unavailable.');
+        }
     }
 
     /** @param array<string,mixed> $snapshot */

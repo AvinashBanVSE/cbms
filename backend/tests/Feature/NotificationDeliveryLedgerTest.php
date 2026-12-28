@@ -8,6 +8,7 @@ use App\Application\Communication\NotificationDeliveryAttemptOutcome;
 use App\Application\Communication\NotificationDeliveryAttemptState;
 use App\Application\Communication\NotificationDeliveryLedger;
 use App\Application\Communication\NotificationDeliveryState;
+use App\Application\Communication\NotificationTimingLedger;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -48,5 +49,32 @@ final class NotificationDeliveryLedgerTest extends TestCase
         (new NotificationDeliveryLedger())->transitionAttempt(
             CanonicalIdentifier::generate(), 1, NotificationDeliveryAttemptState::Closed, null,
             CanonicalIdentifier::generate(), 'invalid terminal attempt');
+    }
+
+    public function test_delivery_materialization_requires_the_processing_intent_binding(): void
+    {
+        $timing = new NotificationTimingLedger();
+        $ledger = new NotificationDeliveryLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        DB::transaction(function () use ($timing, $ledger, $occurrence, $intent, $policy, $delivery, $actor): void {
+            $timing->materializeOccurrence($occurrence, $policy, 'bound-schedule-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $actor,
+                'materialize bound occurrence');
+            $timing->claimOccurrence($occurrence, $actor, CarbonImmutable::now()->addMinute(),
+                'claim bound occurrence');
+            $timing->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'bound-intent-key', $actor, 'materialize bound intent');
+            $timing->claimIntent($intent, $actor, CarbonImmutable::now()->addMinute(),
+                'claim bound intent');
+            $ledger->materializePending($delivery, $occurrence, $policy, 'recipient-reference',
+                'account.security', 'email', 'bound-delivery-key', CarbonImmutable::now()->addHour(),
+                $actor, 'materialize bound delivery', $intent);
+            self::assertSame($intent->value, DB::table('communication_notification_deliveries')
+                ->where('id', $delivery->value)->value('source_intent_id'));
+        });
     }
 }
