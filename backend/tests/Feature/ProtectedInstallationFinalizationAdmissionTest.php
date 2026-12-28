@@ -501,4 +501,17 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             self::assertSame(0, DB::table('user_masters')->where('id', $plan->accountSubject->value)->count());
         }
     }
+
+    public function test_credential_material_rejects_a_future_totp_step(): void
+    {
+        $this->expectExceptionMessage('Protected installation credential material is unavailable.');
+
+        new ProtectedInstallationCredentialMaterial(
+            password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID),
+            CarbonImmutable::now()->subSecond(),
+            Crypt::encryptString(random_bytes(20)),
+            intdiv(CarbonImmutable::now()->getTimestamp(), 30) + 1,
+            CarbonImmutable::now()->subSecond(),
+        );
+    }
 }

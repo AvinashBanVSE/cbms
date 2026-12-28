@@ -164,7 +164,7 @@ final class ProtectedInstallationFinalizationWriter
                     $totpSecret = null;
                     try {
                         $totpSecret = Crypt::decryptString($material->encryptedTotpSecret);
-                        if ($totpSecret === '') {
+                        if (strlen($totpSecret) !== 20) {
                             throw new InvalidArgumentException('Protected installation authenticator is unavailable.');
                         }
                         DB::table('totp_authenticators')->insert([

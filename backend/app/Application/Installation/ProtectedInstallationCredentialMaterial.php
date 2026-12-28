@@ -24,6 +24,7 @@ final readonly class ProtectedInstallationCredentialMaterial
     ) {
         if (trim($passwordHash) === '' || password_get_info($passwordHash)['algoName'] === 'unknown'
             || trim($encryptedTotpSecret) === '' || $totpLastStep < 0
+            || $totpLastStep > intdiv(CarbonImmutable::now()->getTimestamp(), 30)
             || $passwordEstablishedAt->isFuture() || $totpEnrolledAt->isFuture()) {
             throw new InvalidArgumentException('Protected installation credential material is unavailable.');
         }
