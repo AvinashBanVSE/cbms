@@ -11,6 +11,7 @@ use App\Application\Installation\InstallationSecretVerification;
 use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
+use App\Application\Installation\ProtectedInstallationFinalizationAdmission;
 use App\Application\Installation\ProtectedInstallationStagingContract;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +30,7 @@ final class ProtectedConsoleInstallationController extends Controller
         private readonly ProtectedInstallationStagingContract $staging,
         private readonly ProtectedInstallationContext $context,
         private readonly TrustedIngressProvider $ingress,
+        private readonly ProtectedInstallationFinalizationAdmission $finalization,
     ) {}
 
     public function begin(Request $request, string $target): JsonResponse
@@ -167,6 +169,37 @@ final class ProtectedConsoleInstallationController extends Controller
             'generation' => $reconciliation->generation,
             'input_fingerprint' => $reconciliation->inputFingerprint,
             'reconciled_at' => $reconciliation->reconciledAt->toIso8601String(),
+            'serving' => false,
+        ]);
+    }
+
+    /**
+     * Performs the exact protected confirmation and admission boundary only.
+     * The default readiness composition fails closed; this endpoint never
+     * creates an installed portal, consumes a secret, or enables serving.
+     */
+    public function finalizeAdmission(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'request_key' => ['required', 'string', 'max:255'],
+            'confirmation' => ['required', 'string', 'max:255'],
+        ]);
+        [$plan, $verification] = $this->prepareStage($request, $target);
+        $reconciliation = $this->staging->reconcile($plan, $verification);
+        $admission = $this->finalization->admit(
+            $plan,
+            $reconciliation,
+            $this->string($data, 'confirmation'),
+            $this->string($data, 'request_key'),
+        );
+
+        return response()->json([
+            'target' => $admission->target->value,
+            'secret_id' => $admission->secretId,
+            'generation' => $admission->generation,
+            'input_fingerprint' => $admission->inputFingerprint,
+            'confirmation_fingerprint' => $admission->confirmationFingerprint,
+            'admitted_at' => $admission->admittedAt->toIso8601String(),
             'serving' => false,
         ]);
     }

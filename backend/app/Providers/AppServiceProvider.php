@@ -35,6 +35,7 @@ use App\Application\Execution\OperationRegistry;
 use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\DeploymentSecretVerifier;
+use App\Application\Installation\FailClosedProtectedInstallationFinalizationReadiness;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\MainPortalOperationalOverview;
 use App\Application\Installation\MainPortalOperationalOverviewContract;
@@ -44,6 +45,7 @@ use App\Application\Installation\ProtectedConsoleSessionRevocationContract;
 use App\Application\Installation\ProtectedInstallationAttempt;
 use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
+use App\Application\Installation\ProtectedInstallationFinalizationReadiness;
 use App\Application\Installation\ProtectedInstallationStaging;
 use App\Application\Installation\ProtectedInstallationStagingContract;
 use App\Application\Installation\ProtectedOwnerHandover;
@@ -121,6 +123,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(TrustedIngressProvider::class, RequestAttributeTrustedIngressProvider::class);
         $this->app->bind(ProtectedConsoleAuthority::class, RequestAttributeProtectedConsoleAuthority::class);
         $this->app->bind(ProtectedInstallationContext::class, RequestAttributeProtectedInstallationContext::class);
+        $this->app->bind(ProtectedInstallationFinalizationReadiness::class,
+            FailClosedProtectedInstallationFinalizationReadiness::class);
         $this->app->bind(ProtectedInstallationAttemptContract::class, ProtectedInstallationAttempt::class);
         $this->app->bind(ProtectedInstallationStagingContract::class, ProtectedInstallationStaging::class);
         $this->app->bind(ProtectedConsoleSessionRevocationContract::class, RequestAttributeProtectedConsoleSessionRevocation::class);

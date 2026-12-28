@@ -9,12 +9,14 @@ use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\InstallationAttempt;
 use App\Application\Installation\InstallationAttemptStatus;
+use App\Application\Installation\InstallationFinalizationAdmission;
 use App\Application\Installation\InstallationInput;
 use App\Application\Installation\InstallationSecretVerification;
 use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\InstallationStagingReconciliation;
 use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
+use App\Application\Installation\ProtectedInstallationFinalizationAdmission;
 use App\Application\Installation\ProtectedInstallationStagingContract;
 use App\Application\Installation\RequestAttributeProtectedInstallationContext;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -397,6 +399,70 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
             'input_fingerprint' => $plan->inputFingerprint,
             'reconciled_at' => $reconciled->reconciledAt->toIso8601String(), 'serving' => false,
         ])->assertJsonMissingPath('secret')->assertJsonMissingPath('verifier_reference');
+    }
+
+    public function test_finalize_admission_route_binds_confirmation_and_returns_only_non_serving_admission(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $owner = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $verification = new InstallationSecretVerification($target, CanonicalIdentifier::generate()->value, 2, 'qualified-operator');
+        $plan = new InstallationStagingPlan(
+            $target, $verification->secretId, 2, 'qualified-operator',
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
+            'console-authorization', 'Example Legal', 'Private Limited', 'Trading name', 'verified-association',
+            [$owner], $account, 'owner@example.test', 'both_required', hash('sha256', 'installation-input'),
+        );
+        $reconciled = new InstallationStagingReconciliation(
+            $target, $verification->secretId, 2, $plan->inputFingerprint, CarbonImmutable::now(),
+        );
+        $admission = new InstallationFinalizationAdmission(
+            $target, $verification->secretId, 2, $plan->inputFingerprint, hash('sha256', 'confirmation'), CarbonImmutable::now(),
+        );
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::once())->method('verify')->willReturn($verification);
+        $staging = $this->createMock(ProtectedInstallationStagingContract::class);
+        $staging->expects(self::once())->method('prepare')->willReturn($plan);
+        $staging->expects(self::once())->method('reconcile')->with($plan, $verification)->willReturn($reconciled);
+        $finalization = $this->createMock(ProtectedInstallationFinalizationAdmission::class);
+        $finalization->expects(self::once())->method('admit')->with(
+            $plan, $reconciled, 'Confirm exact protected installation target', 'finalization-request-01',
+        )->willReturn($admission);
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->method('operatorReference')->willReturn('qualified-operator');
+        $context->method('verifierKey')->willReturn('protected-verifier-key');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->willReturn($plan->ingress);
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationStagingContract::class, $staging);
+        $this->app->instance(ProtectedInstallationFinalizationAdmission::class, $finalization);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/finalize-admission', [
+            'secret' => 'one-time-installation-secret', 'request_key' => 'finalization-request-01',
+            'confirmation' => 'Confirm exact protected installation target',
+            'operator_authorization' => 'console-authorization', 'legal_name' => 'Example Legal',
+            'legal_form' => 'Private Limited', 'professional_name' => 'Trading name',
+            'professional_association_reference' => 'verified-association', 'owners' => [$owner->value],
+            'account_subject' => $account->value, 'email' => 'owner@example.test', 'credential_mode' => 'both_required',
+        ])->assertOk()->assertJsonPath('target', $target->value)
+            ->assertJsonPath('secret_id', $verification->secretId)
+            ->assertJsonPath('input_fingerprint', $plan->inputFingerprint)
+            ->assertJsonPath('confirmation_fingerprint', $admission->confirmationFingerprint)
+            ->assertJsonPath('serving', false)
+            ->assertJsonMissingPath('confirmation');
+    }
+
+    public function test_finalize_admission_route_fails_closed_without_trusted_platform_ingress(): void
+    {
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('verify');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+
+        $this->postJson('/api/v1/protected-console/'.CanonicalIdentifier::generate()->value.'/installation/finalize-admission', [
+            'request_key' => 'finalization-request-01', 'confirmation' => 'Confirm exact protected installation target',
+        ])->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
     }
 
     public function test_status_route_exposes_no_secret_or_verifier_material(): void
