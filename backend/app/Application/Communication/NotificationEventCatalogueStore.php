@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use JsonException;
+
+/** Persists development-registered event definitions without activating notification processing. */
+final readonly class NotificationEventCatalogueStore
+{
+    public function __construct(private AuthorityChangeGuard $authority) {}
+
+    public function register(
+        string $code,
+        string $friendlyName,
+        string $description,
+        NotificationEventDefinitionContract $contract,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($code, $friendlyName, $description, $contract, $actor, $reason): CanonicalIdentifier {
+            $this->validateMetadata($code, $friendlyName, $description, $reason);
+            SecurityChangeFence::acquire();
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['notification-event:'.$code]);
+            $definition = $contract->toArray();
+            $definitionJson = $contract->canonicalJson();
+            $existing = DB::table('communication_event_definitions')->where('code', $code)->lockForUpdate()->first();
+            if ($existing !== null) {
+                if (! is_string($existing->id ?? null) || ! is_string($existing->definition ?? null)
+                    || ! is_string($existing->friendly_name ?? null) || ! is_string($existing->description ?? null)
+                    || $existing->friendly_name !== $friendlyName || $existing->description !== $description
+                    || $this->decode($existing->definition) !== $definition) {
+                    throw new InvalidArgumentException('Notification event definition conflicts with its stable code.');
+                }
+
+                return CanonicalIdentifier::fromString($existing->id);
+            }
+            $id = CanonicalIdentifier::generate();
+            $after = ['id' => $id->value, 'code' => $code, 'friendly_name' => $friendlyName,
+                'description' => $description, 'definition' => $definition,
+                'state' => NotificationEventDefinitionState::Draft->value, 'revision' => 1];
+            $this->authority->verify('notification_event_definitions.register', $actor, [], $after, $reason);
+            DB::table('communication_event_definitions')->insert([
+                'id' => $id->value, 'code' => $code, 'friendly_name' => $friendlyName,
+                'description' => $description, 'definition' => $definitionJson,
+                'state' => NotificationEventDefinitionState::Draft->value, 'revision' => 1,
+                'actor_reference' => $actor->value, 'reason' => $reason, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->appendHistory($id->value, 1, 'registered', null,
+                NotificationEventDefinitionState::Draft->value, $actor, $reason, $after);
+
+            return $id;
+        }, 3);
+    }
+
+    public function editDraft(
+        CanonicalIdentifier $event,
+        int $expectedRevision,
+        string $friendlyName,
+        string $description,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($event, $expectedRevision, $friendlyName, $description, $actor, $reason): int {
+            $this->validateMetadata('event', $friendlyName, $description, $reason);
+            SecurityChangeFence::acquire();
+            $row = $this->lock($event);
+            if ($row['revision'] !== $expectedRevision
+                || NotificationEventDefinitionState::from($row['state']) !== NotificationEventDefinitionState::Draft) {
+                throw new InvalidArgumentException('Notification event definition is unavailable or stale.');
+            }
+            $revision = $expectedRevision + 1;
+            $after = [...$row, 'friendly_name' => $friendlyName, 'description' => $description, 'revision' => $revision];
+            $this->authority->verify('notification_event_definitions.edit_draft', $actor, $row, $after, $reason);
+            $this->appendHistory($row['id'], $revision, 'edited', $row['state'], $row['state'], $actor, $reason, $after);
+            DB::table('communication_event_definitions')->where('id', $row['id'])->update([
+                'friendly_name' => $friendlyName, 'description' => $description, 'revision' => $revision,
+                'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
+            ]);
+
+            return $revision;
+        }, 3);
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function history(CanonicalIdentifier $event, CanonicalIdentifier $actor, string $reason): array
+    {
+        return DB::transaction(function () use ($event, $actor, $reason): array {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $this->lock($event);
+            $this->authority->verify('notification_event_definitions.view_history', $actor, [],
+                ['event_id' => $event->value], $reason);
+            return DB::table('communication_event_definition_history')->where('event_definition_id', $event->value)
+                ->orderBy('revision')->get()->map(function (object $row): array {
+                    if (! is_numeric($row->revision ?? null) || ! is_string($row->action ?? null)
+                        || ! is_string($row->to_state ?? null) || ! is_string($row->actor_reference ?? null)
+                        || ! is_string($row->reason ?? null) || ! is_string($row->snapshot ?? null)) {
+                        throw new InvalidArgumentException('Notification event definition history is corrupt.');
+                    }
+                    $from = $row->from_state ?? null;
+                    if ($from !== null && ! is_string($from)) {
+                        throw new InvalidArgumentException('Notification event definition history is corrupt.');
+                    }
+                    return ['revision' => (int) $row->revision, 'action' => $row->action, 'from_state' => $from,
+                        'to_state' => $row->to_state, 'actor_reference' => $row->actor_reference,
+                        'reason' => $row->reason, 'snapshot' => $this->decode($row->snapshot)];
+                })->all();
+        }, 3);
+    }
+
+    /** @return array{id:string,code:string,friendly_name:string,description:string,definition:array<string,mixed>,state:string,revision:int} */
+    private function lock(CanonicalIdentifier $event): array
+    {
+        $row = DB::table('communication_event_definitions')->where('id', $event->value)->lockForUpdate()->first();
+        if ($row === null || ! is_string($row->id ?? null) || ! is_string($row->code ?? null)
+            || ! is_string($row->friendly_name ?? null) || ! is_string($row->description ?? null)
+            || ! is_string($row->definition ?? null) || ! is_string($row->state ?? null)
+            || ! is_numeric($row->revision ?? null)) {
+            throw new InvalidArgumentException('Notification event definition is unavailable.');
+        }
+        return ['id' => $row->id, 'code' => $row->code, 'friendly_name' => $row->friendly_name,
+            'description' => $row->description, 'definition' => $this->decode($row->definition),
+            'state' => $row->state, 'revision' => (int) $row->revision];
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function appendHistory(string $event, int $revision, string $action, ?string $from, string $to,
+        CanonicalIdentifier $actor, string $reason, array $snapshot): void
+    {
+        DB::table('communication_event_definition_history')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'event_definition_id' => $event,
+            'revision' => $revision, 'action' => $action, 'from_state' => $from, 'to_state' => $to,
+            'actor_reference' => $actor->value, 'reason' => $reason,
+            'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'recorded_at' => now(),
+        ]);
+    }
+
+    private function validateMetadata(string $code, string $friendlyName, string $description, string $reason): void
+    {
+        if (preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $code) !== 1
+            || $friendlyName === '' || trim($friendlyName) !== $friendlyName || mb_strlen($friendlyName) > 150
+            || $description === '' || trim($description) !== $description || mb_strlen($description) > 500) {
+            throw new InvalidArgumentException('Notification event metadata is invalid.');
+        }
+        $this->requireReason($reason);
+    }
+
+    private function requireReason(string $reason): void
+    {
+        if ($reason === '' || trim($reason) !== $reason || mb_strlen($reason) > 500) {
+            throw new InvalidArgumentException('Notification event operation reason is invalid.');
+        }
+    }
+
+    /** @return array<string,mixed> */
+    private function decode(string $json): array
+    {
+        try {
+            $decoded = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Notification event definition is corrupt.', previous: $exception);
+        }
+        if (! is_array($decoded) || array_is_list($decoded)) {
+            throw new InvalidArgumentException('Notification event definition is corrupt.');
+        }
+        foreach ($decoded as $key => $value) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Notification event definition is corrupt.');
+            }
+        }
+
+        return $decoded;
+    }
+}

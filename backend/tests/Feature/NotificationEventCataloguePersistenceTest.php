@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Communication\NotificationEventCatalogueStore;
+use App\Application\Communication\NotificationEventDefinitionContract;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class NotificationEventCataloguePersistenceTest extends TestCase implements AuthorityChangeGuard
+{
+    use DatabaseTransactions;
+
+    /** @var list<string> */
+    private array $operations = [];
+
+    public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+    {
+        SecurityChangeFence::assertHeld();
+        self::assertNotNull($actor);
+        self::assertNotSame('', trim($reason));
+        $this->operations[] = $operation;
+    }
+
+    public function test_event_registration_is_idempotent_and_keeps_the_definition_in_draft(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new NotificationEventCatalogueStore($this);
+        $contract = $this->contract();
+        $first = $store->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $contract, $actor, 'register owner event');
+        $second = $store->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $contract, $actor, 'repeat owner event registration');
+
+        self::assertSame($first->value, $second->value);
+        self::assertSame('draft', DB::table('communication_event_definitions')->where('id', $first->value)->value('state'));
+        self::assertSame(1, DB::table('communication_event_definition_history')->where('event_definition_id', $first->value)->count());
+        self::assertSame(['notification_event_definitions.register'], $this->operations);
+    }
+
+    public function test_conflicting_code_cannot_replace_a_registered_producer_or_schema(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new NotificationEventCatalogueStore($this);
+        $store->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $this->contract(), $actor, 'register owner event');
+        try {
+            $store->register('account.owner.created', 'Owner created', 'Owner creation event',
+                new NotificationEventDefinitionContract('accounts', 'different.producer', ['main'], [
+                    'owner_id' => ['type' => 'uuid', 'classification' => 'sensitive', 'source' => 'accounts',
+                        'allowed_purposes' => ['account.security'], 'required' => true],
+                ], [], [], [], [], ['account.security'], 'sensitive'), $actor, 'replace owner producer');
+            self::fail('A conflicting event definition reused the stable machine code.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification event definition conflicts with its stable code.', $exception->getMessage());
+        }
+        self::assertSame(1, DB::table('communication_event_definitions')->count());
+    }
+
+    public function test_draft_metadata_edit_increments_revision_and_preserves_contract_identity(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new NotificationEventCatalogueStore($this);
+        $event = $store->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $this->contract(), $actor, 'register owner event');
+
+        self::assertSame(2, $store->editDraft($event, 1, 'Protected owner created',
+            'Protected owner creation event', $actor, 'clarify owner event metadata'));
+        self::assertSame(2, (int) DB::table('communication_event_definitions')->where('id', $event->value)->value('revision'));
+        self::assertSame(2, DB::table('communication_event_definition_history')->where('event_definition_id', $event->value)->count());
+        self::assertSame(['notification_event_definitions.register', 'notification_event_definitions.edit_draft'], $this->operations);
+    }
+
+    public function test_secret_fields_and_malformed_typed_fields_are_rejected_before_persistence(): void
+    {
+        $secret = fn (): NotificationEventDefinitionContract => new NotificationEventDefinitionContract(
+            'accounts', 'accounts.producer', ['main'], [
+                'password' => ['type' => 'text', 'classification' => 'sensitive', 'source' => 'accounts',
+                    'allowed_purposes' => ['account.security'], 'required' => true],
+            ], [], [], [], [], ['account.security'], 'sensitive');
+        try {
+            $secret();
+            self::fail('A secret event field was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+
+        try {
+            new NotificationEventDefinitionContract('accounts', 'accounts.producer', ['main'], [
+                'owner_id' => ['type' => 'unsupported', 'classification' => 'sensitive', 'source' => 'accounts',
+                    'allowed_purposes' => ['account.security'], 'required' => true],
+            ], [], [], [], [], ['account.security'], 'sensitive');
+            self::fail('An unsupported event field type was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+        self::assertSame(0, DB::table('communication_event_definitions')->count());
+    }
+
+    private function contract(): NotificationEventDefinitionContract
+    {
+        return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main', 'organization'], [
+            'owner_id' => ['type' => 'uuid', 'classification' => 'sensitive', 'source' => 'accounts',
+                'allowed_purposes' => ['account.security'], 'required' => true],
+            'account_name' => ['type' => 'text', 'classification' => 'normal', 'source' => 'accounts',
+                'allowed_purposes' => ['account.security'], 'required' => false],
+        ], ['account_name'], ['designated_administrator'], ['account_name'], ['security-notification'],
+            ['account.security'], 'sensitive');
+    }
+}

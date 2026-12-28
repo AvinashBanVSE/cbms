@@ -1,0 +1,237 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use InvalidArgumentException;
+use JsonException;
+
+/** Development-registered, provider-neutral contract for one notification event definition. */
+final readonly class NotificationEventDefinitionContract
+{
+    /** @var list<string> */
+    public array $contexts;
+
+    /** @var array<string,array{type:string,classification:string,source:string,allowed_purposes:list<string>,required:bool}> */
+    public array $fields;
+
+    /** @var list<string> */
+    public array $conditionFields;
+
+    /** @var list<string> */
+    public array $recipientCapabilities;
+
+    /** @var list<string> */
+    public array $templateFields;
+
+    /** @var list<string> */
+    public array $consumers;
+
+    /** @var list<string> */
+    public array $purposes;
+
+    /** @param array<array-key,mixed> $contexts
+     * @param array<array-key,mixed> $fields
+     * @param array<array-key,mixed> $conditionFields
+     * @param array<array-key,mixed> $recipientCapabilities
+     * @param array<array-key,mixed> $templateFields
+     * @param array<array-key,mixed> $consumers
+     * @param array<array-key,mixed> $purposes
+     */
+    public function __construct(
+        public string $source,
+        public string $producer,
+        array $contexts,
+        array $fields,
+        array $conditionFields,
+        array $recipientCapabilities,
+        array $templateFields,
+        array $consumers,
+        array $purposes,
+        public string $classification,
+    ) {
+        $this->source = self::identifier($source, 'Event source');
+        $this->producer = self::identifier($producer, 'Event producer');
+        $this->contexts = self::identifiers($contexts, 'Event contexts', requireOne: true);
+        $this->fields = self::fields($fields);
+        $this->conditionFields = self::identifiers($conditionFields, 'Event condition fields');
+        $this->recipientCapabilities = self::identifiers($recipientCapabilities, 'Event recipient capabilities');
+        $this->templateFields = self::identifiers($templateFields, 'Event template fields');
+        $this->consumers = self::identifiers($consumers, 'Event consumers');
+        $this->purposes = self::identifiers($purposes, 'Event purposes', requireOne: true);
+        if (! in_array($classification, ['normal', 'sensitive'], true)) {
+            throw new InvalidArgumentException('Event classification is unavailable.');
+        }
+    }
+
+    /** @return array<string,mixed> */
+    public function toArray(): array
+    {
+        return [
+            'source' => $this->source,
+            'producer' => $this->producer,
+            'contexts' => $this->contexts,
+            'fields' => $this->fields,
+            'condition_fields' => $this->conditionFields,
+            'recipient_capabilities' => $this->recipientCapabilities,
+            'template_fields' => $this->templateFields,
+            'consumers' => $this->consumers,
+            'purposes' => $this->purposes,
+            'classification' => $this->classification,
+        ];
+    }
+
+    public function canonicalJson(): string
+    {
+        try {
+            return json_encode(self::sort($this->toArray()), JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Event definition contract is unavailable.', previous: $exception);
+        }
+    }
+
+    /** @param array<string,mixed> $value */
+    public static function fromArray(array $value): self
+    {
+        return new self(
+            self::string($value['source'] ?? null),
+            self::string($value['producer'] ?? null),
+            self::arrayValue($value['contexts'] ?? null),
+            self::arrayValue($value['fields'] ?? null),
+            self::arrayValue($value['condition_fields'] ?? null),
+            self::arrayValue($value['recipient_capabilities'] ?? null),
+            self::arrayValue($value['template_fields'] ?? null),
+            self::arrayValue($value['consumers'] ?? null),
+            self::arrayValue($value['purposes'] ?? null),
+            self::string($value['classification'] ?? null),
+        );
+    }
+
+    private static function identifier(string $value, string $label): string
+    {
+        if (preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $value) !== 1) {
+            throw new InvalidArgumentException($label.' is unavailable.');
+        }
+
+        return $value;
+    }
+
+    /** @param array<array-key,mixed> $values
+     * @return list<string>
+     */
+    private static function identifiers(array $values, string $label, bool $requireOne = false): array
+    {
+        if (! array_is_list($values) || ($requireOne && $values === [])) {
+            throw new InvalidArgumentException($label.' are unavailable.');
+        }
+        $result = [];
+        foreach ($values as $value) {
+            if (! is_string($value)) {
+                throw new InvalidArgumentException($label.' are unavailable.');
+            }
+            $result[] = self::identifier($value, $label);
+        }
+        $result = array_values(array_unique($result));
+        sort($result);
+        if ($requireOne && $result === []) {
+            throw new InvalidArgumentException($label.' are unavailable.');
+        }
+
+        return $result;
+    }
+
+    /** @param array<array-key,mixed> $fields
+     * @return array<string,array{type:string,classification:string,source:string,allowed_purposes:list<string>,required:bool}>
+     */
+    private static function fields(array $fields): array
+    {
+        if (array_is_list($fields)) {
+            throw new InvalidArgumentException('Event fields are unavailable.');
+        }
+        $types = ['boolean', 'integer', 'decimal', 'monetary', 'text', 'enum', 'date', 'datetime',
+            'duration', 'uuid', 'reference', 'collection'];
+        $result = [];
+        foreach ($fields as $name => $definition) {
+            if (! is_string($name) || preg_match('/^[a-z][a-z0-9_.]{0,99}$/D', $name) !== 1
+                || ! is_array($definition) || array_is_list($definition)) {
+                throw new InvalidArgumentException('Event fields are unavailable.');
+            }
+            $type = $definition['type'] ?? null;
+            $classification = $definition['classification'] ?? null;
+            $source = $definition['source'] ?? null;
+            $purposes = $definition['allowed_purposes'] ?? null;
+            $required = $definition['required'] ?? false;
+            if (! is_string($type) || ! in_array($type, $types, true)
+                || ! is_string($classification) || ! in_array($classification, ['normal', 'sensitive'], true)
+                || ! is_string($source) || ! is_bool($required) || ! is_array($purposes)) {
+                throw new InvalidArgumentException('Event field contract is unavailable.');
+            }
+            $normalizedPurposes = self::identifiers($purposes, 'Event field purposes', requireOne: true);
+            if (self::containsProtectedKey($name) || self::containsProtectedKey($definition)) {
+                throw new InvalidArgumentException('Event field contract is unavailable.');
+            }
+            $result[$name] = ['type' => $type, 'classification' => $classification,
+                'source' => self::identifier($source, 'Event field source'),
+                'allowed_purposes' => $normalizedPurposes, 'required' => $required];
+        }
+        ksort($result);
+
+        return $result;
+    }
+
+    /** @param array<array-key,mixed> $value */
+    private static function containsProtectedKey(string|array $value): bool
+    {
+        if (is_string($value)) {
+            return in_array(strtolower($value), ['access_key', 'api_key', 'authorization', 'bearer',
+                'client_secret', 'credential', 'endpoint', 'password', 'private_key', 'secret', 'token', 'webhook'], true);
+        }
+        foreach ($value as $key => $nested) {
+            if (is_string($key) && self::containsProtectedKey($key)) {
+                return true;
+            }
+            if (is_array($nested) && self::containsProtectedKey($nested)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param array<string,mixed> $value
+     * @return array<string,mixed>
+     */
+    private static function sort(array $value): array
+    {
+        foreach ($value as $key => $nested) {
+            if (is_array($nested)) {
+                $value[$key] = array_is_list($nested)
+                    ? array_map(static fn (mixed $item): mixed => is_array($item) ? self::sort($item) : $item, $nested)
+                    : self::sort($nested);
+            }
+        }
+        ksort($value);
+
+        return $value;
+    }
+
+    private static function string(mixed $value): string
+    {
+        if (! is_string($value)) {
+            throw new InvalidArgumentException('Event definition contract is unavailable.');
+        }
+
+        return $value;
+    }
+
+    /** @return array<array-key,mixed> */
+    private static function arrayValue(mixed $value): array
+    {
+        if (! is_array($value)) {
+            throw new InvalidArgumentException('Event definition contract is unavailable.');
+        }
+
+        return $value;
+    }
+}
