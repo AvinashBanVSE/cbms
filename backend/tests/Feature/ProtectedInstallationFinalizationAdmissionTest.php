@@ -11,6 +11,7 @@ use App\Application\Execution\ExecutionTransaction;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\InstallationFinalizationAdmission;
 use App\Application\Installation\InstallationInput;
+use App\Application\Installation\InstallationReadinessEvidenceState;
 use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\InstallationStagingReconciliation;
 use App\Application\Installation\ProtectedConsoleAuthority;
@@ -18,8 +19,13 @@ use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedInstallationAttempt;
 use App\Application\Installation\ProtectedInstallationFinalizationAdmission;
 use App\Application\Installation\ProtectedInstallationFinalizationReadiness;
+use App\Application\Installation\ProtectedInstallationReadinessEvidence;
+use App\Application\Installation\ProtectedInstallationReadinessEvidenceProvider;
 use App\Application\Installation\ProtectedInstallationStaging;
+use App\Application\Installation\ValidatingProtectedInstallationFinalizationReadiness;
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -87,6 +93,82 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             new ExecutionTransaction(new EventRegistry),
             $readiness,
         );
+    }
+
+    /** @return array{0: InstallationStagingPlan, 1: InstallationStagingReconciliation} */
+    private function stagedPlan(): array
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-readiness-validator', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        [$input] = $this->input($target);
+        $plan = $this->staging()->prepare($input, $verification);
+
+        return [$plan, $this->staging()->reconcile($plan, $verification)];
+    }
+
+    private function evidence(
+        InstallationStagingPlan $plan,
+        InstallationStagingReconciliation $reconciliation,
+        ?InstallationReadinessEvidenceState $database = null,
+        ?CanonicalIdentifier $target = null,
+        ?string $operatorReference = null,
+    ): ProtectedInstallationReadinessEvidence {
+        return new ProtectedInstallationReadinessEvidence(
+            $target ?? $plan->target,
+            $plan->generation,
+            $operatorReference ?? $plan->operatorReference,
+            $plan->ingress,
+            $plan->owners,
+            $plan->accountSubject,
+            $plan->email,
+            $plan->credentialMode,
+            $database ?? InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            InstallationReadinessEvidenceState::Verified,
+            CarbonImmutable::now()->addMinutes(5),
+            'isolated-db-readiness-v1',
+            'isolated-secret-manager-v1',
+            'isolated-provider-route-v1',
+            'isolated-sender-v1',
+            'isolated-config-v1',
+            'protected-installation-owner-verification',
+        );
+    }
+
+    private function validatingReadiness(
+        ProtectedInstallationReadinessEvidence $evidence,
+        ?Closure $beforeReturn = null,
+    ): ProtectedInstallationFinalizationReadiness {
+        $provider = new class($evidence, $beforeReturn) implements ProtectedInstallationReadinessEvidenceProvider
+        {
+            public function __construct(
+                private readonly ProtectedInstallationReadinessEvidence $evidence,
+                private readonly ?Closure $beforeReturn,
+            ) {}
+
+            public function collect(
+                InstallationStagingPlan $plan,
+                InstallationStagingReconciliation $reconciliation,
+            ): ProtectedInstallationReadinessEvidence {
+                if ($this->beforeReturn !== null) {
+                    ($this->beforeReturn)();
+                }
+
+                return $this->evidence;
+            }
+        };
+
+        return new ValidatingProtectedInstallationFinalizationReadiness($provider);
     }
 
     public function test_admits_only_the_exact_reconciled_attempt_without_installing_or_serving(): void
@@ -211,5 +293,77 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             self::assertSame('preparing', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
             self::assertSame(0, DB::table('main_portal_identity')->count());
         }
+    }
+
+    public function test_typed_readiness_evidence_admits_only_the_exact_isolated_database_state(): void
+    {
+        [$plan, $reconciliation] = $this->stagedPlan();
+        $evidence = $this->evidence($plan, $reconciliation);
+
+        $admission = $this->admission($this->validatingReadiness($evidence))->admit(
+            $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-readiness-valid',
+        );
+
+        self::assertSame($plan->target->value, $admission->target->value);
+        self::assertSame('preparing', DB::table('installation_controls')->where('target_id', $plan->target->value)->value('state'));
+        self::assertSame('issued', DB::table('deployment_secrets')->where('id', $plan->secretId)->value('state'));
+        self::assertSame(0, DB::table('main_portal_identity')->count());
+    }
+
+    public function test_readiness_validator_rejects_mismatched_target_and_operator_evidence(): void
+    {
+        [$plan, $reconciliation] = $this->stagedPlan();
+
+        foreach ([
+            $this->evidence($plan, $reconciliation, target: CanonicalIdentifier::generate()),
+            $this->evidence($plan, $reconciliation, operatorReference: 'different-operator'),
+        ] as $evidence) {
+            try {
+                $this->admission($this->validatingReadiness($evidence))->admit(
+                    $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-readiness-binding-'.random_int(1, 100000),
+                );
+                self::fail('Mismatched readiness evidence was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Protected installation readiness binding is unavailable.', $exception->getMessage());
+            }
+        }
+
+        self::assertSame('issued', DB::table('deployment_secrets')->where('id', $plan->secretId)->value('state'));
+        self::assertSame(0, DB::table('main_portal_identity')->count());
+    }
+
+    public function test_readiness_validator_rejects_stale_or_unverified_evidence_without_side_effects(): void
+    {
+        [$plan, $reconciliation] = $this->stagedPlan();
+        $evidence = $this->evidence($plan, $reconciliation, database: InstallationReadinessEvidenceState::Stale);
+
+        $this->expectExceptionMessage('Protected installation readiness evidence is incomplete.');
+        try {
+            $this->admission($this->validatingReadiness($evidence))->admit(
+                $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-readiness-state',
+            );
+        } finally {
+            self::assertSame('issued', DB::table('deployment_secrets')->where('id', $plan->secretId)->value('state'));
+            self::assertSame('preparing', DB::table('installation_controls')->where('target_id', $plan->target->value)->value('state'));
+            self::assertSame(0, DB::table('main_portal_identity')->count());
+        }
+    }
+
+    public function test_readiness_validator_rechecks_database_facts_after_evidence_collection(): void
+    {
+        [$plan, $reconciliation] = $this->stagedPlan();
+        $evidence = $this->evidence($plan, $reconciliation);
+
+        $this->expectExceptionMessage('Protected installation readiness database facts are unavailable.');
+        $this->admission($this->validatingReadiness($evidence, function () use ($plan): void {
+            DB::table('user_masters')->insert([
+                'id' => $plan->accountSubject->value,
+                'email' => $plan->email,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }))->admit(
+            $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-readiness-db-conflict',
+        );
     }
 }
