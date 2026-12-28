@@ -140,6 +140,7 @@ final class NotificationDeliveryLedger
             'connection_reference' => $route?->connectionId?->value,
             'connection_version' => $route?->connectionVersion,
             'credential_generation' => $route?->credentialGeneration,
+            'sender_identity_reference' => $route?->senderIdentityReference,
             'idempotency_key' => $idempotency, 'attempt_reference' => 'notification-attempt.'.$attempt->value,
             'revision' => 1, 'actor_reference' => $actor->value, 'reason' => $reason,
             'created_at' => $now, 'updated_at' => $now,
@@ -392,7 +393,8 @@ final class NotificationDeliveryLedger
         }
         if ($route->channel->value !== $delivery->channel || $route->purpose !== $delivery->purpose
             || $route->routeVersion === null || $route->connectionId === null
-            || $route->connectionVersion === null || $route->credentialGeneration === null) {
+            || $route->connectionVersion === null || $route->credentialGeneration === null
+            || $route->senderIdentityReference === null) {
             throw new InvalidArgumentException('Notification attempt route binding is unavailable.');
         }
     }

@@ -158,6 +158,8 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 ->where('id', $attempt->value)->value('route_reference'));
             self::assertSame($route->connectionId?->value, DB::table('communication_notification_delivery_attempts')
                 ->where('id', $attempt->value)->value('connection_reference'));
+            self::assertSame($route->senderIdentityReference, DB::table('communication_notification_delivery_attempts')
+                ->where('id', $attempt->value)->value('sender_identity_reference'));
         });
     }
 
