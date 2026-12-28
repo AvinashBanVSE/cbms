@@ -967,7 +967,7 @@ final class AuthenticationSecurityTest extends TestCase
         $this->establish($account);
         $this->transition($account, 'Pending Verification', 'Active', 2);
         $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business),
-            new SessionPolicy(idleMinutes: 1, absoluteMinutes: 2));
+            new SessionPolicy(web: 4, idleMinutes: 1, absoluteMinutes: 2));
         $current = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $active = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $loggedOut = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
