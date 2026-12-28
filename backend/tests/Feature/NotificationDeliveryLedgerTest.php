@@ -283,6 +283,46 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_external_terminal_evidence_requires_an_exact_provider_reference(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'provider-reference-required-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize provider reference delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim provider reference delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare provider reference attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                'provider-reference-required-evidence', null, CarbonImmutable::now(), $actor,
+                'reject unbound provider evidence');
+        });
+    }
+
+    public function test_internal_persistence_evidence_cannot_be_bound_to_an_external_provider_reference(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'internal-evidence-reference-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize internal evidence delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim internal evidence delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare internal evidence attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::InternalPersistenceConfirmed,
+                'internal-evidence-reference', 'unexpected-provider-reference', CarbonImmutable::now(), $actor,
+                'reject provider-bound internal evidence');
+        });
+    }
+
     public function test_controlled_retry_requires_definite_rejection_evidence(): void
     {
         $ledger = new NotificationDeliveryLedger();

@@ -267,6 +267,17 @@ final class NotificationDeliveryLedger
         if ($providerReference !== null) {
             $this->requireReference($providerReference, 180, 'Notification provider reference is unavailable.');
         }
+        if (in_array($type, [
+            NotificationDeliveryEvidenceType::ProviderAccepted,
+            NotificationDeliveryEvidenceType::ProviderRejected,
+            NotificationDeliveryEvidenceType::ConfirmedDelivered,
+            NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
+        ], true) && $providerReference === null) {
+            throw new InvalidArgumentException('External notification evidence requires a provider reference.');
+        }
+        if ($type === NotificationDeliveryEvidenceType::InternalPersistenceConfirmed && $providerReference !== null) {
+            throw new InvalidArgumentException('Internal notification evidence cannot carry a provider reference.');
+        }
         $this->requireReason($reason);
         $attemptRow = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
             ->lockForUpdate()->first();
