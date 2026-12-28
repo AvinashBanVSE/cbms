@@ -44,6 +44,7 @@ interface ObjectStorageMetadataRepository
         CanonicalIdentifier $context,
         CanonicalIdentifier $actor,
         string $reason,
+        ?ObjectStorageLogicalReference $logicalReference = null,
     ): CanonicalIdentifier;
 
     public function appendVersion(

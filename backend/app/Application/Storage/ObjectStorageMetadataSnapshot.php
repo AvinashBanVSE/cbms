@@ -12,6 +12,7 @@ final readonly class ObjectStorageMetadataSnapshot
     public function __construct(
         public CanonicalIdentifier $id,
         public ObjectStorageReference $reference,
+        public ObjectStorageLogicalReference $logicalReference,
         public ObjectStorageObjectKind $kind,
         public string $contextKind,
         public CanonicalIdentifier $context,

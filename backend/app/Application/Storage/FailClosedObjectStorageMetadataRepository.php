@@ -47,6 +47,7 @@ final class FailClosedObjectStorageMetadataRepository implements ObjectStorageMe
         CanonicalIdentifier $context,
         CanonicalIdentifier $actor,
         string $reason,
+        ?ObjectStorageLogicalReference $logicalReference = null,
     ): CanonicalIdentifier {
         throw new InvalidArgumentException('Object storage metadata persistence unavailable.');
     }

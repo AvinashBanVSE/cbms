@@ -21,6 +21,7 @@ use App\Application\Storage\FailClosedObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStoragePutRequest;
 use App\Application\Storage\ObjectStorageReference;
+use App\Application\Storage\ObjectStorageLogicalReference;
 use App\Application\Storage\FailClosedObjectStorageUsageReader;
 use App\Application\Storage\ObjectStorageUsageReader;
 use App\Application\Storage\ObjectStorageUsageSnapshot;
@@ -44,6 +45,15 @@ final class ObjectStorageContractTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         ObjectStorageReference::fromStrings('main.portal', '../private/object');
+    }
+
+    public function test_logical_reference_is_distinct_from_a_physical_placement_reference(): void
+    {
+        $placement = ObjectStorageReference::fromStrings('main.portal', 'placement:01JTEST');
+        $logical = ObjectStorageLogicalReference::fromStrings('main.portal', 'logical:01JTEST');
+
+        self::assertNotSame($placement->key(), $logical->key());
+        self::assertSame('main.portal:logical:01JTEST', $logical->key());
     }
 
     public function test_put_metadata_requires_digest_and_protected_key_reference_when_encrypted(): void

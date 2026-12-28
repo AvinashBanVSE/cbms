@@ -11,6 +11,7 @@ use App\Application\Storage\ObjectStorageContentScanResult;
 use App\Application\Storage\ObjectStorageContentScanState;
 use App\Application\Storage\ObjectStorageMetadataVersion;
 use App\Application\Storage\ObjectStorageMetadataSnapshot;
+use App\Application\Storage\ObjectStorageLogicalReference;
 use App\Application\Storage\ObjectStorageObjectKind;
 use App\Application\Storage\ObjectStorageOperationResult;
 use App\Application\Storage\ObjectStorageOperationState;
@@ -261,6 +262,7 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
         $snapshot = new ObjectStorageMetadataSnapshot(
             CanonicalIdentifier::generate(),
             ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            ObjectStorageLogicalReference::fromStrings('main.portal', 'logical:01JTEST'),
             \App\Application\Storage\ObjectStorageObjectKind::Original,
             'main',
             CanonicalIdentifier::generate(),

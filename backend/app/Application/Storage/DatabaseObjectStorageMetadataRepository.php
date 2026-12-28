@@ -130,7 +130,7 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         $this->access->authorize(new ObjectStorageAccessRequest(
             $reference, $actor, $context, 'storage.metadata.inspect'));
 
-        /** @var object{id:string,scope:string,stable_reference:string,kind:string,context_kind:string,context_id:string,current_version:int|string}|null $object */
+        /** @var object{id:string,scope:string,stable_reference:string,logical_scope:?string,logical_reference:?string,kind:string,context_kind:string,context_id:string,current_version:int|string}|null $object */
         $object = DB::table('object_storage_objects')
             ->where('scope', $reference->scope)
             ->where('stable_reference', $reference->stableId)
@@ -138,6 +138,9 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             ->first();
         if ($object === null) {
             throw new InvalidArgumentException('Object storage metadata is unavailable.');
+        }
+        if ($object->logical_scope === null || $object->logical_reference === null) {
+            throw new InvalidArgumentException('Object storage logical attribution unavailable.');
         }
 
         /** @var object{id:string,operation_id:?string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string}|null $version */
@@ -152,6 +155,7 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         return new ObjectStorageMetadataSnapshot(
             CanonicalIdentifier::fromString((string) $object->id),
             ObjectStorageReference::fromStrings($object->scope, $object->stable_reference),
+            ObjectStorageLogicalReference::fromStrings($object->logical_scope, $object->logical_reference),
             ObjectStorageObjectKind::from($object->kind),
             $object->context_kind,
             CanonicalIdentifier::fromString($object->context_id),
@@ -167,12 +171,14 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         CanonicalIdentifier $context,
         CanonicalIdentifier $actor,
         string $reason,
+        ?ObjectStorageLogicalReference $logicalReference = null,
     ): CanonicalIdentifier {
         $this->assertContext($contextKind);
         $this->assertReason($reason);
         $this->access->authorize(new ObjectStorageAccessRequest($reference, $actor, $context, 'storage.metadata.register'));
+        $logicalReference ??= ObjectStorageLogicalReference::fromReference($reference);
 
-        return DB::transaction(function () use ($reference, $kind, $contextKind, $context): CanonicalIdentifier {
+        return DB::transaction(function () use ($reference, $logicalReference, $kind, $contextKind, $context): CanonicalIdentifier {
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['object-storage:'.$reference->key()]);
             if (DB::table('object_storage_objects')->where('scope', $reference->scope)
                 ->where('stable_reference', $reference->stableId)->exists()) {
@@ -183,6 +189,8 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
                 'id' => $id->value,
                 'scope' => $reference->scope,
                 'stable_reference' => $reference->stableId,
+                'logical_scope' => $logicalReference->scope,
+                'logical_reference' => $logicalReference->stableId,
                 'kind' => $kind->value,
                 'context_kind' => $contextKind,
                 'context_id' => $context->value,
