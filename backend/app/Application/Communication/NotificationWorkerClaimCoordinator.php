@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/** Coordinates scheduler/planner/delivery claims without dispatching or changing business records. */
+final class NotificationWorkerClaimCoordinator
+{
+    public function __construct(
+        private readonly NotificationTimingLedger $timing,
+        private readonly NotificationDeliveryLedger $deliveries,
+    ) {}
+
+    /** @return array{occurrence_revision:int,intent_revision:int} */
+    public function claimOccurrenceAndIntent(
+        CanonicalIdentifier $occurrence,
+        CanonicalIdentifier $intent,
+        CanonicalIdentifier $worker,
+        CarbonImmutable $occurrenceLeaseUntil,
+        CarbonImmutable $intentLeaseUntil,
+        string $reason,
+    ): array {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $occurrenceRow = DB::table('communication_notification_schedule_occurrences')
+            ->where('id', $occurrence->value)->lockForUpdate()->first();
+        $intentRow = DB::table('communication_notification_intents')->where('id', $intent->value)
+            ->lockForUpdate()->first();
+        if ($occurrenceRow === null || $intentRow === null
+            || $intentRow->occurrence_id !== $occurrence->value
+            || $intentRow->policy_version_id !== $occurrenceRow->policy_version_id
+            || $intentRow->state !== NotificationIntentState::Pending->value) {
+            throw new InvalidArgumentException('Notification occurrence and intent claim binding is unavailable.');
+        }
+        $occurrenceRevision = $this->timing->claimOccurrence(
+            $occurrence, $worker, $occurrenceLeaseUntil, $reason,
+        );
+        $intentRevision = $this->timing->claimIntent(
+            $intent, $worker, $intentLeaseUntil, $reason,
+        );
+
+        return ['occurrence_revision' => $occurrenceRevision, 'intent_revision' => $intentRevision];
+    }
+
+    public function claimDeliveryForCompletedIntent(
+        CanonicalIdentifier $delivery,
+        CanonicalIdentifier $worker,
+        CarbonImmutable $leaseUntil,
+        string $reason,
+    ): int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $deliveryRow = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+            ->lockForUpdate()->first();
+        if ($deliveryRow === null || $deliveryRow->source_intent_id === null) {
+            throw new InvalidArgumentException('Notification delivery claim binding is unavailable.');
+        }
+        $intentRow = DB::table('communication_notification_intents')->where('id', $deliveryRow->source_intent_id)
+            ->lockForUpdate()->first();
+        if ($intentRow === null || $intentRow->state !== NotificationIntentState::Completed->value
+            || $intentRow->occurrence_id !== $deliveryRow->source_occurrence_id
+            || $intentRow->policy_version_id !== $deliveryRow->policy_version_id) {
+            throw new InvalidArgumentException('Completed notification intent is unavailable for delivery claim.');
+        }
+
+        return $this->deliveries->claimPending($delivery, $worker, $leaseUntil, $reason);
+    }
+
+    private function requireTransaction(): void
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new InvalidArgumentException('Notification worker claim work requires its owning transaction.');
+        }
+    }
+
+    private function requireReason(string $reason): void
+    {
+        if ($reason === '' || trim($reason) !== $reason || mb_strlen($reason) > 500) {
+            throw new InvalidArgumentException('Notification worker claim reason is invalid.');
+        }
+    }
+}

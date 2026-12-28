@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Communication\NotificationDeliveryLedger;
+use App\Application\Communication\NotificationTimingLedger;
+use App\Application\Communication\NotificationWorkerClaimCoordinator;
+use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class NotificationWorkerClaimCoordinatorTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    public function test_occurrence_and_intent_are_claimed_as_one_exact_work_binding(): void
+    {
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        DB::transaction(function () use ($coordinator, $occurrence, $intent, $policy, $worker): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'coordinator-schedule-key',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(),
+                'valid_until' => CarbonImmutable::now()->addHour(), 'state' => 'pending', 'revision' => 1,
+                'actor_reference' => $worker->value, 'reason' => 'coordinator schedule',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'coordinator-intent-key', 'state' => 'pending', 'revision' => 1,
+                'actor_reference' => $worker->value, 'reason' => 'coordinator intent',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            self::assertSame(['occurrence_revision' => 2, 'intent_revision' => 2],
+                $coordinator->claimOccurrenceAndIntent($occurrence, $intent, $worker,
+                    CarbonImmutable::now()->addMinute(), CarbonImmutable::now()->addMinute(),
+                    'claim exact occurrence intent work'));
+        });
+    }
+
+    public function test_delivery_claim_requires_a_completed_matching_intent(): void
+    {
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $delivery = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($coordinator, $delivery, $worker): void {
+            DB::table('communication_notification_deliveries')->insert([
+                'id' => $delivery->value, 'source_occurrence_id' => CanonicalIdentifier::generate()->value,
+                'policy_version_id' => CanonicalIdentifier::generate()->value,
+                'source_intent_id' => CanonicalIdentifier::generate()->value,
+                'recipient_reference' => 'recipient-reference', 'purpose' => 'account.security', 'channel' => 'email',
+                'state' => 'pending', 'idempotency_key' => 'coordinator-delivery-key', 'revision' => 1,
+                'actor_reference' => $worker->value, 'reason' => 'coordinator delivery',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $coordinator->claimDeliveryForCompletedIntent($delivery, $worker,
+                CarbonImmutable::now()->addMinute(), 'claim incomplete intent delivery');
+        });
+    }
+}
