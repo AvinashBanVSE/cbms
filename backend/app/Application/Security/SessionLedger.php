@@ -447,8 +447,12 @@ final class SessionLedger implements MainPortalSessionOperations
             'session' => $session->value,
             'targets' => $targets,
         ], JSON_THROW_ON_ERROR));
+        $requestKey = hash('sha256', json_encode([
+            'session' => $session->value,
+            'targets' => $targets,
+        ], JSON_THROW_ON_ERROR));
         $execution->execute('security', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS, $account->value,
-            $session->value, $fingerprint, $account->value,
+            $requestKey, $fingerprint, $account->value,
             function (string $attempt) use ($execution, $account, $session): string {
                 $execution->recordEvent($attempt, SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS, 'security', [
                     'account' => $account->value,
