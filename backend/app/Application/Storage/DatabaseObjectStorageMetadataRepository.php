@@ -16,6 +16,40 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
 {
     public function __construct(private ObjectStorageAccessAuthorizer $access) {}
 
+    /** @return list<ObjectStorageMetadataVersion> */
+    public function history(
+        ObjectStorageReference $reference,
+        CanonicalIdentifier $context,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): array {
+        $this->assertReason($reason);
+        $this->access->authorize(new ObjectStorageAccessRequest(
+            $reference, $actor, $context, 'storage.metadata.history'));
+
+        /** @var object{id:string}|null $object */
+        $object = DB::table('object_storage_objects')
+            ->where('scope', $reference->scope)
+            ->where('stable_reference', $reference->stableId)
+            ->where('context_id', $context->value)
+            ->first(['id']);
+        if ($object === null) {
+            throw new InvalidArgumentException('Object storage metadata is unavailable.');
+        }
+
+        /** @var list<object{id:string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string}> $versions */
+        $versions = DB::table('object_storage_versions')
+            ->where('object_id', $object->id)
+            ->orderBy('version')
+            ->get()
+            ->all();
+
+        return array_map(
+            fn (object $version): ObjectStorageMetadataVersion => $this->versionSnapshot($version),
+            $versions,
+        );
+    }
+
     public function inspect(
         ObjectStorageReference $reference,
         CanonicalIdentifier $context,

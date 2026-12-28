@@ -13,6 +13,14 @@ use App\Shared\Identity\CanonicalIdentifier;
  */
 interface ObjectStorageMetadataRepository
 {
+    /** @return list<ObjectStorageMetadataVersion> */
+    public function history(
+        ObjectStorageReference $reference,
+        CanonicalIdentifier $context,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): array;
+
     public function inspect(
         ObjectStorageReference $reference,
         CanonicalIdentifier $context,

@@ -36,6 +36,26 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
         );
     }
 
+    public function test_metadata_history_requires_authorization_before_database_access(): void
+    {
+        $repository = new DatabaseObjectStorageMetadataRepository(new class implements ObjectStorageAccessAuthorizer
+        {
+            public function authorize(ObjectStorageAccessRequest $request): void
+            {
+                throw new InvalidArgumentException('history denied');
+            }
+        });
+
+        $this->expectExceptionMessage('history denied');
+
+        $repository->history(
+            ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+            'inspect protected history',
+        );
+    }
+
     public function test_metadata_snapshot_is_explicitly_non_serving(): void
     {
         $snapshot = new ObjectStorageMetadataSnapshot(
