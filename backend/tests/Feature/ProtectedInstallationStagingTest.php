@@ -56,6 +56,16 @@ final class ProtectedInstallationStagingTest extends TestCase
 
     private function input(CanonicalIdentifier $target): InstallationInput
     {
+        $owner = CanonicalIdentifier::generate();
+        DB::table('owner_masters')->insert([
+            'id' => $owner->value,
+            'owner_type' => 'individual',
+            'official_name' => 'Synthetic isolated owner',
+            'version' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         return new InstallationInput(
             $target,
             CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
@@ -64,11 +74,56 @@ final class ProtectedInstallationStagingTest extends TestCase
             'Private Limited',
             'Trading name',
             'verified-association',
-            [CanonicalIdentifier::generate()],
+            [$owner],
             CanonicalIdentifier::generate(),
             'owner@example.test',
             'both_required',
         );
+    }
+
+    public function test_staging_rejects_an_owner_reference_without_a_canonical_owner_record(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-owner-gap', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $owner = CanonicalIdentifier::generate();
+        $input = new InstallationInput(
+            $target,
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
+            'authorized-console', 'Legal name', 'Private Limited', 'Trading name', 'verified-association',
+            [$owner], CanonicalIdentifier::generate(), 'owner@example.test', 'both_required',
+        );
+
+        $this->expectExceptionMessage('Installation staging prerequisites are unavailable.');
+        $this->staging()->prepare($input, $verification);
+    }
+
+    public function test_staging_rejects_a_target_that_already_has_a_main_portal_identity(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-portal-gap', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $input = $this->input($target);
+        $portal = CanonicalIdentifier::generate();
+        $ownership = CanonicalIdentifier::generate();
+        DB::table('ownership_sets')->insert([
+            'id' => $ownership->value, 'business_type' => 'main', 'business_id' => $portal->value,
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('ownership_links')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'set_id' => $ownership->value,
+            'owner_id' => $input->owners[0]->value, 'created_at' => now(),
+        ]);
+        DB::table('main_portal_identity')->insert([
+            'slot' => 1, 'id' => $portal->value, 'target_id' => $target->value,
+            'ownership_set_id' => $ownership->value, 'legal_name' => 'Existing Legal',
+            'legal_form' => 'Private Limited', 'created_at' => now(),
+        ]);
+
+        $this->expectExceptionMessage('Installation staging prerequisites are unavailable.');
+        $this->staging()->prepare($input, $verification);
     }
 
     public function test_staging_binds_canonical_input_to_one_verified_attempt_without_installing(): void
