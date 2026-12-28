@@ -99,10 +99,12 @@ use App\Application\Storage\ObjectStorageAccessAuthorizer;
 use App\Application\Storage\ObjectStorageContentScanner;
 use App\Application\Storage\DatabaseObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStorageMetadataRepository;
-use App\Application\Storage\FailClosedObjectStorageUsageReader;
 use App\Application\Storage\FailClosedObjectStorageUsageAccessAuthorizer;
+use App\Application\Storage\FailClosedObjectStorageLogicalDatabaseUsageReader;
+use App\Application\Storage\DatabaseObjectStorageUsageReader;
 use App\Application\Storage\DatabaseObjectStorageLogicalFileUsageReader;
 use App\Application\Storage\ObjectStorageLogicalFileUsageReader;
+use App\Application\Storage\ObjectStorageLogicalDatabaseUsageReader;
 use App\Application\Storage\ObjectStorageUsageAccessAuthorizer;
 use App\Application\Storage\ObjectStorageUsageReader;
 use App\Shared\Configuration\TypedConfiguration;
@@ -248,7 +250,8 @@ class AppServiceProvider extends ServiceProvider
         // is independently qualified. Combined usage remains fail-closed until
         // an approved logical database-byte reader exists.
         $this->app->bind(ObjectStorageLogicalFileUsageReader::class, DatabaseObjectStorageLogicalFileUsageReader::class);
-        $this->app->bind(ObjectStorageUsageReader::class, FailClosedObjectStorageUsageReader::class);
+        $this->app->bind(ObjectStorageLogicalDatabaseUsageReader::class, FailClosedObjectStorageLogicalDatabaseUsageReader::class);
+        $this->app->bind(ObjectStorageUsageReader::class, DatabaseObjectStorageUsageReader::class);
     }
 
     /**
