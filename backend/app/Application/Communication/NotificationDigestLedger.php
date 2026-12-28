@@ -16,6 +16,7 @@ final class NotificationDigestLedger
     public function openCollection(
         CanonicalIdentifier $collection,
         CanonicalIdentifier $occurrence,
+        CanonicalIdentifier $intent,
         CanonicalIdentifier $policyVersion,
         string $recipientReference,
         CarbonImmutable $windowStart,
@@ -35,6 +36,7 @@ final class NotificationDigestLedger
             ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
         if ($existing !== null) {
             if ($existing->id !== $collection->value || $existing->occurrence_id !== $occurrence->value
+                || $existing->source_intent_id !== $intent->value
                 || $existing->policy_version_id !== $policyVersion->value
                 || $existing->recipient_reference !== $recipientReference) {
                 throw new InvalidArgumentException('Notification digest idempotency binding conflicts.');
@@ -42,12 +44,14 @@ final class NotificationDigestLedger
 
             return;
         }
+        $this->validateIntentBinding($intent, $occurrence, $policyVersion);
         if (DB::table('communication_notification_digest_collections')->where('id', $collection->value)->exists()) {
             throw new InvalidArgumentException('Notification digest collection identity already exists.');
         }
         $now = now();
         DB::table('communication_notification_digest_collections')->insert([
             'id' => $collection->value, 'occurrence_id' => $occurrence->value,
+            'source_intent_id' => $intent->value,
             'policy_version_id' => $policyVersion->value, 'recipient_reference' => $recipientReference,
             'window_start' => $windowStart, 'window_end' => $windowEnd,
             'idempotency_key' => $idempotencyKey, 'state' => NotificationDigestCollectionState::Open->value,
@@ -56,6 +60,7 @@ final class NotificationDigestLedger
         ]);
         $this->history($collection->value, 1, null, NotificationDigestCollectionState::Open->value,
             $actor, $reason, ['id' => $collection->value, 'occurrence_id' => $occurrence->value,
+                'source_intent_id' => $intent->value,
                 'policy_version_id' => $policyVersion->value, 'recipient_reference' => $recipientReference,
                 'window_start' => $windowStart->toIso8601String(), 'window_end' => $windowEnd->toIso8601String(),
                 'state' => NotificationDigestCollectionState::Open->value, 'revision' => 1]);
@@ -139,6 +144,7 @@ final class NotificationDigestLedger
         $revision = $expectedRevision + 1;
         $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
             ['id' => $row->id, 'occurrence_id' => $row->occurrence_id,
+                'source_intent_id' => $row->source_intent_id,
                 'policy_version_id' => $row->policy_version_id, 'recipient_reference' => $row->recipient_reference,
                 'window_start' => (string) $row->window_start, 'window_end' => (string) $row->window_end,
                 'state' => $next->value, 'revision' => $revision]);
@@ -148,6 +154,17 @@ final class NotificationDigestLedger
         ]);
 
         return $revision;
+    }
+
+    private function validateIntentBinding(CanonicalIdentifier $intent, CanonicalIdentifier $occurrence,
+        CanonicalIdentifier $policyVersion): void
+    {
+        $row = DB::table('communication_notification_intents')->where('id', $intent->value)
+            ->lockForUpdate()->first();
+        if ($row === null || $row->state !== NotificationIntentState::Processing->value
+            || $row->occurrence_id !== $occurrence->value || $row->policy_version_id !== $policyVersion->value) {
+            throw new InvalidArgumentException('Processing notification intent binding is unavailable for digest collection.');
+        }
     }
 
     /** @param array<string,mixed> $snapshot */
