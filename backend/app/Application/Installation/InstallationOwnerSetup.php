@@ -33,6 +33,27 @@ final readonly class InstallationOwnerSetup
     /** The private session is returned only to the owner-facing channel. */
     public function begin(InstallationStagingPlan $plan): string
     {
+        [$session, $id, $temporary] = $this->beginRecord($plan);
+        if ($temporary !== null) {
+            $this->channel->deliver($plan, $id, 'installation.temporary', $temporary);
+        }
+
+        return $session;
+    }
+
+    /** Begin setup and deliver the private session only through the qualified owner channel. */
+    public function beginForOwnerChannel(InstallationStagingPlan $plan): void
+    {
+        [$session, $id, $temporary] = $this->beginRecord($plan);
+        $this->channel->deliver($plan, $id, 'installation.session', $session);
+        if ($temporary !== null) {
+            $this->channel->deliver($plan, $id, 'installation.temporary', $temporary);
+        }
+    }
+
+    /** @return array{0:string,1:string,2:?string} */
+    private function beginRecord(InstallationStagingPlan $plan): array
+    {
         $this->independent();
         $session = bin2hex(random_bytes(32));
         $id = CanonicalIdentifier::generate()->value;
@@ -68,11 +89,8 @@ final readonly class InstallationOwnerSetup
 
             return $temporary;
         });
-        if ($temporary !== null) {
-            $this->channel->deliver($plan, $id, 'installation.temporary', $temporary);
-        }
 
-        return $session;
+        return [$session, $id, $temporary];
     }
 
     /** Return only non-secret proof progress for the exact private setup session. */
@@ -172,6 +190,23 @@ final readonly class InstallationOwnerSetup
 
             return $seed;
         });
+    }
+
+    /** Establish credentials and deliver the one-time TOTP seed through the private owner channel. */
+    public function establishForOwnerChannel(InstallationStagingPlan $plan, #[SensitiveParameter] string $session,
+        #[SensitiveParameter] string $password): void
+    {
+        $seed = $this->establish($plan, $session, $password);
+        try {
+            $id = DB::transaction(function () use ($plan, $session): string {
+                return $this->session($plan, $session)->id;
+            });
+            $this->channel->deliver($plan, $id, 'installation.totp', $seed);
+        } finally {
+            if (function_exists('sodium_memzero')) {
+                sodium_memzero($seed);
+            }
+        }
     }
 
     public function enroll(InstallationStagingPlan $plan, #[SensitiveParameter] string $session,
