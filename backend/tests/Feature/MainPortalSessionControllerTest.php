@@ -206,7 +206,7 @@ final class MainPortalSessionControllerTest extends TestCase
         );
         $gateway->expects(self::once())->method('revokeOwn')->with(
             $target, $ingress, $account, $session, 'session-secret', 'password', '654321', [$revoked],
-        );
+        )->willReturn([['session' => $revoked->value, 'outcome' => 'revoked']]);
         $this->app->instance(MainPortalSessionGatewayContract::class, $gateway);
 
         $this->postJson('/api/v1/main-portal/'.$target->value.'/session/logout-all', [
@@ -220,7 +220,10 @@ final class MainPortalSessionControllerTest extends TestCase
         $this->postJson('/api/v1/main-portal/'.$target->value.'/session/revoke-own', [
             'account' => $account->value, 'session' => $session->value, 'secret' => 'session-secret',
             'password' => 'password', 'mfa_code' => '654321', 'sessions' => [$revoked->value],
-        ])->assertOk()->assertExactJson(['status' => 'revoked']);
+        ])->assertOk()->assertExactJson([
+            'status' => 'revoked',
+            'outcomes' => [['session' => $revoked->value, 'outcome' => 'revoked']],
+        ]);
     }
 
     public function test_suspicious_session_route_requires_confirmation_and_delegates_safe_revocation(): void

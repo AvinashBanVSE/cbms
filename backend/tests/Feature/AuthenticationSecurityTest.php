@@ -960,6 +960,42 @@ final class AuthenticationSecurityTest extends TestCase
         ));
     }
 
+    public function test_selected_revocation_returns_each_target_terminal_outcome_without_repeating_effects(): void
+    {
+        $this->freezeTime();
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business),
+            new SessionPolicy(idleMinutes: 1, absoluteMinutes: 2));
+        $current = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $active = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $loggedOut = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $expired = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $currentId = CanonicalIdentifier::fromString($current['id']);
+        $activeId = CanonicalIdentifier::fromString($active['id']);
+        $loggedOutId = CanonicalIdentifier::fromString($loggedOut['id']);
+        $expiredId = CanonicalIdentifier::fromString($expired['id']);
+
+        $ledger->logout($account, $loggedOutId, $loggedOut['secret']);
+        $this->travel(2)->minutes();
+        self::assertSame([
+            ['session' => $activeId->value, 'outcome' => 'expired'],
+            ['session' => $loggedOutId->value, 'outcome' => 'logged_out'],
+            ['session' => $expiredId->value, 'outcome' => 'expired'],
+        ], $ledger->revokeOwn($account, $currentId, $current['secret'], self::PASSWORD, null,
+            [$activeId, $loggedOutId, $expiredId]));
+
+        self::assertSame([
+            ['session' => $activeId->value, 'outcome' => 'expired'],
+            ['session' => $loggedOutId->value, 'outcome' => 'logged_out'],
+            ['session' => $expiredId->value, 'outcome' => 'expired'],
+        ], $ledger->revokeOwn($account, $currentId, $current['secret'], self::PASSWORD, null,
+            [$activeId, $loggedOutId, $expiredId]));
+        self::assertSame(0, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSION_REVOKED)
+            ->where('payload->operation', 'sessions.revoke_own')->count());
+    }
+
     public function test_password_policy_change_admits_only_a_restricted_password_update_flow(): void
     {
         [$account, $identity, $code, $email, $business] = $this->account();

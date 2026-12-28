@@ -763,7 +763,10 @@ final class SessionLedger implements MainPortalSessionOperations
         }
     }
 
-    /** @param non-empty-list<CanonicalIdentifier> $targets Explicit own-account selection. */
+    /**
+     * @param  non-empty-list<CanonicalIdentifier>  $targets  Explicit own-account selection.
+     * @return list<array{session:string,outcome:'logged_out'|'revoked'|'expired'}>
+     */
     public function revokeOwn(
         CanonicalIdentifier $account,
         CanonicalIdentifier $current,
@@ -771,37 +774,57 @@ final class SessionLedger implements MainPortalSessionOperations
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $mfaCode,
         array $targets,
-    ): void {
-        $revoked = DB::transaction(function () use ($account, $current, $secret, $password, $mfaCode, $targets): bool {
+    ): array {
+        $outcomes = DB::transaction(function () use ($account, $current, $secret, $password, $mfaCode, $targets): ?array {
             $holder = $this->lockedSession($account, $current);
             if ($holder->state !== 'Active' || $this->expire($current, $holder, $this->limits($account))
                 || ! $this->verifiers->matches($current->value, $secret, $holder->secret_verifier)) {
-                return false;
+                return null;
             }
             $ids = array_values(array_unique(array_map(fn (CanonicalIdentifier $id) => $id->value, $targets)));
             if (in_array($current->value, $ids, true)) {
-                return false;
+                return null;
             }
             /** @var list<object{id: string, state: string, idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string}> $sessions */
             $sessions = DB::table('normal_sessions')->whereIn('id', $ids)
                 ->whereIn('identity_id', DB::table('account_session_identities')->select('id')->where('user_id', $account->value))
                 ->orderBy('id')->lockForUpdate()->get()->all();
             if (count($sessions) !== count($ids) || ! $this->verifyFreshFactors($account, $password, $mfaCode)) {
-                return false;
+                return null;
             }
+            $byId = [];
             foreach ($sessions as $session) {
                 $id = CanonicalIdentifier::fromString($session->id);
-                if ($session->state === 'Active' && ! $this->expire($id, $session, $this->limits($account))) {
+                $outcome = match ($session->state) {
+                    'Logged Out' => 'logged_out',
+                    'Revoked' => 'revoked',
+                    'Expired' => 'expired',
+                    'Active' => null,
+                    default => null,
+                };
+                if ($session->state === 'Active') {
+                    $outcome = $this->expire($id, $session, $this->limits($account)) ? 'expired' : 'revoked';
+                }
+                if ($outcome === null) {
+                    throw new InvalidArgumentException('Session revocation rejected.');
+                }
+                if ($session->state === 'Active' && $outcome === 'revoked') {
                     $this->end($id, 'Revoked', 'Holder selected revocation');
                     $this->recordSessionRevocation($account, $id, 'sessions.revoke_own');
                 }
+                $byId[$id->value] = $outcome;
             }
 
-            return true;
+            return array_map(static fn (string $id): array => [
+                'session' => $id,
+                'outcome' => $byId[$id],
+            ], $ids);
         }, 3);
-        if (! $revoked) {
+        if ($outcomes === null) {
             throw new InvalidArgumentException('Session revocation rejected.');
         }
+
+        return $outcomes;
     }
 
     /**

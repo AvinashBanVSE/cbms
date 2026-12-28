@@ -156,10 +156,10 @@ final class MainPortalSessionGatewayTest extends TestCase
         $revokeLedger = $this->createMock(MainPortalSessionOperations::class);
         $revokeLedger->expects(self::once())->method('revokeOwn')->with(
             $fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa', [$selected],
-        );
-        (new MainPortalSessionGateway($revokeLedger, new MainPortalInstallationAccess))->revokeOwn(
+        )->willReturn([['session' => $selected->value, 'outcome' => 'revoked']]);
+        self::assertSame([['session' => $selected->value, 'outcome' => 'revoked']], (new MainPortalSessionGateway($revokeLedger, new MainPortalInstallationAccess))->revokeOwn(
             $fixture['target'], $ingress, $fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa', [$selected],
-        );
+        ));
     }
 
     public function test_restricted_admission_selection_uses_the_installed_main_binding(): void

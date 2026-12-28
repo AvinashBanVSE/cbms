@@ -214,7 +214,7 @@ final class MainPortalSessionController extends Controller
             'sessions.*' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
         ]);
 
-        $this->sessions->revokeOwn(
+        $outcomes = $this->sessions->revokeOwn(
             CanonicalIdentifier::fromString($target),
             $this->ingress->resolve($request),
             CanonicalIdentifier::fromString($this->string($data, 'account')),
@@ -225,7 +225,7 @@ final class MainPortalSessionController extends Controller
             $this->identifiers($data, 'sessions'),
         );
 
-        return response()->json(['status' => 'revoked']);
+        return response()->json(['status' => 'revoked', 'outcomes' => $outcomes]);
     }
 
     public function reportSuspicious(Request $request, string $target): JsonResponse

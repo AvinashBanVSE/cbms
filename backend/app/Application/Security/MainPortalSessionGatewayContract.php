@@ -100,7 +100,10 @@ interface MainPortalSessionGatewayContract
         #[SensitiveParameter] ?string $mfaCode = null,
     ): void;
 
-    /** @param non-empty-list<CanonicalIdentifier> $sessions */
+    /**
+     * @param  non-empty-list<CanonicalIdentifier>  $sessions
+     * @return list<array{session:string,outcome:'logged_out'|'revoked'|'expired'}>
+     */
     public function revokeOwn(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,
@@ -110,7 +113,7 @@ interface MainPortalSessionGatewayContract
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $mfaCode,
         array $sessions,
-    ): void;
+    ): array;
 
     /** @return 'revoked'|'expired'|'already_terminal' */
     public function reportSuspicious(

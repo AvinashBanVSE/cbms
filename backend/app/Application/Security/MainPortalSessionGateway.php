@@ -161,7 +161,10 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         $this->sessions->logoutOthers($account, $session, $secret, $password, $mfaCode);
     }
 
-    /** @param non-empty-list<CanonicalIdentifier> $sessions */
+    /**
+     * @param  non-empty-list<CanonicalIdentifier>  $sessions
+     * @return list<array{session:string,outcome:'logged_out'|'revoked'|'expired'}>
+     */
     public function revokeOwn(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,
@@ -171,9 +174,10 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $mfaCode,
         array $sessions,
-    ): void {
+    ): array {
         $this->installation->resolve($target, $ingress, $account);
-        $this->sessions->revokeOwn($account, $current, $secret, $password, $mfaCode, $sessions);
+
+        return $this->sessions->revokeOwn($account, $current, $secret, $password, $mfaCode, $sessions);
     }
 
     public function reportSuspicious(

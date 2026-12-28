@@ -81,7 +81,10 @@ interface MainPortalSessionOperations
         #[SensitiveParameter] ?string $mfaCode,
     ): void;
 
-    /** @param non-empty-list<CanonicalIdentifier> $targets */
+    /**
+     * @param  non-empty-list<CanonicalIdentifier>  $targets
+     * @return list<array{session:string,outcome:'logged_out'|'revoked'|'expired'}>
+     */
     public function revokeOwn(
         CanonicalIdentifier $account,
         CanonicalIdentifier $current,
@@ -89,7 +92,7 @@ interface MainPortalSessionOperations
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $mfaCode,
         array $targets,
-    ): void;
+    ): array;
 
     /** @return 'revoked'|'expired'|'already_terminal' */
     public function reportSuspicious(
