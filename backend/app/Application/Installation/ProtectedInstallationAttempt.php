@@ -97,7 +97,7 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                         return new ExecutionOutcome('rejected:unavailable', [
                             'target' => $target->value, 'operator_reference' => $operatorReference,
                             'reason' => $reason, 'outcome' => 'unavailable',
-                            'state' => $control?->state ?? 'uninitialized',
+                            'state' => $control === null ? 'uninitialized' : $control->state,
                         ]);
                     }
                     if (DB::table('deployment_secrets')->where('target_id', $target->value)->where('state', 'issued')->exists()) {
