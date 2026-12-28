@@ -133,6 +133,10 @@ final class ProtectedInstallationStagingTest extends TestCase
             $existingTarget, 'operator-1', 'authorized isolated test', 'request-existing-portal', random_bytes(32),
         );
         $existingInput = $this->input($existingTarget);
+        $newTarget = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($newTarget, 'operator-2', 'authorized isolated test', 'request-new-target', $key);
+        $verification = $this->attempt()->verify($newTarget, 'operator-2', $attempt->secret, $key);
         $portal = CanonicalIdentifier::generate();
         $ownership = CanonicalIdentifier::generate();
         DB::table('ownership_sets')->insert([
@@ -148,11 +152,6 @@ final class ProtectedInstallationStagingTest extends TestCase
             'ownership_set_id' => $ownership->value, 'legal_name' => 'Existing Legal',
             'legal_form' => 'Private Limited', 'created_at' => now(),
         ]);
-
-        $newTarget = CanonicalIdentifier::generate();
-        $key = random_bytes(32);
-        $attempt = $this->attempt()->begin($newTarget, 'operator-2', 'authorized isolated test', 'request-new-target', $key);
-        $verification = $this->attempt()->verify($newTarget, 'operator-2', $attempt->secret, $key);
 
         $this->expectExceptionMessage('Installation staging prerequisites are unavailable.');
         $this->staging()->prepare($this->input($newTarget), $verification);
