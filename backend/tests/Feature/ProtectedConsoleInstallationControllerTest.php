@@ -84,8 +84,12 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         $context = $this->createMock(ProtectedInstallationContext::class);
         $context->method('operatorReference')->willReturn('qualified-operator');
         $context->method('verifierKey')->willReturn('protected-verifier-key');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->with(self::isInstanceOf(Request::class))
+            ->willReturn(CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4));
         $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
         $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
 
         $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/verify', [
             'secret' => 'one-time-installation-secret',
@@ -100,6 +104,21 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
             ->assertJsonMissingPath('verifier_key');
     }
 
+    public function test_verify_route_fails_closed_without_trusted_ingress(): void
+    {
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::never())->method('verify');
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->expects(self::never())->method('operatorReference');
+        $context->expects(self::never())->method('verifierKey');
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+
+        $this->postJson('/api/v1/protected-console/'.CanonicalIdentifier::generate()->value.'/installation/verify', [
+            'secret' => 'one-time-installation-secret',
+        ])->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
+    }
+
     public function test_abort_route_delegates_the_protected_operator_context_and_returns_bounded_status(): void
     {
         $target = CanonicalIdentifier::generate();
@@ -112,8 +131,12 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         );
         $context = $this->createMock(ProtectedInstallationContext::class);
         $context->expects(self::once())->method('operatorReference')->willReturn('qualified-operator');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->with(self::isInstanceOf(Request::class))
+            ->willReturn(CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4));
         $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
         $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
 
         $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/abort', [
             'request_key' => 'abort-request-01',
@@ -133,8 +156,12 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         );
         $context = $this->createMock(ProtectedInstallationContext::class);
         $context->expects(self::once())->method('operatorReference')->willReturn('qualified-operator');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->with(self::isInstanceOf(Request::class))
+            ->willReturn(CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4));
         $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
         $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
 
         $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/reconcile-expired', [
             'request_key' => 'reconcile-request-01',
@@ -365,8 +392,12 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         ));
         $context = $this->createMock(ProtectedInstallationContext::class);
         $context->expects(self::once())->method('operatorReference')->willReturn('qualified-operator');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->with(self::isInstanceOf(Request::class))
+            ->willReturn(CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4));
         $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
         $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
 
         $this->getJson('/api/v1/protected-console/'.$target->value.'/installation/status')
             ->assertOk()->assertJsonPath('state', 'preparing')

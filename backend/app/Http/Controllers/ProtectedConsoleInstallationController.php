@@ -66,6 +66,7 @@ final class ProtectedConsoleInstallationController extends Controller
             'reason' => ['sometimes', 'string', 'max:255'],
             'request_key' => ['sometimes', 'string', 'max:255'],
         ]);
+        $this->ingress->resolve($request);
         $verification = $this->attempts->verify(
             CanonicalIdentifier::fromString($target),
             $this->context->operatorReference(),
@@ -83,11 +84,12 @@ final class ProtectedConsoleInstallationController extends Controller
         ]);
     }
 
-    public function status(string $target): JsonResponse
+    public function status(Request $request, string $target): JsonResponse
     {
         // Even a non-secret lifecycle projection is restricted to the
         // qualified installation-console edge; it must not become a public
         // target-state oracle.
+        $this->ingress->resolve($request);
         $this->context->operatorReference();
         $status = $this->attempts->status(CanonicalIdentifier::fromString($target));
 
@@ -108,6 +110,7 @@ final class ProtectedConsoleInstallationController extends Controller
             'request_key' => ['required', 'string', 'max:255'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
+        $this->ingress->resolve($request);
         $this->attempts->abort(
             CanonicalIdentifier::fromString($target),
             $this->context->operatorReference(),
@@ -124,6 +127,7 @@ final class ProtectedConsoleInstallationController extends Controller
             'request_key' => ['required', 'string', 'max:255'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
+        $this->ingress->resolve($request);
         $this->attempts->reconcileExpired(
             CanonicalIdentifier::fromString($target),
             $this->context->operatorReference(),
