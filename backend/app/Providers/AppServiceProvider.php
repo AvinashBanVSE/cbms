@@ -42,6 +42,7 @@ use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\DeploymentSecretVerifier;
 use App\Application\Installation\FailClosedProtectedInstallationFinalizationReadiness;
+use App\Application\Installation\FailClosedProtectedInstallationReadinessEvidenceProvider;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\MainPortalOperationalOverview;
 use App\Application\Installation\MainPortalOperationalOverviewContract;
@@ -55,6 +56,7 @@ use App\Application\Installation\ProtectedInstallationFinalizationAdmission;
 use App\Application\Installation\ProtectedInstallationFinalizationAdmissionContract;
 use App\Application\Installation\ProtectedInstallationFinalizationReadiness;
 use App\Application\Installation\ProtectedInstallationCredentialMaterialProvider;
+use App\Application\Installation\ProtectedInstallationReadinessEvidenceProvider;
 use App\Application\Installation\DatabaseInstallationOwnerCredentialMaterialProvider;
 use App\Application\Installation\FailClosedInstallationOwnerChannel;
 use App\Application\Installation\InstallationOwnerChannel;
@@ -160,6 +162,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ProtectedInstallationContext::class, RequestAttributeProtectedInstallationContext::class);
         $this->app->bind(ProtectedInstallationFinalizationReadiness::class,
             FailClosedProtectedInstallationFinalizationReadiness::class);
+        $this->app->bind(ProtectedInstallationReadinessEvidenceProvider::class,
+            FailClosedProtectedInstallationReadinessEvidenceProvider::class);
         // This provider reads only completed owner setup evidence. Readiness
         // remains fail-closed and no route consumes it until the full boundary
         // is explicitly wired and qualified.
