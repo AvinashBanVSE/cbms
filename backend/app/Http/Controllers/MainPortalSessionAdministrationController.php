@@ -33,6 +33,28 @@ final class MainPortalSessionAdministrationController extends Controller
         return $this->revoke($request, $target, SessionAdministrationOperation::BulkRevoke, bulk: true);
     }
 
+    public function viewOther(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'account' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'session' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'secret' => ['required', 'string', 'max:4096'],
+            'target_account' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'sessions' => ['required', 'array', 'min:1', 'max:16'],
+            'sessions.*' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+        ]);
+
+        return response()->json(['sessions' => $this->sessions->view(
+            CanonicalIdentifier::fromString($target),
+            $this->ingress->resolve($request),
+            CanonicalIdentifier::fromString($this->string($data, 'account')),
+            CanonicalIdentifier::fromString($this->string($data, 'session')),
+            $this->string($data, 'secret'),
+            CanonicalIdentifier::fromString($this->string($data, 'target_account')),
+            $this->identifiers($data, 'sessions'),
+        )]);
+    }
+
     private function revoke(
         Request $request,
         string $target,
@@ -111,6 +133,33 @@ final class MainPortalSessionAdministrationController extends Controller
         }
 
         return $targets;
+    }
+
+    /**
+     * @param  array<mixed>  $data
+     * @return non-empty-list<CanonicalIdentifier>
+     */
+    private function identifiers(array $data, string $key): array
+    {
+        $values = $data[$key] ?? null;
+        if (! is_array($values) || $values === []) {
+            throw new InvalidArgumentException('The request is invalid.');
+        }
+
+        $first = array_shift($values);
+        if (! is_string($first)) {
+            throw new InvalidArgumentException('The request is invalid.');
+        }
+
+        $identifiers = [CanonicalIdentifier::fromString($first)];
+        foreach ($values as $value) {
+            if (! is_string($value)) {
+                throw new InvalidArgumentException('The request is invalid.');
+            }
+            $identifiers[] = CanonicalIdentifier::fromString($value);
+        }
+
+        return $identifiers;
     }
 
     /** @return array{attempt:string,outcomes:list<array{session:string,outcome:string,expected_generation:int,actual_generation:int}>} */

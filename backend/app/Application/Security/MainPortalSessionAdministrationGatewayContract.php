@@ -16,6 +16,20 @@ use SensitiveParameter;
 interface MainPortalSessionAdministrationGatewayContract
 {
     /**
+     * @param  non-empty-list<CanonicalIdentifier>  $selection
+     * @return list<array<string, string>>
+     */
+    public function view(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $actorAccount,
+        CanonicalIdentifier $currentSession,
+        #[SensitiveParameter] string $sessionSecret,
+        CanonicalIdentifier $account,
+        array $selection,
+    ): array;
+
+    /**
      * @param  non-empty-list<SessionAdministrationTarget>  $targets
      */
     public function revoke(

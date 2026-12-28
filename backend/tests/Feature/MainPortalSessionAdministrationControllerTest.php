@@ -17,6 +17,50 @@ use Tests\TestCase;
 
 final class MainPortalSessionAdministrationControllerTest extends TestCase
 {
+    public function test_view_other_route_binds_exact_selection_and_returns_only_bounded_projection(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $current = CanonicalIdentifier::generate();
+        $subject = CanonicalIdentifier::generate();
+        $first = CanonicalIdentifier::generate();
+        $second = CanonicalIdentifier::generate();
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4);
+        $projection = [
+            ['id' => $first->value, 'client' => 'web', 'state' => 'Active'],
+            ['id' => $second->value, 'state' => 'Revoked'],
+        ];
+
+        $gateway = $this->createMock(MainPortalSessionAdministrationGatewayContract::class);
+        $gateway->expects(self::once())->method('view')->with(
+            $target,
+            $ingress,
+            $actor,
+            $current,
+            'current-session-secret',
+            $subject,
+            self::callback(static fn (array $sessions): bool => count($sessions) === 2
+                && $sessions[0]->value === $first->value
+                && $sessions[1]->value === $second->value),
+        )->willReturn($projection);
+        $this->app->instance(MainPortalSessionAdministrationGatewayContract::class, $gateway);
+        $ingressProvider = $this->createMock(TrustedIngressProvider::class);
+        $ingressProvider->expects(self::once())->method('resolve')->with(self::isInstanceOf(Request::class))
+            ->willReturn($ingress);
+        $this->app->instance(TrustedIngressProvider::class, $ingressProvider);
+
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/sessions/view-other', [
+            'account' => $actor->value,
+            'session' => $current->value,
+            'secret' => 'current-session-secret',
+            'target_account' => $subject->value,
+            'sessions' => [$first->value, $second->value],
+        ])->assertOk()->assertExactJson(['sessions' => $projection])
+            ->assertJsonMissingPath('secret')
+            ->assertJsonMissingPath('password')
+            ->assertJsonMissingPath('mfa_code');
+    }
+
     public function test_revoke_other_route_binds_the_registered_operation_and_returns_bounded_outcomes(): void
     {
         $target = CanonicalIdentifier::generate();
@@ -151,6 +195,25 @@ final class MainPortalSessionAdministrationControllerTest extends TestCase
             'reason' => 'Missing password',
             'request_key' => 'request-03',
             'confirmation' => CanonicalIdentifier::generate()->value,
+        ])->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
+    }
+
+    public function test_view_route_rejects_empty_selection_before_resolving_ingress_or_gateway(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $gateway = $this->createMock(MainPortalSessionAdministrationGatewayContract::class);
+        $gateway->expects(self::never())->method('view');
+        $this->app->instance(MainPortalSessionAdministrationGatewayContract::class, $gateway);
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::never())->method('resolve');
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
+
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/sessions/view-other', [
+            'account' => CanonicalIdentifier::generate()->value,
+            'session' => CanonicalIdentifier::generate()->value,
+            'secret' => 'current-session-secret',
+            'target_account' => CanonicalIdentifier::generate()->value,
+            'sessions' => [],
         ])->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
     }
 
