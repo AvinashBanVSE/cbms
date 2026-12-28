@@ -6,7 +6,10 @@ namespace Tests\Feature;
 
 use App\Application\Storage\FailClosedObjectStorageAdapter;
 use App\Application\Storage\FailClosedObjectStorageContentScanner;
+use App\Application\Storage\FailClosedObjectStorageAccessAuthorizer;
 use App\Application\Storage\ObjectStorageAdapterDefinition;
+use App\Application\Storage\ObjectStorageAccessAuthorizer;
+use App\Application\Storage\ObjectStorageAccessRequest;
 use App\Application\Storage\ObjectStorageCapability;
 use App\Application\Storage\ObjectStorageCapabilityGuard;
 use App\Application\Storage\ObjectStorageContentScanner;
@@ -14,6 +17,7 @@ use App\Application\Storage\ObjectStorageFileName;
 use App\Application\Storage\ObjectStorageObjectKind;
 use App\Application\Storage\ObjectStoragePutRequest;
 use App\Application\Storage\ObjectStorageReference;
+use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -117,5 +121,31 @@ final class ObjectStorageContractTest extends TestCase
             12,
             str_repeat('a', 64),
         );
+    }
+
+    public function test_access_request_requires_a_registered_purpose(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new ObjectStorageAccessRequest(
+            ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+            'invalid purpose',
+        );
+    }
+
+    public function test_default_access_authorizer_is_fail_closed(): void
+    {
+        $authorizer = new FailClosedObjectStorageAccessAuthorizer;
+        self::assertInstanceOf(ObjectStorageAccessAuthorizer::class, $authorizer);
+        $this->expectException(InvalidArgumentException::class);
+
+        $authorizer->authorize(new ObjectStorageAccessRequest(
+            ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+            'archive.retrieve',
+        ));
     }
 }
