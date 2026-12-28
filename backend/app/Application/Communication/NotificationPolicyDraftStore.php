@@ -120,6 +120,77 @@ final readonly class NotificationPolicyDraftStore
         }, 3);
     }
 
+    /** Transition a logical policy only after its published configuration is eligible. */
+    /** @param array<string,mixed> $impactReview */
+    public function transitionPolicy(
+        CanonicalIdentifier $policy,
+        int $expectedRevision,
+        NotificationPolicyState $next,
+        array $impactReview,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($policy, $expectedRevision, $next, $impactReview, $actor, $reason): int {
+            $this->requireReason($reason);
+            $this->validateImpactReview($impactReview);
+            SecurityChangeFence::acquire();
+            $row = DB::table('communication_notification_policies')->where('id', $policy->value)
+                ->lockForUpdate()->first([
+                    'id', 'event_definition_id', 'event_definition_revision', 'purpose', 'applicability',
+                    'governance_mode', 'state', 'revision', 'created_at',
+                ]);
+            if ($row === null || ! is_string($row->id ?? null) || ! is_string($row->event_definition_id ?? null)
+                || ! is_string($row->purpose ?? null) || ! is_string($row->applicability ?? null)
+                || ! is_string($row->governance_mode ?? null) || ! is_string($row->state ?? null)
+                || ! is_numeric($row->event_definition_revision ?? null) || ! is_numeric($row->revision ?? null)
+                || (int) $row->revision !== $expectedRevision || $row->state === NotificationPolicyState::Archived->value) {
+                throw new InvalidArgumentException('Notification policy is unavailable or stale.');
+            }
+            $current = NotificationPolicyState::from($row->state);
+            if (! $current->allowsTransitionTo($next)) {
+                throw new InvalidArgumentException('Notification policy transition is unavailable.');
+            }
+            if ($next === NotificationPolicyState::Active) {
+                $this->assertActivationReady($row);
+            }
+            $revision = $expectedRevision + 1;
+            $after = [
+                'policy_id' => $row->id,
+                'event_definition_id' => $row->event_definition_id,
+                'event_definition_revision' => (int) $row->event_definition_revision,
+                'purpose' => $row->purpose,
+                'applicability' => $this->decode($row->applicability),
+                'governance_mode' => $row->governance_mode,
+                'revision' => $revision,
+                'state' => $next->value,
+                'impact_review' => $impactReview,
+            ];
+            $operation = match ($next) {
+                NotificationPolicyState::Active => 'notification_policies.activate',
+                NotificationPolicyState::Inactive => 'notification_policies.deactivate',
+                NotificationPolicyState::Archived => 'notification_policies.archive',
+                NotificationPolicyState::Draft => throw new InvalidArgumentException('Notification policy transition is unavailable.'),
+            };
+            $this->authority->verify($operation, $actor, [
+                'policy_id' => $row->id, 'revision' => $expectedRevision, 'state' => $current->value,
+            ], $after, $reason);
+            $action = match ($next) {
+                NotificationPolicyState::Active => 'activated',
+                NotificationPolicyState::Inactive => 'deactivated',
+                NotificationPolicyState::Archived => 'archived',
+                NotificationPolicyState::Draft => throw new InvalidArgumentException('Notification policy transition is unavailable.'),
+            };
+            $this->history('communication_notification_policy_history', $row->id, $revision, $action,
+                $current->value, $next->value, $actor, $reason, $after);
+            DB::table('communication_notification_policies')->where('id', $row->id)->update([
+                'state' => $next->value, 'revision' => $revision, 'actor_reference' => $actor->value,
+                'reason' => $reason, 'updated_at' => now(),
+            ]);
+
+            return $revision;
+        }, 3);
+    }
+
     public function selectEffectiveVersion(
         CanonicalIdentifier $policy,
         int $expectedPolicyRevision,
@@ -243,6 +314,57 @@ final readonly class NotificationPolicyDraftStore
         if ($reason === '' || trim($reason) !== $reason || mb_strlen($reason) > 500) {
             throw new InvalidArgumentException('Notification policy operation reason is invalid.');
         }
+    }
+
+    /** @param object{ id:string,event_definition_id:string,event_definition_revision:int|string,purpose:string,applicability:string,governance_mode:string,state:string,revision:int|string } $policy */
+    private function assertActivationReady(object $policy): void
+    {
+        $version = DB::table('communication_notification_policy_versions')->where('policy_id', $policy->id)
+            ->where('state', NotificationPolicyVersionState::Published->value)
+            ->orderByDesc('version')->lockForUpdate()->first(['configuration']);
+        if ($version === null || ! is_string($version->configuration ?? null)) {
+            throw new InvalidArgumentException('Notification policy has no eligible published version.');
+        }
+        $configuration = NotificationPolicyConfiguration::fromArray($this->decode($version->configuration));
+        if ($configuration->eventDefinition->value !== $policy->event_definition_id
+            || $configuration->eventDefinitionRevision !== (int) $policy->event_definition_revision
+            || $configuration->purpose !== $policy->purpose
+            || $this->json($configuration->applicability) !== $policy->applicability
+            || $configuration->governanceMode !== $policy->governance_mode) {
+            throw new InvalidArgumentException('Notification policy published configuration is not bound to the policy.');
+        }
+        $event = DB::table('communication_event_definitions')->where('id', $configuration->eventDefinition->value)
+            ->lockForUpdate()->first(['definition', 'revision', 'state']);
+        if ($event === null || ! is_string($event->definition ?? null) || ! is_string($event->state ?? null)
+            || ! is_numeric($event->revision ?? null) || (int) $event->revision !== $configuration->eventDefinitionRevision
+            || $event->state !== NotificationEventDefinitionState::Active->value) {
+            throw new InvalidArgumentException('Notification policy activation event is not Active.');
+        }
+        $this->assertReferences($configuration, $event->definition, requireActive: true);
+    }
+
+    /** @param array<string,mixed> $impactReview */
+    private function validateImpactReview(array $impactReview): void
+    {
+        if ($impactReview === [] || array_is_list($impactReview) || $this->containsProtectedKey($impactReview)) {
+            throw new InvalidArgumentException('Notification policy impact review is unavailable.');
+        }
+    }
+
+    /** @param array<string,mixed> $value */
+    private function containsProtectedKey(array $value): bool
+    {
+        foreach ($value as $key => $nested) {
+            if (is_string($key) && in_array(strtolower($key), ['access_key', 'api_key', 'authorization', 'bearer',
+                'client_secret', 'credential', 'endpoint', 'password', 'private_key', 'secret', 'token', 'webhook'], true)) {
+                return true;
+            }
+            if (is_array($nested) && $this->containsProtectedKey($nested)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function assertReferences(

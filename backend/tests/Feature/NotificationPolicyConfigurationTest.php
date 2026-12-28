@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Communication\NotificationPolicyConfiguration;
+use App\Application\Communication\NotificationPolicyState;
 use App\Application\Communication\NotificationPolicyVersionState;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
@@ -67,5 +68,15 @@ final class NotificationPolicyConfigurationTest extends TestCase
         self::assertTrue(NotificationPolicyVersionState::Draft->allowsTransitionTo(NotificationPolicyVersionState::Discarded));
         self::assertFalse(NotificationPolicyVersionState::Published->allowsTransitionTo(NotificationPolicyVersionState::Draft));
         self::assertFalse(NotificationPolicyVersionState::Discarded->allowsTransitionTo(NotificationPolicyVersionState::Published));
+    }
+
+    public function test_logical_policy_lifecycle_requires_explicit_non_reversible_transitions(): void
+    {
+        self::assertTrue(NotificationPolicyState::Draft->allowsTransitionTo(NotificationPolicyState::Active));
+        self::assertTrue(NotificationPolicyState::Draft->allowsTransitionTo(NotificationPolicyState::Archived));
+        self::assertTrue(NotificationPolicyState::Active->allowsTransitionTo(NotificationPolicyState::Inactive));
+        self::assertTrue(NotificationPolicyState::Inactive->allowsTransitionTo(NotificationPolicyState::Active));
+        self::assertTrue(NotificationPolicyState::Active->allowsTransitionTo(NotificationPolicyState::Archived));
+        self::assertFalse(NotificationPolicyState::Archived->allowsTransitionTo(NotificationPolicyState::Active));
     }
 }
