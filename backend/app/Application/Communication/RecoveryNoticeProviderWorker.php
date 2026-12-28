@@ -34,7 +34,7 @@ final readonly class RecoveryNoticeProviderWorker
             // No provider effect was admitted. Close only this prepared attempt;
             // the delivery ledger remains responsible for any durable suppression.
             DB::transaction(function () use ($attempt): void {
-                $this->ledger->cancelPrepared($attempt, 'dispatch_not_started');
+                $this->ledger->cancelPreparedIfOpen($attempt, 'dispatch_not_started');
             });
 
             throw $exception;

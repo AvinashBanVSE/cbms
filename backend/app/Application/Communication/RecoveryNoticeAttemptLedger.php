@@ -113,13 +113,25 @@ final class RecoveryNoticeAttemptLedger
     /** Permanently closes an exact pre-dispatch Attempt without creating an external effect. */
     public function cancelPrepared(CanonicalIdentifier $attempt, string $reason = 'dispatch_cutoff'): void
     {
-        if (! in_array($reason, ['dispatch_cutoff', 'dispatch_not_started'], true)) {
-            throw new InvalidArgumentException('Recovery Notice Attempt cancellation reason is not registered.');
-        }
-
         $this->requireTransaction();
+        $this->validateCancellationReason($reason);
         $this->transition($attempt, RecoveryNoticeAttemptState::Prepared, RecoveryNoticeAttemptState::Cancelled,
             RecoveryNoticeAttemptOutcome::NotDispatched, null, $reason);
+    }
+
+    /** Close a still-prepared attempt when cleanup races with another lifecycle worker. */
+    public function cancelPreparedIfOpen(CanonicalIdentifier $attempt, string $reason = 'dispatch_not_started'): bool
+    {
+        $this->requireTransaction();
+        $this->validateCancellationReason($reason);
+        $row = $this->lockAttempt($attempt);
+        if ($row['state'] !== RecoveryNoticeAttemptState::Prepared->value) {
+            return false;
+        }
+        $this->transitionLocked($row, RecoveryNoticeAttemptState::Cancelled,
+            RecoveryNoticeAttemptOutcome::NotDispatched, null, $reason);
+
+        return true;
     }
 
     public function recordSubmission(CanonicalIdentifier $attempt, ProviderEmailSubmissionResult $result): void
@@ -383,6 +395,13 @@ final class RecoveryNoticeAttemptLedger
         }
 
         return ($value === null ? 0 : (int) $value) + 1;
+    }
+
+    private function validateCancellationReason(string $reason): void
+    {
+        if (! in_array($reason, ['dispatch_cutoff', 'dispatch_not_started'], true)) {
+            throw new InvalidArgumentException('Recovery Notice Attempt cancellation reason is not registered.');
+        }
     }
 
     private function requireTransaction(): void
