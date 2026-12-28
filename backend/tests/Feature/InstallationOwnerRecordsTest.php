@@ -43,4 +43,38 @@ final class InstallationOwnerRecordsTest extends TestCase
             'otp_verified_at' => null,
         ]);
     }
+
+    public function test_complete_setup_requires_non_secret_credential_and_authenticator_evidence(): void
+    {
+        InstallationOwnerRecords::requireComplete((object) [
+            'mode' => 'both_required',
+            'email_verified_at' => '2026-12-29T00:00:00Z',
+            'temporary_verified_at' => '2026-12-29T00:01:00Z',
+            'otp_verified_at' => '2026-12-29T00:02:00Z',
+            'password_ciphertext' => 'encrypted-password',
+            'password_established_at' => '2026-12-29T00:03:00Z',
+            'seed_ciphertext' => 'encrypted-seed',
+            'verified_step' => 1,
+            'totp_enrolled_at' => '2026-12-29T00:04:00Z',
+        ]);
+
+        self::assertTrue(true);
+    }
+
+    public function test_complete_setup_rejects_missing_credential_or_authenticator_evidence(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        InstallationOwnerRecords::requireComplete((object) [
+            'mode' => 'both_required',
+            'email_verified_at' => '2026-12-29T00:00:00Z',
+            'temporary_verified_at' => '2026-12-29T00:01:00Z',
+            'otp_verified_at' => '2026-12-29T00:02:00Z',
+            'password_ciphertext' => null,
+            'password_established_at' => null,
+            'seed_ciphertext' => 'encrypted-seed',
+            'verified_step' => 1,
+            'totp_enrolled_at' => '2026-12-29T00:04:00Z',
+        ]);
+    }
 }

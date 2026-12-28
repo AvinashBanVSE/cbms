@@ -45,13 +45,10 @@ final class DatabaseInstallationOwnerCredentialMaterialProvider implements Prote
         if (! is_object($row)) {
             throw new InvalidArgumentException('Protected credential setup is unavailable.');
         }
-        InstallationOwnerRecords::requireProofs($row);
-        if (! is_string($row->password_ciphertext ?? null)
-            || ! is_string($row->seed_ciphertext ?? null)
-            || ! is_numeric($row->verified_step ?? null)
-            || ! is_string($row->password_established_at ?? null)
-            || ! is_string($row->totp_enrolled_at ?? null)) {
-            throw new InvalidArgumentException('Protected credential setup is incomplete.');
+        try {
+            InstallationOwnerRecords::requireComplete($row);
+        } catch (InvalidArgumentException $exception) {
+            throw new InvalidArgumentException('Protected credential setup is incomplete.', previous: $exception);
         }
 
         try {

@@ -21,6 +21,23 @@ final class InstallationOwnerRecords
         }
     }
 
+    /**
+     * Require the complete non-secret evidence projection consumed by the
+     * atomic installation writer. Raw password and TOTP values are never read
+     * from the record by this guard.
+     */
+    public static function requireComplete(object $row): void
+    {
+        self::requireProofs($row);
+        if (! is_string($row->password_ciphertext ?? null)
+            || ! is_string($row->seed_ciphertext ?? null)
+            || ! is_numeric($row->verified_step ?? null)
+            || ! is_string($row->password_established_at ?? null)
+            || ! is_string($row->totp_enrolled_at ?? null)) {
+            throw new InvalidArgumentException('Incomplete protected setup.');
+        }
+    }
+
     public static function current(InstallationStagingPlan $plan): object
     {
         $row = DB::table('installation_owner_setups')
