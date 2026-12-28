@@ -17,6 +17,8 @@ final class SecurityEventContracts
 
     public const SESSIONS_LOGGED_OUT_ALL = 'security.sessions_logged_out_all';
 
+    public const SESSIONS_LOGGED_OUT_OTHERS = 'security.sessions_logged_out_others';
+
     public const PASSWORD_CHANGED = 'security.password_changed';
 
     public const AUTHENTICATOR_CHANGED = 'security.authenticator_changed';
@@ -51,6 +53,10 @@ final class SecurityEventContracts
             'session' => 'uuidv7',
         ]);
         $events->register(self::SESSIONS_LOGGED_OUT_ALL, 'security', [
+            'account' => 'uuidv7',
+            'session' => 'uuidv7',
+        ]);
+        $events->register(self::SESSIONS_LOGGED_OUT_OTHERS, 'security', [
             'account' => 'uuidv7',
             'session' => 'uuidv7',
         ]);

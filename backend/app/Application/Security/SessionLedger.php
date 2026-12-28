@@ -435,6 +435,27 @@ final class SessionLedger implements MainPortalSessionOperations
             });
     }
 
+    private function recordOthersSessionsLogout(CanonicalIdentifier $account, CanonicalIdentifier $session): void
+    {
+        $events = app(EventRegistry::class);
+        SecurityEventContracts::register($events);
+        $execution = new ExecutionTransaction($events);
+        $fingerprint = hash('sha256', json_encode([
+            'account' => $account->value,
+            'session' => $session->value,
+        ], JSON_THROW_ON_ERROR));
+        $execution->execute('security', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS, $account->value,
+            $session->value, $fingerprint, $account->value,
+            function (string $attempt) use ($execution, $account, $session): string {
+                $execution->recordEvent($attempt, SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS, 'security', [
+                    'account' => $account->value,
+                    'session' => $session->value,
+                ]);
+
+                return $session->value;
+            });
+    }
+
     public function logout(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): void
     {
         DB::transaction(function () use ($account, $id, $secret): void {
@@ -573,6 +594,7 @@ final class SessionLedger implements MainPortalSessionOperations
                     SecurityEventContracts::TOKEN_REPLAY,
                     SecurityEventContracts::SESSION_REVOKED,
                     SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL,
+                    SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS,
                     SecurityEventContracts::SUSPICIOUS_SESSION_REPORTED,
                 ])
                 ->whereRaw("payload ->> 'account' = ?", [$account->value])
@@ -670,6 +692,35 @@ final class SessionLedger implements MainPortalSessionOperations
             return true;
         }, 3);
         if (! $revoked) {
+            throw new InvalidArgumentException('Session revocation rejected.');
+        }
+    }
+
+    /** Own-account logout of every other normal session while preserving the current session. */
+    public function logoutOthers(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+    ): void {
+        $loggedOut = DB::transaction(function () use ($account, $current, $secret, $password, $mfaCode): bool {
+            $holder = $this->lockedSession($account, $current);
+            if ($holder->state !== 'Active' || $this->expire($current, $holder, $this->limits($account))
+                || ! $this->verifiers->matches($current->value, $secret, $holder->secret_verifier)
+                || ! $this->verifyFreshFactors($account, $password, $mfaCode)) {
+                return false;
+            }
+
+            $at = now();
+            $this->activeSessions($account)->where('id', '<>', $current->value)->update([
+                'state' => 'Logged Out', 'end_reason' => 'Holder logout others', 'ended_at' => $at,
+            ]);
+            $this->recordOthersSessionsLogout($account, $current);
+
+            return true;
+        }, 3);
+        if (! $loggedOut) {
             throw new InvalidArgumentException('Session revocation rejected.');
         }
     }

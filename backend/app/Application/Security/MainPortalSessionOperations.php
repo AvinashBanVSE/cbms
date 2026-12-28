@@ -57,6 +57,14 @@ interface MainPortalSessionOperations
         #[SensitiveParameter] ?string $mfaCode,
     ): void;
 
+    public function logoutOthers(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+    ): void;
+
     /** @param non-empty-list<CanonicalIdentifier> $targets */
     public function revokeOwn(
         CanonicalIdentifier $account,

@@ -70,6 +70,16 @@ interface MainPortalSessionGatewayContract
         #[SensitiveParameter] ?string $mfaCode = null,
     ): void;
 
+    public function logoutOthers(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode = null,
+    ): void;
+
     /** @param non-empty-list<CanonicalIdentifier> $sessions */
     public function revokeOwn(
         CanonicalIdentifier $target,

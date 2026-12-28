@@ -119,6 +119,19 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         $this->sessions->logoutAll($account, $session, $secret, $password, $mfaCode);
     }
 
+    public function logoutOthers(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode = null,
+    ): void {
+        $this->installation->resolve($target, $ingress, $account);
+        $this->sessions->logoutOthers($account, $session, $secret, $password, $mfaCode);
+    }
+
     /** @param non-empty-list<CanonicalIdentifier> $sessions */
     public function revokeOwn(
         CanonicalIdentifier $target,

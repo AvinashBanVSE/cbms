@@ -143,6 +143,29 @@ final class MainPortalSessionController extends Controller
         return response()->json(['status' => 'logged_out_all']);
     }
 
+    public function logoutOthers(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'account' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'session' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'secret' => ['required', 'string', 'max:4096'],
+            'password' => ['required', 'string', 'max:4096'],
+            'mfa_code' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        $this->sessions->logoutOthers(
+            CanonicalIdentifier::fromString($target),
+            $this->ingress->resolve($request),
+            CanonicalIdentifier::fromString($this->string($data, 'account')),
+            CanonicalIdentifier::fromString($this->string($data, 'session')),
+            $this->string($data, 'secret'),
+            $this->string($data, 'password'),
+            $this->nullableString($data, 'mfa_code'),
+        );
+
+        return response()->json(['status' => 'logged_out_others']);
+    }
+
     public function revokeOwn(Request $request, string $target): JsonResponse
     {
         $data = $request->validate([

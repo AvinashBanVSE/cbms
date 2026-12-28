@@ -166,6 +166,9 @@ final class MainPortalSessionControllerTest extends TestCase
         $gateway->expects(self::once())->method('logoutAll')->with(
             $target, $ingress, $account, $session, 'session-secret', 'password', '654321',
         );
+        $gateway->expects(self::once())->method('logoutOthers')->with(
+            $target, $ingress, $account, $session, 'session-secret', 'password', '654321',
+        );
         $gateway->expects(self::once())->method('revokeOwn')->with(
             $target, $ingress, $account, $session, 'session-secret', 'password', '654321', [$revoked],
         );
@@ -175,6 +178,10 @@ final class MainPortalSessionControllerTest extends TestCase
             'account' => $account->value, 'session' => $session->value, 'secret' => 'session-secret',
             'password' => 'password', 'mfa_code' => '654321',
         ])->assertOk()->assertExactJson(['status' => 'logged_out_all']);
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/session/logout-others', [
+            'account' => $account->value, 'session' => $session->value, 'secret' => 'session-secret',
+            'password' => 'password', 'mfa_code' => '654321',
+        ])->assertOk()->assertExactJson(['status' => 'logged_out_others']);
         $this->postJson('/api/v1/main-portal/'.$target->value.'/session/revoke-own', [
             'account' => $account->value, 'session' => $session->value, 'secret' => 'session-secret',
             'password' => 'password', 'mfa_code' => '654321', 'sessions' => [$revoked->value],

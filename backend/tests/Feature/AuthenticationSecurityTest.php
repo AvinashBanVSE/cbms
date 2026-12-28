@@ -1635,6 +1635,33 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied(fn () => $ledger->ownActive($account, $current, $holder['secret']), 'Session access rejected.');
     }
 
+    public function test_logout_others_requires_fresh_proof_and_preserves_the_current_session(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
+        $holder = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $other = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $current = CanonicalIdentifier::fromString($holder['id']);
+        $otherId = CanonicalIdentifier::fromString($other['id']);
+        $events = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)->count();
+
+        $this->denied(fn () => $ledger->logoutOthers($account, $current, $holder['secret'], 'wrong', null), 'Session revocation rejected.');
+        self::assertSame($events, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)->count());
+        $this->assertDatabaseHas('normal_sessions', ['id' => $otherId->value, 'state' => 'Active']);
+
+        $ledger->logoutOthers($account, $current, $holder['secret'], self::PASSWORD, null);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $otherId->value, 'state' => 'Logged Out', 'end_reason' => 'Holder logout others']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $current->value, 'state' => 'Active']);
+        self::assertSame($events + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)->count());
+        $logout = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)
+            ->where('payload->session', $current->value)->firstOrFail();
+        self::assertSame(['account' => $account->value, 'session' => $current->value],
+            json_decode((string) $logout->payload, true, 512, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString($holder['secret'], (string) $logout->payload);
+    }
+
     public function test_breach_provider_rejects_malformed_and_positive_responses(): void
     {
         $digest = strtoupper(sha1(self::PASSWORD));
