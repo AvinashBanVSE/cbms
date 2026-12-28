@@ -117,7 +117,7 @@ final class EventRegistry
 
         $seen = [];
         foreach ($value as $identifier) {
-            if (! $this->isCanonicalIdentifier($identifier)) {
+            if (! is_string($identifier) || ! $this->isCanonicalIdentifier($identifier)) {
                 return false;
             }
             if (isset($seen[$identifier])) {
