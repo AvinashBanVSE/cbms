@@ -25,8 +25,22 @@ final readonly class RecoveryNoticeProviderWorker
     public function dispatch(CanonicalIdentifier $attempt, CanonicalIdentifier $intent, CanonicalIdentifier $account): void
     {
         $this->requireIndependentCommit();
-        [$adapter, $submission, $connection, $credential] = DB::transaction(function () use ($attempt, $intent, $account): array {
+        try {
+            // Route resolution may persist a durable not-dispatched outcome. Keep it
+            // outside the pre-dispatch transaction so that outcome is not rolled back
+            // together with the provider preflight below.
             $resolved = (new RecoveryNoticeIntentResolver($this->adapters))->resolveWithEligibleRoute($intent, $account);
+        } catch (Throwable $exception) {
+            // No provider effect was admitted. Close only this prepared attempt;
+            // the delivery ledger remains responsible for any durable suppression.
+            DB::transaction(function () use ($attempt): void {
+                $this->ledger->cancelPrepared($attempt, 'dispatch_not_started');
+            });
+
+            throw $exception;
+        }
+
+        [$adapter, $submission, $connection, $credential] = DB::transaction(function () use ($attempt, $resolved): array {
             $route = $resolved['route'];
             $source = $this->access->sender($route);
             $connection = $source['connection'];
