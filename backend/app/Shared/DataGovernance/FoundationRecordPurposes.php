@@ -12,7 +12,7 @@ final class FoundationRecordPurposes
     {
         $registry = new RecordPurposeRegistry;
         foreach ([self::common(), self::security(), self::dataProtection(), self::business(), self::ownership(),
-            self::authorization(), self::approval(), self::communication(), self::providerAndInstallation()] as $family) {
+            self::authorization(), self::approval(), self::communication(), self::providerAndInstallation(), self::storage()] as $family) {
             foreach ($family->all() as $purpose) {
                 $registry->register($purpose);
             }
@@ -220,6 +220,34 @@ final class FoundationRecordPurposes
             $registry->register(new RecordPurpose($code, $category, 'Provider and Security Configuration', 'GF-01B / Group 13 '.$table,
                 $purpose, 'sensitive', $category === 10, $contexts, $anchor, storage: 'PostgreSQL', access: 'exact Provider or security operation',
                 acceptance: 'GF-01B and GF-11B', tables: [$table]));
+        }
+
+        return $registry;
+    }
+
+    /** GF-06B provider-neutral storage metadata; no provider, locator or retention policy is inferred. */
+    public static function storage(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([
+            ['storage.object', 19, 'provider-neutral object identity, kind and version references', 'created'],
+            ['storage.operation', 15, 'bounded storage operation, outcome and uncertainty evidence', 'completed'],
+            ['storage.content_validation', 14, 'non-secret content type, size, filename and scanner evidence', 'created'],
+        ] as [$code, $category, $purpose, $anchor]) {
+            $registry->register(new RecordPurpose(
+                $code,
+                $category,
+                'Object Storage',
+                'GF-06B / Group 13 §13.07 rules 2–3, 11, 13, 16, 23–24',
+                $purpose,
+                'sensitive',
+                false,
+                ['main', 'provider', 'organization', 'unit'],
+                $anchor,
+                storage: 'provider-neutral metadata boundary',
+                access: 'exact authorized storage operation',
+                acceptance: 'GF-06B and GF-11B',
+            ));
         }
 
         return $registry;
