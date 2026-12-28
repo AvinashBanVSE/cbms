@@ -48,7 +48,7 @@ ALTER TABLE communication_event_definitions ADD CONSTRAINT communication_event_d
     length(btrim(actor_reference)) > 0 AND length(btrim(reason)) > 0
 );
 ALTER TABLE communication_event_definition_history ADD CONSTRAINT communication_event_definition_history_shape CHECK (
-    action IN ('registered', 'edited') AND revision > 0 AND to_state IN ('draft', 'active', 'inactive', 'archived') AND
+    action IN ('registered', 'edited', 'activated', 'deactivated', 'archived') AND revision > 0 AND to_state IN ('draft', 'active', 'inactive', 'archived') AND
     (from_state IS NULL OR from_state IN ('draft', 'active', 'inactive', 'archived')) AND
     jsonb_typeof(snapshot) = 'object' AND length(btrim(actor_reference)) > 0 AND length(btrim(reason)) > 0
 );
@@ -66,7 +66,6 @@ CREATE TRIGGER communication_event_definition_history_no_truncate
     FOR EACH STATEMENT EXECUTE FUNCTION cbms_communication_event_definition_history_guard();
 
 CREATE FUNCTION cbms_communication_event_definition_guard() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE expected_action text;
 BEGIN
     IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'Notification event definition identity is preserved'; END IF;
     IF TG_OP = 'INSERT' THEN
@@ -76,11 +75,23 @@ BEGIN
         RETURN NEW;
     END IF;
     IF NEW.id IS DISTINCT FROM OLD.id OR NEW.code IS DISTINCT FROM OLD.code OR
-       NEW.definition IS DISTINCT FROM OLD.definition OR NEW.state IS DISTINCT FROM OLD.state OR
-       NEW.created_at IS DISTINCT FROM OLD.created_at OR NEW.revision <> OLD.revision + 1 OR
+       NEW.definition IS DISTINCT FROM OLD.definition OR NEW.created_at IS DISTINCT FROM OLD.created_at OR
+       NEW.revision <> OLD.revision + 1 OR
+       (NEW.state = OLD.state AND OLD.state <> 'draft') OR
+       (NEW.state IS DISTINCT FROM OLD.state AND NOT (
+           (OLD.state = 'draft' AND NEW.state IN ('active', 'archived')) OR
+           (OLD.state = 'active' AND NEW.state IN ('inactive', 'archived')) OR
+           (OLD.state = 'inactive' AND NEW.state IN ('active', 'archived'))
+       )) OR
+       (NEW.state IS DISTINCT FROM OLD.state AND
+        (NEW.friendly_name IS DISTINCT FROM OLD.friendly_name OR NEW.description IS DISTINCT FROM OLD.description)) OR
        NOT EXISTS (
            SELECT 1 FROM communication_event_definition_history h
-           WHERE h.event_definition_id = OLD.id AND h.revision = NEW.revision AND h.action = 'edited'
+           WHERE h.event_definition_id = OLD.id AND h.revision = NEW.revision
+             AND h.action = CASE WHEN NEW.state = OLD.state THEN 'edited'
+                 WHEN NEW.state = 'active' THEN 'activated'
+                 WHEN NEW.state = 'inactive' THEN 'deactivated'
+                 WHEN NEW.state = 'archived' THEN 'archived' ELSE '' END
              AND h.from_state = OLD.state AND h.to_state = NEW.state
              AND h.actor_reference = NEW.actor_reference AND h.reason = NEW.reason
              AND h.snapshot->>'id' = NEW.id::text AND h.snapshot->>'code' = NEW.code

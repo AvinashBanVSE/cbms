@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Communication\NotificationEventCatalogueStore;
 use App\Application\Communication\NotificationEventDefinitionContract;
+use App\Application\Communication\NotificationEventDefinitionState;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -76,6 +77,38 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
         self::assertSame(2, (int) DB::table('communication_event_definitions')->where('id', $event->value)->value('revision'));
         self::assertSame(2, DB::table('communication_event_definition_history')->where('event_definition_id', $event->value)->count());
         self::assertSame(['notification_event_definitions.register', 'notification_event_definitions.edit_draft'], $this->operations);
+    }
+
+    public function test_event_lifecycle_requires_impact_review_and_preserves_history(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new NotificationEventCatalogueStore($this);
+        $event = $store->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $this->contract(), $actor, 'register owner event');
+        try {
+            $store->transition($event, 1, NotificationEventDefinitionState::Active, [], $actor,
+                'activate without review');
+            self::fail('An event definition activated without impact review.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification event impact review is unavailable.', $exception->getMessage());
+        }
+
+        self::assertSame(2, $store->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'no pending notification work'], $actor, 'activate reviewed event'));
+        self::assertSame(3, $store->transition($event, 2, NotificationEventDefinitionState::Inactive,
+            ['review' => 'pause new event processing'], $actor, 'deactivate reviewed event'));
+        self::assertSame(4, $store->transition($event, 3, NotificationEventDefinitionState::Archived,
+            ['review' => 'retire event definition'], $actor, 'archive reviewed event'));
+        self::assertSame('archived', DB::table('communication_event_definitions')->where('id', $event->value)->value('state'));
+        self::assertSame(['registered', 'activated', 'deactivated', 'archived'], array_column(
+            $store->history($event, $actor, 'read event history'), 'action'));
+        self::assertSame([
+            'notification_event_definitions.register',
+            'notification_event_definitions.activate',
+            'notification_event_definitions.deactivate',
+            'notification_event_definitions.archive',
+            'notification_event_definitions.view_history',
+        ], $this->operations);
     }
 
     public function test_secret_fields_and_malformed_typed_fields_are_rejected_before_persistence(): void

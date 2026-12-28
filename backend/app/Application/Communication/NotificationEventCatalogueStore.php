@@ -88,6 +88,54 @@ final readonly class NotificationEventCatalogueStore
         }, 3);
     }
 
+    /** Transition only the event definition; this never activates a policy or a delivery route. */
+    /** @param array<string,mixed> $impactReview */
+    public function transition(
+        CanonicalIdentifier $event,
+        int $expectedRevision,
+        NotificationEventDefinitionState $next,
+        array $impactReview,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($event, $expectedRevision, $next, $impactReview, $actor, $reason): int {
+            $this->requireReason($reason);
+            $this->validateImpactReview($impactReview);
+            SecurityChangeFence::acquire();
+            $row = $this->lock($event);
+            $current = NotificationEventDefinitionState::from($row['state']);
+            if ($row['revision'] !== $expectedRevision || ! $current->allowsTransitionTo($next)) {
+                throw new InvalidArgumentException('Notification event definition transition is unavailable or stale.');
+            }
+            $revision = $expectedRevision + 1;
+            $after = [...$row, 'state' => $next->value, 'revision' => $revision,
+                'impact_review' => $impactReview];
+            $operation = match ($next) {
+                NotificationEventDefinitionState::Active => 'notification_event_definitions.activate',
+                NotificationEventDefinitionState::Inactive => 'notification_event_definitions.deactivate',
+                NotificationEventDefinitionState::Archived => 'notification_event_definitions.archive',
+                NotificationEventDefinitionState::Draft => throw new InvalidArgumentException(
+                    'Notification event definition transition is unavailable.'),
+            };
+            $this->authority->verify($operation, $actor, $row, $after, $reason);
+            $action = match ($next) {
+                NotificationEventDefinitionState::Active => 'activated',
+                NotificationEventDefinitionState::Inactive => 'deactivated',
+                NotificationEventDefinitionState::Archived => 'archived',
+                NotificationEventDefinitionState::Draft => throw new InvalidArgumentException(
+                    'Notification event definition transition is unavailable.'),
+            };
+            $this->appendHistory($row['id'], $revision, $action, $current->value, $next->value,
+                $actor, $reason, $after);
+            DB::table('communication_event_definitions')->where('id', $row['id'])->update([
+                'state' => $next->value, 'revision' => $revision, 'actor_reference' => $actor->value,
+                'reason' => $reason, 'updated_at' => now(),
+            ]);
+
+            return $revision;
+        }, 3);
+    }
+
     /** @return list<array<string,mixed>> */
     public function history(CanonicalIdentifier $event, CanonicalIdentifier $actor, string $reason): array
     {
@@ -157,6 +205,30 @@ final readonly class NotificationEventCatalogueStore
         if ($reason === '' || trim($reason) !== $reason || mb_strlen($reason) > 500) {
             throw new InvalidArgumentException('Notification event operation reason is invalid.');
         }
+    }
+
+    /** @param array<string,mixed> $impactReview */
+    private function validateImpactReview(array $impactReview): void
+    {
+        if ($impactReview === [] || array_is_list($impactReview) || $this->containsProtectedKey($impactReview)) {
+            throw new InvalidArgumentException('Notification event impact review is unavailable.');
+        }
+    }
+
+    /** @param array<array-key,mixed> $value */
+    private function containsProtectedKey(array $value): bool
+    {
+        foreach ($value as $key => $nested) {
+            if (is_string($key) && in_array(strtolower($key), ['access_key', 'api_key', 'authorization', 'bearer',
+                'client_secret', 'credential', 'endpoint', 'password', 'private_key', 'secret', 'token', 'webhook'], true)) {
+                return true;
+            }
+            if (is_array($nested) && $this->containsProtectedKey($nested)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array<string,mixed> */
