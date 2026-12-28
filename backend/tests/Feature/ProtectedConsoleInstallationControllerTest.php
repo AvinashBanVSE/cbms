@@ -272,7 +272,8 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         );
         $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
         $attempt->expects(self::once())->method('verify')->with(
-            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key', null, null,
+            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key',
+            'Stage protected installation', 'stage-request-01',
         )->willReturn($verification);
         $staging = $this->createMock(ProtectedInstallationStagingContract::class);
         $staging->expects(self::once())->method('prepare')->with(
@@ -294,6 +295,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
 
         $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/stage', [
             'secret' => 'one-time-installation-secret', 'operator_authorization' => 'console-authorization',
+            'reason' => 'Stage protected installation', 'request_key' => 'stage-request-01',
             'legal_name' => 'Example Legal', 'legal_form' => 'Private Limited',
             'professional_name' => 'Example Trading', 'professional_association_reference' => 'association-01',
             'owners' => [$owner->value], 'account_subject' => $account->value,
@@ -322,7 +324,8 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         );
         $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
         $attempt->expects(self::once())->method('verify')->with(
-            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key', null, null,
+            $target, 'qualified-operator', 'one-time-installation-secret', 'protected-verifier-key',
+            'Reconcile protected installation', 'stage-reconcile-request-01',
         )->willReturn($verification);
         $staging = $this->createMock(ProtectedInstallationStagingContract::class);
         $staging->expects(self::once())->method('prepare')->with(
@@ -341,6 +344,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
 
         $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/stage-and-reconcile', [
             'secret' => 'one-time-installation-secret', 'operator_authorization' => 'console-authorization',
+            'reason' => 'Reconcile protected installation', 'request_key' => 'stage-reconcile-request-01',
             'legal_name' => 'Example Legal', 'legal_form' => 'Private Limited',
             'professional_name' => 'Example Trading', 'professional_association_reference' => 'association-01',
             'owners' => [$owner->value], 'account_subject' => $account->value,

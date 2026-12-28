@@ -171,6 +171,8 @@ final class ProtectedConsoleInstallationController extends Controller
     {
         $data = $request->validate([
             'secret' => ['required', 'string', 'max:4096'],
+            'reason' => ['sometimes', 'string', 'max:255'],
+            'request_key' => ['sometimes', 'string', 'max:255'],
             'operator_authorization' => ['required', 'string', 'max:150'],
             'legal_name' => ['required', 'string', 'max:255'],
             'legal_form' => ['required', 'string', 'max:100'],
