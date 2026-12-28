@@ -541,6 +541,64 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         }
     }
 
+    public function test_writer_revalidates_readiness_after_admission_before_writing(): void
+    {
+        [$plan, $reconciliation] = $this->stagedPlan();
+        $calls = 0;
+        $readiness = $this->validatingReadiness($this->evidence($plan, $reconciliation), function () use (&$calls, $plan): void {
+            $calls++;
+            if ($calls === 2) {
+                DB::table('user_masters')->insert([
+                    'id' => $plan->accountSubject->value,
+                    'email' => $plan->email,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        });
+        $admission = $this->admission($readiness)->admit(
+            $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-recheck',
+        );
+        $material = new ProtectedInstallationCredentialMaterial(
+            password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID),
+            CarbonImmutable::now()->subSecond(),
+            Crypt::encryptString(random_bytes(20)),
+            intdiv(CarbonImmutable::now()->getTimestamp(), 30),
+            CarbonImmutable::now()->subSecond(),
+        );
+        $provider = new class($material) implements ProtectedInstallationCredentialMaterialProvider
+        {
+            public function __construct(private readonly ProtectedInstallationCredentialMaterial $material) {}
+
+            public function material(
+                InstallationStagingPlan $plan,
+                InstallationFinalizationAdmission $admission,
+            ): ProtectedInstallationCredentialMaterial {
+                return $this->material;
+            }
+        };
+        $writer = new ProtectedInstallationFinalizationWriter(
+            new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)),
+            $this->authority(),
+            new ExecutionTransaction(new EventRegistry),
+            $readiness,
+            $provider,
+        );
+
+        try {
+            $writer->commit($plan, $reconciliation, $admission, 'finalization-recheck-write');
+            self::fail('Readiness changed after admission but installation was written.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Protected installation readiness database facts are unavailable.', $exception->getMessage());
+        }
+
+        self::assertSame(2, $calls);
+        self::assertSame('preparing', DB::table('installation_controls')->where('target_id', $plan->target->value)->value('state'));
+        self::assertSame('issued', DB::table('deployment_secrets')->where('id', $plan->secretId)->value('state'));
+        self::assertSame(0, DB::table('main_portal_identity')->where('target_id', $plan->target->value)->count());
+        self::assertSame(0, DB::table('user_masters')->where('id', $plan->accountSubject->value)->count());
+    }
+
     public function test_credential_material_rejects_a_future_totp_step(): void
     {
         $this->expectExceptionMessage('Protected installation credential material is unavailable.');
