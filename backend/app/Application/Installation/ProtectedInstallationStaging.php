@@ -67,6 +67,9 @@ final class ProtectedInstallationStaging implements ProtectedInstallationStaging
                         // to a new, exclusive Main Portal account. A pre-existing
                         // User Account cannot be reused as the protected Owner.
                         || DB::table('user_masters')->where('id', $input->accountSubject->value)->exists()
+                        // INS.R013 requires an exact, non-duplicate owner email;
+                        // reject a collision before a bounded plan is returned.
+                        || DB::table('user_masters')->whereRaw('lower(email) = ?', [strtolower($input->email)])->exists()
                         || DB::table('owner_masters')->whereIn('id', array_map(
                             static fn (CanonicalIdentifier $owner): string => $owner->value,
                             $input->owners,

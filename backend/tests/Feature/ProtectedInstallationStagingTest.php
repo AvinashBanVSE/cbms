@@ -227,6 +227,25 @@ final class ProtectedInstallationStagingTest extends TestCase
         $this->staging()->prepare($input, $verification);
     }
 
+    public function test_staging_rejects_a_duplicate_owner_email_before_returning_a_plan(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-duplicate-email', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $input = $this->input($target);
+
+        DB::table('user_masters')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'email' => strtoupper($input->email),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->expectExceptionMessage('Installation staging prerequisites are unavailable.');
+        $this->staging()->prepare($input, $verification);
+    }
+
     public function test_staging_binds_canonical_input_to_one_verified_attempt_without_installing(): void
     {
         $target = CanonicalIdentifier::generate();
