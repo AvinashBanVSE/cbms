@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Communication\NotificationPolicyConfiguration;
+use App\Application\Communication\NotificationPolicyVersionState;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
@@ -58,5 +59,13 @@ final class NotificationPolicyConfigurationTest extends TestCase
         } catch (InvalidArgumentException) {
             self::assertTrue(true);
         }
+    }
+
+    public function test_policy_versions_only_publish_or_discard_from_draft(): void
+    {
+        self::assertTrue(NotificationPolicyVersionState::Draft->allowsTransitionTo(NotificationPolicyVersionState::Published));
+        self::assertTrue(NotificationPolicyVersionState::Draft->allowsTransitionTo(NotificationPolicyVersionState::Discarded));
+        self::assertFalse(NotificationPolicyVersionState::Published->allowsTransitionTo(NotificationPolicyVersionState::Draft));
+        self::assertFalse(NotificationPolicyVersionState::Discarded->allowsTransitionTo(NotificationPolicyVersionState::Published));
     }
 }
