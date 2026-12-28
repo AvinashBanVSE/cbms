@@ -54,18 +54,20 @@ final readonly class ProviderConfigurationQualificationEvidenceResolver
             throw new InvalidArgumentException('Current provider configuration qualification is unavailable.');
         }
         $this->adapters->providerConfigurationQualificationProbe($identity, $version);
-        /** @var object{id:string,configuration_id:string,configuration_version:int|string,channel:string,external_environment:string,adapter_identity:string,adapter_version:int|string,purpose:string,method:string,actual_result:string,checked_at:string,recheck_at:string,provider_rights_reference:?string}|null $row */
+        /** @var object{id:string,configuration_id:string,configuration_version:int|string,channel:string,external_environment:string,adapter_identity:string,adapter_version:int|string,purpose:string,method:string,actual_result:string,checked_at:string,recheck_at:string,evidence_reference:?string,provider_rights_reference:?string}|null $row */
         $row = DB::table('communication_provider_configuration_qualification_evidence')
             ->where('id', $evidence->value)->where('configuration_id', $configuration->value)
             ->where('configuration_version', (int) $record->version)
             ->where('adapter_identity', $identity)->where('adapter_version', $version)
             ->first(['id', 'configuration_id', 'configuration_version', 'channel', 'external_environment', 'adapter_identity',
-                'adapter_version', 'purpose', 'method', 'actual_result', 'checked_at', 'recheck_at', 'provider_rights_reference']);
+                'adapter_version', 'purpose', 'method', 'actual_result', 'checked_at', 'recheck_at',
+                'evidence_reference', 'provider_rights_reference']);
         $channel = $row === null ? null : ProviderChannel::tryFrom($row->channel);
         if ($row === null || $channel === null
             || ($kind !== ProviderConfigurationKind::ProviderConnection
                 && ($row->channel !== $record->channel || $row->purpose !== $record->purpose))
             || $row->actual_result !== ChannelQualificationResult::Qualified->value
+            || $row->evidence_reference === null
             || $row->provider_rights_reference === null
             || CarbonImmutable::parse($row->checked_at)->isAfter(CarbonImmutable::now())
             || ! CarbonImmutable::parse($row->recheck_at)->isAfter(CarbonImmutable::now())) {
