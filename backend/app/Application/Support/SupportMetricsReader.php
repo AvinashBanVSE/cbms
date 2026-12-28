@@ -38,6 +38,7 @@ final readonly class SupportMetricsReader
             $windowTickets->pluck('id')->all());
         $statesAtCutoff = $this->statesAt($allTickets, $toAt);
         $submitted = $windowTickets->count();
+        $sla = $this->sla($scopeReference, $fromAt, $toAt);
 
         return [
             'scope_reference' => $scopeReference,
@@ -55,7 +56,9 @@ final readonly class SupportMetricsReader
                 'complaints' => $windowTickets->where('ticket_type', 'complaint')->count(),
             ],
             'backlog' => $this->backlog($allTickets, $statesAtCutoff, $toAt),
-            'sla' => $this->sla($scopeReference, $fromAt, $toAt),
+            'sla' => $sla,
+            'first_response' => $this->firstResponse($sla),
+            'mean_resolution' => $this->meanResolution($sla),
             'reopen_rate' => $this->reopenRate($windowTicketIds, $fromAt, $toAt),
             'escalation_rate' => $this->escalationRate($windowTicketIds, $fromAt, $toAt, $submitted),
             'satisfaction' => $this->satisfaction($windowTicketIds, $fromAt, $toAt),
@@ -125,6 +128,38 @@ final readonly class SupportMetricsReader
         }
 
         return $result;
+    }
+
+    /** @param array<string,array<string,int|float|null>> $sla
+     * @return array<string,int|float|null>
+     */
+    private function firstResponse(array $sla): array
+    {
+        return $sla[SupportSlaCycleType::FirstMeaningfulResponse->value]
+            ?? $this->emptySlaMetric();
+    }
+
+    /** @param array<string,array<string,int|float|null>> $sla
+     * @return array{measured:int,mean_elapsed_seconds:float|null}
+     */
+    private function meanResolution(array $sla): array
+    {
+        $resolution = $sla[SupportSlaCycleType::Resolution->value] ?? $this->emptySlaMetric();
+
+        return [
+            'measured' => (int) ($resolution['measured'] ?? 0),
+            'mean_elapsed_seconds' => isset($resolution['mean_elapsed_seconds'])
+                ? (float) $resolution['mean_elapsed_seconds'] : null,
+        ];
+    }
+
+    /** @return array<string,int|float|null> */
+    private function emptySlaMetric(): array
+    {
+        return [
+            'measured' => 0, 'met' => 0, 'breached' => 0, 'unknown' => 0, 'cancelled' => 0,
+            'compliance_percent' => null, 'mean_elapsed_seconds' => null,
+        ];
     }
 
     /** @param list<string> $ticketIds
