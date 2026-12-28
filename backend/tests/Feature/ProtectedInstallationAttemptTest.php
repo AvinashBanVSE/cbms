@@ -278,6 +278,40 @@ final class ProtectedInstallationAttemptTest extends TestCase
 
         $this->assertSame('preparing', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
         $this->assertSame('issued', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
+
+        $audit = DB::table('mandatory_audit')->where('context_key', $target->value)
+            ->where('event', 'installation.reconcile-expired')->first();
+        $this->assertNotNull($audit);
+        $facts = json_decode((string) $audit->facts, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('unavailable', $facts['outcome'] ?? null);
+        $this->assertSame('preparing', $facts['state'] ?? null);
+        $this->assertSame('issued', $facts['secret_state'] ?? null);
+        $this->assertArrayNotHasKey('secret', $facts);
+        $this->assertArrayNotHasKey('protected_key', $facts);
+    }
+
+    public function test_abort_rejection_records_secret_free_audit_without_changing_the_attempt(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', random_bytes(32));
+
+        try {
+            $this->attempt()->abort($target, 'different-operator', 'unauthorized cleanup', 'abort-request-1');
+            self::fail('An abort by a different operator must be rejected.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame('Installation abort is unavailable.', $exception->getMessage());
+        }
+
+        $this->assertSame('preparing', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
+        $this->assertSame('issued', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
+        $audit = DB::table('mandatory_audit')->where('context_key', $target->value)
+            ->where('event', 'installation.abort')->first();
+        $this->assertNotNull($audit);
+        $facts = json_decode((string) $audit->facts, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('unavailable', $facts['outcome'] ?? null);
+        $this->assertSame('preparing', $facts['state'] ?? null);
+        $this->assertArrayNotHasKey('secret', $facts);
+        $this->assertArrayNotHasKey('protected_key', $facts);
     }
 
     public function test_protected_status_projection_contains_lifecycle_facts_without_secret_material(): void

@@ -294,7 +294,7 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
             'target' => $target->value, 'operator' => $operatorReference,
         ], JSON_THROW_ON_ERROR));
 
-        $this->execution->execute(
+        $outcome = $this->execution->execute(
             self::OWNER,
             'installation.abort',
             $target->value,
@@ -305,7 +305,11 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                 return $this->transactions->protectedInstallation(function () use ($target, $operatorReference, $reason, $now): ExecutionOutcome {
                     $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
                     if ($control === null || $control->state !== 'preparing' || $control->operator_reference !== $operatorReference) {
-                        throw new InvalidArgumentException('Installation abort is unavailable.');
+                        return new ExecutionOutcome('rejected:unavailable', [
+                            'target' => $target->value, 'operator_reference' => $operatorReference,
+                            'reason' => $reason, 'outcome' => 'unavailable',
+                            'state' => $control === null ? 'uninitialized' : $control->state,
+                        ]);
                     }
                     DB::table('deployment_secrets')->where('target_id', $target->value)->where('state', 'issued')->update([
                         'state' => 'revoked', 'verifier_reference' => null,
@@ -322,6 +326,10 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
             },
             requestBinding: $binding,
         );
+
+        if ($outcome === 'rejected:unavailable') {
+            throw new InvalidArgumentException('Installation abort is unavailable.');
+        }
     }
 
     /** Reconciles one expired Preparing attempt without installing or reopening it. */
@@ -339,7 +347,7 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
             'target' => $target->value, 'operator' => $operatorReference,
         ], JSON_THROW_ON_ERROR));
 
-        $this->execution->execute(
+        $outcome = $this->execution->execute(
             self::OWNER,
             'installation.reconcile-expired',
             $target->value,
@@ -350,13 +358,22 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                 return $this->transactions->protectedInstallation(function () use ($target, $operatorReference, $reason, $now): ExecutionOutcome {
                     $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
                     if ($control === null || $control->state !== 'preparing' || $control->operator_reference !== $operatorReference) {
-                        throw new InvalidArgumentException('Expired installation reconciliation is unavailable.');
+                        return new ExecutionOutcome('rejected:unavailable', [
+                            'target' => $target->value, 'operator_reference' => $operatorReference,
+                            'reason' => $reason, 'outcome' => 'unavailable',
+                            'state' => $control === null ? 'uninitialized' : $control->state,
+                            'secret_state' => 'unknown',
+                        ]);
                     }
                     /** @var object{id:string,expires_at:string}|null $secret */
                     $secret = DB::table('deployment_secrets')->where('target_id', $target->value)
                         ->where('generation', $control->generation)->where('state', 'issued')->lockForUpdate()->first();
                     if ($secret === null || $now->lt(CarbonImmutable::parse($secret->expires_at))) {
-                        throw new InvalidArgumentException('Expired installation reconciliation is unavailable.');
+                        return new ExecutionOutcome('rejected:unavailable', [
+                            'target' => $target->value, 'operator_reference' => $operatorReference,
+                            'reason' => $reason, 'outcome' => 'unavailable',
+                            'state' => $control->state, 'secret_state' => $secret === null ? 'missing' : 'issued',
+                        ]);
                     }
 
                     DB::table('deployment_secrets')->where('id', $secret->id)->update([
@@ -374,6 +391,10 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
             },
             requestBinding: $binding,
         );
+
+        if ($outcome === 'rejected:unavailable') {
+            throw new InvalidArgumentException('Expired installation reconciliation is unavailable.');
+        }
     }
 
     private function validateReference(string $value, int $maxLength): void
