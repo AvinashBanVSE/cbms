@@ -68,6 +68,26 @@ final class ProtectedConsoleOwnerRecoveryControllerTest extends TestCase
         self::assertSame(6, $adapter->restore($target, $account, AccountState::Deactivated, 5, 'Fixture restore'));
     }
 
+    public function test_recovery_adapter_rejects_non_platform_ingress_before_delegating(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $authority = $this->createMock(ProtectedConsoleAuthority::class);
+        $authority->expects(self::never())->method('assertAuthorized');
+        $operation = $this->createMock(ProtectedConsoleOwnerRecoveryContract::class);
+        $operation->expects(self::never())->method('begin');
+        $request = Request::create('/api/v1/protected-console/'.$target->value.'/owner-recovery/begin');
+        $request->attributes->set(RequestAttributeTrustedIngressProvider::ATTRIBUTE,
+            CanonicalIngress::fromVerifiedMapping('provider.cbmsys.in', 'provider.cbmsys.in', 'provider', 1));
+        $request->attributes->set(RequestAttributeProtectedConsoleAuthority::ATTRIBUTE, $authority);
+        $request->attributes->set(RequestAttributeProtectedConsoleOwnerRecovery::ATTRIBUTE, $operation);
+
+        $this->expectExceptionMessage('Protected console ingress unavailable.');
+        (new RequestAttributeProtectedConsoleOwnerRecovery($request))->begin(
+            $target, $account, AdministrativeRecoveryPurpose::Password, 'Non-platform ingress',
+        );
+    }
+
     public function test_recovery_route_fails_closed_without_a_prequalified_console_edge(): void
     {
         $target = CanonicalIdentifier::generate();

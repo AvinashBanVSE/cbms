@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Installation;
 
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Security\AdministrativeRecoveryPurpose;
 use App\Domain\AccountIdentity\AccountState;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -42,11 +44,20 @@ final readonly class RequestAttributeProtectedConsoleOwnerRecovery implements Pr
 
     private function assertAuthority(CanonicalIdentifier $target): void
     {
+        $this->requirePlatformIngress();
         $authority = $this->request->attributes->get(RequestAttributeProtectedConsoleAuthority::ATTRIBUTE);
         if (! $authority instanceof ProtectedConsoleAuthority) {
             throw new InvalidArgumentException('Protected console authority unavailable.');
         }
         $authority->assertAuthorized($target, ProtectedConsolePurpose::ExistingOwnerRecovery);
+    }
+
+    private function requirePlatformIngress(): void
+    {
+        $ingress = $this->request->attributes->get(RequestAttributeTrustedIngressProvider::ATTRIBUTE);
+        if (! $ingress instanceof CanonicalIngress || $ingress->kind !== 'platform') {
+            throw new InvalidArgumentException('Protected console ingress unavailable.');
+        }
     }
 
     private function operation(): ProtectedConsoleOwnerRecoveryContract

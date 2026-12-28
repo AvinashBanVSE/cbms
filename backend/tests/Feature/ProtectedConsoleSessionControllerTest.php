@@ -64,6 +64,24 @@ final class ProtectedConsoleSessionControllerTest extends TestCase
         );
     }
 
+    public function test_session_revocation_adapter_rejects_non_platform_ingress_before_delegating(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $authority = $this->createMock(ProtectedConsoleAuthority::class);
+        $authority->expects(self::never())->method('assertAuthorized');
+        $operation = $this->createMock(ProtectedConsoleSessionRevocationContract::class);
+        $operation->expects(self::never())->method('revoke');
+        $request = Request::create('/api/v1/protected-console/'.$target->value.'/sessions/emergency-revoke');
+        $request->attributes->set(RequestAttributeTrustedIngressProvider::ATTRIBUTE,
+            CanonicalIngress::fromVerifiedMapping('provider.cbmsys.in', 'provider.cbmsys.in', 'provider', 1));
+        $request->attributes->set(RequestAttributeProtectedConsoleAuthority::ATTRIBUTE, $authority);
+        $request->attributes->set(RequestAttributeProtectedConsoleSessionRevocation::ATTRIBUTE, $operation);
+
+        $this->expectExceptionMessage('Protected console ingress unavailable.');
+        (new RequestAttributeProtectedConsoleSessionRevocation($request))
+            ->revoke($target, 'console-request-04', 'Non-platform ingress');
+    }
+
     public function test_emergency_revocation_route_fails_closed_without_a_prequalified_console_edge(): void
     {
         $target = CanonicalIdentifier::generate();

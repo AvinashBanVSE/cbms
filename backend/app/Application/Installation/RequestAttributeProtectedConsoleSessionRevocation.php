@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Installation;
 
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -17,6 +19,7 @@ final readonly class RequestAttributeProtectedConsoleSessionRevocation implement
 
     public function revoke(CanonicalIdentifier $target, string $requestKey, string $reason): string
     {
+        $this->requirePlatformIngress();
         $authority = $this->request->attributes->get(RequestAttributeProtectedConsoleAuthority::ATTRIBUTE);
         if (! $authority instanceof ProtectedConsoleAuthority) {
             throw new InvalidArgumentException('Protected console authority unavailable.');
@@ -29,5 +32,13 @@ final readonly class RequestAttributeProtectedConsoleSessionRevocation implement
         }
 
         return $operation->revoke($target, $requestKey, $reason);
+    }
+
+    private function requirePlatformIngress(): void
+    {
+        $ingress = $this->request->attributes->get(RequestAttributeTrustedIngressProvider::ATTRIBUTE);
+        if (! $ingress instanceof CanonicalIngress || $ingress->kind !== 'platform') {
+            throw new InvalidArgumentException('Protected console ingress unavailable.');
+        }
     }
 }
