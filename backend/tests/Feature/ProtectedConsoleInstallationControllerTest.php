@@ -435,7 +435,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         $request = Request::create('/api/v1/protected-console/'.CanonicalIdentifier::generate()->value.'/installation/begin');
         $adapter = new RequestAttributeProtectedInstallationContext($request);
 
-        $this->expectExceptionMessage('Protected installation context unavailable.');
+        $this->expectExceptionMessage('Protected installation ingress unavailable.');
         $adapter->operatorReference();
     }
 
