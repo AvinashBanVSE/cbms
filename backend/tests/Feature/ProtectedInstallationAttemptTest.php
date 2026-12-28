@@ -128,6 +128,14 @@ final class ProtectedInstallationAttemptTest extends TestCase
 
         $this->assertSame(0, DB::table('installation_controls')->where('target_id', $newTarget->value)->count());
         $this->assertSame(0, DB::table('deployment_secrets')->where('target_id', $newTarget->value)->count());
+        $audit = DB::table('mandatory_audit')->where('context_key', $newTarget->value)
+            ->where('event', 'installation.begin')->first();
+        $this->assertNotNull($audit);
+        $facts = json_decode((string) $audit->facts, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('unavailable', $facts['outcome'] ?? null);
+        $this->assertSame('installed', $facts['state'] ?? null);
+        $this->assertArrayNotHasKey('secret', $facts);
+        $this->assertArrayNotHasKey('protected_key', $facts);
     }
 
     public function test_wrong_secret_revokes_after_five_attempts_and_blocks_target(): void

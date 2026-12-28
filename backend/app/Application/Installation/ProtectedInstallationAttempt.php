@@ -62,7 +62,7 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
         ], JSON_THROW_ON_ERROR));
         $issued = null;
 
-        $this->execution->execute(
+        $outcome = $this->execution->execute(
             self::OWNER,
             self::BEGIN_OPERATION,
             $target->value,
@@ -76,7 +76,10 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                     // INS.R001: once the singleton Main Portal identity exists, no new
                     // installation secret may be issued for any target.
                     if (DB::table('main_portal_identity')->exists()) {
-                        throw new InvalidArgumentException('Installation attempt is unavailable.');
+                        return new ExecutionOutcome('rejected:singleton', [
+                            'target' => $target->value, 'operator_reference' => $operatorReference,
+                            'reason' => $reason, 'outcome' => 'unavailable', 'state' => 'installed',
+                        ]);
                     }
 
                     /** @var object{state:string,generation:int|string,blocked_until:?string}|null $control */
@@ -91,10 +94,17 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                     }
                     if ($control === null || $control->state !== 'uninitialized'
                         || ($control->blocked_until !== null && $issuedAt->lt(CarbonImmutable::parse($control->blocked_until)))) {
-                        throw new InvalidArgumentException('Installation attempt is unavailable.');
+                        return new ExecutionOutcome('rejected:unavailable', [
+                            'target' => $target->value, 'operator_reference' => $operatorReference,
+                            'reason' => $reason, 'outcome' => 'unavailable',
+                            'state' => $control?->state ?? 'uninitialized',
+                        ]);
                     }
                     if (DB::table('deployment_secrets')->where('target_id', $target->value)->where('state', 'issued')->exists()) {
-                        throw new InvalidArgumentException('Installation secret is already issued.');
+                        return new ExecutionOutcome('rejected:secret-issued', [
+                            'target' => $target->value, 'operator_reference' => $operatorReference,
+                            'reason' => $reason, 'outcome' => 'unavailable', 'state' => 'preparing',
+                        ]);
                     }
 
                     $generation = (int) $control->generation + 1;
@@ -119,6 +129,12 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
             },
             requestBinding: $binding,
         );
+
+        if (str_starts_with($outcome, 'rejected:')) {
+            throw new InvalidArgumentException($outcome === 'rejected:secret-issued'
+                ? 'Installation secret is already issued.'
+                : 'Installation attempt is unavailable.');
+        }
 
         if (! $issued instanceof InstallationAttempt) {
             throw new InvalidArgumentException('Installation attempt replay cannot disclose a secret.');
