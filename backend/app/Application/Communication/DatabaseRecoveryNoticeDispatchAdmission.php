@@ -93,6 +93,7 @@ final readonly class DatabaseRecoveryNoticeDispatchAdmission implements Recovery
             && $left->connectionId?->value === $right->connectionId?->value
             && $left->connectionVersion === $right->connectionVersion
             && $left->credentialReference === $right->credentialReference
-            && $left->credentialGeneration === $right->credentialGeneration;
+            && $left->credentialGeneration === $right->credentialGeneration
+            && $left->senderIdentityReference === $right->senderIdentityReference;
     }
 }
