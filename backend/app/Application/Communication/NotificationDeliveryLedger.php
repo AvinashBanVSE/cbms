@@ -284,6 +284,15 @@ final class NotificationDeliveryLedger
         if ($attemptRow === null) {
             throw new InvalidArgumentException('Notification delivery attempt is unavailable.');
         }
+        $attemptState = NotificationDeliveryAttemptState::tryFrom((string) $attemptRow->state);
+        if ($attemptState === null || ! in_array($attemptState, [
+            NotificationDeliveryAttemptState::Dispatching,
+            NotificationDeliveryAttemptState::AwaitingEvidence,
+            NotificationDeliveryAttemptState::Closed,
+        ], true) || ($attemptState === NotificationDeliveryAttemptState::Closed
+            && $attemptRow->outcome === NotificationDeliveryAttemptOutcome::NotDispatched->value)) {
+            throw new InvalidArgumentException('Notification delivery evidence requires a dispatched attempt.');
+        }
         $existing = DB::table('communication_notification_delivery_evidence')
             ->where('attempt_id', $attempt->value)->where('evidence_type', $type->value)
             ->where('evidence_reference', $evidenceReference)->lockForUpdate()->first();

@@ -252,6 +252,26 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_evidence_cannot_be_recorded_before_dispatch_begins(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'pre-dispatch-evidence-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize pre-dispatch evidence delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim pre-dispatch evidence delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare pre-dispatch evidence attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::DispatchSubmitted,
+                'pre-dispatch-evidence', 'provider-message-pre-dispatch', CarbonImmutable::now(), $actor,
+                'reject pre-dispatch evidence');
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();
