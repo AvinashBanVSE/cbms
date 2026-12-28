@@ -111,6 +111,53 @@ final class NotificationWorkerClaimCoordinator
         ];
     }
 
+    /** Expires a pending occurrence and its pending intent together at the validity boundary. */
+    /** @return array{occurrence_revision:int|null,intent_revision:int|null} */
+    public function expirePendingOccurrenceAndIntentIfDue(
+        CanonicalIdentifier $occurrence,
+        int $expectedOccurrenceRevision,
+        CanonicalIdentifier $intent,
+        int $expectedIntentRevision,
+        CarbonImmutable $now,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): array {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $occurrenceRow = DB::table('communication_notification_schedule_occurrences')
+            ->where('id', $occurrence->value)->lockForUpdate()->first();
+        $intentRow = DB::table('communication_notification_intents')
+            ->where('id', $intent->value)->lockForUpdate()->first();
+        if ($occurrenceRow === null || $intentRow === null
+            || $intentRow->occurrence_id !== $occurrence->value
+            || $intentRow->policy_version_id !== $occurrenceRow->policy_version_id
+            || ! is_numeric($occurrenceRow->revision ?? null)
+            || (int) $occurrenceRow->revision !== $expectedOccurrenceRevision
+            || ! is_numeric($intentRow->revision ?? null)
+            || (int) $intentRow->revision !== $expectedIntentRevision) {
+            throw new InvalidArgumentException('Notification expiry binding is unavailable or stale.');
+        }
+        if ($intentRow->state !== NotificationIntentState::Pending->value
+            || ! in_array($occurrenceRow->state, [
+                NotificationScheduleOccurrenceState::Pending->value,
+                NotificationScheduleOccurrenceState::Expired->value,
+            ], true)) {
+            return ['occurrence_revision' => null, 'intent_revision' => null];
+        }
+
+        $occurrenceRevision = $this->timing->expireOccurrenceIfDue(
+            $occurrence, $expectedOccurrenceRevision, $now, $actor, $reason,
+        );
+        $intentRevision = $occurrenceRevision === null
+            && $occurrenceRow->state !== NotificationScheduleOccurrenceState::Expired->value
+            ? null
+            : $this->timing->expireIntentForExpiredOccurrence(
+                $intent, $expectedIntentRevision, $actor, $reason,
+            );
+
+        return ['occurrence_revision' => $occurrenceRevision, 'intent_revision' => $intentRevision];
+    }
+
     public function prepareClaimedAttempt(
         CanonicalIdentifier $delivery,
         int $expectedDeliveryRevision,

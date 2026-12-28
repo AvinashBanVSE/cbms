@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Communication\NotificationDeliveryLedger;
+use App\Application\Communication\NotificationIntentState;
+use App\Application\Communication\NotificationScheduleOccurrenceState;
 use App\Application\Communication\NotificationTimingLedger;
 use App\Application\Communication\NotificationWorkerClaimCoordinator;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -143,6 +145,46 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
             $coordinator->releaseExpiredOccurrenceAndIntent(
                 $occurrence, 2, $intent, 2, $actor, 'reject split notification recovery',
             );
+        });
+    }
+
+    public function test_expire_pending_occurrence_and_intent_together_at_validity_boundary(): void
+    {
+        $timing = new NotificationTimingLedger();
+        $coordinator = new NotificationWorkerClaimCoordinator($timing, new NotificationDeliveryLedger());
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $now = CarbonImmutable::now()->addMinute();
+
+        DB::transaction(function () use ($timing, $coordinator, $occurrence, $intent, $policy, $actor, $now): void {
+            $timing->materializeOccurrence(
+                $occurrence, $policy, 'coordinator-expiry-schedule-key', $now->subHours(2),
+                $now->subMinute(), $actor, 'materialize coordinator expiry occurrence',
+            );
+            self::assertSame(2, $timing->claimOccurrence(
+                $occurrence, $actor, $now->addMinute(), 'claim coordinator expiry occurrence',
+            ));
+            $timing->materializeIntent(
+                $intent, $occurrence, $policy, 'account.security', 'coordinator-expiry-intent-key',
+                $actor, 'materialize coordinator expiry intent',
+            );
+            self::assertSame(3, $timing->transitionOccurrence(
+                $occurrence, 2, NotificationScheduleOccurrenceState::Pending,
+                $actor, 'release coordinator expiry occurrence',
+            ));
+
+            $result = $coordinator->expirePendingOccurrenceAndIntentIfDue(
+                $occurrence, 3, $intent, 1, $now, $actor, 'expire coordinator notification pair',
+            );
+
+            self::assertSame(['occurrence_revision' => 4, 'intent_revision' => 2], $result);
+            self::assertSame(NotificationScheduleOccurrenceState::Expired->value,
+                DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
+                    ->value('state'));
+            self::assertSame(NotificationIntentState::Expired->value,
+                DB::table('communication_notification_intents')->where('id', $intent->value)->value('state'));
         });
     }
 
