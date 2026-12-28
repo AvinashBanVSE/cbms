@@ -14,8 +14,17 @@ final class SupportNotificationEventCatalogTest extends TestCase
     {
         $definitions = SupportNotificationEventCatalog::definitions();
 
-        self::assertCount(7, $definitions);
+        self::assertCount(16, $definitions);
         self::assertArrayHasKey('support.ticket.submitted', $definitions);
+        self::assertArrayHasKey('support.ticket.customer_reply', $definitions);
+        self::assertArrayHasKey('support.ticket.agent_reply', $definitions);
+        self::assertArrayHasKey('support.ticket.escalation', $definitions);
+        self::assertArrayHasKey('support.ticket.request_decision', $definitions);
+        self::assertArrayHasKey('support.ticket.sla_warning', $definitions);
+        self::assertArrayHasKey('support.ticket.sla_breach', $definitions);
+        self::assertArrayHasKey('support.ticket.closed', $definitions);
+        self::assertArrayHasKey('support.ticket.cancelled', $definitions);
+        self::assertArrayHasKey('support.ticket.rejected', $definitions);
         self::assertArrayHasKey('support.major_incident.updated', $definitions);
         self::assertArrayHasKey('support.feedback.requested', $definitions);
 
@@ -27,6 +36,11 @@ final class SupportNotificationEventCatalogTest extends TestCase
                 'type' => $contract->contexts[0], 'reference' => 'support-reference-1',
             ], self::payloadFor($code));
         }
+
+        self::assertSame([], $definitions['support.ticket.customer_reply']['contract']->recipientCapabilities);
+        self::assertSame([], $definitions['support.ticket.agent_reply']['contract']->recipientCapabilities);
+        self::assertSame([], $definitions['support.ticket.escalation']['contract']->recipientCapabilities);
+        self::assertSame([], $definitions['support.ticket.request_decision']['contract']->recipientCapabilities);
     }
 
     public function test_support_catalog_rejects_wrong_context_and_secret_payloads(): void
@@ -66,6 +80,34 @@ final class SupportNotificationEventCatalogTest extends TestCase
             ],
             'support.feedback.requested' => [
                 'ticket_reference' => 'TKT-000001', 'close_revision' => 4,
+                'support_scope_reference' => 'provider-scope-1',
+            ],
+            'support.ticket.customer_reply', 'support.ticket.agent_reply' => [
+                'ticket_reference' => 'TKT-000001', 'message_reference' => 'message-1',
+                'conversation_revision' => 4, 'support_scope_reference' => 'provider-scope-1',
+            ],
+            'support.ticket.escalation' => [
+                'ticket_reference' => 'TKT-000001', 'escalation_reference' => 'ESC-000001',
+                'state' => 'pending', 'support_scope_reference' => 'provider-scope-1',
+            ],
+            'support.ticket.request_decision' => [
+                'ticket_reference' => 'TKT-000001', 'request_reference' => 'REQ-000001',
+                'decision' => 'accepted', 'support_scope_reference' => 'provider-scope-1',
+            ],
+            'support.ticket.sla_warning' => [
+                'ticket_reference' => 'TKT-000001', 'sla_metric' => 'resolution',
+                'threshold' => '0.75', 'support_scope_reference' => 'provider-scope-1',
+            ],
+            'support.ticket.sla_breach' => [
+                'ticket_reference' => 'TKT-000001', 'sla_metric' => 'resolution',
+                'breached_at' => '2026-12-30T12:00:00+05:30', 'support_scope_reference' => 'provider-scope-1',
+            ],
+            'support.ticket.closed', 'support.ticket.cancelled' => [
+                'ticket_reference' => 'TKT-000001', 'state' => 'closed', 'close_revision' => 4,
+                'support_scope_reference' => 'provider-scope-1',
+            ],
+            'support.ticket.rejected' => [
+                'ticket_reference' => 'TKT-000001', 'state' => 'rejected', 'rejection_revision' => 4,
                 'support_scope_reference' => 'provider-scope-1',
             ],
             default => [
