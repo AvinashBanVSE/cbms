@@ -27,7 +27,7 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         $this->access->authorize(new ObjectStorageAccessRequest(
             $reference, $actor, $context, 'storage.metadata.history'));
 
-        /** @var object{id:string}|null $object */
+        /** @var object{id:string,current_version:int|string}|null $object */
         $object = DB::table('object_storage_objects')
             ->where('scope', $reference->scope)
             ->where('stable_reference', $reference->stableId)
@@ -43,6 +43,12 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             ->orderBy('version')
             ->get()
             ->all();
+
+        $currentVersion = (int) $object->current_version;
+        $latestVersion = $versions === [] ? 0 : (int) $versions[count($versions) - 1]->version;
+        if ($latestVersion !== $currentVersion) {
+            throw new InvalidArgumentException('Object storage version history integrity unavailable.');
+        }
 
         return array_map(
             fn (object $version): ObjectStorageMetadataVersion => $this->versionSnapshot($version),
@@ -75,6 +81,9 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             ->where('object_id', $object->id)
             ->where('version', (int) $object->current_version)
             ->first();
+        if ((int) $object->current_version > 0 && $version === null) {
+            throw new InvalidArgumentException('Object storage current version integrity unavailable.');
+        }
 
         return new ObjectStorageMetadataSnapshot(
             CanonicalIdentifier::fromString((string) $object->id),
@@ -142,12 +151,17 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         $this->access->authorize(new ObjectStorageAccessRequest(
             $reference, $actor, $context, 'storage.metadata.append_version'));
 
-        return DB::transaction(function () use ($reference, $request, $operation, $scan, $fileName): int {
-            /** @var object{id:string,current_version:int|string}|null $object */
+        return DB::transaction(function () use ($reference, $request, $operation, $scan, $fileName, $context): int {
+            /** @var object{id:string,current_version:int|string,kind:string}|null $object */
             $object = DB::table('object_storage_objects')->where('scope', $reference->scope)
-                ->where('stable_reference', $reference->stableId)->lockForUpdate()->first();
+                ->where('stable_reference', $reference->stableId)
+                ->where('context_id', $context->value)
+                ->lockForUpdate()->first();
             if ($object === null) {
                 throw new InvalidArgumentException('Object storage metadata is unavailable.');
+            }
+            if ($object->kind !== $request->kind->value) {
+                throw new InvalidArgumentException('Object storage object kind mismatch.');
             }
             $version = ((int) $object->current_version) + 1;
             $id = CanonicalIdentifier::generate();
