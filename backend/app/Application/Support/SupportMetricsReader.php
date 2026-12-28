@@ -34,7 +34,8 @@ final readonly class SupportMetricsReader
             ->where('created_at', '<=', $toAt)
             ->get(['id', 'state', 'created_at']);
 
-        $windowTicketIds = $windowTickets->pluck('id')->all();
+        $windowTicketIds = array_map(static fn (mixed $id): string => (string) $id,
+            $windowTickets->pluck('id')->all());
         $submitted = $windowTickets->count();
 
         return [
