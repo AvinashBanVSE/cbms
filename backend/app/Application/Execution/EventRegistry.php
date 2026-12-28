@@ -34,7 +34,7 @@ final class EventRegistry
                 if (! is_string($field) || preg_match('/^[a-z][a-z0-9_]*$/D', $field) !== 1) {
                     throw new InvalidArgumentException('Invalid event payload contract.');
                 }
-                $validRule = is_string($rule) && in_array($rule, ['uuidv7', 'non_empty_string'], true);
+                $validRule = is_string($rule) && in_array($rule, ['uuidv7', 'uuidv7_list', 'non_empty_string'], true);
                 if (is_array($rule) && $rule !== [] && array_is_list($rule)) {
                     $allowedValues = [];
                     $seen = [];
@@ -61,7 +61,7 @@ final class EventRegistry
         $this->owners[$event] = $owner;
     }
 
-    /** @param array<string,bool|int|string|null> $payload */
+    /** @param array<string,mixed> $payload */
     public function assertPayload(string $event, array $payload): void
     {
         $contract = $this->payloadContracts[$event] ?? null;
@@ -79,6 +79,7 @@ final class EventRegistry
             $value = $payload[$field];
             $valid = match (true) {
                 $rule === 'uuidv7' => $this->isCanonicalIdentifier($value),
+                $rule === 'uuidv7_list' => $this->isCanonicalIdentifierList($value),
                 $rule === 'non_empty_string' => is_string($value) && $value !== '',
                 is_array($rule) && is_string($value) => in_array($value, $rule, true),
                 default => false,
@@ -106,5 +107,20 @@ final class EventRegistry
         } catch (InvalidArgumentException) {
             return false;
         }
+    }
+
+    private function isCanonicalIdentifierList(mixed $value): bool
+    {
+        if (! is_array($value) || $value === [] || ! array_is_list($value)) {
+            return false;
+        }
+
+        foreach ($value as $identifier) {
+            if (! $this->isCanonicalIdentifier($identifier)) {
+                return false;
+            }
+        }
+
+        return count($value) === count(array_unique($value));
     }
 }

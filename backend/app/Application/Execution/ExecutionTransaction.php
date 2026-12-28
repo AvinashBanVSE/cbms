@@ -93,7 +93,7 @@ final class ExecutionTransaction
     /**
      * Only a registered owning event is captured; dispatch belongs to a later qualified worker.
      *
-     * @param  array<string, bool|int|string|null>  $payload
+     * @param  array<string, mixed>  $payload
      */
     public function recordEvent(string $attemptId, string $event, string $owner, array $payload): void
     {

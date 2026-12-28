@@ -393,7 +393,8 @@ final class SessionLedger implements MainPortalSessionOperations
             });
     }
 
-    private function recordAllSessionsLogout(CanonicalIdentifier $account, CanonicalIdentifier $session): void
+    /** @param non-empty-list<string> $targets */
+    private function recordAllSessionsLogout(CanonicalIdentifier $account, CanonicalIdentifier $session, array $targets): void
     {
         $events = app(EventRegistry::class);
         SecurityEventContracts::register($events);
@@ -401,13 +402,15 @@ final class SessionLedger implements MainPortalSessionOperations
         $fingerprint = hash('sha256', json_encode([
             'account' => $account->value,
             'session' => $session->value,
+            'targets' => $targets,
         ], JSON_THROW_ON_ERROR));
         $execution->execute('security', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, $account->value,
             $session->value, $fingerprint, $account->value,
-            function (string $attempt) use ($execution, $account, $session): string {
+            function (string $attempt) use ($execution, $account, $session, $targets): string {
                 $execution->recordEvent($attempt, SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, 'security', [
                     'account' => $account->value,
                     'session' => $session->value,
+                    'targets' => $targets,
                 ]);
 
                 return $session->value;
@@ -453,10 +456,11 @@ final class SessionLedger implements MainPortalSessionOperations
         ], JSON_THROW_ON_ERROR));
         $execution->execute('security', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS, $account->value,
             $requestKey, $fingerprint, $account->value,
-            function (string $attempt) use ($execution, $account, $session): string {
+            function (string $attempt) use ($execution, $account, $session, $targets): string {
                 $execution->recordEvent($attempt, SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS, 'security', [
                     'account' => $account->value,
                     'session' => $session->value,
+                    'targets' => $targets,
                 ]);
 
                 return $session->value;
@@ -724,6 +728,19 @@ final class SessionLedger implements MainPortalSessionOperations
                 return false;
             }
 
+            /** @var list<mixed> $activeTargetIds */
+            $activeTargetIds = $this->activeSessions($account)->pluck('id')->all();
+            if ($activeTargetIds === []) {
+                return false;
+            }
+            /** @var non-empty-list<string> $targets */
+            $targets = [];
+            foreach ($activeTargetIds as $target) {
+                if (! is_string($target)) {
+                    return false;
+                }
+                $targets[] = $target;
+            }
             $at = now();
             $this->activeSessions($account)->update([
                 'state' => 'Logged Out', 'end_reason' => 'Holder logout all', 'ended_at' => $at,
@@ -732,7 +749,7 @@ final class SessionLedger implements MainPortalSessionOperations
                 ->where('purpose', 'session-admission')->whereNull('ended_at')->update([
                     'ended_at' => $at, 'secret_verifier' => str_repeat('0', 64),
                 ]);
-            $this->recordAllSessionsLogout($account, $current);
+            $this->recordAllSessionsLogout($account, $current, $targets);
 
             return true;
         }, 3);

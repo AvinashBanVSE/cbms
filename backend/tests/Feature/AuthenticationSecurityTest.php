@@ -1698,7 +1698,7 @@ final class AuthenticationSecurityTest extends TestCase
         $allLogout = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL)
             ->where('payload->session', $current->value)->first();
         self::assertNotNull($allLogout);
-        self::assertSame(['account' => $account->value, 'session' => $current->value],
+        self::assertSame(['account' => $account->value, 'session' => $current->value, 'targets' => [$current->value]],
             json_decode((string) $allLogout->payload, true, 512, JSON_THROW_ON_ERROR));
         self::assertStringNotContainsString($holder['secret'], (string) $allLogout->payload);
         $this->denied(fn () => $ledger->logoutAll($account, $current, $holder['secret'], 'wrong', null), 'Session revocation rejected.');
@@ -1738,7 +1738,7 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertSame($events + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)->count());
         $logout = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)
             ->where('payload->session', $current->value)->firstOrFail();
-        self::assertSame(['account' => $account->value, 'session' => $current->value],
+        self::assertSame(['account' => $account->value, 'session' => $current->value, 'targets' => [$otherId->value]],
             json_decode((string) $logout->payload, true, 512, JSON_THROW_ON_ERROR));
         self::assertStringNotContainsString($holder['secret'], (string) $logout->payload);
         $ledger->logoutOthers($account, $current, $holder['secret'], self::PASSWORD, null);

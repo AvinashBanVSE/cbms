@@ -57,10 +57,12 @@ final class SecurityEventContracts
         $events->register(self::SESSIONS_LOGGED_OUT_ALL, 'security', [
             'account' => 'uuidv7',
             'session' => 'uuidv7',
+            'targets' => 'uuidv7_list',
         ]);
         $events->register(self::SESSIONS_LOGGED_OUT_OTHERS, 'security', [
             'account' => 'uuidv7',
             'session' => 'uuidv7',
+            'targets' => 'uuidv7_list',
         ]);
         $events->register(self::SESSION_LOGGED_OUT, 'security', [
             'account' => 'uuidv7',

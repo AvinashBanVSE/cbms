@@ -82,7 +82,12 @@ final class ExecutionIntegrityTest extends TestCase
             'account' => $account, 'flow' => $session, 'purpose' => 'admin-password',
         ]);
         $events->assertPayload(SecurityEventContracts::TOKEN_REPLAY, ['account' => $account, 'session' => $session]);
-        $events->assertPayload(SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, ['account' => $account, 'session' => $session]);
+        $events->assertPayload(SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL, [
+            'account' => $account, 'session' => $session, 'targets' => [$session],
+        ]);
+        $events->assertPayload(SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS, [
+            'account' => $account, 'session' => $session, 'targets' => [$session],
+        ]);
         $events->assertPayload(SecurityEventContracts::PASSWORD_CHANGED, [
             'account' => $account, 'flow' => $session, 'operation' => 'password_change',
         ]);
