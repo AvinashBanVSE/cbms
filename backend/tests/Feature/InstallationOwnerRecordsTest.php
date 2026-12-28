@@ -87,5 +87,10 @@ final class InstallationOwnerRecordsTest extends TestCase
         self::assertSame(null, $erased['totp_delivery_claimed_at']);
         self::assertSame(null, $erased['email_otp_delivery_claimed_at']);
         self::assertSame(null, $erased['setup_otp_delivery_claimed_at']);
+        self::assertSame(null, $erased['session_delivery_state']);
+        self::assertSame(null, $erased['temporary_delivery_state']);
+        self::assertSame(null, $erased['totp_delivery_state']);
+        self::assertSame(null, $erased['email_otp_delivery_state']);
+        self::assertSame(null, $erased['setup_otp_delivery_state']);
     }
 }

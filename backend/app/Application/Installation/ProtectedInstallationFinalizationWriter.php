@@ -118,7 +118,10 @@ final class ProtectedInstallationFinalizationWriter
                         ->where('expires_at', '>', now())
                         ->lockForUpdate()->first();
                     if ($ownerSetup !== null) {
-                        InstallationOwnerRecords::requireProofs($ownerSetup);
+                        // The writer must not commit from a proof-only setup
+                        // row. Credential and mandatory TOTP evidence must be
+                        // complete before the atomic installation transaction.
+                        InstallationOwnerRecords::requireComplete($ownerSetup);
                     }
                     $portal = CanonicalIdentifier::generate();
                     $ownershipSet = CanonicalIdentifier::generate();
