@@ -208,16 +208,51 @@ final readonly class InstallationOwnerSetup
     public function sendOtp(InstallationStagingPlan $plan, #[SensitiveParameter] string $session, string $purpose): void
     {
         $this->independent();
-        [$id, $code] = DB::transaction(function () use ($plan, $session, $purpose): array {
+        $this->channel->assertPrivateSession($plan);
+        /** @var array{0:string,1:string,2:string}|null $pending */
+        $pending = DB::transaction(function () use ($plan, $session, $purpose): array {
             $row = $this->session($plan, $session);
             $this->otpField($row, $purpose);
+            [$ciphertextColumn, $referenceColumn, $deliveredColumn] = $this->otpDeliveryColumns($purpose);
+            $ciphertext = $row->{$ciphertextColumn} ?? null;
+            $reference = $row->{$referenceColumn} ?? null;
+            $deliveredAt = $row->{$deliveredColumn} ?? null;
+            if ($deliveredAt === null && ($ciphertext !== null || $reference !== null)) {
+                if (! is_string($ciphertext) || ! is_string($reference)) {
+                    throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.');
+                }
+                try {
+                    $code = Crypt::decryptString($ciphertext);
+                } catch (Throwable $exception) {
+                    throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.', previous: $exception);
+                }
 
-            return [$row->id, $this->otp->issueInstallation($plan->target, $purpose, $row->id)];
+                return [$row->id, $reference, $code];
+            }
+
+            $code = $this->otp->issueInstallation($plan->target, $purpose, $row->id);
+            if ($code === null) {
+                throw new InvalidArgumentException('Installation OTP unavailable.');
+            }
+            $reference = 'installation.otp:'.$purpose.':'.CanonicalIdentifier::generate()->value;
+            DB::table('installation_owner_setups')->where('id', $row->id)->update([
+                $ciphertextColumn => Crypt::encryptString($code),
+                $referenceColumn => $reference,
+                $deliveredColumn => null,
+            ]);
+
+            return [$row->id, $reference, $code];
         });
-        if ($code === null) {
-            throw new InvalidArgumentException('Installation OTP unavailable.');
+        try {
+            $this->channel->deliver($plan, $pending[0], $purpose, $pending[2], $pending[1]);
+        } catch (Throwable $exception) {
+            throw new InvalidArgumentException('Installation OTP delivery outcome unavailable.', previous: $exception);
         }
-        $this->channel->deliver($plan, $id, $purpose, $code);
+        $deliveredColumn = $this->otpDeliveryColumns($purpose)[2];
+        if (DB::table('installation_owner_setups')->where('id', $pending[0])->whereNull('closed_at')
+            ->whereNull($deliveredColumn)->update([$deliveredColumn => now()]) !== 1) {
+            throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.');
+        }
     }
 
     public function prove(InstallationStagingPlan $plan, #[SensitiveParameter] string $session,
@@ -241,7 +276,8 @@ final readonly class InstallationOwnerSetup
                 if (! $this->otp->verifyInstallation($plan->target, $purpose, $value, $row->id)) {
                     return false;
                 }
-                $changes = [$field => now()];
+                [$ciphertextColumn] = $this->otpDeliveryColumns($purpose);
+                $changes = [$field => now(), $ciphertextColumn => null];
             }
             DB::table('installation_owner_setups')->where('id', $row->id)->update($changes);
 
@@ -343,6 +379,16 @@ final readonly class InstallationOwnerSetup
             $purpose === 'installation.setup' && $row->otp_verified_at === null
                 && $row->mode !== CredentialSetupMode::TemporaryPassword->value => 'otp_verified_at',
             default => throw new InvalidArgumentException('Installation proof unavailable.'),
+        };
+    }
+
+    /** @return array{0:string,1:string,2:string} */
+    private function otpDeliveryColumns(string $purpose): array
+    {
+        return match ($purpose) {
+            'installation.email' => ['email_otp_ciphertext', 'email_otp_delivery_reference', 'email_otp_delivered_at'],
+            'installation.setup' => ['setup_otp_ciphertext', 'setup_otp_delivery_reference', 'setup_otp_delivered_at'],
+            default => throw new InvalidArgumentException('Installation OTP purpose unavailable.'),
         };
     }
 

@@ -66,6 +66,8 @@ final class InstallationOwnerRecords
             'session_ciphertext' => null,
             'temporary_verifier' => null,
             'temporary_ciphertext' => null,
+            'email_otp_ciphertext' => null,
+            'setup_otp_ciphertext' => null,
             'seed_verifier' => null,
             'seed_ciphertext' => null,
             'password_ciphertext' => null,

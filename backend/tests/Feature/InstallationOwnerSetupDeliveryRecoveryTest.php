@@ -22,6 +22,15 @@ final class InstallationOwnerSetupDeliveryRecoveryTest extends TestCase
         });
     }
 
+    public function test_otp_delivery_cannot_run_inside_an_owning_transaction(): void
+    {
+        $this->expectExceptionMessage('Independent setup transaction required.');
+
+        DB::transaction(function (): void {
+            app(InstallationOwnerSetup::class)->sendOtp($this->plan(), 'session', 'installation.email');
+        });
+    }
+
     private function plan(): InstallationStagingPlan
     {
         return new InstallationStagingPlan(
