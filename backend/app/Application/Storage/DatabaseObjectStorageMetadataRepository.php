@@ -16,6 +16,43 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
 {
     public function __construct(private ObjectStorageAccessAuthorizer $access) {}
 
+    public function inspect(
+        ObjectStorageReference $reference,
+        CanonicalIdentifier $context,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ObjectStorageMetadataSnapshot {
+        $this->assertReason($reason);
+        $this->access->authorize(new ObjectStorageAccessRequest(
+            $reference, $actor, $context, 'storage.metadata.inspect'));
+
+        /** @var object{id:string,scope:string,stable_reference:string,kind:string,context_kind:string,context_id:string,current_version:int|string}|null $object */
+        $object = DB::table('object_storage_objects')
+            ->where('scope', $reference->scope)
+            ->where('stable_reference', $reference->stableId)
+            ->where('context_id', $context->value)
+            ->first();
+        if ($object === null) {
+            throw new InvalidArgumentException('Object storage metadata is unavailable.');
+        }
+
+        /** @var object{id:string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string}|null $version */
+        $version = DB::table('object_storage_versions')
+            ->where('object_id', $object->id)
+            ->where('version', (int) $object->current_version)
+            ->first();
+
+        return new ObjectStorageMetadataSnapshot(
+            CanonicalIdentifier::fromString((string) $object->id),
+            ObjectStorageReference::fromStrings($object->scope, $object->stable_reference),
+            ObjectStorageObjectKind::from($object->kind),
+            $object->context_kind,
+            CanonicalIdentifier::fromString($object->context_id),
+            (int) $object->current_version,
+            $version === null ? null : $this->versionSnapshot($version),
+        );
+    }
+
     public function registerObject(
         ObjectStorageReference $reference,
         ObjectStorageObjectKind $kind,
@@ -114,5 +151,24 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         if ($reason === '' || $reason !== trim($reason) || strlen($reason) > 500) {
             throw new InvalidArgumentException('Object storage operation reason unavailable.');
         }
+    }
+
+    /** @param object{id:string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string} $version */
+    private function versionSnapshot(object $version): ObjectStorageMetadataVersion
+    {
+        return new ObjectStorageMetadataVersion(
+            CanonicalIdentifier::fromString((string) $version->id),
+            (int) $version->version,
+            $version->file_name === null ? null : ObjectStorageFileName::fromString($version->file_name),
+            (int) $version->content_length,
+            $version->sha256,
+            $version->format_version,
+            (bool) $version->encrypted,
+            $version->encryption_key_reference,
+            ObjectStorageOperationState::from($version->operation_state),
+            ObjectStorageContentScanState::from($version->scan_state),
+            $version->version_reference,
+            $version->evidence_reference,
+        );
     }
 }

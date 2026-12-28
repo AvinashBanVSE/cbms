@@ -13,6 +13,13 @@ use App\Shared\Identity\CanonicalIdentifier;
  */
 interface ObjectStorageMetadataRepository
 {
+    public function inspect(
+        ObjectStorageReference $reference,
+        CanonicalIdentifier $context,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ObjectStorageMetadataSnapshot;
+
     public function registerObject(
         ObjectStorageReference $reference,
         ObjectStorageObjectKind $kind,

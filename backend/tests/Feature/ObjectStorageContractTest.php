@@ -181,4 +181,18 @@ final class ObjectStorageContractTest extends TestCase
             'register test object',
         );
     }
+
+    public function test_default_metadata_repository_is_fail_closed_for_inspection(): void
+    {
+        $repository = new FailClosedObjectStorageMetadataRepository;
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $repository->inspect(
+            ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+            'inspect test object',
+        );
+    }
 }

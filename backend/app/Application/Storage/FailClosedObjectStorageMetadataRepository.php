@@ -10,6 +10,15 @@ use InvalidArgumentException;
 /** Durable metadata is unavailable until its schema, owner and writer are qualified. */
 final class FailClosedObjectStorageMetadataRepository implements ObjectStorageMetadataRepository
 {
+    public function inspect(
+        ObjectStorageReference $reference,
+        CanonicalIdentifier $context,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ObjectStorageMetadataSnapshot {
+        throw new InvalidArgumentException('Object storage metadata persistence unavailable.');
+    }
+
     public function registerObject(
         ObjectStorageReference $reference,
         ObjectStorageObjectKind $kind,
