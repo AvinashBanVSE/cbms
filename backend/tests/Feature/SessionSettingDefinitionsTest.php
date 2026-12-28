@@ -69,8 +69,11 @@ final class SessionSettingDefinitionsTest extends TestCase
             'platform.general_working_week' => 'Monday-Saturday',
             'platform.general_weekly_holiday' => 'Sunday',
             'platform.financial_year' => 'April-March',
+            'platform.amount_decimal_places' => 2,
+            'platform.negative_amount_format' => 'minus-sign',
         ], array_column($entries, 'effective', 'key'));
         $this->assertSame('Master §6B.3(B), §6B.3(F)', $entries['platform.date_display_format']['source']);
+        $this->assertSame('Master §6B.3(C)', $entries['platform.amount_decimal_places']['source']);
         $this->assertFalse($entries['platform.financial_year']['overridable']);
 
         $this->expectException(InvalidArgumentException::class);

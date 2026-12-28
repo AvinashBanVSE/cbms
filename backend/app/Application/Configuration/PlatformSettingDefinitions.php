@@ -63,5 +63,36 @@ final class PlatformSettingDefinitions
                 acceptance: 'MPI.R004, MPI.R006–R007',
             ));
         }
+
+        $configuration->register(new SettingDefinition(
+            key: 'platform.amount_decimal_places',
+            owner: 'platform',
+            source: 'Master §6B.3(C)',
+            type: 'int',
+            default: 2,
+            contexts: ['main', 'provider', 'organization', 'unit'],
+            inheritable: false,
+            overridable: false,
+            version: 1,
+            initialCategory: 'approved-default',
+            authority: 'Stable Core',
+            acceptance: 'MPI.R004, MPI.R006–R007',
+        ));
+
+        $configuration->register(new SettingDefinition(
+            key: 'platform.negative_amount_format',
+            owner: 'platform',
+            source: 'Master §6B.3(C)',
+            type: 'string',
+            default: 'minus-sign',
+            contexts: ['main', 'provider', 'organization', 'unit'],
+            inheritable: false,
+            overridable: false,
+            version: 1,
+            initialCategory: 'approved-default',
+            authority: 'Stable Core',
+            acceptance: 'MPI.R004, MPI.R006–R007',
+            allowedValues: ['minus-sign'],
+        ));
     }
 }
