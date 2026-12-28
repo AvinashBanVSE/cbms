@@ -7,6 +7,9 @@ namespace Tests\Feature;
 use App\Application\Communication\NotificationDeliveryAttemptOutcome;
 use App\Application\Communication\NotificationDeliveryAttemptState;
 use App\Application\Communication\NotificationDeliveryState;
+use App\Application\Communication\NotificationDigestCollectionState;
+use App\Application\Communication\NotificationIntentState;
+use App\Application\Communication\NotificationScheduleOccurrenceState;
 use PHPUnit\Framework\TestCase;
 
 final class NotificationDeliveryLifecycleTest extends TestCase
@@ -65,5 +68,40 @@ final class NotificationDeliveryLifecycleTest extends TestCase
             'accepted_without_confirmation', 'internally_persisted',
         ], array_map(static fn (NotificationDeliveryAttemptOutcome $outcome): string => $outcome->value,
             NotificationDeliveryAttemptOutcome::cases()));
+    }
+
+    public function test_schedule_occurrence_and_intent_keep_their_own_ten_transition_matrices(): void
+    {
+        self::assertSame(10, $this->countTransitions(NotificationScheduleOccurrenceState::cases()));
+        self::assertSame(10, $this->countTransitions(NotificationIntentState::cases()));
+        self::assertTrue(NotificationScheduleOccurrenceState::Processing->allowsTransitionTo(NotificationScheduleOccurrenceState::Completed));
+        self::assertTrue(NotificationIntentState::Processing->allowsTransitionTo(NotificationIntentState::Suppressed));
+        self::assertFalse(NotificationScheduleOccurrenceState::Completed->allowsTransitionTo(NotificationScheduleOccurrenceState::Pending));
+        self::assertFalse(NotificationIntentState::Suppressed->allowsTransitionTo(NotificationIntentState::Processing));
+    }
+
+    public function test_digest_collection_closes_or_cancels_without_reopening(): void
+    {
+        self::assertTrue(NotificationDigestCollectionState::Open->allowsTransitionTo(NotificationDigestCollectionState::Closed));
+        self::assertTrue(NotificationDigestCollectionState::Open->allowsTransitionTo(NotificationDigestCollectionState::Cancelled));
+        self::assertFalse(NotificationDigestCollectionState::Closed->allowsTransitionTo(NotificationDigestCollectionState::Open));
+        self::assertFalse(NotificationDigestCollectionState::Cancelled->allowsTransitionTo(NotificationDigestCollectionState::Closed));
+        self::assertTrue(NotificationDigestCollectionState::Closed->isTerminal());
+        self::assertTrue(NotificationDigestCollectionState::Cancelled->isTerminal());
+    }
+
+    /** @param list<NotificationScheduleOccurrenceState|NotificationIntentState> $states */
+    private function countTransitions(array $states): int
+    {
+        $count = 0;
+        foreach ($states as $state) {
+            foreach ($states as $next) {
+                if ($state->allowsTransitionTo($next)) {
+                    $count++;
+                }
+            }
+        }
+
+        return $count;
     }
 }
