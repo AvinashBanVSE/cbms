@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Communication;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use JsonException;
+
+/** Persists provider-neutral notification policy Drafts without evaluation, serving or delivery activation. */
+final readonly class NotificationPolicyDraftStore
+{
+    public function __construct(private AuthorityChangeGuard $authority) {}
+
+    /** @return array{policy_id:CanonicalIdentifier,version_id:CanonicalIdentifier} */
+    public function createDraft(
+        NotificationPolicyConfiguration $configuration,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): array {
+        return DB::transaction(function () use ($configuration, $actor, $reason): array {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [
+                'notification-policy:'.$configuration->eventDefinition->value,
+            ]);
+            $event = DB::table('communication_event_definitions')->where('id', $configuration->eventDefinition->value)
+                ->lockForUpdate()->first(['id', 'definition', 'revision']);
+            if ($event === null || ! is_string($event->id ?? null) || ! is_string($event->definition ?? null)
+                || ! is_numeric($event->revision ?? null) || (int) $event->revision !== $configuration->eventDefinitionRevision) {
+                throw new InvalidArgumentException('Notification policy event definition is unavailable or stale.');
+            }
+            $eventContract = NotificationEventDefinitionContract::fromArray($this->decode($event->definition));
+            if (! in_array($configuration->purpose, $eventContract->purposes, true)
+                || ! in_array($configuration->recipientCapability, $eventContract->recipientCapabilities, true)) {
+                throw new InvalidArgumentException('Notification policy references an unregistered event capability.');
+            }
+            if (! DB::table('communication_channel_catalogues')->where('id', $configuration->channelCatalogue->value)->exists()
+                || ! DB::table('communication_message_templates')->where('id', $configuration->messageTemplate->value)->exists()) {
+                throw new InvalidArgumentException('Notification policy channel or template reference is unavailable.');
+            }
+            $policy = CanonicalIdentifier::generate();
+            $version = CanonicalIdentifier::generate();
+            $after = [
+                'id' => $policy->value, 'version_id' => $version->value, 'version' => 1, 'revision' => 1,
+                'state' => 'draft', 'configuration' => $configuration->toArray(),
+            ];
+            $this->authority->verify('notification_policies.create_draft', $actor, [], $after, $reason);
+            $now = now();
+            DB::table('communication_notification_policies')->insert([
+                'id' => $policy->value, 'event_definition_id' => $configuration->eventDefinition->value,
+                'event_definition_revision' => $configuration->eventDefinitionRevision,
+                'purpose' => $configuration->purpose, 'applicability' => $this->json($configuration->applicability),
+                'governance_mode' => $configuration->governanceMode, 'state' => 'draft', 'revision' => 1,
+                'actor_reference' => $actor->value, 'reason' => $reason, 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            DB::table('communication_notification_policy_versions')->insert([
+                'id' => $version->value, 'policy_id' => $policy->value, 'version' => 1, 'revision' => 1,
+                'state' => 'draft', 'configuration' => $this->json($configuration->toArray()),
+                'actor_reference' => $actor->value, 'reason' => $reason, 'created_at' => $now, 'updated_at' => $now,
+            ]);
+            $this->history('communication_notification_policy_history', $policy->value, 1, 'registered', null,
+                'draft', $actor, $reason, [...$after, 'event_definition_id' => $configuration->eventDefinition->value]);
+            $this->history('communication_notification_policy_version_history', $version->value, 1, 'created', null,
+                'draft', $actor, $reason, $after, 'version_id');
+
+            return ['policy_id' => $policy, 'version_id' => $version];
+        }, 3);
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function history(string $table, string $id, int $revision, string $action, ?string $from, string $to,
+        CanonicalIdentifier $actor, string $reason, array $snapshot, string $column = 'policy_id'): void
+    {
+        DB::table($table)->insert([
+            'id' => CanonicalIdentifier::generate()->value, $column => $id, 'revision' => $revision,
+            'action' => $action, 'from_state' => $from, 'to_state' => $to,
+            'actor_reference' => $actor->value, 'reason' => $reason,
+            'snapshot' => $this->json($snapshot), 'recorded_at' => now(),
+        ]);
+    }
+
+    /** @param array<string,mixed> $value */
+    private function json(array $value): string
+    {
+        try {
+            return json_encode($value, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Notification policy configuration is unavailable.', previous: $exception);
+        }
+    }
+
+    /** @return array<string,mixed> */
+    private function decode(string $value): array
+    {
+        try {
+            $decoded = json_decode($value, true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Notification policy event definition is corrupt.', previous: $exception);
+        }
+        if (! is_array($decoded) || array_is_list($decoded)) {
+            throw new InvalidArgumentException('Notification policy event definition is corrupt.');
+        }
+
+        return $decoded;
+    }
+
+    private function requireReason(string $reason): void
+    {
+        if ($reason === '' || trim($reason) !== $reason || mb_strlen($reason) > 500) {
+            throw new InvalidArgumentException('Notification policy operation reason is invalid.');
+        }
+    }
+}

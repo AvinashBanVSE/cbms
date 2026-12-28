@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Communication\NotificationPolicyConfiguration;
+use App\Shared\Identity\CanonicalIdentifier;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+
+final class NotificationPolicyConfigurationTest extends TestCase
+{
+    public function test_policy_configuration_keeps_registered_references_and_supports_unconditional_mode(): void
+    {
+        $configuration = new NotificationPolicyConfiguration(
+            CanonicalIdentifier::generate(), 2, 'account.security', ['mode' => 'self'], 'independent',
+            'designated_administrator', ['mode' => 'unconditional'], CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(), 'immediate');
+        $stored = $configuration->toArray();
+
+        self::assertSame('self', $stored['applicability']['mode']);
+        self::assertSame('unconditional', $stored['condition']['mode']);
+        self::assertSame(2, $stored['event_definition_revision']);
+    }
+
+    public function test_conditional_policy_requires_a_nonempty_registered_expression(): void
+    {
+        try {
+            new NotificationPolicyConfiguration(
+                CanonicalIdentifier::generate(), 1, 'account.security', ['mode' => 'self'], 'independent',
+                'designated_administrator', ['mode' => 'conditional'], CanonicalIdentifier::generate(),
+                CanonicalIdentifier::generate(), 'immediate');
+            self::fail('A conditional policy without an expression was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Conditional notification policy requires a registered expression.', $exception->getMessage());
+        }
+    }
+
+    public function test_unconditional_policy_cannot_carry_an_expression_or_secret_reference(): void
+    {
+        try {
+            new NotificationPolicyConfiguration(
+                CanonicalIdentifier::generate(), 1, 'account.security', ['mode' => 'self'], 'independent',
+                'designated_administrator', ['mode' => 'unconditional', 'expression' => ['field' => 'active']],
+                CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'immediate');
+            self::fail('An unconditional policy carried a conditional expression.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Unconditional notification policy cannot contain an expression.', $exception->getMessage());
+        }
+
+        try {
+            new NotificationPolicyConfiguration(
+                CanonicalIdentifier::generate(), 1, 'account.security', ['mode' => 'self', 'secret' => 'x'],
+                'independent', 'designated_administrator', ['mode' => 'unconditional'], CanonicalIdentifier::generate(),
+                CanonicalIdentifier::generate(), 'immediate');
+            self::fail('A policy secret reference was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+    }
+}
