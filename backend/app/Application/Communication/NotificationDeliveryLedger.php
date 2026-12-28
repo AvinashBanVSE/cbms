@@ -135,6 +135,11 @@ final class NotificationDeliveryLedger
         if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
             throw new InvalidArgumentException('Notification delivery is unavailable or stale.');
         }
+        if ($next === NotificationDeliveryState::Expired
+            && ($row->valid_until === null
+                || CarbonImmutable::parse((string) $row->valid_until)->greaterThan(CarbonImmutable::now()))) {
+            throw new InvalidArgumentException('Notification delivery has not reached its validity boundary.');
+        }
         return $this->transitionDeliveryLocked($row, $next, $actor, $reason);
     }
 

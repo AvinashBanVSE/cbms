@@ -135,6 +135,22 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_generic_delivery_transition_cannot_expire_before_its_validity_boundary(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'early-expiry-transition-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize early expiry transition delivery');
+            $ledger->transitionDelivery($delivery, 1, NotificationDeliveryState::Expired,
+                $actor, 'reject early expiry transition');
+        });
+    }
+
     public function test_pending_delivery_before_its_validity_boundary_remains_pending(): void
     {
         $ledger = new NotificationDeliveryLedger();
