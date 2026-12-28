@@ -51,8 +51,11 @@ final readonly class SupportMetricsReader
             'tickets' => [
                 'submitted' => $submitted,
                 'terminal' => $windowTickets->filter(fn (object $ticket): bool => in_array(
-                    (string) ($statesAtCutoff->get((string) $ticket->id) ?? $ticket->state),
+                    (string) $statesAtCutoff->get((string) $ticket->id),
                     ['closed', 'cancelled', 'rejected'], true,
+                ))->count(),
+                'unknown_state' => $windowTickets->filter(fn (object $ticket): bool => ! $statesAtCutoff->has(
+                    (string) $ticket->id,
                 ))->count(),
                 'complaints' => $windowTickets->where('ticket_type', 'complaint')->count(),
             ],
@@ -71,8 +74,11 @@ final readonly class SupportMetricsReader
      */
     private function backlog(Collection $tickets, Collection $statesAtCutoff, CarbonImmutable $asOf): array
     {
+        $unknownState = $tickets->filter(static fn (object $ticket): bool => ! $statesAtCutoff->has(
+            (string) $ticket->id,
+        ))->count();
         $ages = $tickets->filter(static fn (object $ticket) use ($statesAtCutoff): bool => ! in_array(
-            (string) ($statesAtCutoff->get((string) $ticket->id) ?? $ticket->state),
+            (string) $statesAtCutoff->get((string) $ticket->id),
             ['closed', 'cancelled', 'rejected'], true,
         ))->map(static function (object $ticket) use ($asOf): int {
             $createdAt = CarbonImmutable::parse((string) $ticket->created_at);
@@ -85,6 +91,7 @@ final readonly class SupportMetricsReader
             'open_count' => count($ages),
             'average_age_seconds' => $ages === [] ? 0 : round(array_sum($ages) / count($ages), 2),
             'oldest_age_seconds' => $ages === [] ? 0 : max($ages),
+            'unknown_state_count' => $unknownState,
         ];
     }
 

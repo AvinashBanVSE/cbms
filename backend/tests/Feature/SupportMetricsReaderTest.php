@@ -143,6 +143,32 @@ final class SupportMetricsReaderTest extends TestCase
         self::assertSame(0, $snapshot['tickets']['terminal']);
     }
 
+    public function test_metrics_disclose_missing_cutoff_state_without_using_current_state(): void
+    {
+        $ticket = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        DB::table('support_tickets')->insert([
+            'id' => $ticket->value, 'ticket_reference' => 'TKT-METRICS-UNKNOWN', 'ticket_type' => 'question',
+            'subject' => 'Unknown cutoff ticket', 'description' => 'Unknown cutoff fixture',
+            'requester_reference' => 'requester-unknown', 'account_context_reference' => 'account-unknown',
+            'scope_reference' => 'support-scope-unknown', 'affected_entity_reference' => 'entity-unknown',
+            'original_provider_reference' => 'provider-unknown', 'current_provider_reference' => 'provider-unknown',
+            'state' => 'closed', 'revision' => 2, 'idempotency_key' => 'ticket-metrics-unknown',
+            'actor_reference' => $actor->value, 'reason' => 'record unknown cutoff ticket',
+            'created_at' => '2027-01-01T04:00:00Z', 'updated_at' => '2027-01-03T04:00:00Z',
+        ]);
+
+        $snapshot = (new SupportMetricsReader())->snapshot(
+            'support-scope-unknown', CarbonImmutable::parse('2027-01-01T00:00:00Z'),
+            CarbonImmutable::parse('2027-01-02T00:00:00Z'),
+        );
+
+        self::assertSame(0, $snapshot['tickets']['terminal']);
+        self::assertSame(1, $snapshot['tickets']['unknown_state']);
+        self::assertSame(1, $snapshot['backlog']['open_count']);
+        self::assertSame(1, $snapshot['backlog']['unknown_state_count']);
+    }
+
     private function ticket(CanonicalIdentifier $ticket, string $type, string $state, string $createdAt,
         string $reference, CanonicalIdentifier $actor): void
     {
