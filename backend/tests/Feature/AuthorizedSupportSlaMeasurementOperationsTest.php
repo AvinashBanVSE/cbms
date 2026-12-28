@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Support\AuthorizedSupportSlaMeasurementOperations;
+use App\Application\Support\SupportSlaCycleType;
+use App\Application\Support\SupportSlaMeasurementLedger;
+use App\Application\Support\SupportSlaMeasurementOutcome;
+use App\Application\Support\SupportTicketLedger;
+use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class AuthorizedSupportSlaMeasurementOperationsTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    public function test_measurement_requires_central_authority_and_exact_binding(): void
+    {
+        $guard = new class implements AuthorityChangeGuard
+        {
+            /** @var list<string> */
+            public array $operations = [];
+
+            public function verify(string $operation, ?CanonicalIdentifier $actor, array $before,
+                array $after, string $reason): void
+            {
+                $this->operations[] = $operation;
+                if (($after['record_family'] ?? null) !== 'support'
+                    || ($after['record_type'] ?? null) !== 'support_ticket_sla_measurement'
+                    || ($after['ticket_id'] ?? null) === null
+                    || ($after['policy_version'] ?? null) === null) {
+                    throw new InvalidArgumentException('Support SLA measurement binding unavailable.');
+                }
+            }
+        };
+        $tickets = new SupportTicketLedger();
+        $operations = new AuthorizedSupportSlaMeasurementOperations(new SupportSlaMeasurementLedger(), $tickets, $guard);
+        $ticket = CanonicalIdentifier::generate();
+        $measurement = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($tickets, $operations, $ticket, $measurement, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'TKT-000062', 'question', 'Authorized SLA ticket', 'Details.',
+                'requester-62', 'account-62', 'organization-62', 'unit-62', 'provider-62', 'provider-62',
+                'support-ticket-key-62', $actor, 'materialize authorized SLA ticket',
+            );
+            $operations->record(
+                $measurement, $ticket, 1, 'cycle-62', SupportSlaCycleType::Assignment,
+                SupportSlaMeasurementOutcome::Unknown, 'policy-62', 'v1', 'calendar-62', 'v1',
+                'Asia/Kolkata', CarbonImmutable::now(), null, 'support-sla-key-62', $actor,
+                'record unresolved assignment timing',
+            );
+        });
+
+        self::assertSame(['support_sla_measurements.record'], $guard->operations);
+    }
+}
