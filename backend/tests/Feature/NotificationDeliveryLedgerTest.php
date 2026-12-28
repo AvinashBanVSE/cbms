@@ -272,6 +272,27 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_terminal_outcome_cannot_close_without_matching_evidence(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'missing-terminal-evidence-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize missing terminal evidence delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim missing terminal evidence delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare missing terminal evidence attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin missing terminal evidence attempt');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::ConfirmedDelivered, $actor,
+                'reject missing terminal evidence');
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();
@@ -356,11 +377,11 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 'claim retry delivery');
             $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare retry attempt');
             $ledger->beginAttempt($attempt, 1, $actor, 'begin retry attempt');
-            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
-                NotificationDeliveryAttemptOutcome::ConfirmedRejected, $actor, 'close rejected attempt');
             $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderRejected,
                 'provider-rejection-1', 'provider-message-2', CarbonImmutable::now(), $actor,
                 'record provider rejection');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::ConfirmedRejected, $actor, 'close rejected attempt');
             self::assertSame(3, $ledger->requeueAfterDefiniteOutcome($delivery, 2, $actor,
                 'requeue after confirmed rejection'));
             self::assertSame(NotificationDeliveryState::Pending->value,
@@ -382,12 +403,12 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 'claim expired controlled retry delivery');
             $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare expired controlled retry attempt');
             $ledger->beginAttempt($attempt, 1, $actor, 'begin expired controlled retry attempt');
-            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
-                NotificationDeliveryAttemptOutcome::ConfirmedRejected, $actor,
-                'close expired controlled retry attempt');
             $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderRejected,
                 'expired-controlled-retry-rejection', 'provider-message-expired', CarbonImmutable::now(), $actor,
                 'record expired controlled retry rejection');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::ConfirmedRejected, $actor,
+                'close expired controlled retry attempt');
             DB::table('communication_notification_deliveries')->where('id', $delivery->value)
                 ->update(['valid_until' => CarbonImmutable::now()->subMinute()]);
 
@@ -412,15 +433,15 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 'claim conflicting retry delivery');
             $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare conflicting retry attempt');
             $ledger->beginAttempt($attempt, 1, $actor, 'begin conflicting retry attempt');
-            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
-                NotificationDeliveryAttemptOutcome::ConfirmedRejected, $actor,
-                'close conflicting retry attempt');
             $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderRejected,
                 'conflicting-retry-rejection', 'provider-message-conflict', CarbonImmutable::now(), $actor,
                 'record rejection evidence');
             $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedDelivered,
                 'conflicting-retry-delivery', 'provider-message-conflict', CarbonImmutable::now(), $actor,
                 'record conflicting delivery evidence');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::ConfirmedRejected, $actor,
+                'close conflicting retry attempt');
             $ledger->requeueAfterDefiniteOutcome($delivery, 2, $actor,
                 'reject conflicting retry evidence');
         });

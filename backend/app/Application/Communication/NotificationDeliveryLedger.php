@@ -241,6 +241,31 @@ final class NotificationDeliveryLedger
         if (! $current->allowsTransitionTo($next)) {
             throw new InvalidArgumentException('Notification attempt transition is unavailable.');
         }
+        if ($next === NotificationDeliveryAttemptState::Closed) {
+            if ($outcome === NotificationDeliveryAttemptOutcome::NotDispatched) {
+                if ($current !== NotificationDeliveryAttemptState::Prepared) {
+                    throw new InvalidArgumentException('Not-dispatched outcome requires a prepared attempt.');
+                }
+            } else {
+                $requiredEvidence = match ($outcome) {
+                    NotificationDeliveryAttemptOutcome::ConfirmedRejected
+                        => NotificationDeliveryEvidenceType::ProviderRejected,
+                    NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery
+                        => NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
+                    NotificationDeliveryAttemptOutcome::ConfirmedDelivered
+                        => NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                    NotificationDeliveryAttemptOutcome::AcceptedWithoutConfirmation
+                        => NotificationDeliveryEvidenceType::ProviderAccepted,
+                    NotificationDeliveryAttemptOutcome::InternallyPersisted
+                        => NotificationDeliveryEvidenceType::InternalPersistenceConfirmed,
+                    default => null,
+                };
+                if ($requiredEvidence !== null && ! DB::table('communication_notification_delivery_evidence')
+                    ->where('attempt_id', $attempt->value)->where('evidence_type', $requiredEvidence->value)->exists()) {
+                    throw new InvalidArgumentException('Closed notification attempt requires matching evidence.');
+                }
+            }
+        }
         $revision = $expectedRevision + 1;
         $snapshot = ['id' => $row->id, 'delivery_id' => $row->delivery_id, 'sequence' => (int) $row->sequence,
             'state' => $next->value, 'outcome' => $outcome?->value, 'revision' => $revision];
