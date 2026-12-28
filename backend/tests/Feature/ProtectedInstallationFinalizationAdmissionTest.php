@@ -153,6 +153,60 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         );
     }
 
+    private function evidenceVariant(InstallationStagingPlan $plan, string $variant): ProtectedInstallationReadinessEvidence
+    {
+        $target = $plan->target;
+        $ingress = $plan->ingress;
+        $owners = $plan->owners;
+        $account = $plan->accountSubject;
+        $email = $plan->email;
+        $credentialMode = $plan->credentialMode;
+        $states = array_fill_keys([
+            'database', 'secretManagement', 'ownerIdentity', 'accountBinding', 'emailVerification',
+            'credentialEstablishment', 'mfaEnrollment', 'providerRoute', 'configuration', 'recovery', 'audit',
+        ], InstallationReadinessEvidenceState::Verified);
+        $validUntil = CarbonImmutable::now()->addMinutes(5);
+
+        match ($variant) {
+            'ingress' => $ingress = CanonicalIngress::fromVerifiedMapping('other.cbmsys.in', 'other.cbmsys.in', 'platform', 4),
+            'owners' => $owners = [CanonicalIdentifier::generate()],
+            'account' => $account = CanonicalIdentifier::generate(),
+            'email' => $email = 'different-owner@example.test',
+            'credential' => $credentialMode = 'otp',
+            'expired' => $validUntil = CarbonImmutable::now()->subSecond(),
+            default => $states[$variant] = InstallationReadinessEvidenceState::Unavailable,
+        };
+
+        return new ProtectedInstallationReadinessEvidence(
+            $target,
+            $plan->generation,
+            $plan->operatorReference,
+            $ingress,
+            $owners,
+            $account,
+            $email,
+            $credentialMode,
+            $states['database'],
+            $states['secretManagement'],
+            $states['ownerIdentity'],
+            $states['accountBinding'],
+            $states['emailVerification'],
+            $states['credentialEstablishment'],
+            $states['mfaEnrollment'],
+            $states['providerRoute'],
+            $states['configuration'],
+            $states['recovery'],
+            $states['audit'],
+            $validUntil,
+            'isolated-db-readiness-v1',
+            'isolated-secret-manager-v1',
+            'isolated-provider-route-v1',
+            'isolated-sender-v1',
+            'isolated-config-v1',
+            'protected-installation-owner-verification',
+        );
+    }
+
     private function validatingReadiness(
         ProtectedInstallationReadinessEvidence $evidence,
         ?Closure $beforeReturn = null,
@@ -398,6 +452,56 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             ]);
         }))->admit(
             $plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-readiness-db-conflict',
+        );
+    }
+
+    public function test_readiness_validator_rejects_each_remaining_exact_binding_dimension(): void
+    {
+        foreach (['ingress', 'owners', 'account', 'email', 'credential'] as $variant) {
+            [$plan, $reconciliation] = $this->stagedPlan();
+
+            try {
+                $this->admission($this->validatingReadiness($this->evidenceVariant($plan, $variant)))->admit(
+                    $plan,
+                    $reconciliation,
+                    'Confirm exact protected installation target',
+                    'finalization-readiness-'.$variant,
+                );
+                self::fail('Mismatched readiness binding was accepted: '.$variant);
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Protected installation readiness binding is unavailable.', $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_readiness_validator_rejects_each_unverified_dimension_and_expired_evidence(): void
+    {
+        foreach ([
+            'database', 'secretManagement', 'ownerIdentity', 'accountBinding', 'emailVerification',
+            'credentialEstablishment', 'mfaEnrollment', 'providerRoute', 'configuration', 'recovery', 'audit',
+        ] as $variant) {
+            [$plan, $reconciliation] = $this->stagedPlan();
+
+            try {
+                $this->admission($this->validatingReadiness($this->evidenceVariant($plan, $variant)))->admit(
+                    $plan,
+                    $reconciliation,
+                    'Confirm exact protected installation target',
+                    'finalization-readiness-state-'.$variant,
+                );
+                self::fail('Unverified readiness dimension was accepted: '.$variant);
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Protected installation readiness evidence is incomplete.', $exception->getMessage());
+            }
+        }
+
+        [$plan, $reconciliation] = $this->stagedPlan();
+        $this->expectExceptionMessage('Protected installation readiness evidence is stale.');
+        $this->admission($this->validatingReadiness($this->evidenceVariant($plan, 'expired')))->admit(
+            $plan,
+            $reconciliation,
+            'Confirm exact protected installation target',
+            'finalization-readiness-expired',
         );
     }
 
