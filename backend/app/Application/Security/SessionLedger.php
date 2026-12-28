@@ -456,6 +456,27 @@ final class SessionLedger implements MainPortalSessionOperations
             });
     }
 
+    private function recordCurrentSessionLogout(CanonicalIdentifier $account, CanonicalIdentifier $session): void
+    {
+        $events = app(EventRegistry::class);
+        SecurityEventContracts::register($events);
+        $execution = new ExecutionTransaction($events);
+        $fingerprint = hash('sha256', json_encode([
+            'account' => $account->value,
+            'session' => $session->value,
+        ], JSON_THROW_ON_ERROR));
+        $execution->execute('security', SecurityEventContracts::SESSION_LOGGED_OUT, $account->value,
+            $session->value, $fingerprint, $account->value,
+            function (string $attempt) use ($execution, $account, $session): string {
+                $execution->recordEvent($attempt, SecurityEventContracts::SESSION_LOGGED_OUT, 'security', [
+                    'account' => $account->value,
+                    'session' => $session->value,
+                ]);
+
+                return $session->value;
+            });
+    }
+
     public function logout(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): void
     {
         DB::transaction(function () use ($account, $id, $secret): void {
@@ -465,6 +486,7 @@ final class SessionLedger implements MainPortalSessionOperations
             }
             if ($row->state === 'Active' && ! $this->expire($id, $row, $this->limits($account))) {
                 $this->end($id, 'Logged Out', 'Holder logout');
+                $this->recordCurrentSessionLogout($account, $id);
             }
         }, 3);
     }
@@ -595,6 +617,7 @@ final class SessionLedger implements MainPortalSessionOperations
                     SecurityEventContracts::SESSION_REVOKED,
                     SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL,
                     SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS,
+                    SecurityEventContracts::SESSION_LOGGED_OUT,
                     SecurityEventContracts::SUSPICIOUS_SESSION_REPORTED,
                 ])
                 ->whereRaw("payload ->> 'account' = ?", [$account->value])

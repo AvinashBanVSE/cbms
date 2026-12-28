@@ -917,6 +917,27 @@ final class AuthenticationSecurityTest extends TestCase
         $this->denied(fn () => $ledger->ownSecurityActivity($account, $current, $issued['secret'], 0), 'Invalid security activity limit.');
     }
 
+    public function test_current_logout_records_security_activity_once_without_secret_material(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
+        $issued = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $session = CanonicalIdentifier::fromString($issued['id']);
+
+        $ledger->logout($account, $session, $issued['secret']);
+        $ledger->logout($account, $session, $issued['secret']);
+
+        $event = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSION_LOGGED_OUT)
+            ->where('payload->session', $session->value)->firstOrFail();
+        self::assertSame(['account' => $account->value, 'session' => $session->value],
+            json_decode((string) $event->payload, true, 512, JSON_THROW_ON_ERROR));
+        self::assertSame(1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSION_LOGGED_OUT)
+            ->where('payload->session', $session->value)->count());
+        self::assertStringNotContainsString($issued['secret'], (string) $event->payload);
+    }
+
     public function test_password_policy_change_admits_only_a_restricted_password_update_flow(): void
     {
         [$account, $identity, $code, $email, $business] = $this->account();
