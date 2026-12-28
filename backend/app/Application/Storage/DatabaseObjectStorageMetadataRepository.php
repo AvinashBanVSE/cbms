@@ -135,6 +135,9 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         if ($request->reference->key() !== $reference->key()) {
             throw new InvalidArgumentException('Object storage version reference mismatch.');
         }
+        if ($operation->reference->key() !== $reference->key()) {
+            throw new InvalidArgumentException('Object storage operation reference mismatch.');
+        }
         $this->assertReason($reason);
         $this->access->authorize(new ObjectStorageAccessRequest(
             $reference, $actor, $context, 'storage.metadata.append_version'));

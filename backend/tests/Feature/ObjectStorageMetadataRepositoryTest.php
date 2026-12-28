@@ -7,8 +7,14 @@ namespace Tests\Feature;
 use App\Application\Storage\DatabaseObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStorageAccessAuthorizer;
 use App\Application\Storage\ObjectStorageAccessRequest;
+use App\Application\Storage\ObjectStorageContentScanResult;
+use App\Application\Storage\ObjectStorageContentScanState;
 use App\Application\Storage\ObjectStorageMetadataVersion;
 use App\Application\Storage\ObjectStorageMetadataSnapshot;
+use App\Application\Storage\ObjectStorageObjectKind;
+use App\Application\Storage\ObjectStorageOperationResult;
+use App\Application\Storage\ObjectStorageOperationState;
+use App\Application\Storage\ObjectStoragePutRequest;
 use App\Application\Storage\ObjectStorageReference;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
@@ -53,6 +59,37 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
             CanonicalIdentifier::generate(),
             CanonicalIdentifier::generate(),
             'inspect protected history',
+        );
+    }
+
+    public function test_version_persistence_rejects_operation_evidence_for_another_object(): void
+    {
+        $reference = ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST');
+        $otherReference = ObjectStorageReference::fromStrings('main.portal', 'object:01JOTHER');
+        $repository = new DatabaseObjectStorageMetadataRepository(new class implements ObjectStorageAccessAuthorizer
+        {
+            public function authorize(ObjectStorageAccessRequest $request): void {}
+        });
+
+        $this->expectExceptionMessage('operation reference mismatch');
+
+        $repository->appendVersion(
+            $reference,
+            new ObjectStoragePutRequest(
+                $reference,
+                ObjectStorageObjectKind::Original,
+                12,
+                str_repeat('a', 64),
+                'object.v1',
+                true,
+                'key:object-01',
+            ),
+            new ObjectStorageOperationResult(ObjectStorageOperationState::Committed, $otherReference),
+            new ObjectStorageContentScanResult(ObjectStorageContentScanState::Passed, 'scan:01JTEST', 'clean'),
+            null,
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+            'append bound version',
         );
     }
 
