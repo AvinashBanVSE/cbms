@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Installation;
 
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -15,7 +14,14 @@ use InvalidArgumentException;
  */
 final readonly class ValidatingProtectedInstallationFinalizationReadiness implements ProtectedInstallationFinalizationReadiness
 {
-    public function __construct(private ProtectedInstallationReadinessEvidenceProvider $evidence) {}
+    private readonly ProtectedInstallationDatabaseReadiness $database;
+
+    public function __construct(
+        private ProtectedInstallationReadinessEvidenceProvider $evidence,
+        ?ProtectedInstallationDatabaseReadiness $database = null,
+    ) {
+        $this->database = $database ?? new ProtectedInstallationDatabaseReadiness();
+    }
 
     public function assertReady(
         InstallationStagingPlan $plan,
@@ -24,7 +30,10 @@ final readonly class ValidatingProtectedInstallationFinalizationReadiness implem
         $evidence = $this->evidence->collect($plan, $reconciliation);
         $this->assertExactBinding($plan, $reconciliation, $evidence);
         $this->assertEvidenceStates($evidence);
-        $this->assertCurrentDatabaseFacts($plan, $reconciliation, $evidence);
+        $expiresAt = $this->database->assertReady($plan, $reconciliation);
+        if ($evidence->validUntil->gt($expiresAt)) {
+            throw new InvalidArgumentException('Protected installation readiness evidence exceeds secret validity.');
+        }
     }
 
     private function assertExactBinding(
@@ -67,35 +76,4 @@ final readonly class ValidatingProtectedInstallationFinalizationReadiness implem
         }
     }
 
-    private function assertCurrentDatabaseFacts(
-        InstallationStagingPlan $plan,
-        InstallationStagingReconciliation $reconciliation,
-        ProtectedInstallationReadinessEvidence $evidence,
-    ): void {
-        /** @var object{state:string,generation:int|string}|null $control */
-        $control = DB::table('installation_controls')->where('target_id', $plan->target->value)
-            ->sharedLock()->first(['state', 'generation']);
-        /** @var object{target_id:string,generation:int|string,state:string,expires_at:string}|null $secret */
-        $secret = DB::table('deployment_secrets')->where('id', $plan->secretId)
-            ->where('target_id', $plan->target->value)->sharedLock()
-            ->first(['target_id', 'generation', 'state', 'expires_at']);
-
-        if ($control === null || $control->state !== 'preparing' || (int) $control->generation !== $plan->generation
-            || $secret === null || $secret->state !== 'issued' || (int) $secret->generation !== $plan->generation
-            || CarbonImmutable::now()->gte(CarbonImmutable::parse($secret->expires_at))
-            || $reconciliation->reconciledAt->gte(CarbonImmutable::parse($secret->expires_at))
-            || DB::table('main_portal_identity')->exists()
-            || DB::table('user_masters')->where('id', $plan->accountSubject->value)->exists()
-            || DB::table('user_masters')->whereRaw('lower(email) = ?', [strtolower($plan->email)])->exists()
-            || DB::table('owner_masters')->whereIn('id', array_map(
-                static fn ($owner): string => $owner->value,
-                $plan->owners,
-            ))->count() !== count($plan->owners)) {
-            throw new InvalidArgumentException('Protected installation readiness database facts are unavailable.');
-        }
-
-        if ($evidence->validUntil->gt(CarbonImmutable::parse($secret->expires_at))) {
-            throw new InvalidArgumentException('Protected installation readiness evidence exceeds secret validity.');
-        }
-    }
 }
