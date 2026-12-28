@@ -351,6 +351,17 @@ final class NotificationDeliveryLedger
                 ->where('to_state', NotificationDeliveryAttemptState::Dispatching->value)->exists()) {
             throw new InvalidArgumentException('Notification delivery dispatch outcome is uncertain; retry is prohibited.');
         }
+        $evidence = DB::table('communication_notification_delivery_evidence')
+            ->where('attempt_id', $attempt->id)->get(['evidence_type']);
+        if ($outcome === NotificationDeliveryAttemptOutcome::NotDispatched && $evidence->isNotEmpty()) {
+            throw new InvalidArgumentException('Notification delivery has dispatch evidence; retry is prohibited.');
+        }
+        if ($evidence->contains(static fn (object $row): bool => in_array($row->evidence_type, [
+            NotificationDeliveryEvidenceType::OutcomeUnknown->value,
+            NotificationDeliveryEvidenceType::Conflicting->value,
+        ], true))) {
+            throw new InvalidArgumentException('Notification delivery evidence remains uncertain; retry is prohibited.');
+        }
         if ($outcome === NotificationDeliveryAttemptOutcome::ConfirmedRejected
             && ! DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->id)
                 ->where('evidence_type', NotificationDeliveryEvidenceType::ProviderRejected->value)->exists()) {

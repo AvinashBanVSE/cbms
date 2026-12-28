@@ -165,6 +165,30 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_controlled_retry_rejects_not_dispatched_with_any_evidence(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'not-dispatched-evidence-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize not dispatched evidence delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim not dispatched evidence delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare not dispatched evidence attempt');
+            $ledger->transitionAttempt($attempt, 1, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::NotDispatched, $actor,
+                'close not dispatched evidence attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::DispatchSubmitted,
+                'unexpected-dispatch', 'provider-message-unexpected', CarbonImmutable::now(), $actor,
+                'record unexpected dispatch evidence');
+            $ledger->requeueAfterDefiniteOutcome($delivery, 2, $actor,
+                'reject not dispatched evidence');
+        });
+    }
+
     public function test_attempt_route_binding_accepts_only_an_admitted_candidate_for_the_delivery_context(): void
     {
         $ledger = new NotificationDeliveryLedger();
