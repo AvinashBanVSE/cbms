@@ -113,6 +113,28 @@ final readonly class SupportTicketLedger
         return $revision;
     }
 
+    /** @return array<string,string|int> */
+    public function snapshot(CanonicalIdentifier $ticket): array
+    {
+        $this->requireTransaction();
+        $row = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first();
+        if ($row === null || ! is_numeric($row->revision ?? null)) {
+            throw new InvalidArgumentException('Support ticket is unavailable.');
+        }
+
+        return [
+            'record_family' => 'support', 'record_type' => 'support_ticket',
+            'record_id' => (string) $row->id, 'ticket_reference' => (string) $row->ticket_reference,
+            'ticket_type' => (string) $row->ticket_type, 'requester_reference' => (string) $row->requester_reference,
+            'account_context_reference' => (string) $row->account_context_reference,
+            'scope_reference' => (string) $row->scope_reference,
+            'affected_entity_reference' => (string) $row->affected_entity_reference,
+            'original_provider_reference' => (string) $row->original_provider_reference,
+            'current_provider_reference' => (string) $row->current_provider_reference,
+            'state' => (string) $row->state, 'revision' => (int) $row->revision,
+        ];
+    }
+
     private function sameTicket(
         object $row,
         CanonicalIdentifier $ticket,
