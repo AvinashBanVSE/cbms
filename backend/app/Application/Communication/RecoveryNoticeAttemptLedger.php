@@ -143,6 +143,26 @@ final class RecoveryNoticeAttemptLedger
         $this->auditOutcome($attempt, $outcome);
     }
 
+    /** @return array{inquiry:ProviderEmailEvidenceInquiry,connection:string,version:int} */
+    public function evidenceSnapshot(CanonicalIdentifier $attempt): array
+    {
+        $row = $this->lockAttempt($attempt, RecoveryNoticeAttemptState::AwaitingEvidence);
+        $destination = DB::table('user_masters')->where('id', $row['account_id'])
+            ->lockForUpdate()->first(['email', 'email_verified']);
+        $key = config('app.key');
+        if (! is_string($key) || $key === '' || ! is_string($destination->email ?? null)
+            || ! RecoveryNoticeEmailEligibility::accepts($destination->email_verified ?? null, $destination->email)
+            || ! hash_equals($row['recipient_fingerprint'], hash_hmac('sha256', mb_strtolower(trim($destination->email)), $key))) {
+            throw new InvalidArgumentException('Recovery Notice evidence recipient unavailable.');
+        }
+
+        return [
+            'inquiry' => new ProviderEmailEvidenceInquiry($row['attempt_reference'], $destination->email),
+            'connection' => $row['connection_id'],
+            'version' => $row['connection_version'],
+        ];
+    }
+
     public function reconcile(CanonicalIdentifier $attempt, ProviderEmailEvidenceResult $result): void
     {
         $row = $this->lockAttempt($attempt);
