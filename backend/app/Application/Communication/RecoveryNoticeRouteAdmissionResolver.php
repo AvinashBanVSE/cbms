@@ -122,6 +122,12 @@ final class RecoveryNoticeRouteAdmissionResolver
             || $sender->purpose !== RecoveryNoticePurposeContract::PURPOSE) {
             throw new InvalidArgumentException('Recovery notice route is unavailable.');
         }
+        $senderDetails = $this->decodeObject($sender->details);
+        $senderIdentityReference = $senderDetails['external_identity_reference'] ?? null;
+        if (! is_string($senderIdentityReference)
+            || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,149}$/D', $senderIdentityReference) !== 1) {
+            throw new InvalidArgumentException('Recovery notice route is unavailable.');
+        }
         $this->requireCurrentComponent($sender, $environment);
 
         $registrationRequired = ! $adapter->externalRegistrationIsNotApplicable(
@@ -156,6 +162,7 @@ final class RecoveryNoticeRouteAdmissionResolver
             (int) $connection->version,
             $credentialReference,
             $credentialGeneration,
+            $senderIdentityReference,
         );
     }
 

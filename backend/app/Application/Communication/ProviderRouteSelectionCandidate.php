@@ -22,6 +22,7 @@ final readonly class ProviderRouteSelectionCandidate
         public ?int $connectionVersion = null,
         public ?string $credentialReference = null,
         public ?int $credentialGeneration = null,
+        public ?string $senderIdentityReference = null,
     ) {
         if (preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $purpose) !== 1
             || ! in_array($contextKind, ['main', 'provider', 'customer'], true)
@@ -34,6 +35,10 @@ final readonly class ProviderRouteSelectionCandidate
                     || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,149}$/D', $credentialReference) !== 1
                     || $credentialGeneration === null || $credentialGeneration < 1))) {
             throw new InvalidArgumentException('Invalid eligible provider route candidate.');
+        }
+        if ($senderIdentityReference !== null
+            && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,149}$/D', $senderIdentityReference) !== 1) {
+            throw new InvalidArgumentException('Invalid eligible provider sender identity.');
         }
     }
 }

@@ -43,6 +43,10 @@ final readonly class RecoveryNoticeProviderWorker
         [$adapter, $submission, $connection, $credential] = DB::transaction(function () use ($attempt, $resolved): array {
             $route = $resolved['route'];
             $source = $this->access->sender($route);
+            if ($route->senderIdentityReference !== null
+                && $source->senderReference !== $route->senderIdentityReference) {
+                throw new InvalidArgumentException('Recovery Notice sender identity changed.');
+            }
             $connection = $source->connection;
             if ($connection->connectionId !== $route->connectionId?->value
                 || $connection->configurationVersion !== $route->connectionVersion

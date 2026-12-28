@@ -96,6 +96,17 @@ final class ProviderRouteSelectorTest extends TestCase
         }
 
         try {
+            new ProviderRouteSelectionCandidate(
+                CanonicalIdentifier::generate(), ProviderChannel::Email,
+                'security.recovery_notice', 'customer', $context, 1,
+                senderIdentityReference: "sender\nidentity",
+            );
+            self::fail('Malformed sender identity reference was accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+
+        try {
             (new ProviderRouteSelector)->select([new \stdClass], ProviderChannel::Email,
                 'security.recovery_notice', 'customer', $context);
             self::fail('Unvalidated route candidate was accepted.');
