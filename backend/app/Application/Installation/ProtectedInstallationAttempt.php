@@ -73,6 +73,12 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                 $protectedKey, &$issued): ExecutionOutcome {
                 return $this->transactions->protectedInstallation(function () use ($target, $operatorReference, $reason, $secret,
                     $secretId, $issuedAt, $expiresAt, $protectedKey, &$issued): ExecutionOutcome {
+                    // INS.R001: once the singleton Main Portal identity exists, no new
+                    // installation secret may be issued for any target.
+                    if (DB::table('main_portal_identity')->exists()) {
+                        throw new InvalidArgumentException('Installation attempt is unavailable.');
+                    }
+
                     /** @var object{state:string,generation:int|string,blocked_until:?string}|null $control */
                     $control = DB::table('installation_controls')->where('target_id', $target->value)->lockForUpdate()->first();
                     if ($control === null) {

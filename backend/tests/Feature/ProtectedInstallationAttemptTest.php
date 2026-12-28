@@ -90,6 +90,46 @@ final class ProtectedInstallationAttemptTest extends TestCase
         }
     }
 
+    public function test_begin_rejects_a_new_target_after_the_main_portal_singleton_exists(): void
+    {
+        $existingTarget = CanonicalIdentifier::generate();
+        $existingPortal = CanonicalIdentifier::generate();
+        $existingOwnership = CanonicalIdentifier::generate();
+        $existingOwner = CanonicalIdentifier::generate();
+        DB::table('installation_controls')->insert([
+            'target_id' => $existingTarget->value, 'state' => 'uninitialized', 'generation' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('owner_masters')->insert([
+            'id' => $existingOwner->value, 'owner_type' => 'individual', 'official_name' => 'Existing owner',
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('ownership_sets')->insert([
+            'id' => $existingOwnership->value, 'business_type' => 'main', 'business_id' => $existingPortal->value,
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('ownership_links')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'set_id' => $existingOwnership->value,
+            'owner_id' => $existingOwner->value, 'created_at' => now(),
+        ]);
+        DB::table('main_portal_identity')->insert([
+            'slot' => 1, 'id' => $existingPortal->value, 'target_id' => $existingTarget->value,
+            'ownership_set_id' => $existingOwnership->value, 'legal_name' => 'Existing legal name',
+            'legal_form' => 'Private Limited', 'created_at' => now(),
+        ]);
+
+        $newTarget = CanonicalIdentifier::generate();
+        try {
+            $this->attempt()->begin($newTarget, 'operator-2', 'new installation', 'request-new-target', random_bytes(32));
+            self::fail('A second installation attempt must be rejected after the Main Portal singleton exists.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame('Installation attempt is unavailable.', $exception->getMessage());
+        }
+
+        $this->assertSame(0, DB::table('installation_controls')->where('target_id', $newTarget->value)->count());
+        $this->assertSame(0, DB::table('deployment_secrets')->where('target_id', $newTarget->value)->count());
+    }
+
     public function test_wrong_secret_revokes_after_five_attempts_and_blocks_target(): void
     {
         $target = CanonicalIdentifier::generate();
