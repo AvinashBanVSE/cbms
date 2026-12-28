@@ -29,6 +29,7 @@ final class InstallationOwnerChannelTest extends TestCase
         {
             public bool $asserted = false;
             public bool $delivered = false;
+            public ?string $deliveryReference = null;
 
             public function assertPrivateSession(InstallationStagingPlan $plan): void
             {
@@ -42,9 +43,10 @@ final class InstallationOwnerChannelTest extends TestCase
             }
 
             public function deliver(InstallationStagingPlan $plan, string $setup, string $purpose,
-                #[SensitiveParameter] string $value): void
+                #[SensitiveParameter] string $value, ?string $deliveryReference = null): void
             {
                 $this->delivered = true;
+                $this->deliveryReference = $deliveryReference;
             }
         };
         $request->attributes->set(RequestAttributeInstallationOwnerChannel::ATTRIBUTE, $channel);
@@ -54,8 +56,9 @@ final class InstallationOwnerChannelTest extends TestCase
         $adapter->assertPrivateSession($plan);
         self::assertTrue($channel->asserted);
         self::assertSame(10, $adapter->policy($plan)['sessionMinutes']);
-        $adapter->deliver($plan, 'setup-id', 'installation.email', 'synthetic-code');
+        $adapter->deliver($plan, 'setup-id', 'installation.email', 'synthetic-code', 'delivery-01');
         self::assertTrue($channel->delivered);
+        self::assertSame('delivery-01', $channel->deliveryReference);
     }
 
     public function test_adapter_rejects_missing_or_non_platform_ingress_before_delegation(): void

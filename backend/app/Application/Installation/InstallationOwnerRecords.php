@@ -63,7 +63,9 @@ final class InstallationOwnerRecords
         return [
             'closed_at' => now(),
             'session_verifier' => null,
+            'session_ciphertext' => null,
             'temporary_verifier' => null,
+            'temporary_ciphertext' => null,
             'seed_verifier' => null,
             'seed_ciphertext' => null,
             'password_ciphertext' => null,

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
+use Throwable;
 
 /**
  * INS.R011–R016 prospective-owner setup. It creates no live user, role or
@@ -33,10 +34,8 @@ final readonly class InstallationOwnerSetup
     /** The private session is returned only to the owner-facing channel. */
     public function begin(InstallationStagingPlan $plan): string
     {
-        [$session, $id, $temporary] = $this->beginRecord($plan);
-        if ($temporary !== null) {
-            $this->channel->deliver($plan, $id, 'installation.temporary', $temporary);
-        }
+        $session = $this->existingSession($plan) ?? $this->beginRecord($plan);
+        $this->resumeDelivery($plan, 'installation.temporary');
 
         return $session;
     }
@@ -44,20 +43,80 @@ final readonly class InstallationOwnerSetup
     /** Begin setup and deliver the private session only through the qualified owner channel. */
     public function beginForOwnerChannel(InstallationStagingPlan $plan): void
     {
-        [$session, $id, $temporary] = $this->beginRecord($plan);
-        $this->channel->deliver($plan, $id, 'installation.session', $session);
-        if ($temporary !== null) {
-            $this->channel->deliver($plan, $id, 'installation.temporary', $temporary);
+        $this->existingSession($plan) ?? $this->beginRecord($plan);
+        $this->resumeDelivery($plan, 'installation.session');
+        $this->resumeDelivery($plan, 'installation.temporary');
+    }
+
+    /** Resume one pending private delivery with its stable channel idempotency reference. */
+    public function resumeDelivery(InstallationStagingPlan $plan, string $purpose): void
+    {
+        $this->independent();
+        /** @var array{0:string,1:string,2:string}|null $pending */
+        $pending = DB::transaction(function () use ($plan, $purpose): ?array {
+            $this->lockPlan($plan);
+            $row = InstallationOwnerRecords::current($plan);
+            $mapping = match ($purpose) {
+                'installation.session' => [$row->session_ciphertext ?? null, $row->session_delivery_reference ?? null,
+                    $row->session_delivered_at ?? null],
+                'installation.temporary' => [$row->temporary_ciphertext ?? null, $row->temporary_delivery_reference ?? null,
+                    $row->temporary_delivered_at ?? null],
+                'installation.totp' => [$row->seed_ciphertext ?? null, $row->totp_delivery_reference ?? null,
+                    $row->totp_delivered_at ?? null],
+                default => throw new InvalidArgumentException('Protected owner delivery purpose unavailable.'),
+            };
+            if ($mapping[2] !== null) {
+                return null;
+            }
+            if ($purpose === 'installation.temporary' && $row->temporary_verified_at !== null) {
+                return null;
+            }
+            if ($purpose === 'installation.totp' && $row->totp_enrolled_at !== null) {
+                return null;
+            }
+            if ($purpose === 'installation.temporary'
+                && CredentialSetupMode::requireExplicit($row->mode) === CredentialSetupMode::Otp) {
+                return null;
+            }
+            if (! is_string($mapping[0]) || ! is_string($mapping[1])) {
+                throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
+            }
+            try {
+                $value = Crypt::decryptString($mapping[0]);
+            } catch (Throwable $exception) {
+                throw new InvalidArgumentException('Protected owner delivery recovery unavailable.', previous: $exception);
+            }
+
+            return [$row->id, $mapping[1], $value];
+        });
+        if ($pending === null) {
+            return;
+        }
+
+        try {
+            $this->channel->deliver($plan, $pending[0], $purpose, $pending[2], $pending[1]);
+        } catch (Throwable $exception) {
+            throw new InvalidArgumentException('Protected owner delivery outcome unavailable.', previous: $exception);
+        }
+        $deliveredColumn = match ($purpose) {
+            'installation.session' => 'session_delivered_at',
+            'installation.temporary' => 'temporary_delivered_at',
+            'installation.totp' => 'totp_delivered_at',
+            default => throw new InvalidArgumentException('Protected owner delivery purpose unavailable.'),
+        };
+        if (DB::table('installation_owner_setups')->where('id', $pending[0])->whereNull('closed_at')
+            ->whereNull($deliveredColumn)->update([$deliveredColumn => now()]) !== 1) {
+            throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
         }
     }
 
-    /** @return array{0:string,1:string,2:?string} */
-    private function beginRecord(InstallationStagingPlan $plan): array
+    /** @return string */
+    private function beginRecord(InstallationStagingPlan $plan): string
     {
         $this->independent();
         $session = bin2hex(random_bytes(32));
         $id = CanonicalIdentifier::generate()->value;
-        $temporary = DB::transaction(function () use ($plan, $session, $id): ?string {
+        DB::transaction(function () use ($plan, $session, $id): void {
             $deadline = $this->lockPlan($plan);
             $policy = $this->channel->policy($plan);
             $mode = CredentialSetupMode::requireExplicit($plan->credentialMode);
@@ -81,16 +140,46 @@ final readonly class InstallationOwnerSetup
                 'fingerprint' => $plan->inputFingerprint,
                 'mode' => $mode->value,
                 'session_verifier' => $this->secrets->digest('installation.session:'.$id, $session),
+                'session_ciphertext' => Crypt::encryptString($session),
+                'session_delivery_reference' => 'installation.session:'.$id,
+                'session_delivered_at' => null,
                 'expires_at' => min($deadline, $now->addMinutes($policy['sessionMinutes'])),
                 'temporary_verifier' => $temporary === null ? null : $this->secrets->digest('installation.temporary:'.$id, $temporary),
+                'temporary_ciphertext' => $temporary === null ? null : Crypt::encryptString($temporary),
+                'temporary_delivery_reference' => $temporary === null ? null : 'installation.temporary:'.$id,
+                'temporary_delivered_at' => null,
                 'temporary_expires_at' => $temporary === null ? null : min($deadline, $now->addMinutes($policy['temporaryPasswordMinutes'])),
                 'created_at' => $now,
             ]);
-
-            return $temporary;
         });
 
-        return [$session, $id, $temporary];
+        return $session;
+    }
+
+    private function existingSession(InstallationStagingPlan $plan): ?string
+    {
+        $this->independent();
+        $exists = DB::table('installation_owner_setups')
+            ->where('target_id', $plan->target->value)->where('secret_id', $plan->secretId)
+            ->where('generation', $plan->generation)->where('account_id', $plan->accountSubject->value)
+            ->where('fingerprint', $plan->inputFingerprint)->where('mode', $plan->credentialMode)
+            ->whereNull('closed_at')->exists();
+        if (! $exists) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($plan): string {
+            $this->lockPlan($plan);
+            $row = InstallationOwnerRecords::current($plan);
+            if (! is_string($row->session_ciphertext ?? null)) {
+                throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
+            }
+            try {
+                return Crypt::decryptString($row->session_ciphertext);
+            } catch (Throwable $exception) {
+                throw new InvalidArgumentException('Protected owner delivery recovery unavailable.', previous: $exception);
+            }
+        });
     }
 
     /** Return only non-secret proof progress for the exact private setup session. */
@@ -146,7 +235,7 @@ final readonly class InstallationOwnerSetup
                 if ($value === '' || ! $this->secrets->matches('installation.temporary:'.$row->id, $value, $row->temporary_verifier)) {
                     return $this->failure($row);
                 }
-                $changes = ['temporary_verified_at' => now(), 'temporary_verifier' => null];
+                $changes = ['temporary_verified_at' => now(), 'temporary_verifier' => null, 'temporary_ciphertext' => null];
             } else {
                 $field = $this->otpField($row, $purpose);
                 if (! $this->otp->verifyInstallation($plan->target, $purpose, $value, $row->id)) {
@@ -186,6 +275,7 @@ final readonly class InstallationOwnerSetup
                 'password_ciphertext' => Crypt::encryptString($hash),
                 'password_established_at' => now(),
                 'seed_verifier' => $this->secrets->digest('installation.totp:'.$row->id, $seed),
+                'totp_delivery_reference' => 'installation.totp:'.$row->id,
             ]);
 
             return $seed;
@@ -196,12 +286,14 @@ final readonly class InstallationOwnerSetup
     public function establishForOwnerChannel(InstallationStagingPlan $plan, #[SensitiveParameter] string $session,
         #[SensitiveParameter] string $password): void
     {
+        if ($this->hasEstablishedTotpSeed($plan, $session)) {
+            $this->resumeDelivery($plan, 'installation.totp');
+
+            return;
+        }
         $seed = $this->establish($plan, $session, $password);
         try {
-            $id = DB::transaction(function () use ($plan, $session): string {
-                return $this->session($plan, $session)->id;
-            });
-            $this->channel->deliver($plan, $id, 'installation.totp', $seed);
+            $this->resumeDelivery($plan, 'installation.totp');
         } finally {
             if (function_exists('sodium_memzero')) {
                 sodium_memzero($seed);
@@ -263,6 +355,15 @@ final readonly class InstallationOwnerSetup
         }
 
         return $row;
+    }
+
+    private function hasEstablishedTotpSeed(InstallationStagingPlan $plan, #[SensitiveParameter] string $session): bool
+    {
+        $this->independent();
+
+        return DB::transaction(function () use ($plan, $session): bool {
+            return is_string($this->session($plan, $session)->seed_ciphertext ?? null);
+        });
     }
 
     private function lockPlan(InstallationStagingPlan $plan): CarbonImmutable

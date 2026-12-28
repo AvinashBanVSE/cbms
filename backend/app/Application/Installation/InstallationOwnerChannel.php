@@ -15,6 +15,16 @@ interface InstallationOwnerChannel
     /** @return array{sessionMinutes:int,temporaryPasswordMinutes:int,password:PasswordPolicy} */
     public function policy(InstallationStagingPlan $plan): array;
 
-    /** Persist dispatch/uncertainty independently; never disclose the value to the operator console. */
-    public function deliver(InstallationStagingPlan $plan, string $setup, string $purpose, #[SensitiveParameter] string $value): void;
+    /**
+     * Persist dispatch/uncertainty independently; never disclose the value to
+     * the operator console. The reference is stable across resume attempts and
+     * must be treated as the channel idempotency key.
+     */
+    public function deliver(
+        InstallationStagingPlan $plan,
+        string $setup,
+        string $purpose,
+        #[SensitiveParameter] string $value,
+        ?string $deliveryReference = null,
+    ): void;
 }

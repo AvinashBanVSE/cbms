@@ -21,7 +21,8 @@ final class FailClosedInstallationOwnerChannel implements InstallationOwnerChann
         throw new InvalidArgumentException('Protected owner policy unavailable.');
     }
 
-    public function deliver(InstallationStagingPlan $plan, string $setup, string $purpose, #[SensitiveParameter] string $value): void
+    public function deliver(InstallationStagingPlan $plan, string $setup, string $purpose,
+        #[SensitiveParameter] string $value, ?string $deliveryReference = null): void
     {
         throw new InvalidArgumentException('Protected owner delivery route unavailable.');
     }
