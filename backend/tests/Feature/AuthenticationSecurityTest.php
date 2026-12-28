@@ -926,8 +926,8 @@ final class AuthenticationSecurityTest extends TestCase
         $issued = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $session = CanonicalIdentifier::fromString($issued['id']);
 
-        $ledger->logout($account, $session, $issued['secret']);
-        $ledger->logout($account, $session, $issued['secret']);
+        self::assertSame('logged_out', $ledger->logout($account, $session, $issued['secret']));
+        self::assertSame('logged_out', $ledger->logout($account, $session, $issued['secret']));
 
         $event = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSION_LOGGED_OUT)
             ->where('payload->session', $session->value)->firstOrFail();
@@ -936,6 +936,28 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertSame(1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSION_LOGGED_OUT)
             ->where('payload->session', $session->value)->count());
         self::assertStringNotContainsString($issued['secret'], (string) $event->payload);
+    }
+
+    public function test_current_logout_replay_returns_the_actual_revoked_or_expired_terminal_state(): void
+    {
+        $this->freezeTime();
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy(idleMinutes: 1, absoluteMinutes: 2));
+        $current = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $revoked = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $currentId = CanonicalIdentifier::fromString($current['id']);
+        $revokedId = CanonicalIdentifier::fromString($revoked['id']);
+
+        $ledger->revokeOwn($account, $currentId, $current['secret'], self::PASSWORD, null, [$revokedId]);
+        self::assertSame('revoked', $ledger->logout($account, $revokedId, $revoked['secret']));
+
+        $expired = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $this->travel(2)->minutes();
+        self::assertSame('expired', $ledger->logout(
+            $account, CanonicalIdentifier::fromString($expired['id']), $expired['secret'],
+        ));
     }
 
     public function test_password_policy_change_admits_only_a_restricted_password_update_flow(): void

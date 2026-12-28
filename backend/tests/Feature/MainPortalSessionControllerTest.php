@@ -98,14 +98,15 @@ final class MainPortalSessionControllerTest extends TestCase
             }
         });
         $gateway = $this->createMock(MainPortalSessionGatewayContract::class);
-        $gateway->expects(self::once())->method('logout')->with($target, $ingress, $account, $session, 'session-secret');
+        $gateway->expects(self::once())->method('logout')->with($target, $ingress, $account, $session, 'session-secret')
+            ->willReturn('revoked');
         $gateway->expects(self::once())->method('ownSessions')->with($target, $ingress, $account, $session, 'session-secret')
             ->willReturn([['id' => $session->value, 'client' => 'web', 'current' => true]]);
         $this->app->instance(MainPortalSessionGatewayContract::class, $gateway);
 
         $this->postJson('/api/v1/main-portal/'.$target->value.'/session/logout', [
             'account' => $account->value, 'session' => $session->value, 'secret' => 'session-secret',
-        ])->assertOk()->assertExactJson(['status' => 'logged_out']);
+        ])->assertOk()->assertExactJson(['status' => 'revoked']);
         $this->postJson('/api/v1/main-portal/'.$target->value.'/session/own', [
             'account' => $account->value, 'session' => $session->value, 'secret' => 'session-secret',
         ])->assertOk()->assertExactJson(['sessions' => [['id' => $session->value, 'client' => 'web', 'current' => true]]]);

@@ -117,10 +117,11 @@ final class MainPortalSessionGatewayTest extends TestCase
         ));
 
         $logoutLedger = $this->createMock(MainPortalSessionOperations::class);
-        $logoutLedger->expects(self::once())->method('logout')->with($fixture['account'], $session, $secret);
-        (new MainPortalSessionGateway($logoutLedger, new MainPortalInstallationAccess))->logout(
+        $logoutLedger->expects(self::once())->method('logout')->with($fixture['account'], $session, $secret)
+            ->willReturn('logged_out');
+        self::assertSame('logged_out', (new MainPortalSessionGateway($logoutLedger, new MainPortalInstallationAccess))->logout(
             $fixture['target'], $ingress, $fixture['account'], $session, $secret,
-        );
+        ));
 
         $ownerLedger = $this->createMock(MainPortalSessionOperations::class);
         $ownerLedger->expects(self::once())->method('assertCurrent')->with($fixture['account'], $session, $secret);

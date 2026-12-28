@@ -54,7 +54,7 @@ final class MainPortalSessionController extends Controller
             'secret' => ['required', 'string', 'max:4096'],
         ]);
 
-        $this->sessions->logout(
+        $status = $this->sessions->logout(
             CanonicalIdentifier::fromString($target),
             $this->ingress->resolve($request),
             CanonicalIdentifier::fromString($this->string($data, 'account')),
@@ -62,7 +62,7 @@ final class MainPortalSessionController extends Controller
             $this->string($data, 'secret'),
         );
 
-        return response()->json(['status' => 'logged_out']);
+        return response()->json(['status' => $status]);
     }
 
     public function restrictedAdmissionOptions(Request $request, string $target): JsonResponse

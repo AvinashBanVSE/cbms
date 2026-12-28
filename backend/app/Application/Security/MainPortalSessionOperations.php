@@ -37,11 +37,12 @@ interface MainPortalSessionOperations
         CanonicalIdentifier $selectedSession,
     ): array;
 
+    /** @return 'logged_out'|'revoked'|'expired' The actual current terminal outcome. */
     public function logout(
         CanonicalIdentifier $account,
         CanonicalIdentifier $id,
         #[SensitiveParameter] string $secret,
-    ): void;
+    ): string;
 
     public function assertCurrent(
         CanonicalIdentifier $account,

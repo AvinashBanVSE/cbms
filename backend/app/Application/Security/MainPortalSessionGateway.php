@@ -76,15 +76,17 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         return $this->sessions->admitAfterSelection($account, $flow, $secret, $selectedSession);
     }
 
+    /** @return 'logged_out'|'revoked'|'expired' The actual current terminal outcome. */
     public function logout(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,
         CanonicalIdentifier $account,
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
-    ): void {
+    ): string {
         $this->installation->resolve($target, $ingress, $account);
-        $this->sessions->logout($account, $session, $secret);
+
+        return $this->sessions->logout($account, $session, $secret);
     }
 
     /** Verify the protected Owner identity after normal session admission; no session is issued here. */

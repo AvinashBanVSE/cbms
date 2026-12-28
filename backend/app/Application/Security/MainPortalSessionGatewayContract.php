@@ -44,13 +44,14 @@ interface MainPortalSessionGatewayContract
         CanonicalIdentifier $selectedSession,
     ): array;
 
+    /** @return 'logged_out'|'revoked'|'expired' The actual current terminal outcome. */
     public function logout(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,
         CanonicalIdentifier $account,
         CanonicalIdentifier $session,
         #[SensitiveParameter] string $secret,
-    ): void;
+    ): string;
 
     public function assertOwnerSession(
         CanonicalIdentifier $target,

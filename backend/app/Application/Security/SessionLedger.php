@@ -477,17 +477,32 @@ final class SessionLedger implements MainPortalSessionOperations
             });
     }
 
-    public function logout(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): void
+    /** @return 'logged_out'|'revoked'|'expired' The actual current terminal outcome. */
+    public function logout(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): string
     {
-        DB::transaction(function () use ($account, $id, $secret): void {
+        return DB::transaction(function () use ($account, $id, $secret): string {
             $row = $this->lockedSession($account, $id, allowIneligible: true);
             if (! $this->verifiers->matches($id->value, $secret, $row->secret_verifier)) {
                 throw new InvalidArgumentException('Session credential rejected.');
             }
-            if ($row->state === 'Active' && ! $this->expire($id, $row, $this->limits($account))) {
+
+            if ($row->state === 'Active') {
+                if ($this->expire($id, $row, $this->limits($account))) {
+                    return 'expired';
+                }
+
                 $this->end($id, 'Logged Out', 'Holder logout');
                 $this->recordCurrentSessionLogout($account, $id);
+
+                return 'logged_out';
             }
+
+            return match ($row->state) {
+                'Logged Out' => 'logged_out',
+                'Revoked' => 'revoked',
+                'Expired' => 'expired',
+                default => throw new InvalidArgumentException('Session terminal state is unavailable.'),
+            };
         }, 3);
     }
 
