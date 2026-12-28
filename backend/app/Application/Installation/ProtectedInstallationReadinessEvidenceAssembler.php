@@ -36,7 +36,7 @@ final readonly class ProtectedInstallationReadinessEvidenceAssembler
             || $plan->generation !== $reconciliation->generation
             || $plan->inputFingerprint !== $reconciliation->inputFingerprint
             || ! hash_equals($plan->computedFingerprint(), $plan->inputFingerprint)
-            || $providerPurpose === '' || $providerPurpose !== trim($providerPurpose)) {
+            || preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $providerPurpose) !== 1) {
             throw new InvalidArgumentException('Protected installation readiness evidence binding is unavailable.');
         }
 

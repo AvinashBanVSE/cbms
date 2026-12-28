@@ -54,4 +54,31 @@ final class ProtectedInstallationReadinessEvidenceAssemblerTest extends TestCase
             'installation',
         );
     }
+
+    public function test_assembler_rejects_a_malformed_provider_purpose(): void
+    {
+        $plan = new InstallationStagingPlan(
+            CanonicalIdentifier::generate(), 'secret-one', 1, 'operator-one',
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1),
+            'authorization', 'Legal', 'Private Limited', 'Trading', 'Association',
+            [CanonicalIdentifier::generate()], CanonicalIdentifier::generate(), 'owner@example.test',
+            'both_required', str_repeat('a', 64),
+        );
+        $reconciliation = new InstallationStagingReconciliation(
+            $plan->target, 'secret-one', 1, $plan->inputFingerprint, CarbonImmutable::now(),
+        );
+        $component = new ProtectedInstallationReadinessEvidenceComponent(
+            InstallationReadinessEvidenceState::Verified, 'evidence.reference',
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        (new ProtectedInstallationReadinessEvidenceAssembler())->assemble(
+            $plan,
+            $reconciliation,
+            $component, $component, $component, $component, $component, $component,
+            $component, $component, $component, $component, $component, $component,
+            CarbonImmutable::now()->addMinute(),
+            "provider\npurpose",
+        );
+    }
 }

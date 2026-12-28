@@ -54,7 +54,8 @@ final readonly class ProtectedInstallationReadinessEvidence
                 $ownerIds,
             ))) !== count($ownerIds)
             || trim($email) === '' || strlen($email) > 254 || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-            || trim($credentialMode) === '' || trim($providerPurpose) === '') {
+            || trim($credentialMode) === ''
+            || preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $providerPurpose) !== 1) {
             throw new InvalidArgumentException('Protected installation readiness evidence is unavailable.');
         }
 
