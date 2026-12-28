@@ -9,6 +9,7 @@ use App\Application\Communication\NotificationDeliveryAttemptState;
 use App\Application\Communication\NotificationDeliveryLedger;
 use App\Application\Communication\NotificationDeliveryState;
 use App\Application\Communication\NotificationDeliveryEvidenceType;
+use App\Application\Communication\NotificationIntentState;
 use App\Application\Communication\NotificationTimingLedger;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderRouteSelectionCandidate;
@@ -78,6 +79,37 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 $actor, 'materialize bound delivery', $intent);
             self::assertSame($intent->value, DB::table('communication_notification_deliveries')
                 ->where('id', $delivery->value)->value('source_intent_id'));
+        });
+    }
+
+    public function test_bound_delivery_claim_requires_a_completed_source_intent(): void
+    {
+        $timing = new NotificationTimingLedger();
+        $ledger = new NotificationDeliveryLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($timing, $ledger, $occurrence, $intent, $policy, $delivery, $actor): void {
+            $timing->materializeOccurrence($occurrence, $policy, 'claim-binding-schedule-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $actor,
+                'materialize claim binding occurrence');
+            $timing->claimOccurrence($occurrence, $actor, CarbonImmutable::now()->addMinute(),
+                'claim claim binding occurrence');
+            $timing->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'claim-binding-intent-key', $actor, 'materialize claim binding intent');
+            $timing->claimIntent($intent, $actor, CarbonImmutable::now()->addMinute(),
+                'claim claim binding intent');
+            $ledger->materializePending($delivery, $occurrence, $policy, 'recipient-reference',
+                'account.security', 'email', 'claim-binding-delivery-key', CarbonImmutable::now()->addHour(),
+                $actor, 'materialize claim binding delivery', $intent);
+            self::assertSame(NotificationIntentState::Processing->value,
+                DB::table('communication_notification_intents')->where('id', $intent->value)->value('state'));
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'reject incomplete source intent claim');
         });
     }
 

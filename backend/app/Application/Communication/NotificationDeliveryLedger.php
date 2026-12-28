@@ -107,6 +107,7 @@ final class NotificationDeliveryLedger
                 && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now())) {
             throw new InvalidArgumentException('Pending notification delivery is unavailable.');
         }
+        $this->validateCompletedIntentBinding($row);
         $revision = (int) $row->revision + 1;
         $this->deliveryHistory((string) $row->id, $revision, (string) $row->state,
             NotificationDeliveryState::Processing->value, $worker, $reason,
@@ -521,6 +522,20 @@ final class NotificationDeliveryLedger
         if ($row === null || $row->state !== NotificationIntentState::Processing->value
             || $row->occurrence_id !== $occurrence->value || $row->policy_version_id !== $policyVersion->value) {
             throw new InvalidArgumentException('Processing notification intent binding is unavailable.');
+        }
+    }
+
+    private function validateCompletedIntentBinding(object $delivery): void
+    {
+        if ($delivery->source_intent_id === null) {
+            return;
+        }
+        $intent = DB::table('communication_notification_intents')->where('id', $delivery->source_intent_id)
+            ->lockForUpdate()->first();
+        if ($intent === null || $intent->state !== NotificationIntentState::Completed->value
+            || $intent->occurrence_id !== $delivery->source_occurrence_id
+            || $intent->policy_version_id !== $delivery->policy_version_id) {
+            throw new InvalidArgumentException('Completed notification intent binding is unavailable.');
         }
     }
 
