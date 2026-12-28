@@ -13,6 +13,7 @@ final class RecoveryNoticeDeliveryLedger
 {
     public function materializePending(CanonicalIdentifier $intent, CanonicalIdentifier $account): void
     {
+        $this->requireTransaction();
         $messageId = CanonicalIdentifier::generate();
         $now = now();
         DB::table('communication_messages')->insert([
@@ -61,6 +62,7 @@ final class RecoveryNoticeDeliveryLedger
         if (! in_array($reason, ['eligible_email_unavailable', 'qualified_route_unavailable'], true)) {
             throw new InvalidArgumentException('Recovery notice suppression reason is not registered.');
         }
+        $this->requireTransaction();
 
         $delivery = DB::table('recovery_notice_deliveries')->where('intent_id', $intent->value)
             ->where('account_id', $account->value)->where('purpose', RecoveryNoticePurposeContract::PURPOSE)
@@ -89,6 +91,13 @@ final class RecoveryNoticeDeliveryLedger
             ]);
         if ($changed !== 1) {
             throw new InvalidArgumentException('Pending Recovery Notice Delivery is unavailable.');
+        }
+    }
+
+    private function requireTransaction(): void
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new InvalidArgumentException('Recovery Notice Delivery work requires its owning transaction.');
         }
     }
 }

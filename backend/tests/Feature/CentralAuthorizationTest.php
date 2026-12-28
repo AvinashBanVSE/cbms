@@ -3899,7 +3899,9 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'recovery_flow_id' => $flow->value, 'recovery_purpose' => AdministrativeRecoveryPurpose::Password->value,
             'message_purpose' => RecoveryNoticePurposeContract::PURPOSE, 'recorded_at' => now(),
         ]);
-        app(RecoveryNoticeDeliveryLedger::class)->materializePending($intentId, $target->account);
+        DB::transaction(function () use ($intentId, $target): void {
+            app(RecoveryNoticeDeliveryLedger::class)->materializePending($intentId, $target->account);
+        });
         $message = DB::table('communication_messages')->where('intent_id', $intentId->value)->sole();
         self::assertSame(RecoveryNoticePurposeContract::IDENTITY, $message->template_identity);
         self::assertSame(RecoveryNoticePurposeContract::VERSION, $message->template_version);
