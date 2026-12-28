@@ -73,21 +73,31 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
     public function resumeDelivery(InstallationStagingPlan $plan, string $purpose): void
     {
         $this->independent();
-        /** @var array{setup:string,reference:string,value:string,delivered:string,claim:string}|null $pending */
+        /** @var array{setup:string,reference:string,value:string,delivered:string,claim:string,state:string}|null $pending */
         $pending = DB::transaction(function () use ($plan, $purpose): ?array {
             $this->lockPlan($plan);
             $row = InstallationOwnerRecords::current($plan);
             $mapping = match ($purpose) {
                 'installation.session' => [$row->session_ciphertext ?? null, $row->session_delivery_reference ?? null,
-                    $row->session_delivered_at ?? null, 'session_delivery_claimed_at', 'session_delivered_at'],
+                    $row->session_delivered_at ?? null, 'session_delivery_claimed_at', 'session_delivered_at', 'session_delivery_state'],
                 'installation.temporary' => [$row->temporary_ciphertext ?? null, $row->temporary_delivery_reference ?? null,
-                    $row->temporary_delivered_at ?? null, 'temporary_delivery_claimed_at', 'temporary_delivered_at'],
+                    $row->temporary_delivered_at ?? null, 'temporary_delivery_claimed_at', 'temporary_delivered_at', 'temporary_delivery_state'],
                 'installation.totp' => [$row->seed_ciphertext ?? null, $row->totp_delivery_reference ?? null,
-                    $row->totp_delivered_at ?? null, 'totp_delivery_claimed_at', 'totp_delivered_at'],
+                    $row->totp_delivered_at ?? null, 'totp_delivery_claimed_at', 'totp_delivered_at', 'totp_delivery_state'],
                 default => throw new InvalidArgumentException('Protected owner delivery purpose unavailable.'),
             };
+            $state = InstallationOwnerDeliveryState::tryFrom((string) ($row->{$mapping[5]} ?? InstallationOwnerDeliveryState::Pending->value));
+            if ($state === null || ($mapping[2] !== null && $state !== InstallationOwnerDeliveryState::Delivered)) {
+                throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
+            }
+            if ($state === InstallationOwnerDeliveryState::Uncertain) {
+                throw new InvalidArgumentException('Protected owner delivery reconciliation required.');
+            }
             if ($mapping[2] !== null) {
                 return null;
+            }
+            if ($state === InstallationOwnerDeliveryState::Delivered) {
+                throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
             }
             if ($purpose === 'installation.temporary' && $row->temporary_verified_at !== null) {
                 return null;
@@ -121,7 +131,10 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
 
             if (DB::table('installation_owner_setups')->where('id', $row->id)
                 ->whereNull($mapping[4])
-                ->update([$mapping[3] => now()]) !== 1) {
+                ->update([
+                    $mapping[3] => now(),
+                    $mapping[5] => InstallationOwnerDeliveryState::Claimed->value,
+                ]) !== 1) {
                 throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
             }
 
@@ -131,6 +144,7 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                 'value' => $value,
                 'delivered' => $mapping[4],
                 'claim' => $mapping[3],
+                'state' => $mapping[5],
             ];
         });
         if ($pending === null) {
@@ -143,15 +157,26 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         } catch (Throwable $exception) {
             DB::table('installation_owner_setups')->where('id', $pending['setup'])
                 ->whereNull($pending['delivered'])->whereNotNull($pending['claim'])
-                ->update([$pending['claim'] => null]);
+                ->update([$pending['state'] => InstallationOwnerDeliveryState::Uncertain->value]);
             throw new InvalidArgumentException('Protected owner delivery outcome unavailable.', previous: $exception);
         } finally {
             self::clearSensitive($pending['value']);
         }
-        if (DB::table('installation_owner_setups')->where('id', $pending['setup'])->whereNull('closed_at')
-            ->whereNull($pending['delivered'])->whereNotNull($pending['claim'])
-            ->update([$pending['delivered'] => now(), $pending['claim'] => null]) !== 1) {
-            throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
+        try {
+            if (DB::table('installation_owner_setups')->where('id', $pending['setup'])->whereNull('closed_at')
+                ->whereNull($pending['delivered'])->whereNotNull($pending['claim'])
+                ->update([
+                    $pending['delivered'] => now(),
+                    $pending['claim'] => null,
+                    $pending['state'] => InstallationOwnerDeliveryState::Delivered->value,
+                ]) !== 1) {
+                throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
+            }
+        } catch (Throwable $exception) {
+            DB::table('installation_owner_setups')->where('id', $pending['setup'])
+                ->whereNull($pending['delivered'])
+                ->update([$pending['state'] => InstallationOwnerDeliveryState::Uncertain->value]);
+            throw new InvalidArgumentException('Protected owner delivery recovery unavailable.', previous: $exception);
         }
     }
 
@@ -250,16 +275,26 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
     {
         $this->independent();
         $this->channel->assertPrivateSession($plan);
-        /** @var array{setup:string,reference:string,value:string,delivered:string,claim:string}|null $pending */
+        /** @var array{setup:string,reference:string,value:string,delivered:string,claim:string,state:string}|null $pending */
         $pending = DB::transaction(function () use ($plan, $session, $purpose): ?array {
             $row = $this->session($plan, $session);
             $this->otpField($row, $purpose);
-            [$ciphertextColumn, $referenceColumn, $deliveredColumn, $claimColumn] = $this->otpDeliveryColumns($purpose);
+            [$ciphertextColumn, $referenceColumn, $deliveredColumn, $claimColumn, $stateColumn] = $this->otpDeliveryColumns($purpose);
             $ciphertext = $row->{$ciphertextColumn} ?? null;
             $reference = $row->{$referenceColumn} ?? null;
             $deliveredAt = $row->{$deliveredColumn} ?? null;
+            $state = InstallationOwnerDeliveryState::tryFrom((string) ($row->{$stateColumn} ?? InstallationOwnerDeliveryState::Pending->value));
+            if ($state === null || $state === InstallationOwnerDeliveryState::Uncertain) {
+                throw new InvalidArgumentException('Installation OTP delivery reconciliation required.');
+            }
             if ($deliveredAt === null && ($ciphertext !== null || $reference !== null)) {
+                if ($state === InstallationOwnerDeliveryState::Delivered) {
+                    throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.');
+                }
                 $claimedAt = $row->{$claimColumn} ?? null;
+                if ($state === InstallationOwnerDeliveryState::Claimed && $claimedAt === null) {
+                    throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.');
+                }
                 if ($claimedAt !== null) {
                     try {
                         if (CarbonImmutable::parse((string) $claimedAt)
@@ -280,13 +315,16 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                 }
 
                 if (DB::table('installation_owner_setups')->where('id', $row->id)
-                    ->whereNull($deliveredColumn)->update([$claimColumn => now()]) !== 1) {
+                    ->whereNull($deliveredColumn)->update([
+                        $claimColumn => now(),
+                        $stateColumn => InstallationOwnerDeliveryState::Claimed->value,
+                    ]) !== 1) {
                     throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.');
                 }
 
                 return [
                     'setup' => $row->id, 'reference' => $reference, 'value' => $code,
-                    'delivered' => $deliveredColumn, 'claim' => $claimColumn,
+                    'delivered' => $deliveredColumn, 'claim' => $claimColumn, 'state' => $stateColumn,
                 ];
             }
 
@@ -300,11 +338,12 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                 $referenceColumn => $reference,
                 $deliveredColumn => null,
                 $claimColumn => now(),
+                $stateColumn => InstallationOwnerDeliveryState::Claimed->value,
             ]);
 
             return [
                 'setup' => $row->id, 'reference' => $reference, 'value' => $code,
-                'delivered' => $deliveredColumn, 'claim' => $claimColumn,
+                'delivered' => $deliveredColumn, 'claim' => $claimColumn, 'state' => $stateColumn,
             ];
         });
         if ($pending === null) {
@@ -316,15 +355,26 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         } catch (Throwable $exception) {
             DB::table('installation_owner_setups')->where('id', $pending['setup'])
                 ->whereNull($pending['delivered'])->whereNotNull($pending['claim'])
-                ->update([$pending['claim'] => null]);
+                ->update([$pending['state'] => InstallationOwnerDeliveryState::Uncertain->value]);
             throw new InvalidArgumentException('Installation OTP delivery outcome unavailable.', previous: $exception);
         } finally {
             self::clearSensitive($pending['value']);
         }
-        if (DB::table('installation_owner_setups')->where('id', $pending['setup'])->whereNull('closed_at')
-            ->whereNull($pending['delivered'])->whereNotNull($pending['claim'])
-            ->update([$pending['delivered'] => now(), $pending['claim'] => null]) !== 1) {
-            throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.');
+        try {
+            if (DB::table('installation_owner_setups')->where('id', $pending['setup'])->whereNull('closed_at')
+                ->whereNull($pending['delivered'])->whereNotNull($pending['claim'])
+                ->update([
+                    $pending['delivered'] => now(),
+                    $pending['claim'] => null,
+                    $pending['state'] => InstallationOwnerDeliveryState::Delivered->value,
+                ]) !== 1) {
+                throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.');
+            }
+        } catch (Throwable $exception) {
+            DB::table('installation_owner_setups')->where('id', $pending['setup'])
+                ->whereNull($pending['delivered'])
+                ->update([$pending['state'] => InstallationOwnerDeliveryState::Uncertain->value]);
+            throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.', previous: $exception);
         }
     }
 
@@ -455,17 +505,17 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         };
     }
 
-    /** @return array{0:string,1:string,2:string,3:string} */
+    /** @return array{0:string,1:string,2:string,3:string,4:string} */
     private function otpDeliveryColumns(string $purpose): array
     {
         return match ($purpose) {
             'installation.email' => [
                 'email_otp_ciphertext', 'email_otp_delivery_reference', 'email_otp_delivered_at',
-                'email_otp_delivery_claimed_at',
+                'email_otp_delivery_claimed_at', 'email_otp_delivery_state',
             ],
             'installation.setup' => [
                 'setup_otp_ciphertext', 'setup_otp_delivery_reference', 'setup_otp_delivered_at',
-                'setup_otp_delivery_claimed_at',
+                'setup_otp_delivery_claimed_at', 'setup_otp_delivery_state',
             ],
             default => throw new InvalidArgumentException('Installation OTP purpose unavailable.'),
         };
