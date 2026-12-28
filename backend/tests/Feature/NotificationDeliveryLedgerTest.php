@@ -122,6 +122,22 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_claim_rejects_a_pending_delivery_after_its_validity_boundary(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'expired-claim-admission-key', CarbonImmutable::now()->subMinute(), $actor,
+                'materialize expired claim admission delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'reject expired claim admission');
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();

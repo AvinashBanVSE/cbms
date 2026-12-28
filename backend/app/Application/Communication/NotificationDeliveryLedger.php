@@ -102,7 +102,9 @@ final class NotificationDeliveryLedger
         $row = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
             ->lockForUpdate()->first();
         if ($row === null || $row->state !== NotificationDeliveryState::Pending->value
-            || ! is_numeric($row->revision ?? null)) {
+            || ! is_numeric($row->revision ?? null)
+            || ($row->valid_until !== null
+                && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now())) {
             throw new InvalidArgumentException('Pending notification delivery is unavailable.');
         }
         $revision = (int) $row->revision + 1;
