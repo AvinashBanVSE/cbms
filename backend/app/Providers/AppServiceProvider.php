@@ -56,6 +56,8 @@ use App\Application\Installation\ProtectedInstallationCredentialMaterialProvider
 use App\Application\Installation\DatabaseInstallationOwnerCredentialMaterialProvider;
 use App\Application\Installation\FailClosedInstallationOwnerChannel;
 use App\Application\Installation\InstallationOwnerChannel;
+use App\Application\Installation\InstallationOwnerSetup;
+use App\Application\Installation\ProtectedInstallationOwnerSetupContract;
 use App\Application\Installation\ProtectedInstallationStaging;
 use App\Application\Installation\ProtectedInstallationStagingContract;
 use App\Application\Installation\ProtectedOwnerHandover;
@@ -152,6 +154,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ProtectedInstallationCredentialMaterialProvider::class,
             DatabaseInstallationOwnerCredentialMaterialProvider::class);
         $this->app->bind(InstallationOwnerChannel::class, FailClosedInstallationOwnerChannel::class);
+        $this->app->bind(ProtectedInstallationOwnerSetupContract::class, InstallationOwnerSetup::class);
         $this->app->bind(BreachChecker::class, FailClosedBreachChecker::class);
         $this->app->bind(ProtectedInstallationFinalizationAdmissionContract::class,
             ProtectedInstallationFinalizationAdmission::class);

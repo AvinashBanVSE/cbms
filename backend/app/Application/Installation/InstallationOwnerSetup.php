@@ -21,7 +21,7 @@ use Throwable;
  * INS.R011–R016 prospective-owner setup. It creates no live user, role or
  * serving route; finalization remains a separate atomic boundary.
  */
-final readonly class InstallationOwnerSetup
+final readonly class InstallationOwnerSetup implements ProtectedInstallationOwnerSetupContract
 {
     public function __construct(
         private InstallationOwnerChannel $channel,

@@ -57,6 +57,12 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/reconcile-expired', [ProtectedConsoleInstallationController::class, 'reconcileExpired']);
         Route::post('/stage', [ProtectedConsoleInstallationController::class, 'stage']);
         Route::post('/stage-and-reconcile', [ProtectedConsoleInstallationController::class, 'stageAndReconcile']);
+        Route::post('/owner-setup/begin', [ProtectedConsoleInstallationController::class, 'ownerBegin']);
+        Route::post('/owner-setup/status', [ProtectedConsoleInstallationController::class, 'ownerStatus']);
+        Route::post('/owner-setup/send-otp', [ProtectedConsoleInstallationController::class, 'ownerSendOtp']);
+        Route::post('/owner-setup/prove', [ProtectedConsoleInstallationController::class, 'ownerProve']);
+        Route::post('/owner-setup/establish', [ProtectedConsoleInstallationController::class, 'ownerEstablish']);
+        Route::post('/owner-setup/enroll', [ProtectedConsoleInstallationController::class, 'ownerEnroll']);
         Route::post('/finalize-admission', [ProtectedConsoleInstallationController::class, 'finalizeAdmission']);
     });
 });

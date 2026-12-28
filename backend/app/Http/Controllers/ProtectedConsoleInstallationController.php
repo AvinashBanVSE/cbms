@@ -9,6 +9,7 @@ use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\InstallationInput;
 use App\Application\Installation\InstallationSecretVerification;
 use App\Application\Installation\InstallationStagingPlan;
+use App\Application\Installation\ProtectedInstallationOwnerSetupContract;
 use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
 use App\Application\Installation\ProtectedInstallationFinalizationAdmissionContract;
@@ -31,6 +32,7 @@ final class ProtectedConsoleInstallationController extends Controller
         private readonly ProtectedInstallationContext $context,
         private readonly TrustedIngressProvider $ingress,
         private readonly ProtectedInstallationFinalizationAdmissionContract $finalization,
+        private readonly ProtectedInstallationOwnerSetupContract $ownerSetup,
     ) {}
 
     public function begin(Request $request, string $target): JsonResponse
@@ -171,6 +173,115 @@ final class ProtectedConsoleInstallationController extends Controller
             'reconciled_at' => $reconciliation->reconciledAt->toIso8601String(),
             'serving' => false,
         ]);
+    }
+
+    /** Start prospective-owner setup without returning any private session material. */
+    public function ownerBegin(Request $request, string $target): JsonResponse
+    {
+        [$plan] = $this->prepareStage($request, $target);
+        $this->ownerSetup->beginForOwnerChannel($plan);
+
+        return response()->json([
+            'target' => $plan->target->value,
+            'generation' => $plan->generation,
+            'credential_mode' => $plan->credentialMode,
+            'serving' => false,
+        ]);
+    }
+
+    /** Return only secret-free progress for the exact owner setup session. */
+    public function ownerStatus(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate(['session' => ['required', 'string', 'max:4096']]);
+        [$plan] = $this->prepareStage($request, $target);
+        $status = $this->ownerSetup->status($plan, $this->string($data, 'session'));
+
+        return response()->json([
+            'target' => $status->target->value,
+            'generation' => $status->generation,
+            'mode' => $status->mode,
+            'email_verified' => $status->emailVerified,
+            'temporary_verified' => $status->temporaryVerified,
+            'otp_verified' => $status->otpVerified,
+            'password_established' => $status->passwordEstablished,
+            'totp_enrolled' => $status->totpEnrolled,
+            'complete' => $status->complete(),
+            'expires_at' => $status->expiresAt->toIso8601String(),
+            'failures' => $status->failures,
+            'serving' => false,
+        ]);
+    }
+
+    /** Issue or resume one purpose-bound OTP through the qualified private channel. */
+    public function ownerSendOtp(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'session' => ['required', 'string', 'max:4096'],
+            'purpose' => ['required', 'string', 'in:installation.email,installation.setup'],
+        ]);
+        [$plan] = $this->prepareStage($request, $target);
+        $this->ownerSetup->sendOtp($plan, $this->string($data, 'session'), $this->string($data, 'purpose'));
+
+        return response()->json([
+            'status' => 'accepted',
+            'purpose' => $this->string($data, 'purpose'),
+            'serving' => false,
+        ]);
+    }
+
+    /** Verify one purpose-bound owner proof without disclosing stored material. */
+    public function ownerProve(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'session' => ['required', 'string', 'max:4096'],
+            'purpose' => ['required', 'string', 'in:installation.email,installation.setup,installation.temporary'],
+            'value' => ['required', 'string', 'max:4096'],
+        ]);
+        [$plan] = $this->prepareStage($request, $target);
+        $verified = $this->ownerSetup->prove(
+            $plan,
+            $this->string($data, 'session'),
+            $this->string($data, 'purpose'),
+            $this->string($data, 'value'),
+        );
+
+        return response()->json(['verified' => $verified, 'serving' => false]);
+    }
+
+    /** Establish the permanent credential and privately resume TOTP delivery. */
+    public function ownerEstablish(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'session' => ['required', 'string', 'max:4096'],
+            'password' => ['required', 'string', 'max:512'],
+        ]);
+        [$plan] = $this->prepareStage($request, $target);
+        $this->ownerSetup->establishForOwnerChannel(
+            $plan,
+            $this->string($data, 'session'),
+            $this->string($data, 'password'),
+        );
+
+        return response()->json(['status' => 'accepted', 'serving' => false]);
+    }
+
+    /** Verify the mandatory TOTP enrollment without returning the seed. */
+    public function ownerEnroll(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'session' => ['required', 'string', 'max:4096'],
+            'seed' => ['required', 'string', 'max:4096'],
+            'code' => ['required', 'string', 'regex:/^[0-9]{6}$/D'],
+        ]);
+        [$plan] = $this->prepareStage($request, $target);
+        $verified = $this->ownerSetup->enroll(
+            $plan,
+            $this->string($data, 'session'),
+            $this->string($data, 'seed'),
+            $this->string($data, 'code'),
+        );
+
+        return response()->json(['verified' => $verified, 'serving' => false]);
     }
 
     /**
