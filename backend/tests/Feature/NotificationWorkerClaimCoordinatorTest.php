@@ -69,4 +69,103 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
                 CarbonImmutable::now()->addMinute(), 'claim incomplete intent delivery');
         });
     }
+
+    public function test_prepares_and_begins_an_attempt_only_for_the_live_delivery_claim(): void
+    {
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $delivery = CanonicalIdentifier::generate();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($coordinator, $delivery, $occurrence, $intent, $policy, $worker, $actor): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'coordinator-attempt-schedule-key',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(),
+                'valid_until' => CarbonImmutable::now()->addHour(), 'state' => 'completed', 'revision' => 1,
+                'actor_reference' => $actor->value, 'reason' => 'coordinator attempt schedule',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'coordinator-attempt-intent-key', 'state' => 'completed', 'revision' => 1,
+                'actor_reference' => $actor->value, 'reason' => 'coordinator attempt intent',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_deliveries')->insert([
+                'id' => $delivery->value, 'source_occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'source_intent_id' => $intent->value,
+                'recipient_reference' => 'recipient-reference', 'purpose' => 'account.security', 'channel' => 'email',
+                'state' => 'pending', 'idempotency_key' => 'coordinator-attempt-delivery-key', 'revision' => 1,
+                'suppression_reason' => null, 'claimed_by' => null, 'claimed_until' => null,
+                'actor_reference' => $actor->value, 'reason' => 'coordinator attempt delivery',
+                'valid_until' => CarbonImmutable::now()->addHour(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $deliveryRevision = $coordinator->claimDeliveryForCompletedIntent(
+                $delivery, $worker, CarbonImmutable::now()->addMinute(), 'claim live attempt delivery',
+            );
+            $attempt = $coordinator->prepareClaimedAttempt(
+                $delivery, $deliveryRevision, $worker, $actor, 'prepare live worker attempt',
+            );
+            self::assertSame(2, $coordinator->beginClaimedAttempt(
+                $attempt, 1, $worker, $actor, 'begin live worker attempt',
+            ));
+            self::assertSame('dispatching', DB::table('communication_notification_delivery_attempts')
+                ->where('id', $attempt->value)->value('state'));
+        });
+    }
+
+    public function test_attempt_preparation_rejects_a_worker_that_does_not_hold_the_delivery_claim(): void
+    {
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $delivery = CanonicalIdentifier::generate();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $otherWorker = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($coordinator, $delivery, $occurrence, $intent, $policy, $worker, $otherWorker, $actor): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'coordinator-attempt-owner-schedule-key',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(),
+                'valid_until' => CarbonImmutable::now()->addHour(), 'state' => 'completed', 'revision' => 1,
+                'actor_reference' => $actor->value, 'reason' => 'coordinator attempt owner schedule',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'coordinator-attempt-owner-intent-key', 'state' => 'completed', 'revision' => 1,
+                'actor_reference' => $actor->value, 'reason' => 'coordinator attempt owner intent',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_deliveries')->insert([
+                'id' => $delivery->value, 'source_occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'source_intent_id' => $intent->value,
+                'recipient_reference' => 'recipient-reference', 'purpose' => 'account.security', 'channel' => 'email',
+                'state' => 'pending', 'idempotency_key' => 'coordinator-attempt-owner-delivery-key', 'revision' => 1,
+                'suppression_reason' => null, 'claimed_by' => null, 'claimed_until' => null,
+                'actor_reference' => $actor->value, 'reason' => 'coordinator attempt owner delivery',
+                'valid_until' => CarbonImmutable::now()->addHour(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $deliveryRevision = $coordinator->claimDeliveryForCompletedIntent(
+                $delivery, $worker, CarbonImmutable::now()->addMinute(), 'claim owner attempt delivery',
+            );
+            $coordinator->prepareClaimedAttempt(
+                $delivery, $deliveryRevision, $otherWorker, $actor, 'reject foreign worker attempt',
+            );
+        });
+    }
 }

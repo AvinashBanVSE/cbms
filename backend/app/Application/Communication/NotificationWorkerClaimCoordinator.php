@@ -72,6 +72,60 @@ final class NotificationWorkerClaimCoordinator
         return $this->deliveries->claimPending($delivery, $worker, $leaseUntil, $reason);
     }
 
+    public function prepareClaimedAttempt(
+        CanonicalIdentifier $delivery,
+        int $expectedDeliveryRevision,
+        CanonicalIdentifier $worker,
+        CanonicalIdentifier $actor,
+        string $reason,
+        ?ProviderRouteSelectionCandidate $route = null,
+    ): CanonicalIdentifier {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $this->assertLiveDeliveryClaim($delivery, $expectedDeliveryRevision, $worker);
+
+        return $this->deliveries->prepareAttempt($delivery, $expectedDeliveryRevision, $actor, $reason, $route);
+    }
+
+    public function beginClaimedAttempt(
+        CanonicalIdentifier $attempt,
+        int $expectedAttemptRevision,
+        CanonicalIdentifier $worker,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $attemptRow = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
+            ->lockForUpdate()->first();
+        if ($attemptRow === null) {
+            throw new InvalidArgumentException('Notification attempt is unavailable for worker begin.');
+        }
+        $this->assertLiveDeliveryClaim(
+            CanonicalIdentifier::fromString($attemptRow->delivery_id),
+            (int) DB::table('communication_notification_deliveries')->where('id', $attemptRow->delivery_id)
+                ->value('revision'),
+            $worker,
+        );
+
+        return $this->deliveries->beginAttempt($attempt, $expectedAttemptRevision, $actor, $reason);
+    }
+
+    private function assertLiveDeliveryClaim(
+        CanonicalIdentifier $delivery,
+        int $expectedRevision,
+        CanonicalIdentifier $worker,
+    ): void {
+        $row = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+            ->lockForUpdate()->first();
+        if ($row === null || $row->state !== NotificationDeliveryState::Processing->value
+            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
+            || $row->claimed_by !== $worker->value || $row->claimed_until === null
+            || CarbonImmutable::parse((string) $row->claimed_until)->lessThanOrEqualTo(CarbonImmutable::now())) {
+            throw new InvalidArgumentException('Live notification delivery claim is unavailable or stale.');
+        }
+    }
+
     private function requireTransaction(): void
     {
         if (DB::transactionLevel() < 1) {
