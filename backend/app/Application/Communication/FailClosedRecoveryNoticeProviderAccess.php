@@ -10,7 +10,7 @@ use InvalidArgumentException;
 /** Provider route access remains non-serving until qualified runtime bindings exist. */
 final class FailClosedRecoveryNoticeProviderAccess implements RecoveryNoticeProviderAccess
 {
-    public function sender(ProviderRouteSelectionCandidate $route): array
+    public function sender(ProviderRouteSelectionCandidate $route): RecoveryNoticeProviderSender
     {
         throw new InvalidArgumentException('Recovery Notice provider route unavailable.');
     }

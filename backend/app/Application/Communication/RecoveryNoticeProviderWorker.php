@@ -43,7 +43,7 @@ final readonly class RecoveryNoticeProviderWorker
         [$adapter, $submission, $connection, $credential] = DB::transaction(function () use ($attempt, $resolved): array {
             $route = $resolved['route'];
             $source = $this->access->sender($route);
-            $connection = $source['connection'];
+            $connection = $source->connection;
             if ($connection->connectionId !== $route->connectionId?->value
                 || $connection->configurationVersion !== $route->connectionVersion
                 || $connection->credentialReference !== $route->credentialReference
@@ -70,11 +70,11 @@ final readonly class RecoveryNoticeProviderWorker
             return [$adapter, new ProviderEmailSubmission(
                 $row->attempt_reference,
                 $row->idempotency_key,
-                $source['address'],
-                $source['name'],
+                $source->address,
+                $source->name,
                 $email,
                 '',
-                $source['subject'],
+                $source->subject,
                 $resolved['intent']->message->content,
             ), $connection, $credential];
         });

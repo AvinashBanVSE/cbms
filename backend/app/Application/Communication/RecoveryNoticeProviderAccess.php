@@ -12,10 +12,7 @@ use App\Shared\Identity\CanonicalIdentifier;
  */
 interface RecoveryNoticeProviderAccess
 {
-    /**
-     * @return array{connection:ProviderEmailConnection,address:string,name:string,subject:string}
-     */
-    public function sender(ProviderRouteSelectionCandidate $route): array;
+    public function sender(ProviderRouteSelectionCandidate $route): RecoveryNoticeProviderSender;
 
     /**
      * @return array{connection:ProviderEmailEvidenceConnection,credential:ProviderEmailEvidenceCredential}
