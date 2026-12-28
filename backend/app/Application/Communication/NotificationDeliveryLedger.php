@@ -365,6 +365,41 @@ final class NotificationDeliveryLedger
         return $this->transitionDeliveryLocked($row, NotificationDeliveryState::Pending, $actor, $reason);
     }
 
+    public function releaseExpiredClaim(
+        CanonicalIdentifier $delivery,
+        int $expectedRevision,
+        CanonicalIdentifier $worker,
+        string $reason,
+    ): int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $row = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+            ->lockForUpdate()->first();
+        if ($row === null || $row->state !== NotificationDeliveryState::Processing->value
+            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
+            || $row->claimed_until === null
+            || CarbonImmutable::parse((string) $row->claimed_until)->greaterThan(CarbonImmutable::now())) {
+            throw new InvalidArgumentException('Expired notification delivery claim is unavailable or stale.');
+        }
+        $attempts = DB::table('communication_notification_delivery_attempts')
+            ->where('delivery_id', $delivery->value)->orderByDesc('sequence')->lockForUpdate()->get();
+        foreach ($attempts as $attempt) {
+            if (in_array($attempt->state, [NotificationDeliveryAttemptState::Dispatching->value,
+                NotificationDeliveryAttemptState::AwaitingEvidence->value], true)) {
+                throw new InvalidArgumentException('Expired claim has an uncertain attempt; blind recovery is prohibited.');
+            }
+        }
+        $latest = $attempts->first();
+        if ($latest !== null && $latest->state === NotificationDeliveryAttemptState::Prepared->value) {
+            $this->transitionAttempt(CanonicalIdentifier::fromString($latest->id), (int) $latest->revision,
+                NotificationDeliveryAttemptState::Cancelled, null, $worker, $reason);
+        } elseif ($latest !== null && $latest->state !== NotificationDeliveryAttemptState::Cancelled->value) {
+            throw new InvalidArgumentException('Expired claim requires explicit outcome reconciliation.');
+        }
+
+        return $this->transitionDeliveryLocked($row, NotificationDeliveryState::Pending, $worker, $reason);
+    }
+
     private function transitionDeliveryLocked(object $row, NotificationDeliveryState $next,
         CanonicalIdentifier $actor, string $reason): int
     {

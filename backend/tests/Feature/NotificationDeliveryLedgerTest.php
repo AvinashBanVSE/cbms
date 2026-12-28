@@ -191,4 +191,43 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 'reconcile conflicting evidence');
         });
     }
+
+    public function test_expired_claim_releases_only_a_prepared_attempt(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        DB::transaction(function () use ($ledger, $delivery, $worker): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'expired-claim-key', CarbonImmutable::now()->addHour(), $worker,
+                'materialize expired claim');
+            $ledger->claimPending($delivery, $worker, CarbonImmutable::now()->subMinute(),
+                'claim expired delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $worker, 'prepare expired attempt');
+            self::assertSame(3, $ledger->releaseExpiredClaim($delivery, 2, $worker,
+                'release expired prepared claim'));
+            self::assertSame(NotificationDeliveryState::Pending->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+            self::assertSame(NotificationDeliveryAttemptState::Cancelled->value,
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('state'));
+        });
+    }
+
+    public function test_expired_claim_with_dispatching_attempt_remains_blocked(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($ledger, $delivery, $worker): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'uncertain-expired-claim-key', CarbonImmutable::now()->addHour(), $worker,
+                'materialize uncertain claim');
+            $ledger->claimPending($delivery, $worker, CarbonImmutable::now()->subMinute(),
+                'claim uncertain delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $worker, 'prepare uncertain attempt');
+            $ledger->beginAttempt($attempt, 1, $worker, 'begin uncertain attempt');
+            $ledger->releaseExpiredClaim($delivery, 2, $worker, 'release uncertain claim');
+        });
+    }
 }
