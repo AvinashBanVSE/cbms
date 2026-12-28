@@ -445,6 +445,14 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         $facts = $this->auditFacts('installation.finalize', $plan->target->value);
         self::assertSame(false, $facts['serving']);
         self::assertSame($result->userCode, $facts['user_code']);
+
+        $replay = $writer->commit($plan, $reconciliation, $admission, 'finalization-commit-write');
+
+        self::assertSame($result->portal->value, $replay->portal->value);
+        self::assertSame($result->account->value, $replay->account->value);
+        self::assertSame($result->userCode, $replay->userCode);
+        self::assertSame(1, DB::table('main_portal_identity')->where('target_id', $plan->target->value)->count());
+        self::assertSame(1, DB::table('mandatory_audit')->where('event', 'installation.finalize')->where('context_key', $plan->target->value)->count());
     }
 
     public function test_invalid_credential_material_rolls_back_the_atomic_installation(): void
