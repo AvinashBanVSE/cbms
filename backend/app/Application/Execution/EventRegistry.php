@@ -115,12 +115,17 @@ final class EventRegistry
             return false;
         }
 
+        $seen = [];
         foreach ($value as $identifier) {
             if (! $this->isCanonicalIdentifier($identifier)) {
                 return false;
             }
+            if (isset($seen[$identifier])) {
+                return false;
+            }
+            $seen[$identifier] = true;
         }
 
-        return count($value) === count(array_unique($value));
+        return true;
     }
 }
