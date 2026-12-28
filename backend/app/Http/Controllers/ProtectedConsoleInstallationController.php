@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\InstallationInput;
 use App\Application\Installation\InstallationSecretVerification;
@@ -39,7 +40,7 @@ final class ProtectedConsoleInstallationController extends Controller
         ]);
         // INS.R005 requires the canonical trusted ingress to be re-established
         // before a live installation secret can be issued.
-        $this->ingress->resolve($request);
+        $this->requirePlatformIngress($request);
 
         $issued = $this->attempts->begin(
             CanonicalIdentifier::fromString($target),
@@ -66,7 +67,7 @@ final class ProtectedConsoleInstallationController extends Controller
             'reason' => ['sometimes', 'string', 'max:255'],
             'request_key' => ['sometimes', 'string', 'max:255'],
         ]);
-        $this->ingress->resolve($request);
+        $this->requirePlatformIngress($request);
         $verification = $this->attempts->verify(
             CanonicalIdentifier::fromString($target),
             $this->context->operatorReference(),
@@ -89,7 +90,7 @@ final class ProtectedConsoleInstallationController extends Controller
         // Even a non-secret lifecycle projection is restricted to the
         // qualified installation-console edge; it must not become a public
         // target-state oracle.
-        $this->ingress->resolve($request);
+        $this->requirePlatformIngress($request);
         $this->context->operatorReference();
         $status = $this->attempts->status(CanonicalIdentifier::fromString($target));
 
@@ -110,7 +111,7 @@ final class ProtectedConsoleInstallationController extends Controller
             'request_key' => ['required', 'string', 'max:255'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
-        $this->ingress->resolve($request);
+        $this->requirePlatformIngress($request);
         $this->attempts->abort(
             CanonicalIdentifier::fromString($target),
             $this->context->operatorReference(),
@@ -127,7 +128,7 @@ final class ProtectedConsoleInstallationController extends Controller
             'request_key' => ['required', 'string', 'max:255'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
-        $this->ingress->resolve($request);
+        $this->requirePlatformIngress($request);
         $this->attempts->reconcileExpired(
             CanonicalIdentifier::fromString($target),
             $this->context->operatorReference(),
@@ -190,7 +191,7 @@ final class ProtectedConsoleInstallationController extends Controller
         ]);
         $input = new InstallationInput(
             CanonicalIdentifier::fromString($target),
-            $this->ingress->resolve($request),
+            $this->requirePlatformIngress($request),
             $this->string($data, 'operator_authorization'),
             $this->string($data, 'legal_name'),
             $this->string($data, 'legal_form'),
@@ -212,6 +213,16 @@ final class ProtectedConsoleInstallationController extends Controller
         $plan = $this->staging->prepare($input, $verification);
 
         return [$plan, $verification];
+    }
+
+    private function requirePlatformIngress(Request $request): CanonicalIngress
+    {
+        $ingress = $this->ingress->resolve($request);
+        if ($ingress->kind !== 'platform') {
+            throw new InvalidArgumentException('Protected installation ingress unavailable.');
+        }
+
+        return $ingress;
     }
 
     /** @param array<mixed> $data */
