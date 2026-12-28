@@ -135,13 +135,9 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         $id = CanonicalIdentifier::generate()->value;
         DB::transaction(function () use ($plan, $session, $id): void {
             $deadline = $this->lockPlan($plan);
-            $policy = $this->channel->policy($plan);
             $mode = CredentialSetupMode::requireExplicit($plan->credentialMode);
+            $policy = InstallationOwnerSetupPolicy::from($this->channel->policy($plan), $mode);
             $now = CarbonImmutable::now();
-            if ($policy['sessionMinutes'] < 1 || ! $policy['password']->protectedOwner
-                || ($mode !== CredentialSetupMode::Otp && $policy['temporaryPasswordMinutes'] < 1)) {
-                throw new InvalidArgumentException('Protected setup policy unavailable.');
-            }
             $temporary = $mode === CredentialSetupMode::Otp ? null : bin2hex(random_bytes(16));
             DB::table('installation_owner_setups')
                 ->where('target_id', $plan->target->value)
@@ -160,12 +156,12 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                 'session_ciphertext' => Crypt::encryptString($session),
                 'session_delivery_reference' => 'installation.session:'.$id,
                 'session_delivered_at' => null,
-                'expires_at' => min($deadline, $now->addMinutes($policy['sessionMinutes'])),
+                'expires_at' => min($deadline, $now->addMinutes($policy->sessionMinutes)),
                 'temporary_verifier' => $temporary === null ? null : $this->secrets->digest('installation.temporary:'.$id, $temporary),
                 'temporary_ciphertext' => $temporary === null ? null : Crypt::encryptString($temporary),
                 'temporary_delivery_reference' => $temporary === null ? null : 'installation.temporary:'.$id,
                 'temporary_delivered_at' => null,
-                'temporary_expires_at' => $temporary === null ? null : min($deadline, $now->addMinutes($policy['temporaryPasswordMinutes'])),
+                'temporary_expires_at' => $temporary === null ? null : min($deadline, $now->addMinutes($policy->temporaryPasswordMinutes)),
                 'created_at' => $now,
             ]);
         });

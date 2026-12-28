@@ -39,6 +39,7 @@ final class InstallationOwnerChannelTest extends TestCase
             public function policy(InstallationStagingPlan $plan): array
             {
                 return ['sessionMinutes' => 10, 'temporaryPasswordMinutes' => 5,
+                    'temporaryPasswordChannel' => 'email', 'otpChannel' => 'email',
                     'password' => new PasswordPolicy(minimum: 15, protectedOwner: true)];
             }
 

@@ -12,7 +12,7 @@ interface InstallationOwnerChannel
 {
     public function assertPrivateSession(InstallationStagingPlan $plan): void;
 
-    /** @return array{sessionMinutes:int,temporaryPasswordMinutes:int,password:PasswordPolicy} */
+    /** @return array{sessionMinutes:int,temporaryPasswordMinutes:int,temporaryPasswordChannel:?string,otpChannel:?string,password:PasswordPolicy} */
     public function policy(InstallationStagingPlan $plan): array;
 
     /**
