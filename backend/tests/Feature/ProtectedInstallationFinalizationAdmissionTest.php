@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Authorization\ProtectedRoleIdentity;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
@@ -438,6 +439,10 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         self::assertSame('consumed', DB::table('deployment_secrets')->where('id', $plan->secretId)->value('state'));
         self::assertSame($result->portal->value, DB::table('main_portal_identity')->where('target_id', $plan->target->value)->value('id'));
         self::assertSame($result->account->value, DB::table('protected_root_identity')->where('portal_id', $result->portal->value)->value('account_id'));
+        $root = ProtectedRoleIdentity::current($result->portal, $result->account);
+        self::assertNotNull($root);
+        self::assertSame($result->protectedRole->value, $root->role->value);
+        self::assertSame($result->protectedAssignment->value, $root->assignment->value);
         self::assertSame('Active', DB::table('user_masters')->where('id', $result->account->value)->value('state'));
         self::assertSame(true, DB::table('user_masters')->where('id', $result->account->value)->value('email_verified'));
         self::assertSame(0, DB::table('account_session_identities')->where('user_id', $result->account->value)->count());
