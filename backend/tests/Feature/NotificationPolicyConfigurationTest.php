@@ -79,4 +79,11 @@ final class NotificationPolicyConfigurationTest extends TestCase
         self::assertTrue(NotificationPolicyState::Active->allowsTransitionTo(NotificationPolicyState::Archived));
         self::assertFalse(NotificationPolicyState::Archived->allowsTransitionTo(NotificationPolicyState::Active));
     }
+
+    public function test_draft_policy_versions_remain_editable_until_publication(): void
+    {
+        self::assertTrue(NotificationPolicyVersionState::Draft->allowsTransitionTo(NotificationPolicyVersionState::Published));
+        self::assertFalse(NotificationPolicyVersionState::Published->allowsTransitionTo(NotificationPolicyVersionState::Published));
+        self::assertFalse(NotificationPolicyVersionState::Discarded->allowsTransitionTo(NotificationPolicyVersionState::Published));
+    }
 }

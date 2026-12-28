@@ -64,6 +64,68 @@ final readonly class NotificationPolicyDraftStore
         }, 3);
     }
 
+    /** Edit only a Draft policy version; its logical policy binding remains immutable. */
+    public function editDraftVersion(
+        CanonicalIdentifier $version,
+        int $expectedRevision,
+        NotificationPolicyConfiguration $configuration,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($version, $expectedRevision, $configuration, $actor, $reason): int {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $row = DB::table('communication_notification_policy_versions as v')
+                ->join('communication_notification_policies as p', 'p.id', '=', 'v.policy_id')
+                ->where('v.id', $version->value)->lockForUpdate()->first([
+                    'v.id', 'v.policy_id', 'v.version', 'v.revision', 'v.state',
+                    'p.event_definition_id', 'p.event_definition_revision', 'p.purpose', 'p.applicability',
+                    'p.governance_mode', 'p.state as policy_state',
+                ]);
+            if ($row === null || ! is_string($row->id ?? null) || ! is_string($row->policy_id ?? null)
+                || ! is_string($row->state ?? null) || ! is_string($row->policy_state ?? null)
+                || ! is_string($row->event_definition_id ?? null) || ! is_string($row->purpose ?? null)
+                || ! is_string($row->applicability ?? null) || ! is_string($row->governance_mode ?? null)
+                || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
+                || $row->state !== NotificationPolicyVersionState::Draft->value
+                || $row->policy_state === NotificationPolicyState::Archived->value) {
+                throw new InvalidArgumentException('Notification policy Draft version is unavailable or stale.');
+            }
+            if ($configuration->eventDefinition->value !== $row->event_definition_id
+                || $configuration->eventDefinitionRevision !== (int) $row->event_definition_revision
+                || $configuration->purpose !== $row->purpose
+                || $this->json($configuration->applicability) !== $row->applicability
+                || $configuration->governanceMode !== $row->governance_mode) {
+                throw new InvalidArgumentException('Notification policy Draft version binding is unavailable.');
+            }
+            $event = DB::table('communication_event_definitions')->where('id', $configuration->eventDefinition->value)
+                ->lockForUpdate()->first(['definition', 'revision']);
+            if ($event === null || ! is_string($event->definition ?? null) || ! is_numeric($event->revision ?? null)
+                || (int) $event->revision !== $configuration->eventDefinitionRevision) {
+                throw new InvalidArgumentException('Notification policy Draft version event definition is stale.');
+            }
+            $this->assertReferences($configuration, $event->definition);
+            $revision = $expectedRevision + 1;
+            $after = [
+                'policy_id' => $row->policy_id, 'version_id' => $row->id, 'version' => (int) $row->version,
+                'revision' => $revision, 'state' => NotificationPolicyVersionState::Draft->value,
+                'configuration' => $configuration->toArray(),
+            ];
+            $before = ['policy_id' => $row->policy_id, 'version_id' => $row->id, 'version' => (int) $row->version,
+                'revision' => $expectedRevision, 'state' => $row->state];
+            $this->authority->verify('notification_policy_versions.edit_draft', $actor, $before, $after, $reason);
+            $this->history('communication_notification_policy_version_history', $row->id, $revision, 'edited',
+                NotificationPolicyVersionState::Draft->value, NotificationPolicyVersionState::Draft->value,
+                $actor, $reason, $after, 'version_id');
+            DB::table('communication_notification_policy_versions')->where('id', $row->id)->update([
+                'revision' => $revision, 'configuration' => $this->json($configuration->toArray()),
+                'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
+            ]);
+
+            return $revision;
+        }, 3);
+    }
+
     public function transitionDraftVersion(
         CanonicalIdentifier $version,
         int $expectedRevision,
