@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedConsoleSessionRevocationContract;
@@ -37,11 +39,29 @@ final class ProtectedConsoleSessionControllerTest extends TestCase
         $operation->expects(self::once())->method('revoke')->with($target, 'console-request-02', 'Fixture emergency revocation')
             ->willReturn('attempt-02');
         $request = Request::create('/api/v1/protected-console/'.$target->value.'/sessions/emergency-revoke');
+        $request->attributes->set(RequestAttributeTrustedIngressProvider::ATTRIBUTE,
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1));
         $request->attributes->set(RequestAttributeProtectedConsoleAuthority::ATTRIBUTE, $authority);
         $request->attributes->set(RequestAttributeProtectedConsoleSessionRevocation::ATTRIBUTE, $operation);
 
         self::assertSame('attempt-02', (new RequestAttributeProtectedConsoleSessionRevocation($request))
             ->revoke($target, 'console-request-02', 'Fixture emergency revocation'));
+    }
+
+    public function test_request_attribute_adapter_rejects_non_platform_ingress_even_with_console_authority(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $authority = $this->createMock(ProtectedConsoleAuthority::class);
+        $authority->expects(self::never())->method('assertAuthorized');
+        $request = Request::create('/api/v1/protected-console/'.$target->value.'/sessions/emergency-revoke');
+        $request->attributes->set(RequestAttributeTrustedIngressProvider::ATTRIBUTE,
+            CanonicalIngress::fromVerifiedMapping('provider.cbmsys.in', 'provider.cbmsys.in', 'provider', 1));
+        $request->attributes->set(RequestAttributeProtectedConsoleAuthority::ATTRIBUTE, $authority);
+
+        $this->expectExceptionMessage('Protected console ingress unavailable.');
+        (new RequestAttributeProtectedConsoleAuthority($request))->assertAuthorized(
+            $target, ProtectedConsolePurpose::EmergencySessionRevocation,
+        );
     }
 
     public function test_emergency_revocation_route_fails_closed_without_a_prequalified_console_edge(): void

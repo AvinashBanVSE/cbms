@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedConsoleOwnerRecoveryContract;
 use App\Application\Installation\ProtectedConsolePurpose;
@@ -54,6 +56,8 @@ final class ProtectedConsoleOwnerRecoveryControllerTest extends TestCase
             $target, $account, AccountState::Deactivated, 5, 'Fixture restore',
         )->willReturn(6);
         $request = Request::create('/api/v1/protected-console/'.$target->value.'/owner-recovery');
+        $request->attributes->set(RequestAttributeTrustedIngressProvider::ATTRIBUTE,
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1));
         $request->attributes->set(RequestAttributeProtectedConsoleAuthority::ATTRIBUTE, $authority);
         $request->attributes->set(RequestAttributeProtectedConsoleOwnerRecovery::ATTRIBUTE, $operation);
         $adapter = new RequestAttributeProtectedConsoleOwnerRecovery($request);

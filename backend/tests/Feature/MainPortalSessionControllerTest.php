@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Execution\CanonicalIngress;
+use App\Application\Execution\RequestAttributeTrustedIngressProvider;
 use App\Application\Execution\TrustedIngressProvider;
 use App\Application\Installation\MainPortalOperationalOverviewContract;
 use App\Application\Installation\ProtectedConsoleAuthority;
@@ -311,6 +312,8 @@ final class MainPortalSessionControllerTest extends TestCase
         $authority = $this->createMock(ProtectedConsoleAuthority::class);
         $authority->expects(self::once())->method('assertAuthorized')->with($target, ProtectedConsolePurpose::MainPortalSetupOverview);
         $request = Request::create('/api/v1/main-portal/'.$target->value.'/overview');
+        $request->attributes->set(RequestAttributeTrustedIngressProvider::ATTRIBUTE,
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1));
         $request->attributes->set(RequestAttributeProtectedConsoleAuthority::ATTRIBUTE, $authority);
 
         (new RequestAttributeProtectedConsoleAuthority($request))->assertAuthorized($target, ProtectedConsolePurpose::MainPortalSetupOverview);
