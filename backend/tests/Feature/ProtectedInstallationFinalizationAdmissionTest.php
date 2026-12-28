@@ -18,6 +18,7 @@ use App\Application\Installation\InstallationStagingReconciliation;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedInstallationAttempt;
+use App\Application\Installation\ProtectedInstallationBoundary;
 use App\Application\Installation\ProtectedInstallationCommitResult;
 use App\Application\Installation\ProtectedInstallationCredentialMaterial;
 use App\Application\Installation\ProtectedInstallationCredentialMaterialProvider;
@@ -27,6 +28,7 @@ use App\Application\Installation\ProtectedInstallationFinalizationWriter;
 use App\Application\Installation\ProtectedInstallationReadinessEvidence;
 use App\Application\Installation\ProtectedInstallationReadinessEvidenceProvider;
 use App\Application\Installation\ProtectedInstallationStaging;
+use App\Application\Installation\ProtectedOwnerHandover;
 use App\Application\Installation\ValidatingProtectedInstallationFinalizationReadiness;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -450,6 +452,43 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         $facts = $this->auditFacts('installation.finalize', $plan->target->value);
         self::assertSame(false, $facts['serving']);
         self::assertSame($result->userCode, $facts['user_code']);
+
+        $handoverAuthority = new class implements ProtectedConsoleAuthority
+        {
+            public function assertAuthorized(CanonicalIdentifier $target, ProtectedConsolePurpose $purpose): void
+            {
+                if (! in_array($purpose, [
+                    ProtectedConsolePurpose::MainPortalInstallation,
+                    ProtectedConsolePurpose::ProtectedOwnerCodeHandover,
+                ], true)) {
+                    throw new InvalidArgumentException('Protected installation authority unavailable.');
+                }
+            }
+        };
+        $handover = new class implements ProtectedOwnerHandover
+        {
+            public int $disclosures = 0;
+
+            public function assertVerifiedSubject(CanonicalIdentifier $target, CanonicalIdentifier $account): void {}
+
+            public function recordAuthorizedDisclosure(CanonicalIdentifier $target, CanonicalIdentifier $account): void
+            {
+                $this->disclosures++;
+            }
+        };
+        $boundary = new ProtectedInstallationBoundary(
+            new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)),
+            $handoverAuthority,
+        );
+
+        self::assertSame($result->userCode, $boundary->committedOwnerCode($result->target, $result->account, $handover));
+        self::assertSame(1, $handover->disclosures);
+        try {
+            $boundary->committedOwnerCode($result->target, CanonicalIdentifier::generate(), $handover);
+            self::fail('A foreign account received the committed Owner Code.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Handover unavailable.', $exception->getMessage());
+        }
 
         $replay = $writer->commit($plan, $reconciliation, $admission, 'finalization-commit-write');
 
