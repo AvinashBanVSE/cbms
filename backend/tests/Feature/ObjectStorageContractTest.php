@@ -15,6 +15,8 @@ use App\Application\Storage\ObjectStorageCapabilityGuard;
 use App\Application\Storage\ObjectStorageContentScanner;
 use App\Application\Storage\ObjectStorageFileName;
 use App\Application\Storage\ObjectStorageObjectKind;
+use App\Application\Storage\ObjectStorageOperationResult;
+use App\Application\Storage\ObjectStorageOperationState;
 use App\Application\Storage\ObjectStoragePutRequest;
 use App\Application\Storage\ObjectStorageReference;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -91,6 +93,19 @@ final class ObjectStorageContractTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         (new ObjectStorageCapabilityGuard)->require($definition, [ObjectStorageCapability::Retrieve]);
+    }
+
+    public function test_operation_result_preserves_uncertain_provider_outcome_without_locator(): void
+    {
+        $result = new ObjectStorageOperationResult(
+            ObjectStorageOperationState::Uncertain,
+            ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            evidenceReference: 'storage-attempt:01JTEST',
+        );
+
+        self::assertSame(ObjectStorageOperationState::Uncertain, $result->state);
+        self::assertNull($result->versionReference);
+        self::assertSame('storage-attempt:01JTEST', $result->evidenceReference);
     }
 
     public function test_default_adapter_fails_closed_for_storage_operations(): void

@@ -16,22 +16,22 @@ final class FailClosedObjectStorageAdapter implements ObjectStorageAdapter
         throw new InvalidArgumentException('Object storage adapter unavailable.');
     }
 
-    public function put(ObjectStoragePutRequest $request): array
+    public function put(ObjectStoragePutRequest $request): ObjectStorageOperationResult
     {
         throw new InvalidArgumentException('Object storage write unavailable.');
     }
 
-    public function inspect(ObjectStorageReference $reference): array
+    public function inspect(ObjectStorageReference $reference): ObjectStorageOperationResult
     {
         throw new InvalidArgumentException('Object storage read unavailable.');
     }
 
-    public function reconcile(ObjectStorageReference $reference): array
+    public function reconcile(ObjectStorageReference $reference): ObjectStorageOperationResult
     {
         throw new InvalidArgumentException('Object storage reconciliation unavailable.');
     }
 
-    public function remove(ObjectStorageReference $reference): array
+    public function remove(ObjectStorageReference $reference): ObjectStorageOperationResult
     {
         throw new InvalidArgumentException('Object storage removal unavailable.');
     }

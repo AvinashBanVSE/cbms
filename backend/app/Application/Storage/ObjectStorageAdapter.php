@@ -12,15 +12,11 @@ interface ObjectStorageAdapter
 {
     public function definition(): ObjectStorageAdapterDefinition;
 
-    /** @return array{status:string,reference:string,version:?string} */
-    public function put(ObjectStoragePutRequest $request): array;
+    public function put(ObjectStoragePutRequest $request): ObjectStorageOperationResult;
 
-    /** @return array{status:string,reference:string,version:?string} */
-    public function inspect(ObjectStorageReference $reference): array;
+    public function inspect(ObjectStorageReference $reference): ObjectStorageOperationResult;
 
-    /** @return array{status:string,reference:string,version:?string} */
-    public function reconcile(ObjectStorageReference $reference): array;
+    public function reconcile(ObjectStorageReference $reference): ObjectStorageOperationResult;
 
-    /** @return array{status:string,reference:string,version:?string} */
-    public function remove(ObjectStorageReference $reference): array;
+    public function remove(ObjectStorageReference $reference): ObjectStorageOperationResult;
 }
