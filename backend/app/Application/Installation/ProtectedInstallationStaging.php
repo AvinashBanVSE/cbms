@@ -127,7 +127,7 @@ final class ProtectedInstallationStaging implements ProtectedInstallationStaging
             throw new InvalidArgumentException('Installation staging reconciliation binding mismatch.');
         }
         $this->console->assertAuthorized($plan->target, ProtectedConsolePurpose::MainPortalInstallation);
-        $fingerprint = self::fingerprintPlan($plan);
+        $fingerprint = $plan->computedFingerprint();
         if (! hash_equals($plan->inputFingerprint, $fingerprint)) {
             throw new InvalidArgumentException('Installation staging plan integrity is unavailable.');
         }
@@ -230,26 +230,6 @@ final class ProtectedInstallationStaging implements ProtectedInstallationStaging
             'credential_mode' => $input->credentialMode,
             'secret_id' => $verification->secretId,
             'generation' => $verification->generation,
-        ], JSON_THROW_ON_ERROR));
-    }
-
-    private static function fingerprintPlan(InstallationStagingPlan $plan): string
-    {
-        return hash('sha256', json_encode([
-            'target' => $plan->target->value,
-            'operator_reference' => $plan->operatorReference,
-            'ingress' => [$plan->ingress->host, $plan->ingress->kind, $plan->ingress->generation],
-            'operator_authorization' => $plan->operatorAuthorization,
-            'legal_name' => $plan->legalName,
-            'legal_form' => $plan->legalForm,
-            'professional_name' => $plan->professionalName,
-            'professional_association_reference' => $plan->professionalAssociationReference,
-            'owners' => array_map(static fn (CanonicalIdentifier $owner): string => $owner->value, $plan->owners),
-            'account_subject' => $plan->accountSubject->value,
-            'email' => $plan->email,
-            'credential_mode' => $plan->credentialMode,
-            'secret_id' => $plan->secretId,
-            'generation' => $plan->generation,
         ], JSON_THROW_ON_ERROR));
     }
 

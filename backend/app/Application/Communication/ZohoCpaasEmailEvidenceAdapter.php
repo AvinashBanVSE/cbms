@@ -73,7 +73,7 @@ final readonly class ZohoCpaasEmailEvidenceAdapter implements ProviderEmailEvide
         $returnedAttempt = $info['client_reference'] ?? null;
         $providerReference = $info['email_reference'] ?? null;
         $to = $info['to'] ?? null;
-        if (($returnedAttempt !== null && $returnedAttempt !== $inquiry->attemptReference)
+        if ($returnedAttempt !== $inquiry->attemptReference
             || ! is_string($providerReference) || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,149}$/D', $providerReference) !== 1
             || ! is_array($to) || ! $this->containsAddress($to, $inquiry->recipientAddress)) {
             return new ProviderEmailEvidenceResult($inquiry->attemptReference,
@@ -107,7 +107,8 @@ final readonly class ZohoCpaasEmailEvidenceAdapter implements ProviderEmailEvide
     private function containsRecipient(array $events, string $expected): bool
     {
         foreach ($events as $event) {
-            if (is_array($event) && ($event['recipient'] ?? null) === $expected && is_string($event['time'] ?? null)) {
+            if (is_array($event) && ($event['recipient'] ?? null) === $expected
+                && is_string($event['time'] ?? null) && trim($event['time']) !== '') {
                 return true;
             }
         }

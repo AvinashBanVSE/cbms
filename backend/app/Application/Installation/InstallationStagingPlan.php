@@ -28,4 +28,24 @@ final readonly class InstallationStagingPlan
         public string $credentialMode,
         public string $inputFingerprint,
     ) {}
+
+    public function computedFingerprint(): string
+    {
+        return hash('sha256', json_encode([
+            'target' => $this->target->value,
+            'operator_reference' => $this->operatorReference,
+            'ingress' => [$this->ingress->host, $this->ingress->kind, $this->ingress->generation],
+            'operator_authorization' => $this->operatorAuthorization,
+            'legal_name' => $this->legalName,
+            'legal_form' => $this->legalForm,
+            'professional_name' => $this->professionalName,
+            'professional_association_reference' => $this->professionalAssociationReference,
+            'owners' => array_map(static fn (CanonicalIdentifier $owner): string => $owner->value, $this->owners),
+            'account_subject' => $this->accountSubject->value,
+            'email' => $this->email,
+            'credential_mode' => $this->credentialMode,
+            'secret_id' => $this->secretId,
+            'generation' => $this->generation,
+        ], JSON_THROW_ON_ERROR));
+    }
 }

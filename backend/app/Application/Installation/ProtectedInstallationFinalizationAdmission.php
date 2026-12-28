@@ -146,7 +146,7 @@ final class ProtectedInstallationFinalizationAdmission implements ProtectedInsta
             || $plan->secretId !== $reconciliation->secretId
             || $plan->generation !== $reconciliation->generation
             || $plan->inputFingerprint !== $reconciliation->inputFingerprint
-            || preg_match('/^[a-f0-9]{64}$/D', $plan->inputFingerprint) !== 1) {
+            || ! hash_equals($plan->computedFingerprint(), $plan->inputFingerprint)) {
             throw new InvalidArgumentException('Installation finalization binding mismatch.');
         }
     }
