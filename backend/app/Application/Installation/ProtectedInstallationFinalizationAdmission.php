@@ -17,7 +17,7 @@ use InvalidArgumentException;
  * The later atomic writer must consume this admission in the same protected
  * integration and revalidate all mutable facts again before commit.
  */
-final class ProtectedInstallationFinalizationAdmission
+final class ProtectedInstallationFinalizationAdmission implements ProtectedInstallationFinalizationAdmissionContract
 {
     private const OWNER = 'protected-installation';
 

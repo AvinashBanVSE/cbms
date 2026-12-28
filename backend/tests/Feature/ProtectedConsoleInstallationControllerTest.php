@@ -16,7 +16,7 @@ use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\InstallationStagingReconciliation;
 use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
-use App\Application\Installation\ProtectedInstallationFinalizationAdmission;
+use App\Application\Installation\ProtectedInstallationFinalizationAdmissionContract;
 use App\Application\Installation\ProtectedInstallationStagingContract;
 use App\Application\Installation\RequestAttributeProtectedInstallationContext;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -424,7 +424,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         $staging = $this->createMock(ProtectedInstallationStagingContract::class);
         $staging->expects(self::once())->method('prepare')->willReturn($plan);
         $staging->expects(self::once())->method('reconcile')->with($plan, $verification)->willReturn($reconciled);
-        $finalization = $this->createMock(ProtectedInstallationFinalizationAdmission::class);
+        $finalization = $this->createMock(ProtectedInstallationFinalizationAdmissionContract::class);
         $finalization->expects(self::once())->method('admit')->with(
             $plan, $reconciled, 'Confirm exact protected installation target', 'finalization-request-01',
         )->willReturn($admission);
@@ -435,7 +435,7 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         $ingress->expects(self::once())->method('resolve')->willReturn($plan->ingress);
         $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
         $this->app->instance(ProtectedInstallationStagingContract::class, $staging);
-        $this->app->instance(ProtectedInstallationFinalizationAdmission::class, $finalization);
+        $this->app->instance(ProtectedInstallationFinalizationAdmissionContract::class, $finalization);
         $this->app->instance(ProtectedInstallationContext::class, $context);
         $this->app->instance(TrustedIngressProvider::class, $ingress);
 
@@ -456,12 +456,20 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
 
     public function test_finalize_admission_route_fails_closed_without_trusted_platform_ingress(): void
     {
+        $target = CanonicalIdentifier::generate();
+        $owner = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
         $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
         $attempt->expects(self::never())->method('verify');
         $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
 
-        $this->postJson('/api/v1/protected-console/'.CanonicalIdentifier::generate()->value.'/installation/finalize-admission', [
-            'request_key' => 'finalization-request-01', 'confirmation' => 'Confirm exact protected installation target',
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/finalize-admission', [
+            'secret' => 'one-time-installation-secret', 'request_key' => 'finalization-request-01',
+            'confirmation' => 'Confirm exact protected installation target',
+            'operator_authorization' => 'console-authorization', 'legal_name' => 'Example Legal',
+            'legal_form' => 'Private Limited', 'professional_name' => 'Trading name',
+            'professional_association_reference' => 'verified-association', 'owners' => [$owner->value],
+            'account_subject' => $account->value, 'email' => 'owner@example.test', 'credential_mode' => 'both_required',
         ])->assertStatus(500)->assertExactJson(['message' => 'The request could not be completed.']);
     }
 

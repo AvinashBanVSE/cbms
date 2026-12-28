@@ -45,6 +45,8 @@ use App\Application\Installation\ProtectedConsoleSessionRevocationContract;
 use App\Application\Installation\ProtectedInstallationAttempt;
 use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
+use App\Application\Installation\ProtectedInstallationFinalizationAdmission;
+use App\Application\Installation\ProtectedInstallationFinalizationAdmissionContract;
 use App\Application\Installation\ProtectedInstallationFinalizationReadiness;
 use App\Application\Installation\ProtectedInstallationStaging;
 use App\Application\Installation\ProtectedInstallationStagingContract;
@@ -125,6 +127,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ProtectedInstallationContext::class, RequestAttributeProtectedInstallationContext::class);
         $this->app->bind(ProtectedInstallationFinalizationReadiness::class,
             FailClosedProtectedInstallationFinalizationReadiness::class);
+        $this->app->bind(ProtectedInstallationFinalizationAdmissionContract::class,
+            ProtectedInstallationFinalizationAdmission::class);
         $this->app->bind(ProtectedInstallationAttemptContract::class, ProtectedInstallationAttempt::class);
         $this->app->bind(ProtectedInstallationStagingContract::class, ProtectedInstallationStaging::class);
         $this->app->bind(ProtectedConsoleSessionRevocationContract::class, RequestAttributeProtectedConsoleSessionRevocation::class);

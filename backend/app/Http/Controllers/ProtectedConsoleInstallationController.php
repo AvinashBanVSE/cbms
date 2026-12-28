@@ -11,7 +11,7 @@ use App\Application\Installation\InstallationSecretVerification;
 use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\ProtectedInstallationAttemptContract;
 use App\Application\Installation\ProtectedInstallationContext;
-use App\Application\Installation\ProtectedInstallationFinalizationAdmission;
+use App\Application\Installation\ProtectedInstallationFinalizationAdmissionContract;
 use App\Application\Installation\ProtectedInstallationStagingContract;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +30,7 @@ final class ProtectedConsoleInstallationController extends Controller
         private readonly ProtectedInstallationStagingContract $staging,
         private readonly ProtectedInstallationContext $context,
         private readonly TrustedIngressProvider $ingress,
-        private readonly ProtectedInstallationFinalizationAdmission $finalization,
+        private readonly ProtectedInstallationFinalizationAdmissionContract $finalization,
     ) {}
 
     public function begin(Request $request, string $target): JsonResponse
