@@ -77,6 +77,18 @@ final class ProviderEmailAdapterTest extends TestCase
         }
     }
 
+    public function test_provider_email_evidence_inquiry_rejects_noncanonical_recipient_endpoints(): void
+    {
+        foreach ([' person@example.test', 'person example.test'] as $recipientAddress) {
+            try {
+                new ProviderEmailEvidenceInquiry('attempt-04d-invalid', $recipientAddress);
+                self::fail('A noncanonical Email evidence recipient was accepted.');
+            } catch (\InvalidArgumentException $exception) {
+                self::assertSame('Provider Email evidence inquiry is unavailable.', $exception->getMessage());
+            }
+        }
+    }
+
     public function test_mailjet_submission_uses_exact_basic_auth_request_and_acceptance_is_not_delivery(): void
     {
         Http::preventStrayRequests();
