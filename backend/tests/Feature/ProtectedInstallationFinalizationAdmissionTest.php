@@ -321,6 +321,20 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
         $service = $this->admission($readiness);
 
         $first = $service->admit($plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-request-replay');
+
+        $changed = new InstallationStagingPlan(
+            $plan->target, $plan->secretId, $plan->generation, $plan->operatorReference,
+            $plan->ingress, $plan->operatorAuthorization, $plan->legalName, $plan->legalForm,
+            $plan->professionalName, $plan->professionalAssociationReference, $plan->owners,
+            $plan->accountSubject, 'changed-'.$plan->email, $plan->credentialMode, $plan->inputFingerprint,
+        );
+        try {
+            $service->admit($changed, $reconciliation, 'Confirm exact protected installation target', 'finalization-request-replay');
+            self::fail('Changed installation plan accepted on replay.');
+        } catch (InvalidArgumentException $error) {
+            self::assertSame('Installation finalization binding mismatch.', $error->getMessage());
+        }
+
         $second = $service->admit($plan, $reconciliation, 'Confirm exact protected installation target', 'finalization-request-replay');
 
         self::assertSame($first->confirmationFingerprint, $second->confirmationFingerprint);

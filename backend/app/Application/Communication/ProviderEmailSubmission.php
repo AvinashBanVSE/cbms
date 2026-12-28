@@ -24,7 +24,9 @@ final readonly class ProviderEmailSubmission
             || ! EmailEndpointValidator::accepts($senderAddress)
             || ! EmailEndpointValidator::accepts($recipientAddress)
             || trim($subject) === '' || strlen($subject) > 998 || strlen($plainTextBody) > 100_000
-            || preg_match('/[\r\n\x00]/', $subject) === 1
+            || preg_match('/[\r\n\x00]/', $senderName) !== 0
+            || preg_match('/[\r\n\x00]/', $recipientName) !== 0
+            || preg_match('/[\r\n\x00]/', $subject) !== 0
             || preg_match('/[\x00]/', $plainTextBody) === 1) {
             throw new \InvalidArgumentException('Provider Email submission is unavailable.');
         }
