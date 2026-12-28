@@ -22,6 +22,9 @@ final readonly class NotificationEventDefinitionContract
     /** @var list<string> */
     public array $recipientCapabilities;
 
+    /** @var array<string,array{selector_family:string,context:string,purpose:string,eligibility:string,data_access:string,event_time_basis:string}> */
+    public array $recipientCapabilityInventory;
+
     /** @var list<string> */
     public array $templateFields;
 
@@ -38,6 +41,7 @@ final readonly class NotificationEventDefinitionContract
      * @param array<array-key,mixed> $templateFields
      * @param array<array-key,mixed> $consumers
      * @param array<array-key,mixed> $purposes
+     * @param array<array-key,mixed> $recipientCapabilityInventory
      */
     public function __construct(
         public string $source,
@@ -50,6 +54,7 @@ final readonly class NotificationEventDefinitionContract
         array $consumers,
         array $purposes,
         public string $classification,
+        array $recipientCapabilityInventory = [],
     ) {
         $this->source = self::identifier($source, 'Event source');
         $this->producer = self::identifier($producer, 'Event producer');
@@ -57,6 +62,9 @@ final readonly class NotificationEventDefinitionContract
         $this->fields = self::fields($fields);
         $this->conditionFields = self::identifiers($conditionFields, 'Event condition fields');
         $this->recipientCapabilities = self::identifiers($recipientCapabilities, 'Event recipient capabilities');
+        $this->recipientCapabilityInventory = self::recipientCapabilityInventory(
+            $recipientCapabilityInventory, $this->recipientCapabilities,
+        );
         $this->templateFields = self::identifiers($templateFields, 'Event template fields');
         $this->consumers = self::identifiers($consumers, 'Event consumers');
         $this->purposes = self::identifiers($purposes, 'Event purposes', requireOne: true);
@@ -68,7 +76,7 @@ final readonly class NotificationEventDefinitionContract
     /** @return array<string,mixed> */
     public function toArray(): array
     {
-        return [
+        $result = [
             'source' => $this->source,
             'producer' => $this->producer,
             'contexts' => $this->contexts,
@@ -80,6 +88,11 @@ final readonly class NotificationEventDefinitionContract
             'purposes' => $this->purposes,
             'classification' => $this->classification,
         ];
+        if ($this->recipientCapabilityInventory !== []) {
+            $result['recipient_capability_inventory'] = $this->recipientCapabilityInventory;
+        }
+
+        return $result;
     }
 
     public function canonicalJson(): string
@@ -137,7 +150,22 @@ final readonly class NotificationEventDefinitionContract
             self::arrayValue($value['consumers'] ?? null),
             self::arrayValue($value['purposes'] ?? null),
             self::string($value['classification'] ?? null),
+            self::arrayValue($value['recipient_capability_inventory'] ?? []),
         );
+    }
+
+    public function validateRecipientCapability(string $capability, string $purpose): void
+    {
+        if (! in_array($capability, $this->recipientCapabilities, true)) {
+            throw new InvalidArgumentException('Notification policy references an unregistered event capability.');
+        }
+        if ($this->recipientCapabilityInventory === []) {
+            return;
+        }
+        $definition = $this->recipientCapabilityInventory[$capability] ?? null;
+        if ($definition === null || $definition['purpose'] !== $purpose) {
+            throw new InvalidArgumentException('Notification policy recipient capability is not applicable.');
+        }
     }
 
     private static function identifier(string $value, string $label): string
@@ -206,6 +234,32 @@ final readonly class NotificationEventDefinitionContract
             $result[$name] = ['type' => $type, 'classification' => $classification,
                 'source' => self::identifier($source, 'Event field source'),
                 'allowed_purposes' => $normalizedPurposes, 'required' => $required];
+        }
+        ksort($result);
+
+        return $result;
+    }
+
+    /** @param array<array-key,mixed> $inventory
+     * @param list<string> $capabilities
+     * @return array<string,array{selector_family:string,context:string,purpose:string,eligibility:string,data_access:string,event_time_basis:string}>
+     */
+    private static function recipientCapabilityInventory(array $inventory, array $capabilities): array
+    {
+        if ($inventory === []) {
+            return [];
+        }
+        if (array_is_list($inventory) || array_diff(array_keys($inventory), $capabilities) !== []
+            || array_diff($capabilities, array_keys($inventory)) !== []) {
+            throw new InvalidArgumentException('Event recipient capability inventory is unavailable.');
+        }
+        $result = [];
+        foreach ($inventory as $code => $definition) {
+            if (! is_string($code) || ! is_array($definition) || array_is_list($definition)) {
+                throw new InvalidArgumentException('Event recipient capability inventory is unavailable.');
+            }
+            $contract = NotificationRecipientCapabilityContract::fromArray($code, $definition);
+            $result[$code] = $contract->toArray();
         }
         ksort($result);
 

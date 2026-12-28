@@ -374,10 +374,10 @@ final readonly class NotificationPolicyDraftStore
     ): void
     {
         $eventContract = NotificationEventDefinitionContract::fromArray($this->decode($definitionJson));
-        if (! in_array($configuration->purpose, $eventContract->purposes, true)
-            || ! in_array($configuration->recipientCapability, $eventContract->recipientCapabilities, true)) {
+        if (! in_array($configuration->purpose, $eventContract->purposes, true)) {
             throw new InvalidArgumentException('Notification policy references an unregistered event capability.');
         }
+        $eventContract->validateRecipientCapability($configuration->recipientCapability, $configuration->purpose);
         NotificationConditionExpression::validateAgainstEvent(
             $configuration->condition,
             $eventContract,
