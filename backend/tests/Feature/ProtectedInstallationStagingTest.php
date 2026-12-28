@@ -208,6 +208,25 @@ final class ProtectedInstallationStagingTest extends TestCase
         $this->staging()->prepare($this->input($newTarget), $verification);
     }
 
+    public function test_staging_rejects_reusing_an_existing_user_account_as_the_initial_owner_subject(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-existing-account', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $input = $this->input($target);
+
+        DB::table('user_masters')->insert([
+            'id' => $input->accountSubject->value,
+            'email' => 'existing-owner@example.test',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->expectExceptionMessage('Installation staging prerequisites are unavailable.');
+        $this->staging()->prepare($input, $verification);
+    }
+
     public function test_staging_binds_canonical_input_to_one_verified_attempt_without_installing(): void
     {
         $target = CanonicalIdentifier::generate();

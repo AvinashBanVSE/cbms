@@ -63,6 +63,10 @@ final class ProtectedInstallationStaging implements ProtectedInstallationStaging
                         || (int) $secret->generation !== $verification->generation
                         || CarbonImmutable::now()->gte(CarbonImmutable::parse($secret->expires_at))
                         || DB::table('main_portal_identity')->exists()
+                        // INS.R011/R013 and Master §15.13 bind the staged subject
+                        // to a new, exclusive Main Portal account. A pre-existing
+                        // User Account cannot be reused as the protected Owner.
+                        || DB::table('user_masters')->where('id', $input->accountSubject->value)->exists()
                         || DB::table('owner_masters')->whereIn('id', array_map(
                             static fn (CanonicalIdentifier $owner): string => $owner->value,
                             $input->owners,
