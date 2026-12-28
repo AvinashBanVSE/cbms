@@ -181,6 +181,42 @@ final class MainPortalSessionControllerTest extends TestCase
         ])->assertOk()->assertExactJson(['status' => 'revoked']);
     }
 
+    public function test_suspicious_session_route_requires_confirmation_and_delegates_safe_revocation(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $current = CanonicalIdentifier::generate();
+        $suspicious = CanonicalIdentifier::generate();
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 2);
+        $this->app->instance(TrustedIngressProvider::class, new class($ingress) implements TrustedIngressProvider
+        {
+            public function __construct(private readonly CanonicalIngress $ingress) {}
+
+            public function resolve(Request $request): CanonicalIngress
+            {
+                return $this->ingress;
+            }
+        });
+        $gateway = $this->createMock(MainPortalSessionGatewayContract::class);
+        $gateway->expects(self::once())->method('reportSuspicious')->with(
+            $target, $ingress, $account, $current, 'session-secret', 'password', '654321', $suspicious,
+        )->willReturn('revoked');
+        $this->app->instance(MainPortalSessionGatewayContract::class, $gateway);
+
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/session/report-suspicious', [
+            'account' => $account->value, 'session' => $current->value,
+            'suspicious_session' => $suspicious->value, 'secret' => 'session-secret',
+            'password' => 'password', 'mfa_code' => '654321', 'confirm' => true,
+        ])->assertOk()->assertExactJson(['status' => 'reported', 'revocation' => 'revoked']);
+
+        $gateway->expects(self::never())->method('reportSuspicious');
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/session/report-suspicious', [
+            'account' => $account->value, 'session' => $current->value,
+            'suspicious_session' => $suspicious->value, 'secret' => 'session-secret',
+            'password' => 'password', 'confirm' => false,
+        ])->assertStatus(422)->assertExactJson(['message' => 'The request is invalid.']);
+    }
+
     public function test_protected_main_portal_overview_requires_platform_ingress(): void
     {
         $target = CanonicalIdentifier::generate();

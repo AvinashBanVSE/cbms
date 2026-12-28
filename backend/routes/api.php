@@ -31,6 +31,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/security-activity', [MainPortalSessionController::class, 'securityActivity']);
         Route::post('/logout-all', [MainPortalSessionController::class, 'logoutAll']);
         Route::post('/revoke-own', [MainPortalSessionController::class, 'revokeOwn']);
+        Route::post('/report-suspicious', [MainPortalSessionController::class, 'reportSuspicious']);
     });
     Route::prefix('main-portal/{target}/sessions')->group(function (): void {
         Route::post('/view-other', [MainPortalSessionAdministrationController::class, 'viewOther']);

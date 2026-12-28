@@ -169,6 +169,32 @@ final class MainPortalSessionController extends Controller
         return response()->json(['status' => 'revoked']);
     }
 
+    public function reportSuspicious(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'account' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'session' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'suspicious_session' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'secret' => ['required', 'string', 'max:4096'],
+            'password' => ['required', 'string', 'max:4096'],
+            'mfa_code' => ['nullable', 'string', 'max:64'],
+            'confirm' => ['required', 'accepted'],
+        ]);
+
+        $revocation = $this->sessions->reportSuspicious(
+            CanonicalIdentifier::fromString($target),
+            $this->ingress->resolve($request),
+            CanonicalIdentifier::fromString($this->string($data, 'account')),
+            CanonicalIdentifier::fromString($this->string($data, 'session')),
+            $this->string($data, 'secret'),
+            $this->string($data, 'password'),
+            $this->nullableString($data, 'mfa_code'),
+            CanonicalIdentifier::fromString($this->string($data, 'suspicious_session')),
+        );
+
+        return response()->json(['status' => 'reported', 'revocation' => $revocation]);
+    }
+
     /** @param array<mixed> $data */
     private function string(array $data, string $key): string
     {

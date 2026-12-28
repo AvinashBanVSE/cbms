@@ -81,4 +81,16 @@ interface MainPortalSessionGatewayContract
         #[SensitiveParameter] ?string $mfaCode,
         array $sessions,
     ): void;
+
+    /** @return 'revoked'|'expired'|'already_terminal' */
+    public function reportSuspicious(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+        CanonicalIdentifier $suspiciousSession,
+    ): string;
 }

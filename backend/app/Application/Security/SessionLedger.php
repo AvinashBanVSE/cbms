@@ -414,6 +414,27 @@ final class SessionLedger implements MainPortalSessionOperations
             });
     }
 
+    private function recordSuspiciousSession(CanonicalIdentifier $account, CanonicalIdentifier $session): void
+    {
+        $events = app(EventRegistry::class);
+        SecurityEventContracts::register($events);
+        $execution = new ExecutionTransaction($events);
+        $fingerprint = hash('sha256', json_encode([
+            'account' => $account->value,
+            'session' => $session->value,
+        ], JSON_THROW_ON_ERROR));
+        $execution->execute('security', SecurityEventContracts::SUSPICIOUS_SESSION_REPORTED, $account->value,
+            $session->value, $fingerprint, $account->value,
+            function (string $attempt) use ($execution, $account, $session): string {
+                $execution->recordEvent($attempt, SecurityEventContracts::SUSPICIOUS_SESSION_REPORTED, 'security', [
+                    'account' => $account->value,
+                    'session' => $session->value,
+                ]);
+
+                return $session->value;
+            });
+    }
+
     public function logout(CanonicalIdentifier $account, CanonicalIdentifier $id, #[SensitiveParameter] string $secret): void
     {
         DB::transaction(function () use ($account, $id, $secret): void {
@@ -552,6 +573,7 @@ final class SessionLedger implements MainPortalSessionOperations
                     SecurityEventContracts::TOKEN_REPLAY,
                     SecurityEventContracts::SESSION_REVOKED,
                     SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL,
+                    SecurityEventContracts::SUSPICIOUS_SESSION_REPORTED,
                 ])
                 ->whereRaw("payload ->> 'account' = ?", [$account->value])
                 ->select(['id', 'event', 'created_at'])
@@ -691,6 +713,59 @@ final class SessionLedger implements MainPortalSessionOperations
         if (! $revoked) {
             throw new InvalidArgumentException('Session revocation rejected.');
         }
+    }
+
+    /**
+     * Report one exact own-account session and safely terminate it when still active.
+     * Fresh account-bound factors are required; no credential or account state is changed.
+     *
+     * @return 'revoked'|'expired'|'already_terminal'
+     */
+    public function reportSuspicious(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+        CanonicalIdentifier $target,
+    ): string {
+        if ($target->value === $current->value) {
+            throw new InvalidArgumentException('Suspicious session must differ from the current session.');
+        }
+
+        $outcome = DB::transaction(function () use ($account, $current, $secret, $password, $mfaCode, $target): ?string {
+            $holder = $this->lockedSession($account, $current);
+            if ($holder->state !== 'Active' || $this->expire($current, $holder, $this->limits($account))
+                || ! $this->verifiers->matches($current->value, $secret, $holder->secret_verifier)
+                || ! $this->verifyFreshFactors($account, $password, $mfaCode)) {
+                return null;
+            }
+
+            /** @var object{id: string, state: string, idle_deadline: string, absolute_deadline: string, policy_absolute_deadline: ?string, authenticated_at: string, last_activity_at: string}|null $session */
+            $session = DB::table('normal_sessions')->where('id', $target->value)
+                ->whereIn('identity_id', DB::table('account_session_identities')->select('id')->where('user_id', $account->value))
+                ->lockForUpdate()->first();
+            if ($session === null) {
+                return null;
+            }
+
+            $outcome = 'already_terminal';
+            if ($session->state === 'Active') {
+                if ($this->expire($target, $session, $this->limits($account))) {
+                    $outcome = 'expired';
+                } else {
+                    $this->end($target, 'Revoked', 'Holder suspicious-session report');
+                    $this->recordSessionRevocation($account, $target, 'sessions.report_suspicious');
+                    $outcome = 'revoked';
+                }
+            }
+
+            $this->recordSuspiciousSession($account, $target);
+
+            return $outcome;
+        }, 3);
+
+        return $outcome ?? throw new InvalidArgumentException('Suspicious session report rejected.');
     }
 
     private function verifyFreshFactors(

@@ -1504,6 +1504,38 @@ final class AuthenticationSecurityTest extends TestCase
         $this->assertDatabaseHas('normal_sessions', ['id' => $current->value, 'state' => 'Active']);
     }
 
+    public function test_suspicious_session_report_requires_fresh_proof_records_safe_events_and_revokes_only_the_target(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
+        $holder = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $target = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $current = CanonicalIdentifier::fromString($holder['id']);
+        $targetId = CanonicalIdentifier::fromString($target['id']);
+        $reported = DB::table('durable_outbox')->where('event', SecurityEventContracts::SUSPICIOUS_SESSION_REPORTED)->count();
+
+        $this->denied(fn () => $ledger->reportSuspicious(
+            $account, $current, $holder['secret'], 'wrong', null, $targetId,
+        ), 'Suspicious session report rejected.');
+        self::assertSame($reported, DB::table('durable_outbox')->where('event', SecurityEventContracts::SUSPICIOUS_SESSION_REPORTED)->count());
+        $this->assertDatabaseHas('normal_sessions', ['id' => $targetId->value, 'state' => 'Active']);
+
+        self::assertSame('revoked', $ledger->reportSuspicious(
+            $account, $current, $holder['secret'], self::PASSWORD, null, $targetId,
+        ));
+        $this->assertDatabaseHas('normal_sessions', ['id' => $targetId->value, 'state' => 'Revoked']);
+        self::assertSame($reported + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SUSPICIOUS_SESSION_REPORTED)->count());
+        $report = DB::table('durable_outbox')->where('event', SecurityEventContracts::SUSPICIOUS_SESSION_REPORTED)
+            ->where('payload->session', $targetId->value)->firstOrFail();
+        self::assertSame(['account' => $account->value, 'session' => $targetId->value],
+            json_decode((string) $report->payload, true, 512, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString($holder['secret'], (string) $report->payload);
+        self::assertStringNotContainsString(self::PASSWORD, (string) $report->payload);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $current->value, 'state' => 'Active']);
+    }
+
     public function test_restricted_limit_admission_uses_exact_selection_and_consumes_the_flow(): void
     {
         [$account, $identity, $code, $email, $business] = $this->account();

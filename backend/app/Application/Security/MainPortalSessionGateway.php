@@ -133,4 +133,19 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         $this->installation->resolve($target, $ingress, $account);
         $this->sessions->revokeOwn($account, $current, $secret, $password, $mfaCode, $sessions);
     }
+
+    public function reportSuspicious(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+        CanonicalIdentifier $suspiciousSession,
+    ): string {
+        $this->installation->resolve($target, $ingress, $account);
+
+        return $this->sessions->reportSuspicious($account, $current, $secret, $password, $mfaCode, $suspiciousSession);
+    }
 }

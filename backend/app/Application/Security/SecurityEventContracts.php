@@ -23,6 +23,8 @@ final class SecurityEventContracts
 
     public const SESSION_REVOKED = 'security.session_revoked';
 
+    public const SUSPICIOUS_SESSION_REPORTED = 'security.suspicious_session_reported';
+
     public const RECOVERY_INITIATED = 'security.recovery_initiated';
 
     public const RECOVERY_COMPLETED = 'security.recovery_completed';
@@ -42,7 +44,11 @@ final class SecurityEventContracts
             'account' => 'uuidv7',
             'session' => 'uuidv7',
             'operation' => [...array_column(SessionAdministrationOperation::cases(), 'value'),
-                'sessions.protected_emergency_revoke', 'sessions.revoke_own'],
+                'sessions.protected_emergency_revoke', 'sessions.revoke_own', 'sessions.report_suspicious'],
+        ]);
+        $events->register(self::SUSPICIOUS_SESSION_REPORTED, 'security', [
+            'account' => 'uuidv7',
+            'session' => 'uuidv7',
         ]);
         $events->register(self::SESSIONS_LOGGED_OUT_ALL, 'security', [
             'account' => 'uuidv7',

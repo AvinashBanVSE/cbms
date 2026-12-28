@@ -66,4 +66,14 @@ interface MainPortalSessionOperations
         #[SensitiveParameter] ?string $mfaCode,
         array $targets,
     ): void;
+
+    /** @return 'revoked'|'expired'|'already_terminal' */
+    public function reportSuspicious(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] ?string $mfaCode,
+        CanonicalIdentifier $target,
+    ): string;
 }
