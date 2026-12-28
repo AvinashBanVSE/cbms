@@ -156,7 +156,11 @@ final class ProtectedInstallationStaging implements ProtectedInstallationStaging
                         || $secret === null || $secret->id !== $plan->secretId || $secret->state !== 'issued'
                         || (int) $secret->generation !== $verification->generation
                         || CarbonImmutable::now()->gte(CarbonImmutable::parse($secret->expires_at))
-                        || DB::table('main_portal_identity')->exists()) {
+                        || DB::table('main_portal_identity')->exists()
+                        // INS.R017 requires account constraints to be revalidated at
+                        // the reconciliation boundary, not only during initial staging.
+                        || DB::table('user_masters')->where('id', $plan->accountSubject->value)->exists()
+                        || DB::table('user_masters')->whereRaw('lower(email) = ?', [strtolower($plan->email)])->exists()) {
                         return new ExecutionOutcome('rejected:unavailable', [
                             'target' => $plan->target->value,
                             'operator_reference' => $verification->operatorReference,

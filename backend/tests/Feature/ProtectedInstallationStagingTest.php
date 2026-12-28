@@ -364,6 +364,46 @@ final class ProtectedInstallationStagingTest extends TestCase
         $this->staging()->reconcile($plan, $verification);
     }
 
+    public function test_reconciliation_rejects_an_account_subject_created_after_staging(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-reconcile-account', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $input = $this->input($target);
+        $plan = $this->staging()->prepare($input, $verification);
+
+        DB::table('user_masters')->insert([
+            'id' => $input->accountSubject->value,
+            'email' => 'created-after-staging@example.test',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->expectExceptionMessage('Installation staging reconciliation prerequisites are unavailable.');
+        $this->staging()->reconcile($plan, $verification);
+    }
+
+    public function test_reconciliation_rejects_an_owner_email_collision_created_after_staging(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-reconcile-email', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $input = $this->input($target);
+        $plan = $this->staging()->prepare($input, $verification);
+
+        DB::table('user_masters')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'email' => strtoupper($input->email),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->expectExceptionMessage('Installation staging reconciliation prerequisites are unavailable.');
+        $this->staging()->reconcile($plan, $verification);
+    }
+
     public function test_rejected_reconciliation_records_secret_free_audit_without_installing(): void
     {
         $target = CanonicalIdentifier::generate();
