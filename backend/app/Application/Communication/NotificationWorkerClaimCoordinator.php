@@ -72,6 +72,45 @@ final class NotificationWorkerClaimCoordinator
         return $this->deliveries->claimPending($delivery, $worker, $leaseUntil, $reason);
     }
 
+    /** @return array{occurrence_revision:int,intent_revision:int} */
+    public function releaseExpiredOccurrenceAndIntent(
+        CanonicalIdentifier $occurrence,
+        int $expectedOccurrenceRevision,
+        CanonicalIdentifier $intent,
+        int $expectedIntentRevision,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): array {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $occurrenceRow = DB::table('communication_notification_schedule_occurrences')
+            ->where('id', $occurrence->value)->lockForUpdate()->first();
+        $intentRow = DB::table('communication_notification_intents')
+            ->where('id', $intent->value)->lockForUpdate()->first();
+        if ($occurrenceRow === null || $intentRow === null
+            || $intentRow->occurrence_id !== $occurrence->value
+            || $intentRow->policy_version_id !== $occurrenceRow->policy_version_id
+            || $occurrenceRow->state !== NotificationScheduleOccurrenceState::Processing->value
+            || $intentRow->state !== NotificationIntentState::Processing->value
+            || (int) $occurrenceRow->revision !== $expectedOccurrenceRevision
+            || (int) $intentRow->revision !== $expectedIntentRevision
+            || $occurrenceRow->claimed_until === null || $intentRow->claimed_until === null
+            || CarbonImmutable::parse((string) $occurrenceRow->claimed_until)->greaterThan(CarbonImmutable::now())
+            || CarbonImmutable::parse((string) $intentRow->claimed_until)->greaterThan(CarbonImmutable::now())) {
+            throw new InvalidArgumentException('Expired notification occurrence and intent claims are unavailable or stale.');
+        }
+
+        return [
+            'occurrence_revision' => $this->timing->transitionOccurrence(
+                $occurrence, $expectedOccurrenceRevision, NotificationScheduleOccurrenceState::Pending,
+                $actor, $reason,
+            ),
+            'intent_revision' => $this->timing->transitionIntent(
+                $intent, $expectedIntentRevision, NotificationIntentState::Pending, $actor, $reason,
+            ),
+        ];
+    }
+
     public function prepareClaimedAttempt(
         CanonicalIdentifier $delivery,
         int $expectedDeliveryRevision,

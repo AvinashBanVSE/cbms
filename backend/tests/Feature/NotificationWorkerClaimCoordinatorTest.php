@@ -70,6 +70,82 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
         });
     }
 
+    public function test_expired_occurrence_and_intent_claims_are_released_together(): void
+    {
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($coordinator, $occurrence, $intent, $policy, $worker, $actor): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'coordinator-expired-schedule-key',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(),
+                'valid_until' => CarbonImmutable::now()->addHour(), 'state' => 'processing', 'revision' => 2,
+                'claimed_by' => $worker->value, 'claimed_until' => CarbonImmutable::now()->subMinute(),
+                'actor_reference' => $worker->value, 'reason' => 'coordinator expired schedule',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'coordinator-expired-intent-key', 'state' => 'processing', 'revision' => 2,
+                'claimed_by' => $worker->value, 'claimed_until' => CarbonImmutable::now()->subMinute(),
+                'actor_reference' => $worker->value, 'reason' => 'coordinator expired intent',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            self::assertSame(['occurrence_revision' => 3, 'intent_revision' => 3],
+                $coordinator->releaseExpiredOccurrenceAndIntent(
+                    $occurrence, 2, $intent, 2, $actor, 'recover expired notification claims',
+                ));
+            self::assertSame('pending', DB::table('communication_notification_schedule_occurrences')
+                ->where('id', $occurrence->value)->value('state'));
+            self::assertSame('pending', DB::table('communication_notification_intents')
+                ->where('id', $intent->value)->value('state'));
+        });
+    }
+
+    public function test_expired_claim_recovery_does_not_split_occurrence_and_intent(): void
+    {
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($coordinator, $occurrence, $intent, $policy, $worker, $actor): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'coordinator-split-schedule-key',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(),
+                'valid_until' => CarbonImmutable::now()->addHour(), 'state' => 'processing', 'revision' => 2,
+                'claimed_by' => $worker->value, 'claimed_until' => CarbonImmutable::now()->subMinute(),
+                'actor_reference' => $worker->value, 'reason' => 'coordinator split schedule',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'coordinator-split-intent-key', 'state' => 'processing', 'revision' => 2,
+                'claimed_by' => $worker->value, 'claimed_until' => CarbonImmutable::now()->addMinute(),
+                'actor_reference' => $worker->value, 'reason' => 'coordinator split intent',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $coordinator->releaseExpiredOccurrenceAndIntent(
+                $occurrence, 2, $intent, 2, $actor, 'reject split notification recovery',
+            );
+        });
+    }
+
     public function test_prepares_and_begins_an_attempt_only_for_the_live_delivery_claim(): void
     {
         $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
