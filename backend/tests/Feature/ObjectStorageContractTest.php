@@ -21,6 +21,9 @@ use App\Application\Storage\FailClosedObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStoragePutRequest;
 use App\Application\Storage\ObjectStorageReference;
+use App\Application\Storage\FailClosedObjectStorageUsageReader;
+use App\Application\Storage\ObjectStorageUsageReader;
+use App\Application\Storage\ObjectStorageUsageSnapshot;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
@@ -208,6 +211,40 @@ final class ObjectStorageContractTest extends TestCase
             CanonicalIdentifier::generate(),
             CanonicalIdentifier::generate(),
             'inspect object history',
+        );
+    }
+
+    public function test_logical_usage_snapshot_excludes_provider_overhead_and_rejects_overflow(): void
+    {
+        $snapshot = new ObjectStorageUsageSnapshot(12, 30);
+
+        self::assertSame(42, $snapshot->totalLogicalBytes());
+
+        $this->expectException(InvalidArgumentException::class);
+
+        new ObjectStorageUsageSnapshot(-1, 0);
+    }
+
+    public function test_logical_usage_total_rejects_integer_overflow(): void
+    {
+        $snapshot = new ObjectStorageUsageSnapshot(PHP_INT_MAX, 1);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $snapshot->totalLogicalBytes();
+    }
+
+    public function test_default_logical_usage_reader_fails_closed_before_attribution_is_qualified(): void
+    {
+        $reader = new FailClosedObjectStorageUsageReader;
+        self::assertInstanceOf(ObjectStorageUsageReader::class, $reader);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $reader->forContext(
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+            'read logical storage usage',
         );
     }
 }
