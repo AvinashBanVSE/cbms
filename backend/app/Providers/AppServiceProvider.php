@@ -26,6 +26,8 @@ use App\Application\Communication\SymfonySmtpEmailTransportFactory;
 use App\Application\Communication\ZohoCpaasEmailEvidenceAdapter;
 use App\Application\Communication\ZohoCpaasEmailProviderAdapter;
 use App\Application\Configuration\ConfigurationInitialization;
+use App\Application\Configuration\MainPortalConfigurationGateway;
+use App\Application\Configuration\MainPortalConfigurationGatewayContract;
 use App\Application\Configuration\DatabaseConfigurationSafeguards;
 use App\Application\Configuration\PlatformSettingDefinitions;
 use App\Application\Configuration\SecurityPolicySafeguards;
@@ -155,6 +157,7 @@ class AppServiceProvider extends ServiceProvider
             DatabaseInstallationOwnerCredentialMaterialProvider::class);
         $this->app->bind(InstallationOwnerChannel::class, FailClosedInstallationOwnerChannel::class);
         $this->app->bind(ProtectedInstallationOwnerSetupContract::class, InstallationOwnerSetup::class);
+        $this->app->bind(MainPortalConfigurationGatewayContract::class, MainPortalConfigurationGateway::class);
         $this->app->bind(BreachChecker::class, FailClosedBreachChecker::class);
         $this->app->bind(ProtectedInstallationFinalizationAdmissionContract::class,
             ProtectedInstallationFinalizationAdmission::class);

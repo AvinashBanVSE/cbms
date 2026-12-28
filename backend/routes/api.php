@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\MainPortalOverviewController;
+use App\Http\Controllers\MainPortalConfigurationController;
 use App\Http\Controllers\MainPortalSessionAdministrationController;
 use App\Http\Controllers\MainPortalSessionController;
 use App\Http\Controllers\ProtectedConsoleInstallationController;
@@ -43,6 +44,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/bulk-revoke', [MainPortalSessionAdministrationController::class, 'bulkRevoke']);
     });
     Route::get('/main-portal/{target}/overview', [MainPortalOverviewController::class, 'show']);
+    Route::post('/main-portal/{target}/configuration/session', [MainPortalConfigurationController::class, 'session']);
+    Route::post('/main-portal/{target}/configuration/security', [MainPortalConfigurationController::class, 'security']);
     Route::post('/protected-console/{target}/sessions/emergency-revoke', [ProtectedConsoleSessionController::class, 'emergencyRevoke']);
     Route::post('/protected-console/{target}/owner-recovery/begin', [ProtectedConsoleOwnerRecoveryController::class, 'begin']);
     Route::post('/protected-console/{target}/owner-recovery/restore', [ProtectedConsoleOwnerRecoveryController::class, 'restore']);
