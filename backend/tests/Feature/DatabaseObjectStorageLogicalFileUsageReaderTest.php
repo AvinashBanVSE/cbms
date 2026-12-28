@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Storage\DatabaseObjectStorageLogicalFileUsageReader;
-use App\Application\Storage\ObjectStorageAccessAuthorizer;
-use App\Application\Storage\ObjectStorageAccessRequest;
+use App\Application\Storage\ObjectStorageUsageAccessAuthorizer;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -24,9 +23,9 @@ final class DatabaseObjectStorageLogicalFileUsageReaderTest extends TestCase
         $this->insertObject('object:replica', 'replica', $context, 'document:01', 1, 12);
         $this->insertObject('object:other', 'original', $context, 'document:02', 1, 30);
 
-        $reader = new DatabaseObjectStorageLogicalFileUsageReader(new class implements ObjectStorageAccessAuthorizer
+        $reader = new DatabaseObjectStorageLogicalFileUsageReader(new class implements ObjectStorageUsageAccessAuthorizer
         {
-            public function authorize(ObjectStorageAccessRequest $request): void {}
+            public function authorize(CanonicalIdentifier $context, CanonicalIdentifier $actor, string $reason): void {}
         });
 
         self::assertSame(42, $reader->forContext(
@@ -41,9 +40,9 @@ final class DatabaseObjectStorageLogicalFileUsageReaderTest extends TestCase
         $context = CanonicalIdentifier::generate();
         $this->insertObject('object:uncertain', 'original', $context, 'document:01', 1, 12, 'uncertain');
 
-        $reader = new DatabaseObjectStorageLogicalFileUsageReader(new class implements ObjectStorageAccessAuthorizer
+        $reader = new DatabaseObjectStorageLogicalFileUsageReader(new class implements ObjectStorageUsageAccessAuthorizer
         {
-            public function authorize(ObjectStorageAccessRequest $request): void {}
+            public function authorize(CanonicalIdentifier $context, CanonicalIdentifier $actor, string $reason): void {}
         });
 
         $this->expectExceptionMessage('logical file evidence unavailable');
@@ -57,9 +56,9 @@ final class DatabaseObjectStorageLogicalFileUsageReaderTest extends TestCase
         $this->insertObject('object:first', 'original', $context, 'document:01', 1, 12);
         $this->insertObject('object:second', 'replica', $context, 'document:01', 1, 13);
 
-        $reader = new DatabaseObjectStorageLogicalFileUsageReader(new class implements ObjectStorageAccessAuthorizer
+        $reader = new DatabaseObjectStorageLogicalFileUsageReader(new class implements ObjectStorageUsageAccessAuthorizer
         {
-            public function authorize(ObjectStorageAccessRequest $request): void {}
+            public function authorize(CanonicalIdentifier $context, CanonicalIdentifier $actor, string $reason): void {}
         });
 
         $this->expectExceptionMessage('duplicate logical size conflict');
@@ -100,9 +99,9 @@ final class DatabaseObjectStorageLogicalFileUsageReaderTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $reader = new DatabaseObjectStorageLogicalFileUsageReader(new class implements ObjectStorageAccessAuthorizer
+        $reader = new DatabaseObjectStorageLogicalFileUsageReader(new class implements ObjectStorageUsageAccessAuthorizer
         {
-            public function authorize(ObjectStorageAccessRequest $request): void {}
+            public function authorize(CanonicalIdentifier $context, CanonicalIdentifier $actor, string $reason): void {}
         });
 
         $this->expectExceptionMessage('logical file attribution unavailable');

@@ -100,8 +100,10 @@ use App\Application\Storage\ObjectStorageContentScanner;
 use App\Application\Storage\DatabaseObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStorageMetadataRepository;
 use App\Application\Storage\FailClosedObjectStorageUsageReader;
+use App\Application\Storage\FailClosedObjectStorageUsageAccessAuthorizer;
 use App\Application\Storage\DatabaseObjectStorageLogicalFileUsageReader;
 use App\Application\Storage\ObjectStorageLogicalFileUsageReader;
+use App\Application\Storage\ObjectStorageUsageAccessAuthorizer;
 use App\Application\Storage\ObjectStorageUsageReader;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\DataGovernance\DataElementRegistry;
@@ -239,6 +241,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ObjectStorageAdapter::class, FailClosedObjectStorageAdapter::class);
         $this->app->bind(ObjectStorageContentScanner::class, FailClosedObjectStorageContentScanner::class);
         $this->app->bind(ObjectStorageAccessAuthorizer::class, FailClosedObjectStorageAccessAuthorizer::class);
+        $this->app->bind(ObjectStorageUsageAccessAuthorizer::class, FailClosedObjectStorageUsageAccessAuthorizer::class);
         $this->app->bind(ObjectStorageMetadataRepository::class, DatabaseObjectStorageMetadataRepository::class);
         // File-byte attribution is implemented, but its access boundary still
         // resolves to the fail-closed authorizer until the storage capability

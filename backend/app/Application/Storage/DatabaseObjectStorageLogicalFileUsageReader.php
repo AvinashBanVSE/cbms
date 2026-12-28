@@ -20,7 +20,7 @@ use InvalidArgumentException;
  */
 final readonly class DatabaseObjectStorageLogicalFileUsageReader implements ObjectStorageLogicalFileUsageReader
 {
-    public function __construct(private ObjectStorageAccessAuthorizer $access) {}
+    public function __construct(private ObjectStorageUsageAccessAuthorizer $access) {}
 
     public function forContext(
         CanonicalIdentifier $context,
@@ -28,12 +28,7 @@ final readonly class DatabaseObjectStorageLogicalFileUsageReader implements Obje
         string $reason,
     ): int {
         $this->assertReason($reason);
-        $this->access->authorize(new ObjectStorageAccessRequest(
-            ObjectStorageReference::fromStrings('storage.context', 'context:'.$context->value),
-            $actor,
-            $context,
-            'storage.usage.read',
-        ));
+        $this->access->authorize($context, $actor, $reason);
 
         /** @var list<object{id:string,current_version:int|string,logical_scope:?string,logical_reference:?string,version:?int|string,content_length:?int|string,operation_state:?string,scan_state:?string}> $rows */
         $rows = DB::table('object_storage_objects as objects')
