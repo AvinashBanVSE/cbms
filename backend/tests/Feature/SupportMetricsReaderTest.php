@@ -78,6 +78,37 @@ final class SupportMetricsReaderTest extends TestCase
         $reader->snapshot('support-scope-metrics', $from, $from);
     }
 
+    public function test_backlog_uses_ticket_state_at_the_window_cutoff(): void
+    {
+        $ticket = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        DB::table('support_tickets')->insert([
+            'id' => $ticket->value, 'ticket_reference' => 'TKT-METRICS-HISTORICAL', 'ticket_type' => 'question',
+            'subject' => 'Historical backlog ticket', 'description' => 'Historical backlog fixture',
+            'requester_reference' => 'requester-historical', 'account_context_reference' => 'account-historical',
+            'scope_reference' => 'support-scope-historical', 'affected_entity_reference' => 'entity-historical',
+            'original_provider_reference' => 'provider-historical', 'current_provider_reference' => 'provider-historical',
+            'state' => 'closed', 'revision' => 2, 'idempotency_key' => 'ticket-metrics-historical',
+            'actor_reference' => $actor->value, 'reason' => 'record historical ticket',
+            'created_at' => '2027-01-01T04:00:00Z', 'updated_at' => '2027-01-03T04:00:00Z',
+        ]);
+        DB::table('support_ticket_history')->insert([
+            ['id' => CanonicalIdentifier::generate()->value, 'ticket_id' => $ticket->value, 'revision' => 1,
+                'from_state' => null, 'to_state' => 'submitted', 'actor_reference' => $actor->value,
+                'reason' => 'submit historical ticket', 'snapshot' => '{}', 'recorded_at' => '2027-01-01T04:00:00Z'],
+            ['id' => CanonicalIdentifier::generate()->value, 'ticket_id' => $ticket->value, 'revision' => 2,
+                'from_state' => 'in_progress', 'to_state' => 'closed', 'actor_reference' => $actor->value,
+                'reason' => 'close historical ticket', 'snapshot' => '{}', 'recorded_at' => '2027-01-03T04:00:00Z'],
+        ]);
+
+        $snapshot = (new SupportMetricsReader())->snapshot(
+            'support-scope-historical', CarbonImmutable::parse('2027-01-01T00:00:00Z'),
+            CarbonImmutable::parse('2027-01-02T00:00:00Z'),
+        );
+
+        self::assertSame(1, $snapshot['backlog']['open_count']);
+    }
+
     private function ticket(CanonicalIdentifier $ticket, string $type, string $state, string $createdAt,
         string $reference, CanonicalIdentifier $actor): void
     {

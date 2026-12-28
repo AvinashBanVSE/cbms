@@ -65,8 +65,17 @@ final readonly class SupportMetricsReader
      */
     private function backlog(Collection $tickets, CarbonImmutable $asOf): array
     {
-        $ages = $tickets->filter(static fn (object $ticket): bool => ! in_array(
-            (string) $ticket->state, ['closed', 'cancelled', 'rejected'], true,
+        $statesAtCutoff = DB::table('support_ticket_history')
+            ->whereIn('ticket_id', $tickets->pluck('id')->map(static fn (mixed $id): string => (string) $id)->all())
+            ->where('recorded_at', '<=', $asOf)
+            ->orderBy('ticket_id')->orderByDesc('revision')
+            ->get(['ticket_id', 'to_state'])
+            ->groupBy('ticket_id')
+            ->map(static fn (Collection $history): string => (string) $history->first()->to_state);
+
+        $ages = $tickets->filter(static fn (object $ticket) use ($statesAtCutoff): bool => ! in_array(
+            (string) ($statesAtCutoff->get((string) $ticket->id) ?? $ticket->state),
+            ['closed', 'cancelled', 'rejected'], true,
         ))->map(static function (object $ticket) use ($asOf): int {
             $createdAt = CarbonImmutable::parse((string) $ticket->created_at);
 
