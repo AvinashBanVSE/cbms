@@ -146,6 +146,42 @@ final class NotificationTimingLedger
         );
     }
 
+    /** Expires a pending intent only when its bound occurrence is already terminally expired. */
+    public function expireIntentForExpiredOccurrence(
+        CanonicalIdentifier $intent,
+        int $expectedRevision,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $intentReference = DB::table('communication_notification_intents')
+            ->where('id', $intent->value)->first(['occurrence_id']);
+        if ($intentReference === null) {
+            throw new InvalidArgumentException('Notification intent is unavailable or stale.');
+        }
+        $occurrence = DB::table('communication_notification_schedule_occurrences')
+            ->where('id', $intentReference->occurrence_id)->lockForUpdate()->first();
+        $row = DB::table('communication_notification_intents')->where('id', $intent->value)
+            ->lockForUpdate()->first();
+        if ($row === null || ! is_numeric($row->revision ?? null)
+            || (int) $row->revision !== $expectedRevision) {
+            throw new InvalidArgumentException('Notification intent is unavailable or stale.');
+        }
+        if ($occurrence === null || $row->occurrence_id !== $occurrence->id
+            || $row->policy_version_id !== $occurrence->policy_version_id) {
+            throw new InvalidArgumentException('Notification intent occurrence binding is unavailable.');
+        }
+        if ($row->state !== NotificationIntentState::Pending->value
+            || $occurrence->state !== NotificationScheduleOccurrenceState::Expired->value) {
+            return null;
+        }
+
+        return $this->transitionIntent(
+            $intent, $expectedRevision, NotificationIntentState::Expired, $actor, $reason,
+        );
+    }
+
     public function materializeIntent(
         CanonicalIdentifier $intent,
         CanonicalIdentifier $occurrence,

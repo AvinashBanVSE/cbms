@@ -113,4 +113,68 @@ final class NotificationTimingLedgerTest extends TestCase
                     ->value('state'));
         });
     }
+
+    public function test_pending_intent_expires_after_its_bound_occurrence_expires(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $now = CarbonImmutable::now()->addMinute();
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker, $now): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'intent-expiry-schedule-key',
+                $now->subHours(2), $now->subMinute(), $worker, 'materialize expiring intent occurrence');
+            self::assertSame(2, $ledger->claimOccurrence(
+                $occurrence, $worker, $now->addMinute(), 'claim expiring intent occurrence',
+            ));
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'intent-expiry-key', $worker, 'materialize expiring intent');
+            self::assertSame(3, $ledger->transitionOccurrence(
+                $occurrence, 2, NotificationScheduleOccurrenceState::Pending,
+                $worker, 'release expiring intent occurrence',
+            ));
+            self::assertSame(4, $ledger->expireOccurrenceIfDue(
+                $occurrence, 3, $now, $worker, 'expire source occurrence before intent',
+            ));
+            self::assertSame(2, $ledger->expireIntentForExpiredOccurrence(
+                $intent, 1, $worker, 'expire intent with source occurrence',
+            ));
+            self::assertSame(NotificationIntentState::Expired->value,
+                DB::table('communication_notification_intents')->where('id', $intent->value)->value('state'));
+            self::assertNull($ledger->expireIntentForExpiredOccurrence(
+                $intent, 2, $worker, 'replay expired notification intent',
+            ));
+        });
+    }
+
+    public function test_pending_intent_remains_pending_until_its_bound_occurrence_expires(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $now = CarbonImmutable::now();
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker, $now): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'intent-active-schedule-key',
+                $now->subHour(), $now->addHour(), $worker, 'materialize active intent occurrence');
+            self::assertSame(2, $ledger->claimOccurrence(
+                $occurrence, $worker, $now->addMinute(), 'claim active intent occurrence',
+            ));
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'intent-active-key', $worker, 'materialize active intent');
+            self::assertSame(3, $ledger->transitionOccurrence(
+                $occurrence, 2, NotificationScheduleOccurrenceState::Pending,
+                $worker, 'release active intent occurrence',
+            ));
+            self::assertNull($ledger->expireIntentForExpiredOccurrence(
+                $intent, 1, $worker, 'retain active notification intent',
+            ));
+            self::assertSame(NotificationIntentState::Pending->value,
+                DB::table('communication_notification_intents')->where('id', $intent->value)->value('state'));
+        });
+    }
 }
