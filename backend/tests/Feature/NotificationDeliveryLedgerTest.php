@@ -160,4 +160,33 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 ->where('id', $attempt->value)->value('connection_reference'));
         });
     }
+
+    public function test_conflicting_terminal_evidence_does_not_select_a_winner(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'conflict-delivery-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize conflict delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim conflict delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare conflict attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin conflict attempt');
+            $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::AwaitingEvidence,
+                $actor, 'await conflict evidence');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::AwaitingEvidence,
+                null, $actor, 'await conflict attempt evidence');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                'conflict-delivered', 'provider-message-3', CarbonImmutable::now(), $actor,
+                'record delivered conflict evidence');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
+                'conflict-non-delivery', 'provider-message-3', CarbonImmutable::now(), $actor,
+                'record non-delivery conflict evidence');
+            $ledger->reconcileAttemptEvidence($attempt, 3, 3, $actor,
+                'reconcile conflicting evidence');
+        });
+    }
 }

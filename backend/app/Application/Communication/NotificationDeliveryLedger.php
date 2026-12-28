@@ -288,6 +288,15 @@ final class NotificationDeliveryLedger
         $evidence = DB::table('communication_notification_delivery_evidence')
             ->where('attempt_id', $attempt->value)->orderByDesc('recorded_at')->lockForUpdate()->get();
         $types = $evidence->pluck('evidence_type')->all();
+        $terminalTypes = array_values(array_unique(array_intersect($types, [
+            NotificationDeliveryEvidenceType::ProviderRejected->value,
+            NotificationDeliveryEvidenceType::ConfirmedDelivered->value,
+            NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value,
+            NotificationDeliveryEvidenceType::InternalPersistenceConfirmed->value,
+        ])));
+        if (count($terminalTypes) > 1) {
+            throw new InvalidArgumentException('Conflicting notification delivery evidence requires reconciliation.');
+        }
         $outcome = match (true) {
             in_array(NotificationDeliveryEvidenceType::ConfirmedDelivered->value, $types, true)
                 => [NotificationDeliveryAttemptOutcome::ConfirmedDelivered, NotificationDeliveryState::Completed],
