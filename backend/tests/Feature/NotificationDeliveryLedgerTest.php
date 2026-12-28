@@ -81,6 +81,47 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_pending_delivery_expires_only_after_its_validity_boundary(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $now = CarbonImmutable::now()->addMinute();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor, $now): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'expired-delivery-key', $now->subMinute(), $actor,
+                'materialize expired delivery');
+            self::assertSame(2, $ledger->expirePendingIfDue(
+                $delivery, 1, $now, $actor, 'expire stale pending delivery',
+            ));
+            self::assertSame(NotificationDeliveryState::Expired->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+            self::assertNull($ledger->expirePendingIfDue(
+                $delivery, 2, $now, $actor, 'replay expired delivery',
+            ));
+        });
+    }
+
+    public function test_pending_delivery_before_its_validity_boundary_remains_pending(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $now = CarbonImmutable::now();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor, $now): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'active-delivery-key', $now->addHour(), $actor,
+                'materialize active delivery');
+            self::assertNull($ledger->expirePendingIfDue(
+                $delivery, 1, $now, $actor, 'retain active pending delivery',
+            ));
+            self::assertSame(NotificationDeliveryState::Pending->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();

@@ -65,6 +65,29 @@ final class NotificationDeliveryLedger
                 NotificationDeliveryState::Pending->value, 1));
     }
 
+    /** Marks a pending delivery expired only after its immutable validity boundary has passed. */
+    public function expirePendingIfDue(
+        CanonicalIdentifier $delivery,
+        int $expectedRevision,
+        CarbonImmutable $now,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $row = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+            ->lockForUpdate()->first();
+        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+            throw new InvalidArgumentException('Notification delivery is unavailable or stale.');
+        }
+        if ($row->state !== NotificationDeliveryState::Pending->value || $row->valid_until === null
+            || CarbonImmutable::parse((string) $row->valid_until)->greaterThan($now->utc())) {
+            return null;
+        }
+
+        return $this->transitionDeliveryLocked($row, NotificationDeliveryState::Expired, $actor, $reason);
+    }
+
     public function claimPending(
         CanonicalIdentifier $delivery,
         CanonicalIdentifier $worker,
