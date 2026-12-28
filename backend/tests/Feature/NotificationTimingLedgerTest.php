@@ -69,6 +69,71 @@ final class NotificationTimingLedgerTest extends TestCase
         });
     }
 
+    public function test_intent_claim_requires_the_same_worker_to_hold_a_live_processing_occurrence_claim(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'intent-claim-unbound-occurrence',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(),
+                'valid_until' => CarbonImmutable::now()->addHour(), 'state' => 'pending', 'revision' => 1,
+                'actor_reference' => $worker->value, 'reason' => 'unbound occurrence',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'intent-claim-unbound-intent', 'state' => 'pending', 'revision' => 1,
+                'actor_reference' => $worker->value, 'reason' => 'unbound intent',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $ledger->claimIntent($intent, $worker, CarbonImmutable::now()->addMinute(),
+                'reject unbound intent claim');
+        });
+    }
+
+    public function test_intent_claim_rejects_a_processing_occurrence_after_its_validity_boundary(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'intent-claim-expired-occurrence',
+                'scheduled_for' => CarbonImmutable::now()->subHour(),
+                'eligible_from' => CarbonImmutable::now()->subHour(),
+                'valid_until' => CarbonImmutable::now()->subMinute(), 'state' => 'processing', 'revision' => 2,
+                'claimed_by' => $worker->value, 'claimed_until' => CarbonImmutable::now()->addMinute(),
+                'actor_reference' => $worker->value, 'reason' => 'expired occurrence',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'intent-claim-expired-intent', 'state' => 'pending', 'revision' => 1,
+                'actor_reference' => $worker->value, 'reason' => 'expired intent',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $ledger->claimIntent($intent, $worker, CarbonImmutable::now()->addMinute(),
+                'reject expired intent claim');
+        });
+    }
+
     public function test_pending_occurrence_expires_only_after_its_validity_boundary(): void
     {
         $ledger = new NotificationTimingLedger();
