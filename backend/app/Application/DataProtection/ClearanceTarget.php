@@ -22,7 +22,7 @@ final class ClearanceTarget
         bool $requireActive = true): void
     {
         if ($boundary->business !== $owner->id->value || ! in_array($boundary->resource,
-            ['normal_sessions', 'session_setting_revisions', 'security_setting_revisions'], true)) {
+            ['normal_sessions', 'session_security_history', 'session_setting_revisions', 'security_setting_revisions'], true)) {
             throw new InvalidArgumentException('Clearance boundary has no qualified resource and governing target.');
         }
         foreach ($boundary->operations as $operation) {
@@ -32,9 +32,11 @@ final class ClearanceTarget
                     && $writer !== SessionPolicyOperation::View->value,
                 'security_setting_revisions' => SecurityPolicyOperation::tryFrom($writer) !== null
                     && $writer !== SecurityPolicyOperation::View->value,
+                'session_security_history' => $writer === 'security_history.view_other',
                 default => false,
             };
-            if ($boundary->resource !== 'normal_sessions' && ! $validConfigurationOperation) {
+            if (! in_array($boundary->resource, ['normal_sessions', 'session_security_history'], true)
+                && ! $validConfigurationOperation) {
                 throw new InvalidArgumentException('Clearance operation is outside the exact configuration writer contract.');
             }
             if (array_diff($boundary->elements, $elements->clearanceSelection($boundary->resource, $operation)) !== []) {
@@ -44,6 +46,8 @@ final class ClearanceTarget
         foreach ($boundary->targets as $target) {
             if ($boundary->resource === 'normal_sessions') {
                 self::sessionAccount($owner, $target, $requireActive);
+            } elseif ($boundary->resource === 'session_security_history') {
+                self::sessionHistory($owner, $target, $requireActive);
             } else {
                 self::configurationScope($owner, $target, $requireActive);
             }
@@ -87,5 +91,24 @@ final class ClearanceTarget
         }
 
         return $subject;
+    }
+
+    public static function sessionHistory(RoleOwner $owner, string $target, bool $requireActive = true): CanonicalIdentifier
+    {
+        $id = CanonicalIdentifier::fromString($target);
+        $account = DB::table('session_security_history as history')
+            ->join('normal_sessions as session', 'session.id', '=', 'history.session_id')
+            ->join('account_session_identities as identity', 'identity.id', '=', 'session.identity_id')
+            ->where('history.id', $id->value)->where('identity.business_id', $owner->id->value)
+            ->whereColumn('history.account_id', 'identity.user_id')
+            ->sharedLock()->value('history.account_id');
+        if (! is_string($account)
+            || ! DB::table('user_masters')->where('id', $account)
+                ->when($requireActive, fn (Builder $query) => $query->where('state', 'Active'))->sharedLock()->exists()
+            || (new AuthorityScope)->accountContext(CanonicalIdentifier::fromString($account))->id->value !== $owner->id->value) {
+            throw new InvalidArgumentException('Authorization unavailable.');
+        }
+
+        return CanonicalIdentifier::fromString($account);
     }
 }

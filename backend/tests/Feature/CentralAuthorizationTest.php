@@ -5950,6 +5950,26 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'expected_generation' => $generation,
             'actual_generation' => $generation,
         ]);
+        $this->grant($actor, 'security_history.view_other');
+        $historyId = CanonicalIdentifier::fromString((string) DB::table('session_security_history')
+            ->where('attempt_id', $result->attempt->value)->value('id'));
+        foreach (['id', 'session_id', 'operation', 'outcome', 'expected_generation', 'actual_generation', 'recorded_at'] as $field) {
+            $writer->grant($owner, new SensitiveClearanceGrant(CanonicalIdentifier::generate()->value, 'user',
+                $actor->account->value, $owner->id->value, 'session_security_history', 'security_history.view_other',
+                $field, $historyId->value, 'Active', new \DateTimeImmutable('-1 minute'), null),
+                $root->account, 'Exact security history projection clearance', $authority);
+        }
+        $history = $access->sessionHistoryProjection($actor, $session, self::SECRET, $subject->account, [$historyId]);
+        self::assertCount(1, $history);
+        self::assertSame([
+            'id' => $historyId->value,
+            'session' => $targetSession->value,
+            'operation' => 'sessions.revoke_other',
+            'outcome' => 'revoked',
+            'expected_generation' => (string) $generation,
+            'actual_generation' => (string) $generation,
+            'recorded_at' => $history[0]['recorded_at'],
+        ], $history[0]);
         try {
             DB::transaction(function () use ($result): void {
                 DB::table('session_security_history')->where('attempt_id', $result->attempt->value)->update(['reason' => 'tampered']);

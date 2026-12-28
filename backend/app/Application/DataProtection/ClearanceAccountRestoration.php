@@ -31,8 +31,11 @@ final class ClearanceAccountRestoration
             }
             $scope = new AuthorityScope;
             $beneficiary = self::beneficiary($source->subject_kind, $source->subject_id, $account->value, $owner);
-            $target = $source->resource_key === 'normal_sessions'
-                && ClearanceTarget::sessionAccount($owner, $source->target_key)->value === $account->value;
+            $target = match ($source->resource_key) {
+                'normal_sessions' => ClearanceTarget::sessionAccount($owner, $source->target_key)->value === $account->value,
+                'session_security_history' => ClearanceTarget::sessionHistory($owner, $source->target_key)->value === $account->value,
+                default => false,
+            };
             if ($scope->accountContext($account)->id->value !== $owner->id->value || (! $beneficiary && ! $target)) {
                 throw new InvalidArgumentException('Clearance Account review target is ineligible.');
             }

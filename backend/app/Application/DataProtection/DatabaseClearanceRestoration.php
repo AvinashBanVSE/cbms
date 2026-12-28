@@ -39,6 +39,8 @@ final readonly class DatabaseClearanceRestoration
         }
         if ($element->resource === 'normal_sessions') {
             ClearanceTarget::sessionAccount($owner, (string) $grantSnapshot['target_key']);
+        } elseif ($element->resource === 'session_security_history') {
+            ClearanceTarget::sessionHistory($owner, (string) $grantSnapshot['target_key']);
         } elseif (in_array($element->resource, ['session_setting_revisions', 'security_setting_revisions'], true)) {
             ClearanceTarget::configurationScope($owner, (string) $grantSnapshot['target_key']);
         } else {

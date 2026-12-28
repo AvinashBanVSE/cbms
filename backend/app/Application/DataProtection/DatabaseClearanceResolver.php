@@ -44,6 +44,8 @@ final class DatabaseClearanceResolver
             $targetAccount = null;
             if ($context->resource === 'normal_sessions') {
                 $targetAccount = ClearanceTarget::sessionAccount($business, $context->target);
+            } elseif ($context->resource === 'session_security_history') {
+                $targetAccount = ClearanceTarget::sessionHistory($business, $context->target);
             } elseif (in_array($context->resource, ['session_setting_revisions', 'security_setting_revisions'], true)) {
                 ClearanceTarget::configurationScope($business, $context->target);
             } else {

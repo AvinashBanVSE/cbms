@@ -34,12 +34,12 @@ final class ClearanceScopeRestoration
     {
         DB::transaction(function () use ($owner, $grant, $version, $account, $context, $reviewer, $reason, $authority, $affectedUnit): void {
             SecurityChangeFence::acquire();
-            /** @var object{subject_kind: string, subject_id: string, created_at: string, target_key: string}|null $source */
+            /** @var object{subject_kind: string, subject_id: string, created_at: string, target_key: string, resource_key: string}|null $source */
             $source = DB::table('sensitive_clearance_grants')->where('id', $grant->value)->where('version', $version)
                 ->where('governing_id', $owner->id->value)->where('business_id', $owner->id->value)->where('governing_type', $owner->type)
                 ->where('state', 'Active')->where('starts_at', '<=', now())
                 ->where(fn (Builder $query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
-                ->lockForUpdate()->first(['subject_kind', 'subject_id', 'created_at', 'target_key']);
+                ->lockForUpdate()->first(['subject_kind', 'subject_id', 'created_at', 'target_key', 'resource_key']);
             $scopes = new AuthorityScope;
             if ($source === null || trim($reason) === '' || $reviewer->value === $account->value
                 || $scopes->accountContext($account)->id->value !== $context->id->value
@@ -49,7 +49,11 @@ final class ClearanceScopeRestoration
             }
             $scopeTarget = $owner;
             if ($affectedUnit !== null) {
-                $targetAccount = ClearanceTarget::sessionAccount($owner, $source->target_key);
+                $targetAccount = match ($source->resource_key) {
+                    'normal_sessions' => ClearanceTarget::sessionAccount($owner, $source->target_key),
+                    'session_security_history' => ClearanceTarget::sessionHistory($owner, $source->target_key),
+                    default => throw new InvalidArgumentException('Clearance scope review target is unavailable.'),
+                };
                 $scopeTarget = $scopes->resolve($affectedUnit);
                 if (! in_array($affectedUnit->value, $scopes->affectedUnits($targetAccount, $owner), true)
                     || ! $scopes->assigned($account, $context, $scopeTarget)) {
