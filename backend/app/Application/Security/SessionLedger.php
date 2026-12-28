@@ -767,7 +767,7 @@ final class SessionLedger implements MainPortalSessionOperations
             if ($targets !== []) {
                 $at = now();
                 $this->activeSessions($account)->whereIn('id', $targets)->update([
-                    'state' => 'Logged Out', 'end_reason' => 'Holder logout others', 'ended_at' => $at,
+                    'state' => 'Revoked', 'end_reason' => 'Holder logout others', 'ended_at' => $at,
                 ]);
                 $this->recordOthersSessionsLogout($account, $current, $targets);
             }

@@ -1733,7 +1733,7 @@ final class AuthenticationSecurityTest extends TestCase
         $this->assertDatabaseHas('normal_sessions', ['id' => $otherId->value, 'state' => 'Active']);
 
         $ledger->logoutOthers($account, $current, $holder['secret'], self::PASSWORD, null);
-        $this->assertDatabaseHas('normal_sessions', ['id' => $otherId->value, 'state' => 'Logged Out', 'end_reason' => 'Holder logout others']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $otherId->value, 'state' => 'Revoked', 'end_reason' => 'Holder logout others']);
         $this->assertDatabaseHas('normal_sessions', ['id' => $current->value, 'state' => 'Active']);
         self::assertSame($events + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)->count());
         $logout = DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)
@@ -1747,7 +1747,7 @@ final class AuthenticationSecurityTest extends TestCase
         $nextId = CanonicalIdentifier::fromString($next['id']);
         $ledger->logoutOthers($account, $current, $holder['secret'], self::PASSWORD, null);
         self::assertSame($events + 2, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)->count());
-        $this->assertDatabaseHas('normal_sessions', ['id' => $nextId->value, 'state' => 'Logged Out', 'end_reason' => 'Holder logout others']);
+        $this->assertDatabaseHas('normal_sessions', ['id' => $nextId->value, 'state' => 'Revoked', 'end_reason' => 'Holder logout others']);
     }
 
     public function test_breach_provider_rejects_malformed_and_positive_responses(): void
