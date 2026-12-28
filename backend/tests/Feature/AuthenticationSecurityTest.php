@@ -1741,6 +1741,13 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertSame(['account' => $account->value, 'session' => $current->value],
             json_decode((string) $logout->payload, true, 512, JSON_THROW_ON_ERROR));
         self::assertStringNotContainsString($holder['secret'], (string) $logout->payload);
+        $ledger->logoutOthers($account, $current, $holder['secret'], self::PASSWORD, null);
+        self::assertSame($events + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)->count());
+        $next = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $nextId = CanonicalIdentifier::fromString($next['id']);
+        $ledger->logoutOthers($account, $current, $holder['secret'], self::PASSWORD, null);
+        self::assertSame($events + 2, DB::table('durable_outbox')->where('event', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS)->count());
+        $this->assertDatabaseHas('normal_sessions', ['id' => $nextId->value, 'state' => 'Logged Out', 'end_reason' => 'Holder logout others']);
     }
 
     public function test_breach_provider_rejects_malformed_and_positive_responses(): void
