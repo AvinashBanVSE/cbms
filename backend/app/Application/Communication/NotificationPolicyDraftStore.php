@@ -120,6 +120,87 @@ final readonly class NotificationPolicyDraftStore
         }, 3);
     }
 
+    public function selectEffectiveVersion(
+        CanonicalIdentifier $policy,
+        int $expectedPolicyRevision,
+        CanonicalIdentifier $version,
+        int $expectedVersionRevision,
+        int $expectedGeneration,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use (
+            $policy, $expectedPolicyRevision, $version, $expectedVersionRevision, $expectedGeneration, $actor, $reason,
+        ): int {
+            $this->requireReason($reason);
+            if ($expectedPolicyRevision < 1 || $expectedVersionRevision < 1 || $expectedGeneration < 0
+                || $expectedGeneration === PHP_INT_MAX) {
+                throw new InvalidArgumentException('Notification policy effective selection is unavailable or stale.');
+            }
+            SecurityChangeFence::acquire();
+            $policyRow = DB::table('communication_notification_policies')->where('id', $policy->value)
+                ->lockForUpdate()->first(['id', 'event_definition_id', 'event_definition_revision', 'state', 'revision']);
+            $versionRow = DB::table('communication_notification_policy_versions')->where('id', $version->value)
+                ->lockForUpdate()->first(['id', 'policy_id', 'version', 'revision', 'state', 'configuration']);
+            if ($policyRow === null || $versionRow === null || ! is_string($policyRow->id ?? null)
+                || ! is_string($policyRow->state ?? null) || ! is_string($versionRow->id ?? null)
+                || ! is_string($versionRow->policy_id ?? null) || ! is_string($versionRow->state ?? null)
+                || ! is_string($versionRow->configuration ?? null) || ! is_numeric($policyRow->revision ?? null)
+                || ! is_numeric($versionRow->revision ?? null) || (int) $policyRow->revision !== $expectedPolicyRevision
+                || (int) $versionRow->revision !== $expectedVersionRevision || $versionRow->policy_id !== $policy->value
+                || $policyRow->state === 'archived' || $versionRow->state !== NotificationPolicyVersionState::Published->value) {
+                throw new InvalidArgumentException('Notification policy effective selection is unavailable or stale.');
+            }
+            $configuration = NotificationPolicyConfiguration::fromArray($this->decode($versionRow->configuration));
+            if ($configuration->eventDefinition->value !== $policyRow->event_definition_id
+                || $configuration->eventDefinitionRevision !== (int) $policyRow->event_definition_revision) {
+                throw new InvalidArgumentException('Notification policy effective selection binding is unavailable.');
+            }
+            $event = DB::table('communication_event_definitions')->where('id', $configuration->eventDefinition->value)
+                ->lockForUpdate()->first(['definition', 'revision', 'state']);
+            if ($event === null || ! is_string($event->definition ?? null) || ! is_string($event->state ?? null)
+                || ! is_numeric($event->revision ?? null) || (int) $event->revision !== $configuration->eventDefinitionRevision
+                || $event->state !== NotificationEventDefinitionState::Active->value) {
+                throw new InvalidArgumentException('Notification policy effective event is not Active.');
+            }
+            $this->assertReferences($configuration, $event->definition, requireActive: true);
+            $current = DB::table('communication_notification_policy_effective_versions')->where('policy_id', $policy->value)
+                ->lockForUpdate()->first(['generation', 'version_id']);
+            if ($current !== null && (! is_numeric($current->generation ?? null) || (int) $current->generation < 0)) {
+                throw new InvalidArgumentException('Notification policy effective selection generation is corrupt.');
+            }
+            $currentGeneration = $current === null ? 0 : (int) $current->generation;
+            if ($currentGeneration !== $expectedGeneration) {
+                throw new InvalidArgumentException('Notification policy effective selection generation is stale.');
+            }
+            $generation = $currentGeneration + 1;
+            $after = ['policy_id' => $policy->value, 'policy_revision' => $expectedPolicyRevision,
+                'version_id' => $version->value, 'version_revision' => $expectedVersionRevision,
+                'generation' => $generation, 'configuration' => $configuration->toArray()];
+            $this->authority->verify('notification_policies.select_effective', $actor,
+                ['policy_id' => $policy->value, 'generation' => $currentGeneration,
+                    'version_id' => $current->version_id ?? null], $after, $reason);
+            DB::table('communication_notification_policy_effective_version_history')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $policy->value,
+                'generation' => $generation, 'previous_version_id' => $current->version_id ?? null,
+                'version_id' => $version->value, 'version_revision' => $expectedVersionRevision,
+                'actor_reference' => $actor->value, 'reason' => $reason,
+                'snapshot' => $this->json($after), 'recorded_at' => now(),
+            ]);
+            $selection = ['policy_id' => $policy->value, 'generation' => $generation,
+                'version_id' => $version->value, 'version_revision' => $expectedVersionRevision,
+                'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now()];
+            if ($current === null) {
+                DB::table('communication_notification_policy_effective_versions')->insert($selection);
+            } else {
+                DB::table('communication_notification_policy_effective_versions')->where('policy_id', $policy->value)
+                    ->update($selection);
+            }
+
+            return $generation;
+        }, 3);
+    }
+
     /** @param array<string,mixed> $snapshot */
     private function history(string $table, string $id, int $revision, string $action, ?string $from, string $to,
         CanonicalIdentifier $actor, string $reason, array $snapshot, string $column = 'policy_id'): void
@@ -164,15 +245,22 @@ final readonly class NotificationPolicyDraftStore
         }
     }
 
-    private function assertReferences(NotificationPolicyConfiguration $configuration, string $definitionJson): void
+    private function assertReferences(
+        NotificationPolicyConfiguration $configuration,
+        string $definitionJson,
+        bool $requireActive = false,
+    ): void
     {
         $eventContract = NotificationEventDefinitionContract::fromArray($this->decode($definitionJson));
         if (! in_array($configuration->purpose, $eventContract->purposes, true)
             || ! in_array($configuration->recipientCapability, $eventContract->recipientCapabilities, true)) {
             throw new InvalidArgumentException('Notification policy references an unregistered event capability.');
         }
-        if (! DB::table('communication_channel_catalogues')->where('id', $configuration->channelCatalogue->value)->exists()
-            || ! DB::table('communication_message_templates')->where('id', $configuration->messageTemplate->value)->exists()) {
+        $channel = DB::table('communication_channel_catalogues')->where('id', $configuration->channelCatalogue->value)->first(['id', 'state']);
+        $template = DB::table('communication_message_templates')->where('id', $configuration->messageTemplate->value)->first(['id', 'state']);
+        if ($channel === null || $template === null || ($requireActive
+            && (($channel->state ?? null) !== ChannelCatalogueState::Active->value
+                || ($template->state ?? null) !== LogicalMessageTemplateState::Active->value))) {
             throw new InvalidArgumentException('Notification policy channel or template reference is unavailable.');
         }
     }
