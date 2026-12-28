@@ -135,6 +135,16 @@ final class MainPortalSessionGatewayTest extends TestCase
             $fixture['target'], $ingress, $fixture['account'], $session, $secret,
         ));
 
+        $activityLedger = $this->createMock(MainPortalSessionOperations::class);
+        $activity = [['id' => CanonicalIdentifier::generate()->value, 'event' => 'security.login_succeeded',
+            'session' => $session->value, 'recorded_at' => '2026-12-22T12:00:00Z']];
+        $activityLedger->expects(self::once())->method('ownSecurityActivity')->with(
+            $fixture['account'], $session, $secret, 2,
+        )->willReturn($activity);
+        self::assertSame($activity, (new MainPortalSessionGateway($activityLedger, new MainPortalInstallationAccess))->ownSecurityActivity(
+            $fixture['target'], $ingress, $fixture['account'], $session, $secret, 2,
+        ));
+
         $logoutAllLedger = $this->createMock(MainPortalSessionOperations::class);
         $logoutAllLedger->expects(self::once())->method('logoutAll')->with($fixture['account'], $session, $secret, 'fresh-password', 'fresh-mfa');
         (new MainPortalSessionGateway($logoutAllLedger, new MainPortalInstallationAccess))->logoutAll(

@@ -50,6 +50,16 @@ interface MainPortalSessionGatewayContract
         #[SensitiveParameter] string $secret,
     ): array;
 
+    /** @return list<array{id: string, event: string, session: string, recorded_at: string}> */
+    public function ownSecurityActivity(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        int $limit = 50,
+    ): array;
+
     public function logoutAll(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,

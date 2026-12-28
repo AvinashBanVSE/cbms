@@ -517,6 +517,63 @@ final class SessionLedger implements MainPortalSessionOperations
         return $sessions ?? throw new InvalidArgumentException('Session access rejected.');
     }
 
+    /** @return list<array{id: string, event: string, session: string, recorded_at: string}> */
+    public function ownSecurityActivity(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        int $limit = 50,
+    ): array {
+        if ($limit < 1 || $limit > 100) {
+            throw new InvalidArgumentException('Invalid security activity limit.');
+        }
+
+        return DB::transaction(function () use ($account, $current, $secret, $limit): array {
+            $holder = $this->lockedSession($account, $current);
+            if ($holder->state !== 'Active' || $this->expire($current, $holder, $this->limits($account))
+                || ! $this->verifiers->matches($current->value, $secret, $holder->secret_verifier)) {
+                throw new InvalidArgumentException('Session access rejected.');
+            }
+
+            $elements = FoundationDataElements::registry();
+            foreach (['id', 'event', 'session', 'recorded_at'] as $field) {
+                if (! DataProtection::canDiscloseElement(
+                    $elements->get('own_security_activity_projection', $field), 'normal', true, false,
+                )) {
+                    throw new InvalidArgumentException('Session access rejected.');
+                }
+            }
+
+            /** @var list<object{id: string, event: string, session: string, created_at: string}> $rows */
+            $rows = DB::table('durable_outbox')
+                ->where('owner', 'security')
+                ->whereIn('event', [
+                    SecurityEventContracts::LOGIN_SUCCEEDED,
+                    SecurityEventContracts::TOKEN_REPLAY,
+                    SecurityEventContracts::SESSION_REVOKED,
+                    SecurityEventContracts::SESSIONS_LOGGED_OUT_ALL,
+                ])
+                ->whereRaw("payload ->> 'account' = ?", [$account->value])
+                ->select(['id', 'event', 'created_at'])
+                ->selectRaw("payload ->> 'session' as session")
+                ->orderByDesc('created_at')->orderByDesc('id')->limit($limit)->get()->all();
+
+            return array_map(static function (object $row): array {
+                if ($row->session === '') {
+                    throw new InvalidArgumentException('Session activity is unavailable.');
+                }
+                CanonicalIdentifier::fromString($row->session);
+
+                return [
+                    'id' => (string) $row->id,
+                    'event' => (string) $row->event,
+                    'session' => $row->session,
+                    'recorded_at' => CarbonImmutable::parse($row->created_at)->utc()->toIso8601String(),
+                ];
+            }, $rows);
+        }, 3);
+    }
+
     /**
      * The caller has already verified the holder's exact live session or restricted proof.
      * The ID/current marker is a development-defined safe own-account projection. Client

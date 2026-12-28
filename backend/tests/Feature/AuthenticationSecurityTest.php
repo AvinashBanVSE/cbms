@@ -896,6 +896,27 @@ final class AuthenticationSecurityTest extends TestCase
         self::assertSame($replayEvents + 1, DB::table('durable_outbox')->where('event', SecurityEventContracts::TOKEN_REPLAY)->count());
     }
 
+    public function test_own_security_activity_is_account_bound_secret_free_and_bounded(): void
+    {
+        [$account, $identity, $code, $email, $business] = $this->account();
+        $this->establish($account);
+        $this->transition($account, 'Pending Verification', 'Active', 2);
+        $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business), new SessionPolicy);
+        $issued = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $current = CanonicalIdentifier::fromString($issued['id']);
+
+        $activity = $ledger->ownSecurityActivity($account, $current, $issued['secret'], 1);
+
+        self::assertCount(1, $activity);
+        self::assertSame(SecurityEventContracts::LOGIN_SUCCEEDED, $activity[0]['event']);
+        self::assertSame($current->value, $activity[0]['session']);
+        self::assertMatchesRegularExpression('/(Z|\+00:00)$/', $activity[0]['recorded_at']);
+        self::assertStringNotContainsString($issued['secret'], json_encode($activity, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString(self::PASSWORD, json_encode($activity, JSON_THROW_ON_ERROR));
+
+        $this->denied(fn () => $ledger->ownSecurityActivity($account, $current, $issued['secret'], 0), 'Invalid security activity limit.');
+    }
+
     public function test_password_policy_change_admits_only_a_restricted_password_update_flow(): void
     {
         [$account, $identity, $code, $email, $business] = $this->account();

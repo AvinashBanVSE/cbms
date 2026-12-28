@@ -101,6 +101,25 @@ final class MainPortalSessionController extends Controller
         )]);
     }
 
+    public function securityActivity(Request $request, string $target): JsonResponse
+    {
+        $data = $request->validate([
+            'account' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'session' => ['required', 'string', 'regex:/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D'],
+            'secret' => ['required', 'string', 'max:4096'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json(['activity' => $this->sessions->ownSecurityActivity(
+            CanonicalIdentifier::fromString($target),
+            $this->ingress->resolve($request),
+            CanonicalIdentifier::fromString($this->string($data, 'account')),
+            CanonicalIdentifier::fromString($this->string($data, 'session')),
+            $this->string($data, 'secret'),
+            isset($data['limit']) && is_int($data['limit']) ? $data['limit'] : 50,
+        )]);
+    }
+
     public function logoutAll(Request $request, string $target): JsonResponse
     {
         $data = $request->validate([

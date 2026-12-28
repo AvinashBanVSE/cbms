@@ -77,6 +77,38 @@ final class MainPortalSessionControllerTest extends TestCase
         ])->assertOk()->assertExactJson(['sessions' => [['id' => $session->value, 'client' => 'web', 'current' => true]]]);
     }
 
+    public function test_protected_security_activity_route_uses_the_authenticated_account_projection(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $session = CanonicalIdentifier::generate();
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 2);
+        $this->app->instance(TrustedIngressProvider::class, new class($ingress) implements TrustedIngressProvider
+        {
+            public function __construct(private readonly CanonicalIngress $ingress) {}
+
+            public function resolve(Request $request): CanonicalIngress
+            {
+                return $this->ingress;
+            }
+        });
+        $activity = [[
+            'id' => CanonicalIdentifier::generate()->value,
+            'event' => 'security.login_succeeded',
+            'session' => $session->value,
+            'recorded_at' => '2026-12-22T12:00:00Z',
+        ]];
+        $gateway = $this->createMock(MainPortalSessionGatewayContract::class);
+        $gateway->expects(self::once())->method('ownSecurityActivity')->with(
+            $target, $ingress, $account, $session, 'session-secret', 2,
+        )->willReturn($activity);
+        $this->app->instance(MainPortalSessionGatewayContract::class, $gateway);
+
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/session/security-activity', [
+            'account' => $account->value, 'session' => $session->value, 'secret' => 'session-secret', 'limit' => 2,
+        ])->assertOk()->assertExactJson(['activity' => $activity]);
+    }
+
     public function test_protected_owner_route_delegates_to_existing_owner_session_boundary(): void
     {
         $target = CanonicalIdentifier::generate();

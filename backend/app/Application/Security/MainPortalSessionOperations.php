@@ -41,6 +41,14 @@ interface MainPortalSessionOperations
         #[SensitiveParameter] string $secret,
     ): array;
 
+    /** @return list<array{id: string, event: string, session: string, recorded_at: string}> */
+    public function ownSecurityActivity(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $current,
+        #[SensitiveParameter] string $secret,
+        int $limit = 50,
+    ): array;
+
     public function logoutAll(
         CanonicalIdentifier $account,
         CanonicalIdentifier $current,

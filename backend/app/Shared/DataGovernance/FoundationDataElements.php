@@ -1132,6 +1132,7 @@ final class FoundationDataElements
         // The own-session projection is a safe, account-bound operational view. It exposes
         // only sessions selected for the authenticated holder, never a bearer verifier.
         $registry->registerResource('own_session_projection', 'normal', source: 'GF-04B own-session projection');
+        $registry->registerResource('own_security_activity_projection', 'normal', source: 'GF-05C own security activity projection');
         $registry->registerResource('clearance_history_projection', 'normal', source: 'GF-04B clearance history summary');
         $registry->registerResource('classification_history_projection', 'normal', source: 'GF-04B classification history summary');
         $registry->registerResource('remaining_clearance_source_projection', 'normal', source: 'GF-04B remaining source summary');
@@ -1147,6 +1148,9 @@ final class FoundationDataElements
                 ['version' => 1, 'classification' => 'sensitive', 'provenance' => 'GF-04B initial marker'],
                 ['version' => 2, 'classification' => 'normal', 'provenance' => 'GF-04B exact own-session safe projection'],
             ], source: 'GF-04B own-session projection', use: 'current authenticated Session marker'));
+        foreach (['id', 'event', 'session', 'recorded_at'] as $field) {
+            self::registerSafeProjection($registry, 'own_security_activity_projection', $field, false);
+        }
         // Safe management summaries contain no protected source snapshot, actor, reason,
         // secret or subject data. Exact current management/review authority still gates them.
         foreach (['version', 'event', 'state', 'recorded_at'] as $field) {

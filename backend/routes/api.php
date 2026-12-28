@@ -28,6 +28,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/logout', [MainPortalSessionController::class, 'logout']);
         Route::post('/owner', [MainPortalSessionController::class, 'owner']);
         Route::post('/own', [MainPortalSessionController::class, 'ownSessions']);
+        Route::post('/security-activity', [MainPortalSessionController::class, 'securityActivity']);
         Route::post('/logout-all', [MainPortalSessionController::class, 'logoutAll']);
         Route::post('/revoke-own', [MainPortalSessionController::class, 'revokeOwn']);
     });

@@ -92,6 +92,20 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         return $this->sessions->ownActive($account, $session, $secret);
     }
 
+    /** @return list<array{id: string, event: string, session: string, recorded_at: string}> */
+    public function ownSecurityActivity(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $session,
+        #[SensitiveParameter] string $secret,
+        int $limit = 50,
+    ): array {
+        $this->installation->resolve($target, $ingress, $account);
+
+        return $this->sessions->ownSecurityActivity($account, $session, $secret, $limit);
+    }
+
     public function logoutAll(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,

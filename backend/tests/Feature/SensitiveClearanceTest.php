@@ -343,6 +343,7 @@ final class SensitiveClearanceTest extends TestCase implements DataProtectionCha
         }
         $projections = [
             'own_session_projection' => ['id', 'client', 'current'],
+            'own_security_activity_projection' => ['id', 'event', 'session', 'recorded_at'],
             'clearance_history_projection' => ['version', 'event', 'state', 'recorded_at'],
             'classification_history_projection' => ['version', 'event', 'recorded_at'],
             'remaining_clearance_source_projection' => ['id'],
