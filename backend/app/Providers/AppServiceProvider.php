@@ -15,6 +15,9 @@ use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderEmailCredentialResolver;
 use App\Application\Communication\RecoveryNoticeDispatchAdmission;
+use App\Application\Communication\RecoveryNoticeAttemptLedger;
+use App\Application\Communication\RecoveryNoticeProviderAccess;
+use App\Application\Communication\FailClosedRecoveryNoticeProviderAccess;
 use App\Application\Communication\RecoveryNoticeProviderOutcomeAuditor;
 use App\Application\Communication\RuntimeProviderEmailCredentialResolver;
 use App\Application\Communication\SmtpEmailProviderAdapter;
@@ -48,6 +51,10 @@ use App\Application\Installation\ProtectedInstallationContext;
 use App\Application\Installation\ProtectedInstallationFinalizationAdmission;
 use App\Application\Installation\ProtectedInstallationFinalizationAdmissionContract;
 use App\Application\Installation\ProtectedInstallationFinalizationReadiness;
+use App\Application\Installation\ProtectedInstallationCredentialMaterialProvider;
+use App\Application\Installation\DatabaseInstallationOwnerCredentialMaterialProvider;
+use App\Application\Installation\FailClosedInstallationOwnerChannel;
+use App\Application\Installation\InstallationOwnerChannel;
 use App\Application\Installation\ProtectedInstallationStaging;
 use App\Application\Installation\ProtectedInstallationStagingContract;
 use App\Application\Installation\ProtectedOwnerHandover;
@@ -57,6 +64,8 @@ use App\Application\Installation\RequestAttributeProtectedConsoleSessionRevocati
 use App\Application\Installation\RequestAttributeProtectedInstallationContext;
 use App\Application\Installation\RequestAttributeProtectedOwnerHandover;
 use App\Application\Security\CredentialSetupDefinitions;
+use App\Application\Security\BreachChecker;
+use App\Application\Security\FailClosedBreachChecker;
 use App\Application\Security\CredentialSetupPolicyResolver;
 use App\Application\Security\DatabaseSessionAdministrationSafeguards;
 use App\Application\Security\MainPortalSessionAdministrationGateway;
@@ -121,12 +130,25 @@ class AppServiceProvider extends ServiceProvider
             return $registry;
         });
         $this->app->bind(RecoveryNoticeDispatchAdmission::class, DatabaseRecoveryNoticeDispatchAdmission::class);
+        $this->app->bind(RecoveryNoticeProviderAccess::class, FailClosedRecoveryNoticeProviderAccess::class);
+        $this->app->singleton(RecoveryNoticeAttemptLedger::class, static fn (Application $app): RecoveryNoticeAttemptLedger =>
+            new RecoveryNoticeAttemptLedger(
+                $app->make(RecoveryNoticeDispatchAdmission::class),
+                $app->make(RecoveryNoticeProviderOutcomeAuditor::class),
+            ));
         $this->app->bind(ProviderEmailCredentialResolver::class, RuntimeProviderEmailCredentialResolver::class);
         $this->app->bind(TrustedIngressProvider::class, RequestAttributeTrustedIngressProvider::class);
         $this->app->bind(ProtectedConsoleAuthority::class, RequestAttributeProtectedConsoleAuthority::class);
         $this->app->bind(ProtectedInstallationContext::class, RequestAttributeProtectedInstallationContext::class);
         $this->app->bind(ProtectedInstallationFinalizationReadiness::class,
             FailClosedProtectedInstallationFinalizationReadiness::class);
+        // This provider reads only completed owner setup evidence. Readiness
+        // remains fail-closed and no route consumes it until the full boundary
+        // is explicitly wired and qualified.
+        $this->app->bind(ProtectedInstallationCredentialMaterialProvider::class,
+            DatabaseInstallationOwnerCredentialMaterialProvider::class);
+        $this->app->bind(InstallationOwnerChannel::class, FailClosedInstallationOwnerChannel::class);
+        $this->app->bind(BreachChecker::class, FailClosedBreachChecker::class);
         $this->app->bind(ProtectedInstallationFinalizationAdmissionContract::class,
             ProtectedInstallationFinalizationAdmission::class);
         $this->app->bind(ProtectedInstallationAttemptContract::class, ProtectedInstallationAttempt::class);

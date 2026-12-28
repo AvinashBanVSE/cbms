@@ -225,6 +225,14 @@ final class TotpAuthenticator implements TotpChallengeVerifier
         }, 3);
     }
 
+    /** Use the canonical authenticator algorithm before the prospective account exists. */
+    public function installationStep(#[SensitiveParameter] string $seed, #[SensitiveParameter] string $code): ?int
+    {
+        $step = intdiv(now()->getTimestamp(), 30);
+
+        return strlen($seed) === 20 && $this->matches($seed, $code, $step) ? $step : null;
+    }
+
     private function matches(string $secret, string $code, int $step): bool
     {
         if ($step < 0 || preg_match('/^[0-9]{6}$/D', $code) !== 1) {

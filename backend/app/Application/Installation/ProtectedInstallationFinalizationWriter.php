@@ -107,6 +107,19 @@ final class ProtectedInstallationFinalizationWriter
 
                     $this->readiness->assertReady($plan, $reconciliation);
                     $this->assertCredentialMaterial($material, $expiresAt, $plan);
+                    $ownerSetup = DB::table('installation_owner_setups')
+                        ->where('target_id', $plan->target->value)
+                        ->where('secret_id', $plan->secretId)
+                        ->where('generation', $plan->generation)
+                        ->where('account_id', $plan->accountSubject->value)
+                        ->where('fingerprint', $plan->inputFingerprint)
+                        ->where('mode', $plan->credentialMode)
+                        ->whereNull('closed_at')->whereNull('consumed_at')
+                        ->where('expires_at', '>', now())
+                        ->lockForUpdate()->first();
+                    if ($ownerSetup !== null) {
+                        InstallationOwnerRecords::requireProofs($ownerSetup);
+                    }
                     $portal = CanonicalIdentifier::generate();
                     $ownershipSet = CanonicalIdentifier::generate();
                     $professional = CanonicalIdentifier::generate();
@@ -200,6 +213,12 @@ final class ProtectedInstallationFinalizationWriter
                     DB::table('installation_controls')->where('target_id', $plan->target->value)->update([
                         'state' => 'installed', 'installed_at' => now(),
                     ]);
+                    if ($ownerSetup !== null && DB::table('installation_owner_setups')->where('id', $ownerSetup->id)
+                        ->whereNull('closed_at')->whereNull('consumed_at')->update(
+                            InstallationOwnerRecords::erase() + ['consumed_at' => now()]
+                        ) !== 1) {
+                        throw new InvalidArgumentException('Protected owner setup changed during commit.');
+                    }
                     $userCode = DB::table('user_masters')->where('id', $plan->accountSubject->value)->value('user_code');
                     if (! is_string($userCode) || preg_match('/^[A-Z]{2}[0-9]{4}$/D', $userCode) !== 1) {
                         throw new InvalidArgumentException('Protected installation User Code unavailable.');

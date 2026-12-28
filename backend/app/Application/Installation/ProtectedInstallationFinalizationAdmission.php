@@ -66,18 +66,20 @@ final class ProtectedInstallationFinalizationAdmission implements ProtectedInsta
             $requestKey,
             $fingerprint,
             $plan->operatorReference,
-            function () use ($plan, $reconciliation, $confirmationFingerprint, &$admitted): ExecutionOutcome {
-                return $this->transactions->protectedInstallation(function () use ($plan, $reconciliation, $confirmationFingerprint, &$admitted): ExecutionOutcome {
-                    /** @var object{state:string,generation:int|string}|null $control */
+            function () use ($plan, $reconciliation, $confirmationFingerprint, $binding, &$admitted): ExecutionOutcome {
+                return $this->transactions->protectedInstallation(function () use ($plan, $reconciliation, $confirmationFingerprint, $binding, &$admitted): ExecutionOutcome {
+                    /** @var object{operator_reference:?string,state:string,generation:int|string}|null $control */
                     $control = DB::table('installation_controls')->where('target_id', $plan->target->value)
-                        ->lockForUpdate()->first(['state', 'generation']);
-                    /** @var object{id:string,state:string,generation:int|string,expires_at:string}|null $secret */
+                        ->lockForUpdate()->first(['operator_reference', 'state', 'generation']);
+                    /** @var object{id:string,operator_reference:string,state:string,generation:int|string,expires_at:string}|null $secret */
                     $secret = DB::table('deployment_secrets')->where('id', $plan->secretId)
                         ->where('target_id', $plan->target->value)->lockForUpdate()
-                        ->first(['id', 'state', 'generation', 'expires_at']);
+                        ->first(['id', 'operator_reference', 'state', 'generation', 'expires_at']);
                     if ($control === null || $control->state !== 'preparing'
+                        || $control->operator_reference !== $plan->operatorReference
                         || (int) $control->generation !== $plan->generation
                         || $secret === null || $secret->state !== 'issued'
+                        || $secret->operator_reference !== $plan->operatorReference
                         || (int) $secret->generation !== $plan->generation
                         || CarbonImmutable::now()->gte(CarbonImmutable::parse($secret->expires_at))
                         || DB::table('main_portal_identity')->exists()
@@ -93,12 +95,17 @@ final class ProtectedInstallationFinalizationAdmission implements ProtectedInsta
                         throw new InvalidArgumentException('Installation finalization proof expired.');
                     }
 
+                    $this->assertCommittedStages($plan, $reconciliation, $binding);
+
                     // This is the only integration point for owner proofs,
                     // protected communication qualification and initial
                     // configuration evidence. No caller-supplied boolean is
                     // treated as proof.
                     $this->readiness->assertReady($plan, $reconciliation);
                     $admittedAt = CarbonImmutable::now();
+                    if ($admittedAt->gte(CarbonImmutable::parse($secret->expires_at))) {
+                        throw new InvalidArgumentException('Installation finalization proof expired.');
+                    }
                     $admitted = new InstallationFinalizationAdmission(
                         $plan->target,
                         $plan->secretId,
@@ -108,7 +115,7 @@ final class ProtectedInstallationFinalizationAdmission implements ProtectedInsta
                         $admittedAt,
                     );
 
-                    return new ExecutionOutcome('admitted:'.$plan->secretId.':'.$plan->generation.':'.$confirmationFingerprint, [
+                    return new ExecutionOutcome('admitted:'.$plan->secretId.':'.$plan->generation.':'.$confirmationFingerprint.':'.$admittedAt->format('U.u'), [
                         'target' => $plan->target->value,
                         'secret_id' => $plan->secretId,
                         'generation' => $plan->generation,
@@ -126,18 +133,43 @@ final class ProtectedInstallationFinalizationAdmission implements ProtectedInsta
         if ($admitted instanceof InstallationFinalizationAdmission) {
             return $admitted;
         }
-        if (preg_match('/^admitted:([^:]+):(\d+):([a-f0-9]{64})$/D', $outcome, $matches) !== 1) {
+        $prefix = 'admitted:'.$plan->secretId.':'.$plan->generation.':'.$confirmationFingerprint.':';
+        $stamp = substr($outcome, strlen($prefix));
+        if (! str_starts_with($outcome, $prefix) || preg_match('/^[0-9]{1,11}[.][0-9]{6}$/D', $stamp) !== 1) {
             throw new InvalidArgumentException('Installation finalization admission unavailable.');
         }
 
         return new InstallationFinalizationAdmission(
             $plan->target,
-            $matches[1],
-            (int) $matches[2],
+            $plan->secretId,
+            $plan->generation,
             $plan->inputFingerprint,
-            $matches[3],
-            CarbonImmutable::now(),
+            $confirmationFingerprint,
+            CarbonImmutable::createFromTimestampUTC($stamp),
         );
+    }
+
+    /** A self-consistent plan cannot substitute for committed staging evidence. */
+    private function assertCommittedStages(
+        InstallationStagingPlan $plan,
+        InstallationStagingReconciliation $reconciliation,
+        string $binding,
+    ): void {
+        $suffix = $plan->secretId.':'.$plan->generation;
+        $expected = [
+            'installation.stage' => 'staged:'.$suffix,
+            'installation.stage-reconcile' => 'reconciled:'.$suffix.':'.$reconciliation->reconciledAt->toIso8601String(),
+        ];
+        foreach ($expected as $operation => $outcome) {
+            $actual = DB::table('execution_attempts')->where('owner', self::OWNER)
+                ->where('operation', $operation)->where('context_key', $plan->target->value)
+                ->where('request_key', hash('sha256', $operation.':'.$plan->inputFingerprint))
+                ->where('fingerprint', $plan->inputFingerprint)->where('request_binding', $binding)
+                ->where('status', 'committed')->value('outcome_key');
+            if ($actual !== $outcome) {
+                throw new InvalidArgumentException('Committed installation staging evidence unavailable.');
+            }
+        }
     }
 
     private function assertBinding(InstallationStagingPlan $plan, InstallationStagingReconciliation $reconciliation): void
