@@ -10437,11 +10437,12 @@ The following structured block is part of this sole Status Register; it is not a
           ],
           "test_refs": [
             "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
-            "backend/tests/Feature/AtomicCreationContractTest.php"
+            "backend/tests/Feature/AtomicCreationContractTest.php",
+            "backend/tests/Feature/ProtectedInstallationFinalizationAdmissionTest.php"
           ],
           "integration": "IN PROGRESS",
-          "publication_ci": "Foundation contract evidence is separate from actual serving qualification.",
-          "remaining": "Implement the authorized atomic installation producer and failure injection scenarios.",
+          "publication_ci": "The isolated atomic writer has focused local evidence only; exact-source qualification and publication remain open.",
+          "remaining": "Bind the writer to the qualified protected-console credential/proof acquisition contract and complete failure-injection and operational integration scenarios.",
           "dependency": "Authorized protected console producer and qualified protected-purpose route.",
           "independent_acceptance": "PENDING",
           "closure_criteria": "No partial live owner exists after any injected failure; successful install has every required record.",
@@ -11373,11 +11374,12 @@ The following structured block is part of this sole Status Register; it is not a
           ],
           "test_refs": [
             "backend/tests/Feature/ProtectedInstallationFoundationTest.php",
-            "backend/tests/Feature/AtomicCreationContractTest.php"
+            "backend/tests/Feature/AtomicCreationContractTest.php",
+            "backend/tests/Feature/ProtectedInstallationFinalizationAdmissionTest.php"
           ],
           "integration": "IN PROGRESS",
-          "publication_ci": "Non-serving installation foundation evidence is qualified; real installation execution is open.",
-          "remaining": "Implement protected producer, duplicate/concurrent install and uncertain outcome reconciliation.",
+          "publication_ci": "Non-serving installation foundation and isolated writer evidence are local; real installation execution and exact-source publication remain open.",
+          "remaining": "Complete protected producer integration, duplicate/concurrent install coverage and the authorized uncertain-outcome reconciliation path.",
           "dependency": "GF-05B and qualified operation contract.",
           "independent_acceptance": "PENDING",
           "closure_criteria": "Required records, owner authority, credential/MFA, configuration evidence and Installed marker commit atomically.",
