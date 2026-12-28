@@ -42,7 +42,7 @@ final class ProtectedInstallationStaging implements ProtectedInstallationStaging
                 || $secret === null || $secret->state !== 'issued'
                 || (int) $secret->generation !== $verification->generation
                 || CarbonImmutable::now()->gte(CarbonImmutable::parse($secret->expires_at))
-                || DB::table('main_portal_identity')->where('target_id', $input->target->value)->exists()
+                || DB::table('main_portal_identity')->exists()
                 || DB::table('owner_masters')->whereIn('id', array_map(
                     static fn (CanonicalIdentifier $owner): string => $owner->value,
                     $input->owners,
