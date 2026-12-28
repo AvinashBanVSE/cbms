@@ -90,7 +90,9 @@ use App\Application\Security\SessionSettingDefinitions;
 use App\Application\Security\SetupSessionValidityResolver;
 use App\Application\Security\TotpChallengePolicyResolver;
 use App\Application\Storage\FailClosedObjectStorageAdapter;
+use App\Application\Storage\FailClosedObjectStorageContentScanner;
 use App\Application\Storage\ObjectStorageAdapter;
+use App\Application\Storage\ObjectStorageContentScanner;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\DataGovernance\DataElementRegistry;
 use App\Shared\DataGovernance\FoundationDataElements;
@@ -223,6 +225,7 @@ class AppServiceProvider extends ServiceProvider
         // Object storage remains non-serving until an adapter, destination and
         // scanner are independently qualified under the storage contract.
         $this->app->bind(ObjectStorageAdapter::class, FailClosedObjectStorageAdapter::class);
+        $this->app->bind(ObjectStorageContentScanner::class, FailClosedObjectStorageContentScanner::class);
     }
 
     /**

@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Storage\FailClosedObjectStorageAdapter;
+use App\Application\Storage\FailClosedObjectStorageContentScanner;
 use App\Application\Storage\ObjectStorageAdapterDefinition;
 use App\Application\Storage\ObjectStorageCapability;
 use App\Application\Storage\ObjectStorageCapabilityGuard;
+use App\Application\Storage\ObjectStorageContentScanner;
+use App\Application\Storage\ObjectStorageFileName;
 use App\Application\Storage\ObjectStorageObjectKind;
 use App\Application\Storage\ObjectStoragePutRequest;
 use App\Application\Storage\ObjectStorageReference;
@@ -92,5 +95,27 @@ final class ObjectStorageContractTest extends TestCase
 
         (new FailClosedObjectStorageAdapter)->inspect(
             ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'));
+    }
+
+    public function test_filename_rejects_paths_and_control_characters(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        ObjectStorageFileName::fromString('../payload.php');
+    }
+
+    public function test_default_content_scanner_is_fail_closed(): void
+    {
+        $scanner = new FailClosedObjectStorageContentScanner;
+        self::assertInstanceOf(ObjectStorageContentScanner::class, $scanner);
+        $this->expectException(InvalidArgumentException::class);
+
+        $scanner->scan(
+            ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            ObjectStorageFileName::fromString('payload.txt'),
+            'text/plain',
+            12,
+            str_repeat('a', 64),
+        );
     }
 }
