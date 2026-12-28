@@ -93,4 +93,35 @@ final class SupportResolutionReminderCandidateReaderTest extends TestCase
         self::assertSame([], (new SupportResolutionReminderCandidateReader())->due($ticket,
             $timestamp->addDays(8)));
     }
+
+    public function test_resolved_cycle_has_no_due_reminders_after_its_validity_boundary(): void
+    {
+        $ticket = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $resolvedAt = CarbonImmutable::parse('2027-01-01T10:00:00Z');
+        DB::table('support_tickets')->insert([
+            'id' => $ticket->value, 'ticket_reference' => 'SUP-REMINDER-003', 'ticket_type' => 'service_request',
+            'subject' => 'Expired reminder candidate', 'description' => 'Expired reminder description',
+            'requester_reference' => 'requester-reference', 'account_context_reference' => 'account-context',
+            'scope_reference' => 'support-scope', 'affected_entity_reference' => 'affected-entity',
+            'original_provider_reference' => 'provider-reference', 'current_provider_reference' => 'provider-reference',
+            'state' => 'resolved', 'revision' => 2, 'idempotency_key' => 'support-reminder-expired',
+            'actor_reference' => $actor->value, 'reason' => 'record resolved support ticket',
+            'created_at' => $resolvedAt->subDay(), 'updated_at' => $resolvedAt,
+        ]);
+        foreach ([
+            [1, null, 'submitted', $resolvedAt->subDay()],
+            [2, 'in_progress', 'resolved', $resolvedAt],
+        ] as [$revision, $from, $to, $recordedAt]) {
+            DB::table('support_ticket_history')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'ticket_id' => $ticket->value,
+                'revision' => $revision, 'from_state' => $from, 'to_state' => $to,
+                'actor_reference' => $actor->value, 'reason' => 'support ticket lifecycle update',
+                'snapshot' => '{}', 'recorded_at' => $recordedAt,
+            ]);
+        }
+
+        self::assertSame([], (new SupportResolutionReminderCandidateReader())->due($ticket,
+            $resolvedAt->addDays(7)));
+    }
 }

@@ -69,7 +69,8 @@ final readonly class SupportResolutionReminderCandidateReader
 
         return array_values(array_filter(
             $this->scheduled($ticket),
-            static fn (array $candidate): bool => ! $candidate['due_at']->greaterThan($currentTime),
+            static fn (array $candidate): bool => ! $candidate['due_at']->greaterThan($currentTime)
+                && $candidate['valid_until']->greaterThan($currentTime),
         ));
     }
 }
