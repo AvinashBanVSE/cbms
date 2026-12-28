@@ -104,6 +104,17 @@ final readonly class SupportAttachmentLedger
         if ($next === SupportAttachmentState::Available && $row->storage_reference === null) {
             throw new InvalidArgumentException('Available support attachment requires quarantined storage.');
         }
+        if ($next === SupportAttachmentState::Available) {
+            $evidence = DB::table('support_attachment_validation_evidence')
+                ->where('attachment_id', $row->id)->where('attachment_revision', $expectedRevision)
+                ->where('scan_outcome', SupportAttachmentValidationOutcome::Clear->value)
+                ->where('content_digest', $contentDigest)->latest('checked_at')->first();
+            if ($evidence === null || $evidence->actual_filename !== $row->filename
+                || $evidence->actual_content_type !== $row->declared_content_type
+                || (int) $evidence->actual_byte_size !== (int) $row->byte_size) {
+                throw new InvalidArgumentException('Available support attachment requires matching validation evidence.');
+            }
+        }
         $revision = $expectedRevision + 1;
         $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
             $this->snapshot((string) $row->id, (string) $row->ticket_id, (string) $row->attachment_reference,

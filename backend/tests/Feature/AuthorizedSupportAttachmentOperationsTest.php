@@ -6,10 +6,14 @@ namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Support\AuthorizedSupportAttachmentOperations;
+use App\Application\Support\AuthorizedSupportAttachmentValidationOperations;
 use App\Application\Support\SupportAttachmentState;
 use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportAttachmentLedger;
+use App\Application\Support\SupportAttachmentValidationEvidenceLedger;
+use App\Application\Support\SupportAttachmentValidationOutcome;
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -38,11 +42,14 @@ final class AuthorizedSupportAttachmentOperationsTest extends TestCase
         };
         $tickets = new SupportTicketLedger();
         $operations = new AuthorizedSupportAttachmentOperations(new SupportAttachmentLedger(), $guard);
+        $validation = new AuthorizedSupportAttachmentValidationOperations(
+            new SupportAttachmentValidationEvidenceLedger(), new SupportAttachmentLedger(), $guard,
+        );
         $ticket = CanonicalIdentifier::generate();
         $attachment = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
-        DB::transaction(function () use ($tickets, $operations, $ticket, $attachment, $actor): void {
+        DB::transaction(function () use ($tickets, $operations, $validation, $ticket, $attachment, $actor): void {
             $tickets->materializeSubmitted(
                 $ticket, 'TKT-000011', 'question', 'Question', 'Details.',
                 'requester-11', 'account-11', 'organization-11', 'unit-11', 'provider-11', 'provider-11',
@@ -52,12 +59,19 @@ final class AuthorizedSupportAttachmentOperationsTest extends TestCase
                 $attachment, 'ATT-000003', $ticket, 'trace.txt', 'text/plain', 64,
                 'quarantine://attachment-3', 'support-attachment-key-3', $actor, 'authorized attachment create',
             );
+            $validation->record(
+                CanonicalIdentifier::generate(), $attachment, 1, 'trace.txt', 'text/plain', 64, 'sha256:def',
+                SupportAttachmentValidationOutcome::Clear, 'scanner-3', 'v1', CarbonImmutable::now(),
+                'support-attachment-validation-key-3', $actor, 'authorized attachment validation evidence',
+            );
             $operations->transition(
                 $attachment, 1, SupportAttachmentState::Available, 'sha256:def', $actor,
                 'authorized attachment validation',
             );
         });
 
-        self::assertSame(['support_attachments.create', 'support_attachments.transition'], $guard->operations);
+        self::assertSame([
+            'support_attachments.create', 'support_attachments.validate', 'support_attachments.transition',
+        ], $guard->operations);
     }
 }

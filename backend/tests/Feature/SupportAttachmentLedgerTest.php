@@ -6,8 +6,11 @@ namespace Tests\Feature;
 
 use App\Application\Support\SupportAttachmentLedger;
 use App\Application\Support\SupportAttachmentState;
+use App\Application\Support\SupportAttachmentValidationEvidenceLedger;
+use App\Application\Support\SupportAttachmentValidationOutcome;
 use App\Application\Support\SupportTicketLedger;
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -21,11 +24,12 @@ final class SupportAttachmentLedgerTest extends TestCase
     {
         $tickets = new SupportTicketLedger();
         $ledger = new SupportAttachmentLedger();
+        $evidence = new SupportAttachmentValidationEvidenceLedger();
         $ticket = CanonicalIdentifier::generate();
         $attachment = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
-        DB::transaction(function () use ($tickets, $ledger, $ticket, $attachment, $actor): void {
+        DB::transaction(function () use ($tickets, $ledger, $evidence, $ticket, $attachment, $actor): void {
             $tickets->materializeSubmitted(
                 $ticket, 'TKT-000010', 'service_request', 'Request', 'Details.',
                 'requester-10', 'account-10', 'organization-10', 'unit-10', 'provider-10', 'provider-10',
@@ -34,6 +38,11 @@ final class SupportAttachmentLedgerTest extends TestCase
             $ledger->materializePendingValidation(
                 $attachment, 'ATT-000001', $ticket, 'error.log', 'text/plain', 128,
                 'quarantine://attachment-1', 'support-attachment-key-1', $actor, 'quarantine attachment',
+            );
+            $evidence->record(
+                CanonicalIdentifier::generate(), $attachment, 1, 'error.log', 'text/plain', 128, 'sha256:abc',
+                SupportAttachmentValidationOutcome::Clear, 'scanner-1', 'v1', CarbonImmutable::now(),
+                'support-attachment-validation-key-1', $actor, 'record clear attachment validation',
             );
             self::assertSame(2, $ledger->transition(
                 $attachment, 1, SupportAttachmentState::Available, 'sha256:abc', $actor,
@@ -47,6 +56,7 @@ final class SupportAttachmentLedgerTest extends TestCase
     public function test_attachment_rejects_unsafe_metadata(): void
     {
         $ledger = new SupportAttachmentLedger();
+        $evidence = new SupportAttachmentValidationEvidenceLedger();
         $attachment = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -68,7 +78,7 @@ final class SupportAttachmentLedgerTest extends TestCase
         $actor = CanonicalIdentifier::generate();
 
         $this->expectException(InvalidArgumentException::class);
-        DB::transaction(function () use ($tickets, $ledger, $attachment, $ticket, $actor): void {
+        DB::transaction(function () use ($tickets, $ledger, $evidence, $attachment, $ticket, $actor): void {
             $tickets->materializeSubmitted(
                 $ticket, 'TKT-000012', 'question', 'Attachment source', 'Attachment source.',
                 'requester-12', 'account-12', 'organization-12', 'unit-12', 'provider-12', 'provider-12',
@@ -77,6 +87,11 @@ final class SupportAttachmentLedgerTest extends TestCase
             $ledger->materializePendingValidation(
                 $attachment, 'ATT-000004', $ticket, 'trace.txt', 'text/plain', 64,
                 null, 'support-attachment-key-4', $actor, 'pending attachment',
+            );
+            $evidence->record(
+                CanonicalIdentifier::generate(), $attachment, 1, 'trace.txt', 'text/plain', 64, 'sha256:def',
+                SupportAttachmentValidationOutcome::Unavailable, 'scanner-4', 'v1', CarbonImmutable::now(),
+                'support-attachment-validation-key-4', $actor, 'record unavailable attachment validation',
             );
             $ledger->transition(
                 $attachment, 1, SupportAttachmentState::Available, null, $actor,
