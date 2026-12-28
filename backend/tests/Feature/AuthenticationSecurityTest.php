@@ -968,17 +968,17 @@ final class AuthenticationSecurityTest extends TestCase
         $this->transition($account, 'Pending Verification', 'Active', 2);
         $ledger = new SessionLedger($this->verifiers, $this->totp, $this->binding($business),
             new SessionPolicy(web: 4, idleMinutes: 1, absoluteMinutes: 2));
-        $current = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $active = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $loggedOut = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
         $expired = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
-        $currentId = CanonicalIdentifier::fromString($current['id']);
         $activeId = CanonicalIdentifier::fromString($active['id']);
         $loggedOutId = CanonicalIdentifier::fromString($loggedOut['id']);
         $expiredId = CanonicalIdentifier::fromString($expired['id']);
 
         $ledger->logout($account, $loggedOutId, $loggedOut['secret']);
         $this->travel(2)->minutes();
+        $current = $ledger->admit($account, $identity, $code, 'email', $email, self::PASSWORD);
+        $currentId = CanonicalIdentifier::fromString($current['id']);
         self::assertSame([
             ['session' => $activeId->value, 'outcome' => 'expired'],
             ['session' => $loggedOutId->value, 'outcome' => 'logged_out'],
