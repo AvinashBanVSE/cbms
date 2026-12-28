@@ -137,6 +137,34 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_controlled_retry_rejects_conflicting_terminal_evidence(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'conflicting-retry-delivery-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize conflicting retry delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim conflicting retry delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare conflicting retry attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin conflicting retry attempt');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::ConfirmedRejected, $actor,
+                'close conflicting retry attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderRejected,
+                'conflicting-retry-rejection', 'provider-message-conflict', CarbonImmutable::now(), $actor,
+                'record rejection evidence');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                'conflicting-retry-delivery', 'provider-message-conflict', CarbonImmutable::now(), $actor,
+                'record conflicting delivery evidence');
+            $ledger->requeueAfterDefiniteOutcome($delivery, 2, $actor,
+                'reject conflicting retry evidence');
+        });
+    }
+
     public function test_attempt_route_binding_accepts_only_an_admitted_candidate_for_the_delivery_context(): void
     {
         $ledger = new NotificationDeliveryLedger();

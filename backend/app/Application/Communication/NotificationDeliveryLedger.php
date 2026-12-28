@@ -361,6 +361,18 @@ final class NotificationDeliveryLedger
                 ->where('evidence_type', NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value)->exists()) {
             throw new InvalidArgumentException('Non-delivery evidence is unavailable for controlled retry.');
         }
+        $terminalEvidenceTypes = DB::table('communication_notification_delivery_evidence')
+            ->where('attempt_id', $attempt->id)
+            ->whereIn('evidence_type', [
+                NotificationDeliveryEvidenceType::ProviderRejected->value,
+                NotificationDeliveryEvidenceType::ConfirmedDelivered->value,
+                NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value,
+                NotificationDeliveryEvidenceType::InternalPersistenceConfirmed->value,
+            ])
+            ->distinct()->pluck('evidence_type')->all();
+        if (count($terminalEvidenceTypes) > 1) {
+            throw new InvalidArgumentException('Conflicting notification delivery evidence requires reconciliation.');
+        }
 
         return $this->transitionDeliveryLocked($row, NotificationDeliveryState::Pending, $actor, $reason);
     }
