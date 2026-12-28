@@ -88,7 +88,7 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
                 true,
                 'key:object-01',
             ),
-            new ObjectStorageOperationResult(ObjectStorageOperationState::Committed, $otherReference),
+            new ObjectStorageOperationResult(ObjectStorageOperationState::Committed, $otherReference, CanonicalIdentifier::generate()),
             new ObjectStorageContentScanResult(ObjectStorageContentScanState::Passed, 'scan:01JTEST', 'clean'),
             null,
             CanonicalIdentifier::generate(),
@@ -113,7 +113,7 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
         $repository->appendVersion(
             $reference,
             $this->putRequest($reference, ObjectStorageObjectKind::Original),
-            new ObjectStorageOperationResult(ObjectStorageOperationState::Committed, $reference),
+            new ObjectStorageOperationResult(ObjectStorageOperationState::Committed, $reference, CanonicalIdentifier::generate()),
             new ObjectStorageContentScanResult(ObjectStorageContentScanState::Passed, 'scan:01JTEST', 'clean'),
             null,
             $otherContext,
@@ -137,7 +137,7 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
         $repository->appendVersion(
             $reference,
             $this->putRequest($reference, ObjectStorageObjectKind::Archive),
-            new ObjectStorageOperationResult(ObjectStorageOperationState::Committed, $reference),
+            new ObjectStorageOperationResult(ObjectStorageOperationState::Committed, $reference, CanonicalIdentifier::generate()),
             new ObjectStorageContentScanResult(ObjectStorageContentScanState::Passed, 'scan:01JTEST', 'clean'),
             null,
             $context,
@@ -166,6 +166,96 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
         );
     }
 
+    public function test_reconciliation_appends_evidence_and_snapshot_uses_latest_outcome(): void
+    {
+        $reference = ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST');
+        $context = CanonicalIdentifier::generate();
+        $object = $this->insertObject($reference, $context, 'original', 1);
+        $operation = CanonicalIdentifier::generate();
+        $this->insertVersion($object, $operation, 'uncertain');
+        $repository = new DatabaseObjectStorageMetadataRepository(new class implements ObjectStorageAccessAuthorizer
+        {
+            public function authorize(ObjectStorageAccessRequest $request): void {}
+        });
+
+        $repository->reconcileVersion(
+            $reference,
+            1,
+            new ObjectStorageOperationResult(
+                ObjectStorageOperationState::Committed,
+                $reference,
+                $operation,
+                'provider-version:01JTEST',
+                'provider-evidence:01JTEST',
+            ),
+            $context,
+            CanonicalIdentifier::generate(),
+            'record reconciled provider outcome',
+        );
+
+        $snapshot = $repository->inspect(
+            $reference,
+            $context,
+            CanonicalIdentifier::generate(),
+            'inspect reconciled object',
+        );
+
+        self::assertSame(ObjectStorageOperationState::Committed, $snapshot->latestVersion?->operationState);
+        self::assertSame('provider-version:01JTEST', $snapshot->latestVersion?->versionReference);
+        self::assertSame('provider-evidence:01JTEST', $snapshot->latestVersion?->evidenceReference);
+    }
+
+    public function test_reconciliation_cannot_rewrite_a_terminal_outcome(): void
+    {
+        $reference = ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST');
+        $context = CanonicalIdentifier::generate();
+        $object = $this->insertObject($reference, $context, 'original', 1);
+        $operation = CanonicalIdentifier::generate();
+        $this->insertVersion($object, $operation, 'committed');
+        $repository = new DatabaseObjectStorageMetadataRepository(new class implements ObjectStorageAccessAuthorizer
+        {
+            public function authorize(ObjectStorageAccessRequest $request): void {}
+        });
+
+        $this->expectExceptionMessage('terminal outcome cannot be rewritten');
+
+        $repository->reconcileVersion(
+            $reference,
+            1,
+            new ObjectStorageOperationResult(ObjectStorageOperationState::Rejected, $reference, $operation),
+            $context,
+            CanonicalIdentifier::generate(),
+            'reject terminal rewrite',
+        );
+    }
+
+    public function test_reconciliation_requires_the_exact_operation_identity(): void
+    {
+        $reference = ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST');
+        $context = CanonicalIdentifier::generate();
+        $object = $this->insertObject($reference, $context, 'original', 1);
+        $this->insertVersion($object, CanonicalIdentifier::generate(), 'uncertain');
+        $repository = new DatabaseObjectStorageMetadataRepository(new class implements ObjectStorageAccessAuthorizer
+        {
+            public function authorize(ObjectStorageAccessRequest $request): void {}
+        });
+
+        $this->expectExceptionMessage('operation identity unavailable');
+
+        $repository->reconcileVersion(
+            $reference,
+            1,
+            new ObjectStorageOperationResult(
+                ObjectStorageOperationState::Committed,
+                $reference,
+                CanonicalIdentifier::generate(),
+            ),
+            $context,
+            CanonicalIdentifier::generate(),
+            'reject wrong operation identity',
+        );
+    }
+
     public function test_metadata_snapshot_is_explicitly_non_serving(): void
     {
         $snapshot = new ObjectStorageMetadataSnapshot(
@@ -176,6 +266,7 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
             CanonicalIdentifier::generate(),
             1,
             new ObjectStorageMetadataVersion(
+                CanonicalIdentifier::generate(),
                 CanonicalIdentifier::generate(),
                 1,
                 null,
@@ -202,7 +293,7 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
         CanonicalIdentifier $context,
         string $kind,
         int $currentVersion = 0,
-    ): void {
+    ): CanonicalIdentifier {
         $id = CanonicalIdentifier::generate();
         $now = now();
         DB::table('object_storage_objects')->insert([
@@ -215,6 +306,32 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
             'current_version' => $currentVersion,
             'created_at' => $now,
             'updated_at' => $now,
+        ]);
+
+        return $id;
+    }
+
+    private function insertVersion(
+        CanonicalIdentifier $object,
+        CanonicalIdentifier $operation,
+        string $state,
+    ): void {
+        DB::table('object_storage_versions')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'operation_id' => $operation->value,
+            'object_id' => $object->value,
+            'version' => 1,
+            'file_name' => null,
+            'content_length' => 12,
+            'sha256' => str_repeat('a', 64),
+            'format_version' => 'object.v1',
+            'encrypted' => false,
+            'encryption_key_reference' => null,
+            'operation_state' => $state,
+            'scan_state' => 'passed',
+            'version_reference' => null,
+            'evidence_reference' => 'scan:01JTEST',
+            'created_at' => now(),
         ]);
     }
 

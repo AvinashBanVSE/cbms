@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Storage;
 
+use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 
 /** Non-secret, provider-neutral operation evidence. */
@@ -12,6 +13,7 @@ final readonly class ObjectStorageOperationResult
     public function __construct(
         public ObjectStorageOperationState $state,
         public ObjectStorageReference $reference,
+        public CanonicalIdentifier $operationId,
         public ?string $versionReference = null,
         public ?string $evidenceReference = null,
     ) {

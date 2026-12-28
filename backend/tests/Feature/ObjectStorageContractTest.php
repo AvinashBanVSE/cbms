@@ -102,6 +102,7 @@ final class ObjectStorageContractTest extends TestCase
         $result = new ObjectStorageOperationResult(
             ObjectStorageOperationState::Uncertain,
             ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
+            CanonicalIdentifier::generate(),
             evidenceReference: 'storage-attempt:01JTEST',
         );
 

@@ -14,6 +14,7 @@ final readonly class ObjectStorageMetadataVersion
 {
     public function __construct(
         public CanonicalIdentifier $id,
+        public ?CanonicalIdentifier $operationId,
         public int $number,
         public ?ObjectStorageFileName $fileName,
         public int $contentLength,

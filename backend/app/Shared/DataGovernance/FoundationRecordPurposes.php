@@ -231,7 +231,7 @@ final class FoundationRecordPurposes
         $registry = new RecordPurposeRegistry;
         foreach ([
             ['storage.object', 19, 'provider-neutral object identity, kind and version references', 'created', ['object_storage_objects', 'object_storage_versions']],
-            ['storage.operation', 15, 'bounded storage operation, outcome and uncertainty evidence', 'completed', ['object_storage_versions']],
+            ['storage.operation', 15, 'bounded storage operation, outcome and uncertainty evidence', 'completed', ['object_storage_versions', 'object_storage_operation_reconciliations']],
             ['storage.content_validation', 14, 'non-secret content type, size, filename and scanner evidence', 'created', ['object_storage_versions']],
         ] as [$code, $category, $purpose, $anchor, $tables]) {
             $registry->register(new RecordPurpose(

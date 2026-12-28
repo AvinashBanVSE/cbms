@@ -13,6 +13,15 @@ use App\Shared\Identity\CanonicalIdentifier;
  */
 interface ObjectStorageMetadataRepository
 {
+    public function reconcileVersion(
+        ObjectStorageReference $reference,
+        int $version,
+        ObjectStorageOperationResult $result,
+        CanonicalIdentifier $context,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): void;
+
     /** @return list<ObjectStorageMetadataVersion> */
     public function history(
         ObjectStorageReference $reference,

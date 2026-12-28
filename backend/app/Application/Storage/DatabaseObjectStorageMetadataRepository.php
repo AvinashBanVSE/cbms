@@ -16,6 +16,69 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
 {
     public function __construct(private ObjectStorageAccessAuthorizer $access) {}
 
+    public function reconcileVersion(
+        ObjectStorageReference $reference,
+        int $version,
+        ObjectStorageOperationResult $result,
+        CanonicalIdentifier $context,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): void {
+        if ($version < 1) {
+            throw new InvalidArgumentException('Object storage version unavailable.');
+        }
+        if ($result->reference->key() !== $reference->key()) {
+            throw new InvalidArgumentException('Object storage operation reference mismatch.');
+        }
+        $this->assertReason($reason);
+        $this->access->authorize(new ObjectStorageAccessRequest(
+            $reference, $actor, $context, 'storage.metadata.reconcile'));
+
+        DB::transaction(function () use ($reference, $version, $result, $context, $actor, $reason): void {
+            /** @var object{id:string}|null $object */
+            $object = DB::table('object_storage_objects')
+                ->where('scope', $reference->scope)
+                ->where('stable_reference', $reference->stableId)
+                ->where('context_id', $context->value)
+                ->lockForUpdate()
+                ->first(['id']);
+            if ($object === null) {
+                throw new InvalidArgumentException('Object storage metadata is unavailable.');
+            }
+
+            /** @var object{id:string,operation_id:?string,operation_state:string}|null $storedVersion */
+            $storedVersion = DB::table('object_storage_versions')
+                ->where('object_id', $object->id)
+                ->where('version', $version)
+                ->lockForUpdate()
+                ->first(['id', 'operation_id', 'operation_state']);
+            if ($storedVersion === null || $storedVersion->operation_id === null
+                || $storedVersion->operation_id !== $result->operationId->value) {
+                throw new InvalidArgumentException('Object storage operation identity unavailable.');
+            }
+
+            $latest = $this->latestReconciliation($storedVersion->id);
+            $currentState = $latest?->operation_state ?? $storedVersion->operation_state;
+            if ($currentState !== ObjectStorageOperationState::Uncertain->value
+                && $currentState !== $result->state->value) {
+                throw new InvalidArgumentException('Object storage terminal outcome cannot be rewritten.');
+            }
+
+            DB::table('object_storage_operation_reconciliations')->insert([
+                'id' => CanonicalIdentifier::generate()->value,
+                'version_id' => $storedVersion->id,
+                'operation_id' => $result->operationId->value,
+                'operation_state' => $result->state->value,
+                'version_reference' => $result->versionReference,
+                'evidence_reference' => $result->evidenceReference,
+                'actor_id' => $actor->value,
+                'context_id' => $context->value,
+                'reason' => $reason,
+                'created_at' => now(),
+            ]);
+        }, 3);
+    }
+
     /** @return list<ObjectStorageMetadataVersion> */
     public function history(
         ObjectStorageReference $reference,
@@ -32,12 +95,12 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             ->where('scope', $reference->scope)
             ->where('stable_reference', $reference->stableId)
             ->where('context_id', $context->value)
-            ->first(['id']);
+            ->first(['id', 'current_version']);
         if ($object === null) {
             throw new InvalidArgumentException('Object storage metadata is unavailable.');
         }
 
-        /** @var list<object{id:string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string}> $versions */
+        /** @var list<object{id:string,operation_id:?string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string}> $versions */
         $versions = DB::table('object_storage_versions')
             ->where('object_id', $object->id)
             ->orderBy('version')
@@ -51,7 +114,8 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         }
 
         return array_map(
-            fn (object $version): ObjectStorageMetadataVersion => $this->versionSnapshot($version),
+            fn (object $version): ObjectStorageMetadataVersion => $this->versionSnapshot(
+                $version, $this->latestReconciliation($version->id)),
             $versions,
         );
     }
@@ -76,7 +140,7 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             throw new InvalidArgumentException('Object storage metadata is unavailable.');
         }
 
-        /** @var object{id:string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string}|null $version */
+        /** @var object{id:string,operation_id:?string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string}|null $version */
         $version = DB::table('object_storage_versions')
             ->where('object_id', $object->id)
             ->where('version', (int) $object->current_version)
@@ -92,7 +156,7 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             $object->context_kind,
             CanonicalIdentifier::fromString($object->context_id),
             (int) $object->current_version,
-            $version === null ? null : $this->versionSnapshot($version),
+            $version === null ? null : $this->versionSnapshot($version, $this->latestReconciliation($version->id)),
         );
     }
 
@@ -167,6 +231,7 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             $id = CanonicalIdentifier::generate();
             DB::table('object_storage_versions')->insert([
                 'id' => $id->value,
+                'operation_id' => $operation->operationId->value,
                 'object_id' => $object->id,
                 'version' => $version,
                 'file_name' => $fileName?->value,
@@ -204,11 +269,23 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         }
     }
 
-    /** @param object{id:string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string} $version */
-    private function versionSnapshot(object $version): ObjectStorageMetadataVersion
+    /** @return object{operation_state:string,version_reference:?string,evidence_reference:?string}|null */
+    private function latestReconciliation(string $versionId): ?object
+    {
+        return DB::table('object_storage_operation_reconciliations')
+            ->where('version_id', $versionId)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first(['operation_state', 'version_reference', 'evidence_reference']);
+    }
+
+    /** @param object{id:string,operation_id:?string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string} $version */
+    /** @param object{operation_state:string,version_reference:?string,evidence_reference:?string}|null $reconciliation */
+    private function versionSnapshot(object $version, ?object $reconciliation = null): ObjectStorageMetadataVersion
     {
         return new ObjectStorageMetadataVersion(
             CanonicalIdentifier::fromString((string) $version->id),
+            $version->operation_id === null ? null : CanonicalIdentifier::fromString($version->operation_id),
             (int) $version->version,
             $version->file_name === null ? null : ObjectStorageFileName::fromString($version->file_name),
             (int) $version->content_length,
@@ -216,10 +293,10 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             $version->format_version,
             (bool) $version->encrypted,
             $version->encryption_key_reference,
-            ObjectStorageOperationState::from($version->operation_state),
+            ObjectStorageOperationState::from($reconciliation?->operation_state ?? $version->operation_state),
             ObjectStorageContentScanState::from($version->scan_state),
-            $version->version_reference,
-            $version->evidence_reference,
+            $reconciliation?->version_reference ?? $version->version_reference,
+            $reconciliation?->evidence_reference ?? $version->evidence_reference,
         );
     }
 }
