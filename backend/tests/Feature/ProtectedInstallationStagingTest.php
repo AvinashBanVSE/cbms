@@ -51,6 +51,7 @@ final class ProtectedInstallationStagingTest extends TestCase
     {
         return new ProtectedInstallationStaging(
             new DomainTransactionBoundary(new ExecutionTransaction(new EventRegistry)), $this->authority(),
+            new ExecutionTransaction(new EventRegistry),
         );
     }
 
@@ -97,6 +98,56 @@ final class ProtectedInstallationStagingTest extends TestCase
 
         $this->expectExceptionMessage('Installation staging prerequisites are unavailable.');
         $this->staging()->prepare($input, $verification);
+    }
+
+    public function test_rejected_staging_records_secret_free_audit_without_changing_the_attempt(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-audit', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $owner = CanonicalIdentifier::generate();
+        $input = new InstallationInput(
+            $target,
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
+            'authorized-console', 'Legal name', 'Private Limited', 'Trading name', 'verified-association',
+            [$owner], CanonicalIdentifier::generate(), 'owner@example.test', 'both_required',
+        );
+
+        try {
+            $this->staging()->prepare($input, $verification);
+            self::fail('Rejected staging was admitted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Installation staging prerequisites are unavailable.', $exception->getMessage());
+        }
+
+        $audit = DB::table('mandatory_audit')->where('context_key', $target->value)
+            ->where('event', 'installation.stage')->latest('occurred_at')->first();
+        self::assertNotNull($audit);
+        $facts = json_decode((string) $audit->facts, true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('unavailable', $facts['outcome']);
+        self::assertSame('preparing', $facts['state']);
+        self::assertArrayNotHasKey('secret', $facts);
+        self::assertArrayNotHasKey('verifier_key', $facts);
+        self::assertSame('preparing', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
+        self::assertSame('issued', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
+    }
+
+    public function test_repeated_identical_staging_returns_the_same_plan_without_duplicate_audit(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-replay', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $input = $this->input($target);
+
+        $first = $this->staging()->prepare($input, $verification);
+        $second = $this->staging()->prepare($input, $verification);
+
+        self::assertSame($first->inputFingerprint, $second->inputFingerprint);
+        self::assertSame($first->secretId, $second->secretId);
+        self::assertSame(1, DB::table('mandatory_audit')->where('context_key', $target->value)
+            ->where('event', 'installation.stage')->count());
     }
 
     public function test_staging_rejects_a_target_that_already_has_a_main_portal_identity(): void
@@ -273,6 +324,32 @@ final class ProtectedInstallationStagingTest extends TestCase
 
         $this->expectExceptionMessage('Installation staging reconciliation prerequisites are unavailable.');
         $this->staging()->reconcile($plan, $verification);
+    }
+
+    public function test_rejected_reconciliation_records_secret_free_audit_without_installing(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $key = random_bytes(32);
+        $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-reconcile-audit', $key);
+        $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $plan = $this->staging()->prepare($this->input($target), $verification);
+        $this->attempt()->abort($target, 'operator-1', 'test cleanup', 'abort-reconcile-audit');
+
+        try {
+            $this->staging()->reconcile($plan, $verification);
+            self::fail('Rejected reconciliation was admitted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Installation staging reconciliation prerequisites are unavailable.', $exception->getMessage());
+        }
+
+        $audit = DB::table('mandatory_audit')->where('context_key', $target->value)
+            ->where('event', 'installation.stage-reconcile')->latest('occurred_at')->first();
+        self::assertNotNull($audit);
+        $facts = json_decode((string) $audit->facts, true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('unavailable', $facts['outcome']);
+        self::assertArrayNotHasKey('secret', $facts);
+        self::assertArrayNotHasKey('verifier_key', $facts);
+        self::assertSame(0, DB::table('main_portal_identity')->count());
     }
 
     public function test_reconciliation_rejects_tampered_or_stale_plan(): void
