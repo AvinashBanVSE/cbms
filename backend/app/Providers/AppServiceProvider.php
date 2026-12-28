@@ -100,6 +100,8 @@ use App\Application\Storage\ObjectStorageContentScanner;
 use App\Application\Storage\DatabaseObjectStorageMetadataRepository;
 use App\Application\Storage\ObjectStorageMetadataRepository;
 use App\Application\Storage\FailClosedObjectStorageUsageReader;
+use App\Application\Storage\DatabaseObjectStorageLogicalFileUsageReader;
+use App\Application\Storage\ObjectStorageLogicalFileUsageReader;
 use App\Application\Storage\ObjectStorageUsageReader;
 use App\Shared\Configuration\TypedConfiguration;
 use App\Shared\DataGovernance\DataElementRegistry;
@@ -238,6 +240,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ObjectStorageContentScanner::class, FailClosedObjectStorageContentScanner::class);
         $this->app->bind(ObjectStorageAccessAuthorizer::class, FailClosedObjectStorageAccessAuthorizer::class);
         $this->app->bind(ObjectStorageMetadataRepository::class, DatabaseObjectStorageMetadataRepository::class);
+        // File-byte attribution is implemented, but its access boundary still
+        // resolves to the fail-closed authorizer until the storage capability
+        // is independently qualified. Combined usage remains fail-closed until
+        // an approved logical database-byte reader exists.
+        $this->app->bind(ObjectStorageLogicalFileUsageReader::class, DatabaseObjectStorageLogicalFileUsageReader::class);
         $this->app->bind(ObjectStorageUsageReader::class, FailClosedObjectStorageUsageReader::class);
     }
 
