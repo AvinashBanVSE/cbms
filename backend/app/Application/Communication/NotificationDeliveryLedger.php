@@ -45,7 +45,7 @@ final class NotificationDeliveryLedger
 
             return;
         }
-        $this->validateIntentBinding($intent, $occurrence, $policyVersion);
+        $this->validateIntentBinding($intent, $occurrence, $policyVersion, $purpose);
         if (DB::table('communication_notification_deliveries')->where('id', $delivery->value)->exists()) {
             throw new InvalidArgumentException('Notification delivery identity already exists.');
         }
@@ -519,7 +519,7 @@ final class NotificationDeliveryLedger
     }
 
     private function validateIntentBinding(?CanonicalIdentifier $intent, ?CanonicalIdentifier $occurrence,
-        ?CanonicalIdentifier $policyVersion): void
+        ?CanonicalIdentifier $policyVersion, string $purpose): void
     {
         if ($intent === null) {
             return;
@@ -530,7 +530,8 @@ final class NotificationDeliveryLedger
         $row = DB::table('communication_notification_intents')->where('id', $intent->value)
             ->lockForUpdate()->first();
         if ($row === null || $row->state !== NotificationIntentState::Processing->value
-            || $row->occurrence_id !== $occurrence->value || $row->policy_version_id !== $policyVersion->value) {
+            || $row->occurrence_id !== $occurrence->value || $row->policy_version_id !== $policyVersion->value
+            || $row->purpose !== $purpose) {
             throw new InvalidArgumentException('Processing notification intent binding is unavailable.');
         }
     }
@@ -544,7 +545,8 @@ final class NotificationDeliveryLedger
             ->lockForUpdate()->first();
         if ($intent === null || $intent->state !== NotificationIntentState::Completed->value
             || $intent->occurrence_id !== $delivery->source_occurrence_id
-            || $intent->policy_version_id !== $delivery->policy_version_id) {
+            || $intent->policy_version_id !== $delivery->policy_version_id
+            || $intent->purpose !== $delivery->purpose) {
             throw new InvalidArgumentException('Completed notification intent binding is unavailable.');
         }
     }

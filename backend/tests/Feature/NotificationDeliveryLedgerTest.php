@@ -113,6 +113,33 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_delivery_materialization_rejects_a_mismatched_intent_purpose(): void
+    {
+        $timing = new NotificationTimingLedger();
+        $ledger = new NotificationDeliveryLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($timing, $ledger, $occurrence, $intent, $policy, $delivery, $actor): void {
+            $timing->materializeOccurrence($occurrence, $policy, 'purpose-binding-schedule-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $actor,
+                'materialize purpose binding occurrence');
+            $timing->claimOccurrence($occurrence, $actor, CarbonImmutable::now()->addMinute(),
+                'claim purpose binding occurrence');
+            $timing->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'purpose-binding-intent-key', $actor, 'materialize purpose binding intent');
+            $timing->claimIntent($intent, $actor, CarbonImmutable::now()->addMinute(),
+                'claim purpose binding intent');
+            $ledger->materializePending($delivery, $occurrence, $policy, 'recipient-reference',
+                'account.communication', 'email', 'purpose-binding-delivery-key', CarbonImmutable::now()->addHour(),
+                $actor, 'reject mismatched intent purpose', $intent);
+        });
+    }
+
     public function test_pending_delivery_expires_only_after_its_validity_boundary(): void
     {
         $ledger = new NotificationDeliveryLedger();
