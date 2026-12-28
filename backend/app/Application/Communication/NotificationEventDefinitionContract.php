@@ -168,6 +168,22 @@ final readonly class NotificationEventDefinitionContract
         }
     }
 
+    /** Validate only registered condition facts; missing keys remain distinguishable to the evaluator. */
+    /** @param array<string,mixed> $facts */
+    public function validateConditionFacts(string $purpose, array $facts): void
+    {
+        if (array_is_list($facts) || self::containsProtectedKey($facts)) {
+            throw new InvalidArgumentException('Notification condition facts are unavailable.');
+        }
+        foreach ($facts as $field => $value) {
+            if (! is_string($field) || ! in_array($field, $this->conditionFields, true)
+                || ! isset($this->fields[$field]) || ! in_array($purpose, $this->fields[$field]['allowed_purposes'], true)
+                || ($value !== null && ! self::accepts($this->fields[$field]['type'], $value))) {
+                throw new InvalidArgumentException('Notification condition facts are unavailable.');
+            }
+        }
+    }
+
     private static function identifier(string $value, string $label): string
     {
         if (preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $value) !== 1) {
