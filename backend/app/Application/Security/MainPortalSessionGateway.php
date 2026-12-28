@@ -49,6 +49,33 @@ final readonly class MainPortalSessionGateway implements MainPortalSessionGatewa
         );
     }
 
+    /** @return list<array{id: string, client?: string}> */
+    public function restrictedAdmissionOptions(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+    ): array {
+        $this->installation->resolve($target, $ingress, $account);
+
+        return $this->sessions->restrictedSelection($account, $flow, $secret);
+    }
+
+    /** @return array{id: string, secret: string} */
+    public function completeRestrictedAdmission(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+        CanonicalIdentifier $selectedSession,
+    ): array {
+        $this->installation->resolve($target, $ingress, $account);
+
+        return $this->sessions->admitAfterSelection($account, $flow, $secret, $selectedSession);
+    }
+
     public function logout(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,

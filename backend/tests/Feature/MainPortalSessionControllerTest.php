@@ -48,6 +48,40 @@ final class MainPortalSessionControllerTest extends TestCase
         ])->assertOk()->assertJson(['secret' => 'session-secret']);
     }
 
+    public function test_restricted_admission_routes_list_and_complete_only_through_the_gateway(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $flow = CanonicalIdentifier::generate();
+        $selected = CanonicalIdentifier::generate();
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 3);
+        $this->app->instance(TrustedIngressProvider::class, new class($ingress) implements TrustedIngressProvider
+        {
+            public function __construct(private readonly CanonicalIngress $ingress) {}
+
+            public function resolve(Request $request): CanonicalIngress
+            {
+                return $this->ingress;
+            }
+        });
+        $gateway = $this->createMock(MainPortalSessionGatewayContract::class);
+        $gateway->expects(self::once())->method('restrictedAdmissionOptions')->with(
+            $target, $ingress, $account, $flow, 'restricted-flow-secret',
+        )->willReturn([['id' => $selected->value, 'client' => 'web']]);
+        $gateway->expects(self::once())->method('completeRestrictedAdmission')->with(
+            $target, $ingress, $account, $flow, 'restricted-flow-secret', $selected,
+        )->willReturn(['id' => CanonicalIdentifier::generate()->value, 'secret' => 'session-secret']);
+        $this->app->instance(MainPortalSessionGatewayContract::class, $gateway);
+
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/session/restricted-admission/options', [
+            'account' => $account->value, 'flow' => $flow->value, 'secret' => 'restricted-flow-secret',
+        ])->assertOk()->assertExactJson(['sessions' => [['id' => $selected->value, 'client' => 'web']]]);
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/session/restricted-admission/complete', [
+            'account' => $account->value, 'flow' => $flow->value,
+            'secret' => 'restricted-flow-secret', 'selected_session' => $selected->value,
+        ])->assertOk()->assertJsonPath('secret', 'session-secret');
+    }
+
     public function test_protected_logout_and_own_session_routes_use_the_same_gateway_boundary(): void
     {
         $target = CanonicalIdentifier::generate();

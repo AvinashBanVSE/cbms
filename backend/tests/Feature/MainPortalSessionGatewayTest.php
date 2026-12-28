@@ -161,6 +161,31 @@ final class MainPortalSessionGatewayTest extends TestCase
         );
     }
 
+    public function test_restricted_admission_selection_uses_the_installed_main_binding(): void
+    {
+        $fixture = $this->installedMain();
+        $ingress = CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 1);
+        $flow = CanonicalIdentifier::generate();
+        $selected = CanonicalIdentifier::generate();
+        $issued = ['id' => CanonicalIdentifier::generate()->value, 'secret' => 'new-session-secret'];
+        $options = [['id' => $selected->value, 'client' => 'web']];
+        $ledger = $this->createMock(MainPortalSessionOperations::class);
+        $ledger->expects(self::once())->method('restrictedSelection')->with(
+            $fixture['account'], $flow, 'restricted-flow-secret',
+        )->willReturn($options);
+        $ledger->expects(self::once())->method('admitAfterSelection')->with(
+            $fixture['account'], $flow, 'restricted-flow-secret', $selected,
+        )->willReturn($issued);
+        $gateway = new MainPortalSessionGateway($ledger, new MainPortalInstallationAccess);
+
+        self::assertSame($options, $gateway->restrictedAdmissionOptions(
+            $fixture['target'], $ingress, $fixture['account'], $flow, 'restricted-flow-secret',
+        ));
+        self::assertSame($issued, $gateway->completeRestrictedAdmission(
+            $fixture['target'], $ingress, $fixture['account'], $flow, 'restricted-flow-secret', $selected,
+        ));
+    }
+
     public function test_gateway_fails_closed_for_non_platform_or_uninstalled_target(): void
     {
         $ledger = $this->createMock(MainPortalSessionOperations::class);

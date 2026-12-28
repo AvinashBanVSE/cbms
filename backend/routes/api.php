@@ -25,6 +25,8 @@ Route::prefix('v1')->group(function (): void {
 
     Route::prefix('main-portal/{target}/session')->group(function (): void {
         Route::post('/login', [MainPortalSessionController::class, 'login']);
+        Route::post('/restricted-admission/options', [MainPortalSessionController::class, 'restrictedAdmissionOptions']);
+        Route::post('/restricted-admission/complete', [MainPortalSessionController::class, 'completeRestrictedAdmission']);
         Route::post('/logout', [MainPortalSessionController::class, 'logout']);
         Route::post('/owner', [MainPortalSessionController::class, 'owner']);
         Route::post('/own', [MainPortalSessionController::class, 'ownSessions']);

@@ -25,6 +25,25 @@ interface MainPortalSessionGatewayContract
         bool $requestRestrictedAdmission = false,
     ): array;
 
+    /** @return list<array{id: string, client?: string}> */
+    public function restrictedAdmissionOptions(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+    ): array;
+
+    /** @return array{id: string, secret: string} */
+    public function completeRestrictedAdmission(
+        CanonicalIdentifier $target,
+        CanonicalIngress $ingress,
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+        CanonicalIdentifier $selectedSession,
+    ): array;
+
     public function logout(
         CanonicalIdentifier $target,
         CanonicalIngress $ingress,

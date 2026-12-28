@@ -22,6 +22,21 @@ interface MainPortalSessionOperations
         bool $requestRestrictedAdmission = false,
     ): array;
 
+    /** @return list<array{id: string, client?: string}> */
+    public function restrictedSelection(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+    ): array;
+
+    /** @return array{id: string, secret: string} */
+    public function admitAfterSelection(
+        CanonicalIdentifier $account,
+        CanonicalIdentifier $flow,
+        #[SensitiveParameter] string $secret,
+        CanonicalIdentifier $selectedSession,
+    ): array;
+
     public function logout(
         CanonicalIdentifier $account,
         CanonicalIdentifier $id,
