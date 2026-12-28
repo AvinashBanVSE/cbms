@@ -435,14 +435,17 @@ final class SessionLedger implements MainPortalSessionOperations
             });
     }
 
-    private function recordOthersSessionsLogout(CanonicalIdentifier $account, CanonicalIdentifier $session): void
+    /** @param list<string> $targets */
+    private function recordOthersSessionsLogout(CanonicalIdentifier $account, CanonicalIdentifier $session, array $targets): void
     {
         $events = app(EventRegistry::class);
         SecurityEventContracts::register($events);
         $execution = new ExecutionTransaction($events);
+        sort($targets, SORT_STRING);
         $fingerprint = hash('sha256', json_encode([
             'account' => $account->value,
             'session' => $session->value,
+            'targets' => $targets,
         ], JSON_THROW_ON_ERROR));
         $execution->execute('security', SecurityEventContracts::SESSIONS_LOGGED_OUT_OTHERS, $account->value,
             $session->value, $fingerprint, $account->value,
@@ -750,12 +753,19 @@ final class SessionLedger implements MainPortalSessionOperations
                 return false;
             }
 
-            $at = now();
-            $affected = $this->activeSessions($account)->where('id', '<>', $current->value)->update([
-                'state' => 'Logged Out', 'end_reason' => 'Holder logout others', 'ended_at' => $at,
-            ]);
-            if ($affected > 0) {
-                $this->recordOthersSessionsLogout($account, $current);
+            $targets = [];
+            foreach ($this->activeSessions($account)->where('id', '<>', $current->value)->pluck('id')->all() as $target) {
+                if (! is_string($target)) {
+                    throw new InvalidArgumentException('Session target rejected.');
+                }
+                $targets[] = $target;
+            }
+            if ($targets !== []) {
+                $at = now();
+                $this->activeSessions($account)->whereIn('id', $targets)->update([
+                    'state' => 'Logged Out', 'end_reason' => 'Holder logout others', 'ended_at' => $at,
+                ]);
+                $this->recordOthersSessionsLogout($account, $current, $targets);
             }
 
             return true;
