@@ -138,6 +138,45 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_prepare_attempt_rejects_a_claimed_delivery_after_its_validity_boundary(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'expired-prepare-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize expired prepare delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim prepare boundary delivery');
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+                ->update(['valid_until' => CarbonImmutable::now()->subMinute()]);
+            $ledger->prepareAttempt($delivery, 2, $actor, 'reject expired prepare attempt');
+        });
+    }
+
+    public function test_begin_attempt_rejects_a_prepared_delivery_after_its_validity_boundary(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'expired-begin-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize expired begin delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim begin boundary delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare begin boundary attempt');
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+                ->update(['valid_until' => CarbonImmutable::now()->subMinute()]);
+            $ledger->beginAttempt($attempt, 1, $actor, 'reject expired begin attempt');
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();

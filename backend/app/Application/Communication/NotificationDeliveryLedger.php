@@ -149,7 +149,9 @@ final class NotificationDeliveryLedger
         $row = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
             ->lockForUpdate()->first();
         if ($row === null || $row->state !== NotificationDeliveryState::Processing->value
-            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedDeliveryRevision) {
+            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedDeliveryRevision
+            || ($row->valid_until !== null
+                && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now())) {
             throw new InvalidArgumentException('Processing notification delivery is unavailable or stale.');
         }
         $this->validateRouteBinding($row, $route);
@@ -191,8 +193,11 @@ final class NotificationDeliveryLedger
             || $row->state !== NotificationDeliveryAttemptState::Prepared->value) {
             throw new InvalidArgumentException('Prepared notification attempt is unavailable or stale.');
         }
-        if (! DB::table('communication_notification_deliveries')->where('id', $row->delivery_id)
-            ->where('state', NotificationDeliveryState::Processing->value)->lockForUpdate()->exists()) {
+        $delivery = DB::table('communication_notification_deliveries')->where('id', $row->delivery_id)
+            ->lockForUpdate()->first();
+        if ($delivery === null || $delivery->state !== NotificationDeliveryState::Processing->value
+            || ($delivery->valid_until !== null
+                && CarbonImmutable::parse((string) $delivery->valid_until)->lessThanOrEqualTo(CarbonImmutable::now()))) {
             throw new InvalidArgumentException('Processing notification delivery is unavailable.');
         }
         $revision = $expectedRevision + 1;
