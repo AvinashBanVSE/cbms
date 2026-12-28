@@ -8,6 +8,8 @@ use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Communication\NotificationEventCatalogueStore;
 use App\Application\Communication\NotificationEventDefinitionContract;
 use App\Application\Communication\NotificationEventDefinitionState;
+use App\Application\Communication\NotificationEventOccurrenceStore;
+use Carbon\CarbonImmutable;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -135,6 +137,57 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
             self::assertTrue(true);
         }
         self::assertSame(0, DB::table('communication_event_definitions')->count());
+    }
+
+    public function test_committed_occurrence_is_bound_to_active_definition_and_replay_is_idempotent(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $event = $catalogue->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $this->contract(), $actor, 'register owner event');
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'event definition reviewed'], $actor, 'activate reviewed event');
+        $occurrences = new NotificationEventOccurrenceStore($this);
+        $occurrence = CanonicalIdentifier::generate();
+        $when = CarbonImmutable::parse('2027-01-03T10:00:00+00:00');
+        $context = ['type' => 'main', 'reference' => CanonicalIdentifier::generate()->value];
+        $payload = ['owner_id' => CanonicalIdentifier::generate()->value, 'account_name' => 'Example'];
+        self::assertSame($occurrence->value, $occurrences->recordCommitted($occurrence, $event, 2,
+            'account.security', $context, $payload, $when, 'success', 'account-1', 'corr-1', null,
+            'operation-1', $actor, 'record committed owner event')->value);
+        self::assertSame($occurrence->value, $occurrences->recordCommitted($occurrence, $event, 2,
+            'account.security', $context, $payload, $when, 'success', 'account-1', 'corr-1', null,
+            'operation-1', $actor, 'replay committed owner event')->value);
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        self::assertSame(['notification_event_definitions.register', 'notification_event_definitions.activate',
+            'notification_event_occurrences.record_committed'], $this->operations);
+    }
+
+    public function test_occurrence_rejects_inactive_definition_missing_required_payload_and_conflicting_replay(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $event = $catalogue->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $this->contract(), $actor, 'register owner event');
+        $occurrences = new NotificationEventOccurrenceStore($this);
+        $occurrence = CanonicalIdentifier::generate();
+        $context = ['type' => 'main', 'reference' => 'main-1'];
+        try {
+            $occurrences->recordCommitted($occurrence, $event, 1, 'account.security', $context, [],
+                CarbonImmutable::now(), 'success', null, null, null, null, $actor, 'inactive event');
+            self::fail('An occurrence was recorded for an inactive definition.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification event occurrence definition is unavailable.', $exception->getMessage());
+        }
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'event definition reviewed'], $actor, 'activate reviewed event');
+        try {
+            $occurrences->recordCommitted($occurrence, $event, 2, 'account.security', $context, [],
+                CarbonImmutable::now(), 'success', null, null, null, null, $actor, 'missing owner payload');
+            self::fail('An occurrence without a required field was recorded.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Event occurrence payload is unavailable.', $exception->getMessage());
+        }
     }
 
     private function contract(): NotificationEventDefinitionContract

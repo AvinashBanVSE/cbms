@@ -91,6 +91,38 @@ final readonly class NotificationEventDefinitionContract
         }
     }
 
+    /** Validate the minimal event-time contract before durable occurrence capture. */
+    /** @param array<string,mixed> $context
+     * @param array<string,mixed> $payload
+     */
+    public function validateOccurrence(string $purpose, array $context, array $payload): void
+    {
+        if (! in_array($purpose, $this->purposes, true) || array_is_list($context)
+            || ! is_string($context['type'] ?? null) || ! in_array($context['type'], $this->contexts, true)
+            || ! is_string($context['reference'] ?? null) || trim($context['reference']) === ''
+            || mb_strlen($context['reference']) > 150 || self::containsProtectedKey($context)) {
+            throw new InvalidArgumentException('Event occurrence context is unavailable.');
+        }
+        if (array_is_list($payload) || self::containsProtectedKey($payload)) {
+            throw new InvalidArgumentException('Event occurrence payload is unavailable.');
+        }
+        foreach ($payload as $name => $value) {
+            if (! is_string($name) || ! isset($this->fields[$name])) {
+                throw new InvalidArgumentException('Event occurrence payload is unavailable.');
+            }
+            $field = $this->fields[$name];
+            if (! in_array($purpose, $field['allowed_purposes'], true) || ! self::accepts($field['type'], $value)) {
+                throw new InvalidArgumentException('Event occurrence payload is unavailable.');
+            }
+        }
+        foreach ($this->fields as $name => $field) {
+            if ($field['required'] && (! array_key_exists($name, $payload)
+                || ! in_array($purpose, $field['allowed_purposes'], true))) {
+                throw new InvalidArgumentException('Event occurrence payload is unavailable.');
+            }
+        }
+    }
+
     /** @param array<string,mixed> $value */
     public static function fromArray(array $value): self
     {
@@ -223,6 +255,19 @@ final readonly class NotificationEventDefinitionContract
         }
 
         return $value;
+    }
+
+    private static function accepts(string $type, mixed $value): bool
+    {
+        return match ($type) {
+            'boolean' => is_bool($value),
+            'integer', 'duration' => is_int($value),
+            'decimal', 'monetary' => (is_int($value) || (is_string($value)
+                && preg_match('/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/D', $value) === 1)),
+            'text', 'enum', 'date', 'datetime', 'uuid', 'reference' => is_string($value),
+            'collection' => is_array($value),
+            default => false,
+        };
     }
 
     /** @return array<array-key,mixed> */
