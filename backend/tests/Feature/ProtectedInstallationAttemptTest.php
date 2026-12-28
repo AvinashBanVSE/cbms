@@ -8,6 +8,7 @@ use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
+use App\Application\Installation\InstallationAttempt;
 use App\Application\Installation\ProtectedConsoleAuthority;
 use App\Application\Installation\ProtectedConsolePurpose;
 use App\Application\Installation\ProtectedInstallationAttempt;
@@ -42,6 +43,22 @@ final class ProtectedInstallationAttemptTest extends TestCase
             $authority,
             new HmacDeploymentSecretVerifier,
         );
+    }
+
+    private function openOwnerSetup(CanonicalIdentifier $target, InstallationAttempt $attempt): void
+    {
+        DB::table('installation_owner_setups')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'target_id' => $target->value,
+            'secret_id' => $attempt->secretId,
+            'generation' => $attempt->generation,
+            'account_id' => CanonicalIdentifier::generate()->value,
+            'fingerprint' => str_repeat('a', 64),
+            'mode' => 'both_required',
+            'session_verifier' => str_repeat('b', 64),
+            'expires_at' => $attempt->expiresAt,
+            'created_at' => now(),
+        ]);
     }
 
     public function test_begin_issues_one_non_reversible_secret_and_records_non_secret_audit(): void
@@ -142,6 +159,7 @@ final class ProtectedInstallationAttemptTest extends TestCase
     {
         $target = CanonicalIdentifier::generate();
         $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', random_bytes(32));
+        $this->openOwnerSetup($target, $attempt);
         $key = random_bytes(32);
         for ($i = 0; $i < 5; $i++) {
             try {
@@ -154,6 +172,9 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $this->assertSame('revoked', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
         $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
         $this->assertNotNull(DB::table('installation_controls')->where('target_id', $target->value)->value('blocked_until'));
+        $setup = DB::table('installation_owner_setups')->where('secret_id', $attempt->secretId)->sole();
+        $this->assertNotNull($setup->closed_at);
+        $this->assertNull($setup->session_verifier);
     }
 
     public function test_expiry_is_terminal_and_cleans_preparing_state(): void
@@ -161,6 +182,7 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $target = CanonicalIdentifier::generate();
         $key = random_bytes(32);
         $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key, 1);
+        $this->openOwnerSetup($target, $attempt);
 
         CarbonImmutable::setTestNow($attempt->expiresAt->addSecond());
         try {
@@ -175,6 +197,9 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $this->assertSame('expired', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
         $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
         $this->assertNull(DB::table('installation_controls')->where('target_id', $target->value)->value('operator_reference'));
+        $setup = DB::table('installation_owner_setups')->where('secret_id', $attempt->secretId)->sole();
+        $this->assertNotNull($setup->closed_at);
+        $this->assertNull($setup->session_verifier);
     }
 
     public function test_valid_secret_can_be_verified_and_abort_cleans_only_preparing_attempt(): void
@@ -183,6 +208,7 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $key = random_bytes(32);
         $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key);
         $verification = $this->attempt()->verify($target, 'operator-1', $attempt->secret, $key);
+        $this->openOwnerSetup($target, $attempt);
 
         $this->assertSame($attempt->secretId, $verification->secretId);
         $this->assertSame($attempt->generation, $verification->generation);
@@ -191,6 +217,9 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
         $this->assertSame('revoked', DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('state'));
         $this->assertNull(DB::table('deployment_secrets')->where('id', $attempt->secretId)->value('verifier_reference'));
+        $setup = DB::table('installation_owner_setups')->where('secret_id', $attempt->secretId)->sole();
+        $this->assertNotNull($setup->closed_at);
+        $this->assertNull($setup->session_verifier);
         $this->assertSame($auditCount + 1, DB::table('mandatory_audit')->where('context_key', $target->value)->count());
         $abortAudit = DB::table('mandatory_audit')->where('context_key', $target->value)->where('event', 'installation.abort')->first();
         $this->assertNotNull($abortAudit);
@@ -249,6 +278,7 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $target = CanonicalIdentifier::generate();
         $key = random_bytes(32);
         $attempt = $this->attempt()->begin($target, 'operator-1', 'authorized isolated test', 'request-1', $key, 1);
+        $this->openOwnerSetup($target, $attempt);
         CarbonImmutable::setTestNow($attempt->expiresAt->addSecond());
 
         $this->attempt()->reconcileExpired($target, 'operator-1', 'expired test cleanup', 'reconcile-request-1');
@@ -259,6 +289,9 @@ final class ProtectedInstallationAttemptTest extends TestCase
         $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target->value)->value('state'));
         $this->assertNull(DB::table('installation_controls')->where('target_id', $target->value)->value('operator_reference'));
         $this->assertSame(0, DB::table('main_portal_identity')->count());
+        $setup = DB::table('installation_owner_setups')->where('secret_id', $attempt->secretId)->sole();
+        $this->assertNotNull($setup->closed_at);
+        $this->assertNull($setup->session_verifier);
         $audit = DB::table('mandatory_audit')->where('context_key', $target->value)
             ->where('event', 'installation.reconcile-expired')->first();
         $this->assertNotNull($audit);

@@ -206,6 +206,7 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                         DB::table('deployment_secrets')->where('id', $row->id)->update([
                             'state' => 'expired', 'verifier_reference' => null,
                         ]);
+                        InstallationOwnerRecords::closeForAttempt($target, $row->id, (int) $row->generation);
                         DB::table('installation_controls')->where('target_id', $target->value)->update([
                             'state' => 'uninitialized', 'operator_reference' => null, 'updated_at' => $now,
                         ]);
@@ -219,6 +220,7 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                             DB::table('deployment_secrets')->where('id', $row->id)->update([
                                 'state' => 'revoked', 'verifier_reference' => null, 'wrong_attempts' => 5,
                             ]);
+                            InstallationOwnerRecords::closeForAttempt($target, $row->id, (int) $row->generation);
                             DB::table('installation_controls')->where('target_id', $target->value)->update([
                                 'state' => 'uninitialized', 'operator_reference' => null,
                                 'blocked_until' => $now->addHour(), 'updated_at' => $now,
@@ -311,9 +313,14 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                             'state' => $control === null ? 'uninitialized' : $control->state,
                         ]);
                     }
-                    DB::table('deployment_secrets')->where('target_id', $target->value)->where('state', 'issued')->update([
-                        'state' => 'revoked', 'verifier_reference' => null,
-                    ]);
+                    $secret = DB::table('deployment_secrets')->where('target_id', $target->value)
+                        ->where('state', 'issued')->lockForUpdate()->first(['id', 'generation']);
+                    if ($secret !== null) {
+                        DB::table('deployment_secrets')->where('id', $secret->id)->update([
+                            'state' => 'revoked', 'verifier_reference' => null,
+                        ]);
+                        InstallationOwnerRecords::closeForAttempt($target, $secret->id, (int) $secret->generation);
+                    }
                     DB::table('installation_controls')->where('target_id', $target->value)->update([
                         'state' => 'uninitialized', 'operator_reference' => null, 'installed_at' => null, 'updated_at' => $now,
                     ]);
@@ -379,6 +386,7 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                     DB::table('deployment_secrets')->where('id', $secret->id)->update([
                         'state' => 'expired', 'verifier_reference' => null,
                     ]);
+                    InstallationOwnerRecords::closeForAttempt($target, $secret->id, (int) $secret->generation);
                     DB::table('installation_controls')->where('target_id', $target->value)->update([
                         'state' => 'uninitialized', 'operator_reference' => null, 'installed_at' => null, 'updated_at' => $now,
                     ]);

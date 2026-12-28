@@ -52,4 +52,22 @@ final class InstallationOwnerRecords
             'password_ciphertext' => null,
         ];
     }
+
+    /**
+     * Invalidate every still-open setup bound to one terminal installation
+     * attempt. An operator action for one attempt must not close a newer
+     * replacement setup.
+     */
+    public static function closeForAttempt(
+        CanonicalIdentifier $target,
+        string $secretId,
+        int $generation,
+    ): void {
+        DB::table('installation_owner_setups')
+            ->where('target_id', $target->value)
+            ->where('secret_id', $secretId)
+            ->where('generation', $generation)
+            ->whereNull('closed_at')
+            ->update(self::erase());
+    }
 }
