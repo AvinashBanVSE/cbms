@@ -19,6 +19,7 @@ use App\Application\Communication\RecoveryNoticeAttemptLedger;
 use App\Application\Communication\RecoveryNoticeProviderAccess;
 use App\Application\Communication\FailClosedRecoveryNoticeProviderAccess;
 use App\Application\Communication\RecoveryNoticeProviderOutcomeAuditor;
+use App\Application\Communication\RecoveryNoticeProviderWorker;
 use App\Application\Communication\RuntimeProviderEmailCredentialResolver;
 use App\Application\Communication\SmtpEmailProviderAdapter;
 use App\Application\Communication\SymfonySmtpEmailTransportFactory;
@@ -136,6 +137,9 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(RecoveryNoticeDispatchAdmission::class),
                 $app->make(RecoveryNoticeProviderOutcomeAuditor::class),
             ));
+        // The worker is composable, but its default provider access remains
+        // fail-closed until an independently qualified runtime binding exists.
+        $this->app->singleton(RecoveryNoticeProviderWorker::class);
         $this->app->bind(ProviderEmailCredentialResolver::class, RuntimeProviderEmailCredentialResolver::class);
         $this->app->bind(TrustedIngressProvider::class, RequestAttributeTrustedIngressProvider::class);
         $this->app->bind(ProtectedConsoleAuthority::class, RequestAttributeProtectedConsoleAuthority::class);
