@@ -348,6 +348,36 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_controlled_retry_expires_delivery_instead_of_requeueing_past_its_validity_boundary(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'expired-controlled-retry-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize expired controlled retry delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim expired controlled retry delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare expired controlled retry attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin expired controlled retry attempt');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::ConfirmedRejected, $actor,
+                'close expired controlled retry attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderRejected,
+                'expired-controlled-retry-rejection', 'provider-message-expired', CarbonImmutable::now(), $actor,
+                'record expired controlled retry rejection');
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+                ->update(['valid_until' => CarbonImmutable::now()->subMinute()]);
+
+            self::assertSame(3, $ledger->requeueAfterDefiniteOutcome($delivery, 2, $actor,
+                'expire controlled retry after validity boundary'));
+            self::assertSame(NotificationDeliveryState::Expired->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+        });
+    }
+
     public function test_controlled_retry_rejects_conflicting_terminal_evidence(): void
     {
         $ledger = new NotificationDeliveryLedger();

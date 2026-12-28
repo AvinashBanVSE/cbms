@@ -432,7 +432,12 @@ final class NotificationDeliveryLedger
             throw new InvalidArgumentException('Conflicting notification delivery evidence requires reconciliation.');
         }
 
-        return $this->transitionDeliveryLocked($row, NotificationDeliveryState::Pending, $actor, $reason);
+        $next = $row->valid_until !== null
+            && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now())
+            ? NotificationDeliveryState::Expired
+            : NotificationDeliveryState::Pending;
+
+        return $this->transitionDeliveryLocked($row, $next, $actor, $reason);
     }
 
     public function releaseExpiredClaim(
