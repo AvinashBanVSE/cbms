@@ -49,6 +49,19 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         $this->resumeDelivery($plan, 'installation.temporary');
     }
 
+    /** Resume every already-persisted private delivery after an interrupted setup request. */
+    public function resumeForOwnerChannel(InstallationStagingPlan $plan): void
+    {
+        if ($this->existingSession($plan) === null) {
+            throw new InvalidArgumentException('Protected owner setup unavailable.');
+        }
+        $this->resumeDelivery($plan, 'installation.session');
+        $this->resumeDelivery($plan, 'installation.temporary');
+        if ($this->hasPendingTotpDelivery($plan)) {
+            $this->resumeDelivery($plan, 'installation.totp');
+        }
+    }
+
     /** Resume one pending private delivery with its stable channel idempotency reference. */
     public function resumeDelivery(InstallationStagingPlan $plan, string $purpose): void
     {
@@ -410,6 +423,21 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
 
         return DB::transaction(function () use ($plan, $session): bool {
             return is_string($this->session($plan, $session)->seed_ciphertext ?? null);
+        });
+    }
+
+    private function hasPendingTotpDelivery(InstallationStagingPlan $plan): bool
+    {
+        $this->independent();
+
+        return DB::transaction(function () use ($plan): bool {
+            $this->lockPlan($plan);
+            $row = InstallationOwnerRecords::current($plan);
+
+            return $row->totp_delivered_at === null
+                && $row->totp_enrolled_at === null
+                && is_string($row->seed_ciphertext ?? null)
+                && is_string($row->totp_delivery_reference ?? null);
         });
     }
 

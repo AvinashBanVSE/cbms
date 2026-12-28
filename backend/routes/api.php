@@ -61,6 +61,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/stage', [ProtectedConsoleInstallationController::class, 'stage']);
         Route::post('/stage-and-reconcile', [ProtectedConsoleInstallationController::class, 'stageAndReconcile']);
         Route::post('/owner-setup/begin', [ProtectedConsoleInstallationController::class, 'ownerBegin']);
+        Route::post('/owner-setup/resume', [ProtectedConsoleInstallationController::class, 'ownerResume']);
         Route::post('/owner-setup/status', [ProtectedConsoleInstallationController::class, 'ownerStatus']);
         Route::post('/owner-setup/send-otp', [ProtectedConsoleInstallationController::class, 'ownerSendOtp']);
         Route::post('/owner-setup/prove', [ProtectedConsoleInstallationController::class, 'ownerProve']);

@@ -537,6 +537,48 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
         ])->assertJsonMissingPath('session')->assertJsonMissingPath('password')->assertJsonMissingPath('seed');
     }
 
+    public function test_owner_setup_resume_route_retries_persisted_private_delivery_without_disclosing_material(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $owner = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $verification = new InstallationSecretVerification($target, CanonicalIdentifier::generate()->value, 2, 'qualified-operator');
+        $plan = new InstallationStagingPlan(
+            $target, $verification->secretId, 2, 'qualified-operator',
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
+            'console-authorization', 'Example Legal', 'Private Limited', 'Example Trading',
+            'association-01', [$owner], $account, 'owner@example.test', 'both_required',
+            hash('sha256', 'installation-input'),
+        );
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->expects(self::once())->method('verify')->willReturn($verification);
+        $staging = $this->createMock(ProtectedInstallationStagingContract::class);
+        $staging->expects(self::once())->method('prepare')->willReturn($plan);
+        $ownerSetup = $this->createMock(ProtectedInstallationOwnerSetupContract::class);
+        $ownerSetup->expects(self::once())->method('resumeForOwnerChannel')->with($plan);
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->method('operatorReference')->willReturn('qualified-operator');
+        $context->method('verifierKey')->willReturn('protected-verifier-key');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->willReturn($plan->ingress);
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationStagingContract::class, $staging);
+        $this->app->instance(ProtectedInstallationOwnerSetupContract::class, $ownerSetup);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
+
+        $this->postJson('/api/v1/protected-console/'.$target->value.'/installation/owner-setup/resume', [
+            'secret' => 'one-time-installation-secret', 'operator_authorization' => 'console-authorization',
+            'reason' => 'Resume interrupted protected owner setup', 'request_key' => 'owner-setup-resume-01',
+            'legal_name' => 'Example Legal', 'legal_form' => 'Private Limited',
+            'professional_name' => 'Example Trading', 'professional_association_reference' => 'association-01',
+            'owners' => [$owner->value], 'account_subject' => $account->value,
+            'email' => 'owner@example.test', 'credential_mode' => 'both_required',
+        ])->assertOk()->assertExactJson([
+            'target' => $target->value, 'generation' => 2, 'status' => 'resumed', 'serving' => false,
+        ])->assertJsonMissingPath('session')->assertJsonMissingPath('password')->assertJsonMissingPath('seed');
+    }
+
     public function test_status_route_fails_closed_without_the_qualified_installation_context(): void
     {
         $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);

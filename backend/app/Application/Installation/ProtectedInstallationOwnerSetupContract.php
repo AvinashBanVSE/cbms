@@ -11,6 +11,9 @@ interface ProtectedInstallationOwnerSetupContract
 {
     public function beginForOwnerChannel(InstallationStagingPlan $plan): void;
 
+    /** Resume persisted private deliveries without returning setup secrets. */
+    public function resumeForOwnerChannel(InstallationStagingPlan $plan): void;
+
     public function status(InstallationStagingPlan $plan, #[SensitiveParameter] string $session): InstallationOwnerSetupStatus;
 
     public function sendOtp(InstallationStagingPlan $plan, #[SensitiveParameter] string $session, string $purpose): void;

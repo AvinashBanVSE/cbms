@@ -189,6 +189,20 @@ final class ProtectedConsoleInstallationController extends Controller
         ]);
     }
 
+    /** Resume persisted private setup deliveries without returning any secret material. */
+    public function ownerResume(Request $request, string $target): JsonResponse
+    {
+        [$plan] = $this->prepareStage($request, $target);
+        $this->ownerSetup->resumeForOwnerChannel($plan);
+
+        return response()->json([
+            'target' => $plan->target->value,
+            'generation' => $plan->generation,
+            'status' => 'resumed',
+            'serving' => false,
+        ]);
+    }
+
     /** Return only secret-free progress for the exact owner setup session. */
     public function ownerStatus(Request $request, string $target): JsonResponse
     {
