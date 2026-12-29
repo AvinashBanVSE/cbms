@@ -64,7 +64,9 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
             'id' => $outbox->value, 'attempt_id' => $attempt->value, 'owner' => 'security',
             'event' => SecurityEventContracts::LOGIN_SUCCEEDED,
             'payload' => json_encode(['account' => $account->value, 'session' => $session->value, 'client' => 'web'], JSON_THROW_ON_ERROR),
-            'created_at' => CarbonImmutable::parse((string) $activatedAt)->addMicrosecond(),
+            // Query-builder date bindings use second precision; keep the outbox event
+            // unambiguously after the activation history row.
+            'created_at' => CarbonImmutable::parse((string) $activatedAt)->addSecond(),
         ]);
         $catalogue->transition($event, 2, NotificationEventDefinitionState::Inactive,
             ['review' => 'pause historical login event processing'], $actor, 'deactivate historical login event');

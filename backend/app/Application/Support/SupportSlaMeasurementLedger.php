@@ -6,6 +6,7 @@ namespace App\Application\Support;
 
 use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -84,7 +85,7 @@ final readonly class SupportSlaMeasurementLedger
             'cycle_reference' => $cycleReference, 'cycle_type' => $cycleType->value, 'outcome' => $outcome->value,
             'policy_reference' => $policyReference, 'policy_version' => $policyVersion,
             'calendar_reference' => $calendarReference, 'calendar_version' => $calendarVersion,
-            'calendar_timezone' => $calendarTimezone, 'event_at' => $eventAt,
+            'calendar_timezone' => $calendarTimezone, 'event_at' => CarbonImmutable::instance($eventAt)->utc(),
             'elapsed_seconds' => $elapsedSeconds, 'idempotency_key' => $idempotencyKey,
             'actor_reference' => $actor->value, 'reason' => $reason,
         ]);

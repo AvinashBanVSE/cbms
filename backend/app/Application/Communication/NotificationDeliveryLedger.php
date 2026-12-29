@@ -184,6 +184,7 @@ final class NotificationDeliveryLedger
         $validUntil = $row === null ? null : DatabaseRow::nullableString($row, 'valid_until');
         if ($row === null || $rowState !== NotificationDeliveryState::Processing->value
             || $claimedBy === null || $claimedBy === '' || $claimedUntil === null
+            || CarbonImmutable::parse($claimedUntil)->lessThanOrEqualTo(CarbonImmutable::now())
             || ($validUntil !== null && CarbonImmutable::parse($validUntil)->lessThanOrEqualTo(CarbonImmutable::now()))) {
             throw new InvalidArgumentException('Processing notification delivery is unavailable or stale.');
         }

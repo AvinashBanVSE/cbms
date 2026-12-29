@@ -105,7 +105,8 @@ final class ExecutionTransaction
         }
         DB::table('durable_outbox')->insert([
             'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attemptId, 'owner' => $owner,
-            'event' => $event, 'payload' => json_encode($payload, JSON_THROW_ON_ERROR), 'created_at' => now(),
+            'event' => $event, 'payload' => json_encode($payload, JSON_THROW_ON_ERROR),
+            'created_at' => DB::raw('clock_timestamp()'),
         ]);
     }
 }

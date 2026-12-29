@@ -193,7 +193,7 @@ final class NotificationEventCatalogueStore
             'id' => CanonicalIdentifier::generate()->value, 'event_definition_id' => $event,
             'revision' => $revision, 'action' => $action, 'from_state' => $from, 'to_state' => $to,
             'actor_reference' => $actor->value, 'reason' => $reason,
-            'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'recorded_at' => now(),
+            'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR), 'recorded_at' => DB::raw('clock_timestamp()'),
         ]);
     }
 

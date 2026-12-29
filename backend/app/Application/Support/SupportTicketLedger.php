@@ -200,7 +200,7 @@ final readonly class SupportTicketLedger
             'id' => CanonicalIdentifier::generate()->value, 'ticket_id' => $ticket,
             'revision' => $revision, 'from_state' => $from, 'to_state' => $to,
             'actor_reference' => $actor->value, 'reason' => $reason,
-            'snapshot' => $json, 'recorded_at' => now(),
+            'snapshot' => $json, 'recorded_at' => DB::raw('clock_timestamp()'),
         ]);
     }
 
