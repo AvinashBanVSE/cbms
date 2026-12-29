@@ -64,7 +64,7 @@ final class NotificationDigestExecution
                 && DatabaseRow::string($existing, 'purpose') === $intentPurpose
                 && DatabaseRow::string($existing, 'channel') === $channel
                 && DatabaseRow::nullableString($existing, 'valid_until') !== null
-                && CarbonImmutable::parse(DatabaseRow::string($existing, 'valid_until'))->equalTo($validUntil)) {
+                && DatabaseRow::sameTimestamp(DatabaseRow::string($existing, 'valid_until'), $validUntil)) {
                 return;
             }
             throw new InvalidArgumentException('Completed notification digest intent has inconsistent delivery work.');

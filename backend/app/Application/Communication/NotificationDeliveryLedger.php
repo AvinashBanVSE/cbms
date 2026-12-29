@@ -46,7 +46,7 @@ final class NotificationDeliveryLedger
                 || DatabaseRow::nullableString($existing, 'source_intent_id') !== $intent?->value
                 || ! (($existingValidUntil === null && $validUntil === null)
                     || ($existingValidUntil !== null && $validUntil !== null
-                        && CarbonImmutable::parse($existingValidUntil)->equalTo($validUntil)))) {
+                        && DatabaseRow::sameTimestamp($existingValidUntil, $validUntil)))) {
                 throw new InvalidArgumentException('Notification delivery idempotency binding conflicts.');
             }
 
@@ -559,7 +559,7 @@ final class NotificationDeliveryLedger
             ->where('evidence_reference', $evidenceReference)->lockForUpdate()->first();
         if ($existing !== null) {
             if (DatabaseRow::nullableString($existing, 'provider_reference') !== $providerReference
-                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'observed_at'))->equalTo($observedAt)) {
+                || ! DatabaseRow::sameTimestamp(DatabaseRow::string($existing, 'observed_at'), $observedAt)) {
                 throw new InvalidArgumentException('Notification delivery evidence replay conflicts.');
             }
 

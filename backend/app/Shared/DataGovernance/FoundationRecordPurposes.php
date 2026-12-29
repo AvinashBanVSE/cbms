@@ -294,6 +294,7 @@ final class FoundationRecordPurposes
             ['communication', 'GF-05A', 'communication_notification_schedule_occurrences'],
             ['installation', 'GF-05B', 'installation_otp_channels'],
             ['installation', 'GF-05B', 'installation_otp_issues'],
+            ['installation', 'GF-05B', 'installation_owner_setups'],
             ['support', 'GF-06E', 'support_attachment_validation_evidence'],
             ['support', 'GF-06E', 'support_communication_mandate_history'],
             ['support', 'GF-06E', 'support_communication_mandates'],

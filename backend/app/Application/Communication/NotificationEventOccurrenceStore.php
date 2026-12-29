@@ -219,7 +219,7 @@ final readonly class NotificationEventOccurrenceStore
             && DatabaseRow::nullableString($existing, 'purpose') === $after['purpose']
             && $this->sameJsonObject(DatabaseRow::nullableString($existing, 'context'), $context)
             && $this->sameJsonObject(DatabaseRow::nullableString($existing, 'payload'), $payload)
-            && $existingTime->equalTo($requestedTime)
+            && DatabaseRow::sameTimestamp($existingTime->toIso8601String(), $requestedTime)
             && DatabaseRow::nullableString($existing, 'outcome') === $after['outcome']
             && DatabaseRow::nullableString($existing, 'related_record_reference') === $after['related_record_reference']
             && DatabaseRow::nullableString($existing, 'correlation_reference') === $after['correlation_reference']

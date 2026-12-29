@@ -35,10 +35,10 @@ final class NotificationTimingLedger
             $existingValidUntil = DatabaseRow::nullableString($existing, 'valid_until');
             if (DatabaseRow::string($existing, 'id') !== $occurrence->value
                 || DatabaseRow::string($existing, 'policy_version_id') !== $policyVersion->value
-                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'scheduled_for'))->equalTo($scheduledFor)
+                || ! DatabaseRow::sameTimestamp(DatabaseRow::string($existing, 'scheduled_for'), $scheduledFor)
                 || ! (($existingValidUntil === null && $validUntil === null)
                     || ($existingValidUntil !== null && $validUntil !== null
-                        && CarbonImmutable::parse($existingValidUntil)->equalTo($validUntil)))) {
+                        && DatabaseRow::sameTimestamp($existingValidUntil, $validUntil)))) {
                 throw new InvalidArgumentException('Notification occurrence idempotency binding conflicts.');
             }
 

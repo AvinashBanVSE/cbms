@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Shared\Database;
 
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use InvalidArgumentException;
 
 /**
@@ -92,5 +94,17 @@ final class DatabaseRow
         }
 
         throw new InvalidArgumentException("Database row column {$column} is not a boolean.");
+    }
+
+    /** Compare persisted timestamps at the precision used by the query builder. */
+    public static function sameTimestamp(string $stored, DateTimeInterface $expected): bool
+    {
+        try {
+            return CarbonImmutable::parse($stored)->setMicrosecond(0)->equalTo(
+                CarbonImmutable::instance($expected)->setMicrosecond(0),
+            );
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

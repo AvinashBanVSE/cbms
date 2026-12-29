@@ -55,7 +55,7 @@ final readonly class SupportMetricsReader
                 'submitted' => $submitted,
                 'terminal' => $windowTickets->filter(fn (object $ticket): bool => in_array(
                     (string) $statesAtCutoff->get(DatabaseRow::string($ticket, 'id')),
-                    ['closed', 'cancelled', 'rejected'], true,
+                    ['resolved', 'closed', 'cancelled', 'rejected'], true,
                 ))->count(),
                 'unknown_state' => $windowTickets->filter(fn (object $ticket): bool => ! $statesAtCutoff->has(
                     DatabaseRow::string($ticket, 'id'),
@@ -83,7 +83,7 @@ final readonly class SupportMetricsReader
         ))->count();
         $ages = $tickets->filter(static fn (object $ticket): bool => ! in_array(
             (string) $statesAtCutoff->get(DatabaseRow::string($ticket, 'id')),
-            ['closed', 'cancelled', 'rejected'], true,
+            ['resolved', 'closed', 'cancelled', 'rejected'], true,
         ))->map(static function (object $ticket) use ($asOf): int {
             $createdAt = CarbonImmutable::parse(DatabaseRow::string($ticket, 'created_at'));
 

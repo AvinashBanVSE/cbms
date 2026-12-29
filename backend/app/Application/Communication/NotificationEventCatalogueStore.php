@@ -35,7 +35,7 @@ final readonly class NotificationEventCatalogueStore
                 if (! is_string($existing->id ?? null) || ! is_string($existing->definition ?? null)
                     || ! is_string($existing->friendly_name ?? null) || ! is_string($existing->description ?? null)
                     || $existing->friendly_name !== $friendlyName || $existing->description !== $description
-                    || $this->decode($existing->definition) !== $this->decode($definitionJson)) {
+                    || $this->sort($this->decode($existing->definition)) !== $this->sort($this->decode($definitionJson))) {
                     throw new InvalidArgumentException('Notification event definition conflicts with its stable code.');
                 }
 
@@ -245,5 +245,23 @@ final readonly class NotificationEventCatalogueStore
         }
 
         return $decoded;
+    }
+
+    /** @param array<string,mixed> $value
+     * @return array<string,mixed>
+     */
+    private function sort(array $value): array
+    {
+        foreach ($value as $key => $nested) {
+            if (is_array($nested) && ! array_is_list($nested)) {
+                $value[$key] = $this->sort($nested);
+            } elseif (is_array($nested)) {
+                $value[$key] = array_map(fn (mixed $item): mixed => is_array($item) && ! array_is_list($item)
+                    ? $this->sort($item) : $item, $nested);
+            }
+        }
+        ksort($value);
+
+        return $value;
     }
 }

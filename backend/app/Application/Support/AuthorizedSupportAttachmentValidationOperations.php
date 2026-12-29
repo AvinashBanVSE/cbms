@@ -36,7 +36,7 @@ final readonly class AuthorizedSupportAttachmentValidationOperations
         $before = $this->attachments->snapshot($attachment);
         $this->authority->verify('support_attachments.validate', $actor, $before, [
             ...$before,
-            'record_type' => 'support_attachment_validation_evidence',
+            'record_family' => 'support', 'record_type' => 'support_attachment_validation_evidence',
             'record_id' => $evidence->value, 'attachment_id' => $attachment->value,
             'attachment_revision' => $attachmentRevision, 'scan_outcome' => $outcome->value,
             'scanner_reference' => $scannerReference, 'scanner_version' => $scannerVersion,

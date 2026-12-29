@@ -66,8 +66,8 @@ final readonly class SupportCommunicationMandateLedger
                 || DatabaseRow::string($existing, 'sender_identity_reference') !== $senderIdentityReference
                 || DatabaseRow::string($existing, 'content_template_reference') !== $contentTemplateReference
                 || DatabaseRow::string($existing, 'authorization_reference') !== $authorizationReference
-                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'valid_from'))->equalTo(CarbonImmutable::instance($validFrom))
-                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'valid_until'))->equalTo(CarbonImmutable::instance($validUntil))) {
+                || ! DatabaseRow::sameTimestamp(DatabaseRow::string($existing, 'valid_from'), $validFrom)
+                || ! DatabaseRow::sameTimestamp(DatabaseRow::string($existing, 'valid_until'), $validUntil)) {
                 throw new InvalidArgumentException('Support communication mandate idempotency binding conflicts.');
             }
 
