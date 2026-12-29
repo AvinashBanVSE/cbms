@@ -26,7 +26,7 @@ final class NotificationConditionExpressionTest extends TestCase
         ];
 
         NotificationConditionExpression::validateAgainstEvent($expression, $this->event(), 'account.security');
-        self::assertTrue(true);
+        self::addToAssertionCount(1);
     }
 
     public function test_unregistered_field_and_unsupported_operator_are_rejected(): void
@@ -104,7 +104,7 @@ final class NotificationConditionExpressionTest extends TestCase
                 NotificationConditionExpression::validateShape($condition);
                 self::fail('Invalid condition was accepted: '.$label);
             } catch (InvalidArgumentException) {
-                self::assertTrue(true);
+                self::addToAssertionCount(1);
             }
         }
     }
@@ -137,6 +137,57 @@ final class NotificationConditionExpressionTest extends TestCase
                 'type' => 'predicate', 'field' => 'account_name', 'operator' => 'equals', 'value' => 'x',
             ],
         ], $this->event(), 'account.recovery');
+    }
+
+    public function test_shape_validation_rejects_empty_expressions_and_malformed_registered_nodes(): void
+    {
+        $cases = [
+            ['mode' => 'conditional', 'expression' => []],
+            ['mode' => 'conditional', 'expression' => ['type' => 7]],
+            ['mode' => 'conditional', 'expression' => [
+                'type' => 'predicate', 'field' => 'account_name', 'operator' => 'exists', 'value' => ['secret'],
+            ]],
+            ['mode' => 'conditional', 'expression' => [
+                'type' => 'group', 'operator' => 'AND', 'children' => [
+                    ['type' => 'predicate', 'field' => 'account_name', 'operator' => 'exists'],
+                    ['type' => 'predicate'],
+                ],
+            ]],
+            ['mode' => 'conditional', 'expression' => [
+                'type' => 'not', 'child' => ['type' => 'predicate'], 'extra' => true,
+            ]],
+        ];
+
+        foreach ($cases as $condition) {
+            try {
+                NotificationConditionExpression::validateShape($condition);
+                self::fail('Malformed notification condition was accepted.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_registered_groups_reject_invalid_children_and_unregistered_node_types(): void
+    {
+        $invalid = [
+            ['type' => 'group', 'operator' => 'AND', 'children' => [
+                ['type' => 'predicate', 'field' => 'account_name', 'operator' => 'exists'],
+                ['type' => ['invalid']],
+            ]],
+            ['type' => 'not', 'child' => ['type' => 'execute']],
+        ];
+
+        foreach ($invalid as $node) {
+            try {
+                NotificationConditionExpression::validateAgainstEvent([
+                    'mode' => 'conditional', 'expression' => $node,
+                ], $this->event(), 'account.security');
+                self::fail('Malformed registered notification condition was accepted.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 
     private function event(): NotificationEventDefinitionContract
