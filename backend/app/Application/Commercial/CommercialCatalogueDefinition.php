@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Commercial;
 
-use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 use JsonException;
 
@@ -42,11 +41,7 @@ final readonly class CommercialCatalogueDefinition
             }
         }
         if ($recordType === CommercialCatalogueRecordType::Module) {
-            $moduleId = $definition['module_id'] ?? null;
-            if (! is_string($moduleId)) {
-                throw new InvalidArgumentException('Commercial catalogue module identity is unavailable.');
-            }
-            CanonicalIdentifier::fromString($moduleId);
+            CommercialModuleDefinition::fromArray($definition);
         }
         if ($recordType === CommercialCatalogueRecordType::Entitlement) {
             CommercialEntitlementDefinition::fromArray($definition);

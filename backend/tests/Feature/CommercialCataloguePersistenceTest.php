@@ -93,7 +93,11 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         $actor = CanonicalIdentifier::generate();
         $store = new CommercialCatalogueDefinitionStore($this);
         $version = $store->registerDraft(new CommercialCatalogueDefinition(
-            CommercialCatalogueRecordType::Module, 'module.core', 1, ['supported_entity_types' => ['organization']],
+            CommercialCatalogueRecordType::Module, 'module.core', 1, [
+                'module_id' => CanonicalIdentifier::generate()->value,
+                'supported_entity_types' => ['organization'], 'resources' => ['module.settings'],
+                'actions' => ['read'], 'bindings' => [['resource' => 'module.settings', 'action' => 'read']],
+            ],
         ), $actor, 'register module contract');
         $catalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
             ->where('stable_reference', 'module.core')->value('id'));
