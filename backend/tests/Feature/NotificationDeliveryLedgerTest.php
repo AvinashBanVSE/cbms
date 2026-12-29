@@ -75,6 +75,43 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_attempt_preparation_requires_a_live_delivery_claim(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'expired-prepare-claim-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize expired prepare claim delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->subMinute(),
+                'create expired prepare claim');
+            $ledger->prepareAttempt($delivery, 2, $actor, 'reject expired prepare claim');
+        });
+    }
+
+    public function test_attempt_begin_requires_a_live_delivery_claim(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'expired-begin-claim-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize expired begin claim delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'create begin claim');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare begin claim attempt');
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+                ->update(['claimed_until' => CarbonImmutable::now()->subMinute()]);
+            $ledger->beginAttempt($attempt, 1, $actor, 'reject expired begin claim');
+        });
+    }
+
     public function test_delivery_materialization_requires_the_processing_intent_binding(): void
     {
         $timing = new NotificationTimingLedger();
