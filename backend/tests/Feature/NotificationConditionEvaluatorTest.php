@@ -66,6 +66,43 @@ final class NotificationConditionEvaluatorTest extends TestCase
             ]));
     }
 
+    public function test_evaluator_covers_registered_comparison_families_and_or_resolution(): void
+    {
+        $evaluator = new NotificationConditionEvaluator;
+        $evaluate = static function (string $field, string $operator, mixed $value = null): array {
+            $predicate = ['type' => 'predicate', 'field' => $field, 'operator' => $operator];
+            if (! in_array($operator, ['exists', 'is_null', 'is_missing'], true)) {
+                $predicate['value'] = $value;
+            }
+
+            return ['mode' => 'conditional', 'expression' => $predicate];
+        };
+
+        self::assertSame(NotificationConditionEvaluationResult::Matched,
+            $evaluator->evaluate($evaluate('count', 'in', [1, 2, 3]), $this->event(), 'account.security', ['count' => 2]));
+        self::assertSame(NotificationConditionEvaluationResult::Matched,
+            $evaluator->evaluate($evaluate('count', 'not_in', [1, 3]), $this->event(), 'account.security', ['count' => 2]));
+        self::assertSame(NotificationConditionEvaluationResult::Matched,
+            $evaluator->evaluate($evaluate('enabled', 'not_equals', false), $this->event(), 'account.security', ['enabled' => true]));
+        self::assertSame(NotificationConditionEvaluationResult::Matched,
+            $evaluator->evaluate($evaluate('count', 'greater_than_or_equal', 2), $this->event(), 'account.security', ['count' => 2]));
+        self::assertSame(NotificationConditionEvaluationResult::Matched,
+            $evaluator->evaluate($evaluate('count', 'less_than', 3), $this->event(), 'account.security', ['count' => 2]));
+        self::assertSame(NotificationConditionEvaluationResult::Matched,
+            $evaluator->evaluate($evaluate('owner_name', 'exists'), $this->event(), 'account.security', ['owner_name' => 'Owner']));
+
+        $or = ['mode' => 'conditional', 'expression' => [
+            'type' => 'group', 'operator' => 'OR', 'children' => [
+                ['type' => 'predicate', 'field' => 'count', 'operator' => 'equals', 'value' => 9],
+                ['type' => 'predicate', 'field' => 'enabled', 'operator' => 'equals', 'value' => true],
+            ],
+        ]];
+        self::assertSame(NotificationConditionEvaluationResult::Matched,
+            $evaluator->evaluate($or, $this->event(), 'account.security', ['count' => 2, 'enabled' => true]));
+        self::assertSame(NotificationConditionEvaluationResult::Matched,
+            $evaluator->evaluate(['mode' => 'unconditional'], $this->event(), 'account.security', []));
+    }
+
     private function event(): NotificationEventDefinitionContract
     {
         return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main'], [
