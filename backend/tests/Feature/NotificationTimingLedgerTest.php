@@ -338,15 +338,17 @@ final class NotificationTimingLedgerTest extends TestCase
 
         DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker, $now): void {
             $ledger->materializeOccurrence($occurrence, $policy, 'intent-expiry-schedule-key',
-                $now->subHours(2), $now->subMinute(), $worker, 'materialize expiring intent occurrence');
+                $now->subHours(2), $now->addHour(), $worker, 'materialize expiring intent occurrence');
             self::assertSame(2, $ledger->claimOccurrence(
                 $occurrence, $worker, $now->addMinute(), 'claim expiring intent occurrence',
             ));
             $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
                 'intent-expiry-key', $worker, 'materialize expiring intent');
-            self::assertSame(3, $ledger->transitionOccurrence(
-                $occurrence, 2, NotificationScheduleOccurrenceState::Pending,
-                $worker, 'release expiring intent occurrence',
+            DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
+                ->update(['claimed_until' => CarbonImmutable::now()->subMinute(),
+                    'valid_until' => $now->subMinute()]);
+            self::assertSame(3, $ledger->releaseExpiredOccurrence(
+                $occurrence, 2, $worker, 'release expiring intent occurrence',
             ));
             self::assertSame(4, $ledger->expireOccurrenceIfDue(
                 $occurrence, 3, $now, $worker, 'expire source occurrence before intent',
@@ -379,9 +381,10 @@ final class NotificationTimingLedgerTest extends TestCase
             ));
             $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
                 'intent-active-key', $worker, 'materialize active intent');
-            self::assertSame(3, $ledger->transitionOccurrence(
-                $occurrence, 2, NotificationScheduleOccurrenceState::Pending,
-                $worker, 'release active intent occurrence',
+            DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
+                ->update(['claimed_until' => CarbonImmutable::now()->subMinute()]);
+            self::assertSame(3, $ledger->releaseExpiredOccurrence(
+                $occurrence, 2, $worker, 'release active intent occurrence',
             ));
             self::assertNull($ledger->expireIntentForExpiredOccurrence(
                 $intent, 1, $worker, 'retain active notification intent',

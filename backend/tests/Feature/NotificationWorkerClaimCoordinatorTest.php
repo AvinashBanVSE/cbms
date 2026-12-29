@@ -220,7 +220,7 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
         DB::transaction(function () use ($timing, $coordinator, $occurrence, $intent, $policy, $actor, $now): void {
             $timing->materializeOccurrence(
                 $occurrence, $policy, 'coordinator-expiry-schedule-key', $now->subHours(2),
-                $now->subMinute(), $actor, 'materialize coordinator expiry occurrence',
+                $now->addHour(), $actor, 'materialize coordinator expiry occurrence',
             );
             self::assertSame(2, $timing->claimOccurrence(
                 $occurrence, $actor, $now->addMinute(), 'claim coordinator expiry occurrence',
@@ -229,9 +229,11 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
                 $intent, $occurrence, $policy, 'account.security', 'coordinator-expiry-intent-key',
                 $actor, 'materialize coordinator expiry intent',
             );
-            self::assertSame(3, $timing->transitionOccurrence(
-                $occurrence, 2, NotificationScheduleOccurrenceState::Pending,
-                $actor, 'release coordinator expiry occurrence',
+            DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
+                ->update(['claimed_until' => CarbonImmutable::now()->subMinute(),
+                    'valid_until' => $now->subMinute()]);
+            self::assertSame(3, $timing->releaseExpiredOccurrence(
+                $occurrence, 2, $actor, 'release coordinator expiry occurrence',
             ));
 
             $result = $coordinator->expirePendingOccurrenceAndIntentIfDue(

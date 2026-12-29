@@ -104,6 +104,9 @@ final class NotificationDeliveryLedger
     ): int {
         $this->requireTransaction();
         $this->requireReason($reason);
+        if ($leaseUntil->lessThanOrEqualTo(CarbonImmutable::now())) {
+            throw new InvalidArgumentException('Notification delivery claim lease is unavailable.');
+        }
         $row = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
             ->lockForUpdate()->first();
         $rowState = $row === null ? null : DatabaseRow::string($row, 'state');
@@ -181,7 +184,6 @@ final class NotificationDeliveryLedger
         $validUntil = $row === null ? null : DatabaseRow::nullableString($row, 'valid_until');
         if ($row === null || $rowState !== NotificationDeliveryState::Processing->value
             || $claimedBy === null || $claimedBy === '' || $claimedUntil === null
-            || CarbonImmutable::parse($claimedUntil)->lessThanOrEqualTo(CarbonImmutable::now())
             || ($validUntil !== null && CarbonImmutable::parse($validUntil)->lessThanOrEqualTo(CarbonImmutable::now()))) {
             throw new InvalidArgumentException('Processing notification delivery is unavailable or stale.');
         }

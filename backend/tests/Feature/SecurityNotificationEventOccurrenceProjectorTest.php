@@ -48,14 +48,14 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
         $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
             ['review' => 'security event contract reviewed'], $actor, 'activate login event');
         DB::table('execution_attempts')->insert([
-            'id' => $attempt->value, 'owner' => 'security', 'operation' => 'security.login',
+            'id' => $attempt->value, 'owner' => 'security', 'operation' => SecurityEventContracts::LOGIN_SUCCEEDED,
             'context_key' => $account->value, 'request_key' => 'security-projector-request',
             'fingerprint' => hash('sha256', 'security-projector'), 'status' => 'committed',
             'outcome_key' => 'committed', 'created_at' => now(), 'completed_at' => now(),
         ]);
         DB::table('mandatory_audit')->insert([
             'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attempt->value,
-            'owner' => 'security', 'event' => 'security.login', 'actor_key' => $actor->value,
+            'owner' => 'security', 'event' => SecurityEventContracts::LOGIN_SUCCEEDED, 'actor_key' => $actor->value,
             'context_key' => $account->value, 'facts' => '{}', 'occurred_at' => now(),
         ]);
         $activatedAt = DB::table('communication_event_definition_history')
@@ -91,14 +91,14 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
         $catalogue->register(SecurityEventContracts::LOGIN_SUCCEEDED, $definition['friendly_name'],
             $definition['description'], $definition['contract'], $actor, 'register draft login event');
         DB::table('execution_attempts')->insert([
-            'id' => $attempt->value, 'owner' => 'security', 'operation' => 'security.login',
+            'id' => $attempt->value, 'owner' => 'security', 'operation' => SecurityEventContracts::LOGIN_SUCCEEDED,
             'context_key' => $account->value, 'request_key' => 'security-projector-request-draft',
             'fingerprint' => hash('sha256', 'security-projector-draft'), 'status' => 'committed',
             'outcome_key' => 'committed', 'created_at' => now(), 'completed_at' => now(),
         ]);
         DB::table('mandatory_audit')->insert([
             'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attempt->value,
-            'owner' => 'security', 'event' => 'security.login', 'actor_key' => $actor->value,
+            'owner' => 'security', 'event' => SecurityEventContracts::LOGIN_SUCCEEDED, 'actor_key' => $actor->value,
             'context_key' => $account->value, 'facts' => '{}', 'occurred_at' => now(),
         ]);
         DB::table('durable_outbox')->insert([
@@ -120,7 +120,7 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
         $attempt = CanonicalIdentifier::generate();
         $outbox = CanonicalIdentifier::generate();
         DB::table('execution_attempts')->insert([
-            'id' => $attempt->value, 'owner' => 'security', 'operation' => 'security.login',
+            'id' => $attempt->value, 'owner' => 'security', 'operation' => SecurityEventContracts::LOGIN_SUCCEEDED,
             'context_key' => $account->value, 'request_key' => 'security-projector-request-pending',
             'fingerprint' => hash('sha256', 'security-projector-pending'), 'status' => 'pending',
             'outcome_key' => null, 'created_at' => now(), 'completed_at' => null,

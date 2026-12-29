@@ -929,9 +929,11 @@ final class NotificationDeliveryLedgerTest extends TestCase
             $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
                 'email', 'expired-claim-key', CarbonImmutable::now()->addHour(), $worker,
                 'materialize expired claim');
-            $ledger->claimPending($delivery, $worker, CarbonImmutable::now()->subMinute(),
+            $ledger->claimPending($delivery, $worker, CarbonImmutable::now()->addMinute(),
                 'claim expired delivery');
             $attempt = $ledger->prepareAttempt($delivery, 2, $worker, 'prepare expired attempt');
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+                ->update(['claimed_until' => CarbonImmutable::now()->subMinute()]);
             self::assertSame(3, $ledger->releaseExpiredClaim($delivery, 2, $worker,
                 'release expired prepared claim'));
             self::assertSame(NotificationDeliveryState::Pending->value,
@@ -988,11 +990,12 @@ final class NotificationDeliveryLedgerTest extends TestCase
             $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
                 'email', 'expired-claim-validity-key', CarbonImmutable::now()->addHour(), $worker,
                 'materialize expired claim validity delivery');
-            $ledger->claimPending($delivery, $worker, CarbonImmutable::now()->subMinute(),
+            $ledger->claimPending($delivery, $worker, CarbonImmutable::now()->addMinute(),
                 'claim expired validity delivery');
             $attempt = $ledger->prepareAttempt($delivery, 2, $worker, 'prepare expired validity attempt');
             DB::table('communication_notification_deliveries')->where('id', $delivery->value)
-                ->update(['valid_until' => CarbonImmutable::now()->subMinute()]);
+                ->update(['valid_until' => CarbonImmutable::now()->subMinute(),
+                    'claimed_until' => CarbonImmutable::now()->subMinute()]);
 
             self::assertSame(3, $ledger->releaseExpiredClaim($delivery, 2, $worker,
                 'expire delivery after claim lease recovery'));

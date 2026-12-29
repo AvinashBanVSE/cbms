@@ -71,6 +71,9 @@ final class NotificationTimingLedger
     ): int {
         $this->requireTransaction();
         $this->requireReason($reason);
+        if ($leaseUntil->lessThanOrEqualTo(CarbonImmutable::now())) {
+            throw new InvalidArgumentException('Notification occurrence claim lease is unavailable.');
+        }
         $row = DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
             ->lockForUpdate()->first();
         $rowValidUntil = $row === null ? null : DatabaseRow::nullableString($row, 'valid_until');
