@@ -247,8 +247,8 @@ final readonly class NotificationEventCatalogueStore
         return $decoded;
     }
 
-    /** @param array<string,mixed> $value
-     * @return array<string,mixed>
+    /** @param array<array-key,mixed> $value
+     * @return array<array-key,mixed>
      */
     private function sort(array $value): array
     {
