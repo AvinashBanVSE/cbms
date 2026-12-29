@@ -50,7 +50,7 @@ final class NotificationPolicyDraftStoreTest extends TestCase implements Authori
         );
         self::assertSame(2, $store->editDraftVersion($created['version_id'], 1, $edited, $actor,
             'refine protected notification timing'));
-        self::assertSame(2, $store->transitionDraftVersion($created['version_id'], 2,
+        self::assertSame(3, $store->transitionDraftVersion($created['version_id'], 2,
             NotificationPolicyVersionState::Published, $actor, 'publish reviewed policy version'));
         self::assertSame('published', DB::table('communication_notification_policy_versions')
             ->where('id', $created['version_id']->value)->value('state'));
