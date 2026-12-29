@@ -34,6 +34,12 @@ final readonly class CommercialCatalogueDefinition
                 throw new InvalidArgumentException('Commercial catalogue subscription family is unavailable.');
             }
         }
+        if ($recordType === CommercialCatalogueRecordType::Product) {
+            CommercialProductDefinition::fromArray($definition);
+        }
+        if ($recordType === CommercialCatalogueRecordType::PriceBook) {
+            CommercialPriceBookDefinition::fromArray($definition);
+        }
         if ($recordType === CommercialCatalogueRecordType::AddonType) {
             $addonType = $definition['addon_type'] ?? null;
             if (! is_string($addonType) || CommercialAddonType::tryFrom($addonType) === null) {

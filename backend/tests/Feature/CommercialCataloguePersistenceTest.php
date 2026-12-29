@@ -38,7 +38,9 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         $store = new CommercialCatalogueDefinitionStore($this);
         $version = $store->registerDraft(new CommercialCatalogueDefinition(
             CommercialCatalogueRecordType::Product, 'service-provider.base', 1,
-            ['family' => 'service_provider', 'module_references' => ['module.core']],
+            ['family' => 'service_provider', 'module_references' => ['module.core'], 'entitlement_references' => [],
+                'capacity_references' => ['storage.capacity'], 'compatibility_references' => ['base.default'],
+                'allowed_addon_types' => ['capacity', 'feature']],
         ), $actor, 'register development product contract');
 
         self::assertSame('draft', DB::table('commercial_catalogues')->where('stable_reference', 'service-provider.base')->value('state'));
@@ -53,15 +55,82 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         $store = new CommercialCatalogueDefinitionStore($this);
         $first = $store->registerDraft(new CommercialCatalogueDefinition(
             CommercialCatalogueRecordType::PriceBook, 'default.price-book', 1,
-            ['currency' => 'INR', 'terms' => 'configured'],
+            ['prices' => [[
+                'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
+                'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
+            ]]],
         ), $actor, 'register price book contract');
         $second = $store->registerNextDraftVersion(CommercialCatalogueRecordType::PriceBook, 'default.price-book',
-            ['currency' => 'INR', 'terms' => 'configured-v2'], $actor, 'create price book version');
+            ['prices' => [[
+                'price_reference' => 'base.monthly.v2', 'currency' => 'INR', 'amount_minor' => 1200,
+                'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
+            ]]], $actor, 'create price book version');
 
         self::assertSame(2, (int) DB::table('commercial_catalogue_versions')->where('id', $second->value)->value('version'));
-        self::assertSame(2, $store->editDraftVersion($second, 1, ['currency' => 'INR', 'terms' => 'configured-v2-reviewed'],
-            $actor, 'revise draft price book'));
+        self::assertSame(2, $store->editDraftVersion($second, 1, ['prices' => [[
+            'price_reference' => 'base.monthly.v2-reviewed', 'currency' => 'INR', 'amount_minor' => 1200,
+            'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+            'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
+        ]]], $actor, 'revise draft price book'));
         self::assertSame(1, (int) DB::table('commercial_catalogue_versions')->where('id', $first->value)->value('version'));
+    }
+
+    public function test_price_book_accepts_versioned_inr_terms_without_selecting_or_charging_them(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::PriceBook, 'default.price-book', 1,
+            ['prices' => [[
+                'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
+                'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
+            ]]],
+        ), $actor, 'register configured price book contract');
+
+        self::assertSame('draft', DB::table('commercial_catalogue_versions')->where('id', $version->value)->value('state'));
+        self::assertSame(1, DB::table('commercial_catalogue_history')->where('version_id', $version->value)->count());
+    }
+
+    public function test_product_and_price_book_reject_unsupported_or_ambiguous_configuration(): void
+    {
+        try {
+            new CommercialCatalogueDefinition(CommercialCatalogueRecordType::Product, 'invalid.product', 1, [
+                'family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => ['unsupported'],
+            ]);
+            self::fail('An unsupported add-on type was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('add-on', strtolower($exception->getMessage()));
+        }
+
+        try {
+            new CommercialCatalogueDefinition(CommercialCatalogueRecordType::PriceBook, 'invalid.price-book', 1, [
+                'prices' => [[
+                    'price_reference' => 'base.monthly.v1', 'currency' => 'USD', 'amount_minor' => 1000,
+                    'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                    'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2027-01-01T00:00:00+00:00',
+                ]],
+            ]);
+            self::fail('An unsupported or reversed price term was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('currency', strtolower($exception->getMessage()));
+        }
+
+        try {
+            new CommercialCatalogueDefinition(CommercialCatalogueRecordType::PriceBook, 'invalid.reversed-price', 1, [
+                'prices' => [[
+                    'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
+                    'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                    'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2027-01-01T00:00:00+00:00',
+                ]],
+            ]);
+            self::fail('A reversed price validity window was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('validity', strtolower($exception->getMessage()));
+        }
     }
 
     public function test_typed_entitlements_reject_executable_content_and_preserve_composition_metadata(): void
