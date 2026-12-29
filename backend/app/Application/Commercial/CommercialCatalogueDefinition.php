@@ -23,6 +23,7 @@ final readonly class CommercialCatalogueDefinition
         public int $version,
         array $definition,
     ) {
+        $definition = self::normalize($definition);
         self::identifier($stableReference, 'Commercial catalogue reference');
         if ($version < 1) {
             throw new InvalidArgumentException('Commercial catalogue definition is unavailable.');
@@ -101,21 +102,20 @@ final readonly class CommercialCatalogueDefinition
     /** @param array<array-key,mixed> $value
      * @return array<string,mixed>
      */
-    private static function sort(array $value): array
+    private static function normalize(array $value): array
     {
-        $sorted = [];
+        $normalized = [];
         foreach ($value as $key => $nested) {
             if (! is_string($key)) {
                 throw new InvalidArgumentException('Commercial catalogue definition is unavailable.');
             }
             if (is_array($nested) && ! array_is_list($nested)) {
-                $nested = self::sort($nested);
+                $nested = self::normalize($nested);
             }
-            $sorted[$key] = $nested;
+            $normalized[$key] = $nested;
         }
-        ksort($sorted);
 
-        return $sorted;
+        return $normalized;
     }
 
     private static function identifier(string $value, string $label): void
