@@ -8,6 +8,7 @@ use App\Application\Execution\CanonicalIngress;
 use App\Application\Installation\InstallationOwnerChannel;
 use App\Application\Installation\InstallationOwnerSetup;
 use App\Application\Installation\InstallationStagingPlan;
+use App\Application\Installation\ProtectedInstallationOwnerSetupReadiness;
 use App\Application\Security\BreachChecker;
 use App\Application\Security\DeliveredOtp;
 use App\Application\Security\PasswordPolicy;
@@ -181,6 +182,37 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
 
         $setup->establishForOwnerChannel($plan, $session, 'Owner-password-12345!');
         self::assertCount(4, $channel->deliveries);
+    }
+
+    public function test_owner_setup_readiness_accepts_complete_persisted_credential_and_totp_evidence(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+        self::assertTrue($setup->prove($plan, $session, 'installation.temporary', $channel->deliveries[1]['value']));
+        $setup->sendOtp($plan, $session, 'installation.email');
+        self::assertTrue($setup->prove($plan, $session, 'installation.email', $channel->deliveries[2]['value']));
+        $setup->establishForOwnerChannel($plan, $session, 'Owner-password-12345!');
+
+        $row = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->firstOrFail();
+        $seed = Crypt::decryptString($row->seed_ciphertext);
+        self::assertTrue($setup->enroll($plan, $session, $seed, $this->totpCode($seed)));
+
+        (new ProtectedInstallationOwnerSetupReadiness)->assertReady($plan);
+        self::assertNotNull(DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
+            ->value('totp_enrolled_at'));
+    }
+
+    public function test_owner_setup_readiness_rejects_an_incomplete_persisted_setup(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $setup->begin($plan);
+
+        $this->expectExceptionMessage('Protected owner setup readiness is unavailable.');
+        (new ProtectedInstallationOwnerSetupReadiness)->assertReady($plan);
     }
 
     public function test_expired_delivery_claim_can_resume_after_authoritative_non_delivery_reconciliation(): void
