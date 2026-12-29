@@ -198,19 +198,15 @@ final class NotificationTimingLedger
     ): ?int {
         $this->requireTransaction();
         $this->requireReason($reason);
-        $intentReference = DB::table('communication_notification_intents')
-            ->where('id', $intent->value)->first(['occurrence_id']);
-        if ($intentReference === null) {
-            throw new InvalidArgumentException('Notification intent is unavailable or stale.');
-        }
-        $occurrence = DB::table('communication_notification_schedule_occurrences')
-            ->where('id', $intentReference->occurrence_id)->lockForUpdate()->first();
         $row = DB::table('communication_notification_intents')->where('id', $intent->value)
             ->lockForUpdate()->first();
         if ($row === null || ! is_numeric($row->revision ?? null)
             || (int) $row->revision !== $expectedRevision) {
             throw new InvalidArgumentException('Notification intent is unavailable or stale.');
         }
+        // Keep direct expiry in the same intent -> occurrence lock order as claimIntent().
+        $occurrence = DB::table('communication_notification_schedule_occurrences')
+            ->where('id', $row->occurrence_id)->lockForUpdate()->first();
         if ($occurrence === null || $row->occurrence_id !== $occurrence->id
             || $row->policy_version_id !== $occurrence->policy_version_id) {
             throw new InvalidArgumentException('Notification intent occurrence binding is unavailable.');
