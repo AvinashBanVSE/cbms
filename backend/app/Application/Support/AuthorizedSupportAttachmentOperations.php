@@ -49,7 +49,8 @@ final readonly class AuthorizedSupportAttachmentOperations
     ): int {
         $before = $this->ledger->snapshot($attachment);
         $this->authority->verify('support_attachments.transition', $actor, $before, [
-            ...$before, 'state' => $next->value, 'revision' => $expectedRevision + 1,
+            ...$before, 'record_family' => 'support', 'record_type' => 'support_attachment',
+            'state' => $next->value, 'revision' => $expectedRevision + 1,
         ], $reason);
 
         return $this->ledger->transition($attachment, $expectedRevision, $next, $contentDigest, $actor, $reason);

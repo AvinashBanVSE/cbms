@@ -12,9 +12,12 @@ use InvalidArgumentException;
 use JsonException;
 
 /** Persists development-registered event definitions without activating notification processing. */
-final readonly class NotificationEventCatalogueStore
+final class NotificationEventCatalogueStore
 {
-    public function __construct(private AuthorityChangeGuard $authority) {}
+    /** @var array<string,CanonicalIdentifier> */
+    private array $registeredIds = [];
+
+    public function __construct(private readonly AuthorityChangeGuard $authority) {}
 
     public function register(
         string $code,
@@ -39,7 +42,13 @@ final readonly class NotificationEventCatalogueStore
                     throw new InvalidArgumentException('Notification event definition conflicts with its stable code.');
                 }
 
-                return CanonicalIdentifier::fromString($existing->id);
+                $registeredId = $this->registeredIds[$code] ?? null;
+                if ($registeredId === null || $registeredId->value !== $existing->id) {
+                    $registeredId = CanonicalIdentifier::fromString($existing->id);
+                    $this->registeredIds[$code] = $registeredId;
+                }
+
+                return $registeredId;
             }
             $id = CanonicalIdentifier::generate();
             $after = ['id' => $id->value, 'code' => $code, 'friendly_name' => $friendlyName,
@@ -54,6 +63,8 @@ final readonly class NotificationEventCatalogueStore
             ]);
             $this->appendHistory($id->value, 1, 'registered', null,
                 NotificationEventDefinitionState::Draft->value, $actor, $reason, $after);
+
+            $this->registeredIds[$code] = $id;
 
             return $id;
         }, 3);
