@@ -28,10 +28,11 @@ final class NotificationWorkerClaimCoordinator
     ): array {
         $this->requireTransaction();
         $this->requireReason($reason);
-        $occurrenceRow = DB::table('communication_notification_schedule_occurrences')
-            ->where('id', $occurrence->value)->lockForUpdate()->first();
         $intentRow = DB::table('communication_notification_intents')->where('id', $intent->value)
             ->lockForUpdate()->first();
+        // Keep the paired path in the same intent -> occurrence lock order as claimIntent().
+        $occurrenceRow = DB::table('communication_notification_schedule_occurrences')
+            ->where('id', $occurrence->value)->lockForUpdate()->first();
         if ($occurrenceRow === null || $intentRow === null
             || $intentRow->occurrence_id !== $occurrence->value
             || $intentRow->policy_version_id !== $occurrenceRow->policy_version_id
