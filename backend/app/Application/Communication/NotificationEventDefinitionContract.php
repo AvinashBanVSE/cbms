@@ -110,10 +110,12 @@ final readonly class NotificationEventDefinitionContract
      */
     public function validateOccurrence(string $purpose, array $context, array $payload): void
     {
+        $contextReference = $context['reference'] ?? null;
         if (! in_array($purpose, $this->purposes, true) || array_is_list($context)
             || ! is_string($context['type'] ?? null) || ! in_array($context['type'], $this->contexts, true)
-            || ! is_string($context['reference'] ?? null) || trim($context['reference']) === ''
-            || mb_strlen($context['reference']) > 150 || self::containsProtectedKey($context)) {
+            || ! is_string($contextReference) || $contextReference === '' || trim($contextReference) !== $contextReference
+            || mb_strlen($contextReference) > 150 || preg_match('/[\r\n\x00]/', $contextReference) === 1
+            || self::containsProtectedKey($context)) {
             throw new InvalidArgumentException('Event occurrence context is unavailable.');
         }
         if (array_is_list($payload) || self::containsProtectedKey($payload)) {

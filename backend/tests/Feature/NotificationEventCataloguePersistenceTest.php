@@ -269,6 +269,17 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
         );
     }
 
+    public function test_occurrence_context_reference_rejects_padding_and_control_characters(): void
+    {
+        $contract = $this->contract();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Event occurrence context is unavailable.');
+        $contract->validateOccurrence('account.security', [
+            'type' => 'main', 'reference' => " main\n1 ",
+        ], ['owner_id' => CanonicalIdentifier::generate()->value]);
+    }
+
     private function contract(): NotificationEventDefinitionContract
     {
         return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main', 'organization'], [
