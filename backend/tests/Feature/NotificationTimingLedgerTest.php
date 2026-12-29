@@ -108,6 +108,49 @@ final class NotificationTimingLedgerTest extends TestCase
         });
     }
 
+    public function test_generic_occurrence_transition_cannot_requeue_a_processing_claim(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $policy, $worker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'generic-occurrence-requeue-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                'materialize generic occurrence requeue');
+            $ledger->claimOccurrence($occurrence, $worker, CarbonImmutable::now()->addMinute(),
+                'claim generic occurrence requeue');
+            $ledger->transitionOccurrence($occurrence, 2, NotificationScheduleOccurrenceState::Pending,
+                $worker, 'reject unguarded occurrence requeue');
+        });
+    }
+
+    public function test_generic_intent_transition_cannot_requeue_a_processing_claim(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'generic-intent-requeue-occurrence-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                'materialize generic intent requeue occurrence');
+            $ledger->claimOccurrence($occurrence, $worker, CarbonImmutable::now()->addMinute(),
+                'claim generic intent requeue occurrence');
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'generic-intent-requeue-key', $worker, 'materialize generic intent requeue');
+            $ledger->claimIntent($intent, $worker, CarbonImmutable::now()->addMinute(),
+                'claim generic intent requeue');
+            $ledger->transitionIntent($intent, 2, NotificationIntentState::Pending,
+                $worker, 'reject unguarded intent requeue');
+        });
+    }
+
     public function test_intent_claim_requires_the_same_worker_to_hold_a_live_processing_occurrence_claim(): void
     {
         $ledger = new NotificationTimingLedger();

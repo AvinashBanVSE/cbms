@@ -101,12 +101,11 @@ final class NotificationWorkerClaimCoordinator
         }
 
         return [
-            'occurrence_revision' => $this->timing->transitionOccurrence(
-                $occurrence, $expectedOccurrenceRevision, NotificationScheduleOccurrenceState::Pending,
-                $actor, $reason,
+            'occurrence_revision' => $this->timing->releaseExpiredOccurrence(
+                $occurrence, $expectedOccurrenceRevision, $actor, $reason,
             ),
-            'intent_revision' => $this->timing->transitionIntent(
-                $intent, $expectedIntentRevision, NotificationIntentState::Pending, $actor, $reason,
+            'intent_revision' => $this->timing->releaseExpiredIntent(
+                $intent, $expectedIntentRevision, $actor, $reason,
             ),
         ];
     }

@@ -102,9 +102,48 @@ final class NotificationTimingLedger
         if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
             throw new InvalidArgumentException('Notification occurrence is unavailable or stale.');
         }
+        $current = NotificationScheduleOccurrenceState::from((string) $row->state);
         if ($next === NotificationScheduleOccurrenceState::Processing) {
             throw new InvalidArgumentException('Notification occurrence processing requires its guarded claim path.');
         }
+        if ($next === NotificationScheduleOccurrenceState::Pending
+            && $current === NotificationScheduleOccurrenceState::Processing) {
+            throw new InvalidArgumentException('Notification occurrence requeue requires its guarded release path.');
+        }
+
+        return $this->transitionOccurrenceLocked($row, $expectedRevision, $next, $actor, $reason);
+    }
+
+    /** Requeue only an expired processing claim through the guarded recovery path. */
+    public function releaseExpiredOccurrence(
+        CanonicalIdentifier $occurrence,
+        int $expectedRevision,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $row = DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
+            ->lockForUpdate()->first();
+        if ($row === null || $row->state !== NotificationScheduleOccurrenceState::Processing->value
+            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
+            || ! is_string($row->claimed_by ?? null) || $row->claimed_by === '' || $row->claimed_until === null
+            || CarbonImmutable::parse((string) $row->claimed_until)->greaterThan(CarbonImmutable::now())) {
+            throw new InvalidArgumentException('Expired notification occurrence claim is unavailable or stale.');
+        }
+
+        return $this->transitionOccurrenceLocked(
+            $row, $expectedRevision, NotificationScheduleOccurrenceState::Pending, $actor, $reason,
+        );
+    }
+
+    private function transitionOccurrenceLocked(
+        object $row,
+        int $expectedRevision,
+        NotificationScheduleOccurrenceState $next,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
         $current = NotificationScheduleOccurrenceState::from((string) $row->state);
         if (! $current->allowsTransitionTo($next)) {
             throw new InvalidArgumentException('Notification occurrence transition is unavailable.');
@@ -288,9 +327,47 @@ final class NotificationTimingLedger
         if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
             throw new InvalidArgumentException('Notification intent is unavailable or stale.');
         }
+        $current = NotificationIntentState::from((string) $row->state);
         if ($next === NotificationIntentState::Processing) {
             throw new InvalidArgumentException('Notification intent processing requires its guarded claim path.');
         }
+        if ($next === NotificationIntentState::Pending && $current === NotificationIntentState::Processing) {
+            throw new InvalidArgumentException('Notification intent requeue requires its guarded release path.');
+        }
+
+        return $this->transitionIntentLocked($row, $expectedRevision, $next, $actor, $reason);
+    }
+
+    /** Requeue only an expired processing claim through the guarded recovery path. */
+    public function releaseExpiredIntent(
+        CanonicalIdentifier $intent,
+        int $expectedRevision,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        $this->requireTransaction();
+        $this->requireReason($reason);
+        $row = DB::table('communication_notification_intents')->where('id', $intent->value)
+            ->lockForUpdate()->first();
+        if ($row === null || $row->state !== NotificationIntentState::Processing->value
+            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
+            || ! is_string($row->claimed_by ?? null) || $row->claimed_by === '' || $row->claimed_until === null
+            || CarbonImmutable::parse((string) $row->claimed_until)->greaterThan(CarbonImmutable::now())) {
+            throw new InvalidArgumentException('Expired notification intent claim is unavailable or stale.');
+        }
+
+        return $this->transitionIntentLocked(
+            $row, $expectedRevision, NotificationIntentState::Pending, $actor, $reason,
+        );
+    }
+
+    private function transitionIntentLocked(
+        object $row,
+        int $expectedRevision,
+        NotificationIntentState $next,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
         $current = NotificationIntentState::from((string) $row->state);
         if (! $current->allowsTransitionTo($next)) {
             throw new InvalidArgumentException('Notification intent transition is unavailable.');
