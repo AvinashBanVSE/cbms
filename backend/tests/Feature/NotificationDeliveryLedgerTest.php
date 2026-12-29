@@ -1099,4 +1099,182 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('state'));
         });
     }
+
+    public function test_expiry_and_transition_reject_stale_delivery_revisions(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'stale-revision-boundary-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize stale revision boundary');
+
+            try {
+                $ledger->expirePendingIfDue($delivery, 2, CarbonImmutable::now()->addHour(), $actor,
+                    'reject stale expiry revision');
+                self::fail('A stale expiry revision was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification delivery is unavailable or stale.', $exception->getMessage());
+            }
+
+            try {
+                $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::Processing, $actor,
+                    'reject stale transition revision');
+                self::fail('A stale delivery transition revision was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification delivery is unavailable or stale.', $exception->getMessage());
+            }
+        });
+    }
+
+    public function test_provider_dispatch_snapshot_rejects_missing_and_stale_bindings(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $actor): void {
+            try {
+                $ledger->providerDispatchSnapshot(CanonicalIdentifier::generate(), 1, 1, $actor);
+                self::fail('A missing provider dispatch Attempt was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification provider dispatch Attempt is unavailable.', $exception->getMessage());
+            }
+
+            $delivery = CanonicalIdentifier::generate();
+            $route = new ProviderRouteSelectionCandidate(
+                CanonicalIdentifier::generate(), ProviderChannel::Email, 'account.security', 'main',
+                CanonicalIdentifier::generate(), 1, 1, CanonicalIdentifier::generate(), 1,
+                'credential.reference', 1, 'sender.reference',
+            );
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'dispatch-binding-boundary-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize dispatch binding boundary');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim dispatch binding boundary');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare dispatch binding boundary', $route);
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin dispatch binding boundary');
+
+            try {
+                $ledger->providerDispatchSnapshot($attempt, 1, 2, $actor);
+                self::fail('A stale provider dispatch binding was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification provider dispatch binding is unavailable or stale.', $exception->getMessage());
+            }
+        });
+    }
+
+    public function test_provider_evidence_snapshot_rejects_missing_and_non_evidence_bindings(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $route = new ProviderRouteSelectionCandidate(
+            CanonicalIdentifier::generate(), ProviderChannel::Email, 'account.security', 'main',
+            CanonicalIdentifier::generate(), 1, 1, CanonicalIdentifier::generate(), 1,
+            'credential.reference', 1, 'sender.reference',
+        );
+
+        DB::transaction(function () use ($ledger, $delivery, $actor, $route): void {
+            try {
+                $ledger->providerEvidenceSnapshot(CanonicalIdentifier::generate());
+                self::fail('A missing provider evidence Attempt was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification provider evidence Attempt is unavailable.', $exception->getMessage());
+            }
+
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'evidence-binding-boundary-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize evidence binding boundary');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim evidence binding boundary');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare evidence binding boundary', $route);
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin evidence binding boundary');
+
+            try {
+                $ledger->providerEvidenceSnapshot($attempt);
+                self::fail('A dispatching provider evidence binding was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification provider evidence Attempt is unavailable or stale.', $exception->getMessage());
+            }
+
+            $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::AwaitingEvidence, $actor,
+                'await evidence binding boundary');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::AwaitingEvidence, null,
+                $actor, 'await evidence attempt binding boundary');
+            self::assertSame('notification-attempt.'.$attempt->value,
+                $ledger->providerEvidenceSnapshot($attempt)['attempt_reference']);
+        });
+    }
+
+    public function test_provider_email_submission_unknown_outcome_remains_awaiting_evidence(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'unknown-submission-boundary-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize unknown submission boundary');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim unknown submission boundary');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare unknown submission boundary');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin unknown submission boundary');
+            $reference = 'notification-attempt.'.$attempt->value;
+            $result = new ProviderEmailSubmissionResult(ProviderEmailSubmissionState::OutcomeUnknown, 503);
+
+            self::assertSame($attempt->value, $ledger->recordProviderEmailSubmission(
+                $reference, $result, CarbonImmutable::now(), $actor, 'record unknown submission boundary',
+            )->value);
+            self::assertSame(NotificationDeliveryAttemptState::AwaitingEvidence->value,
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('state'));
+            self::assertNull(
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('outcome'));
+            self::assertSame(NotificationDeliveryState::AwaitingEvidence->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+            self::assertSame(NotificationDeliveryEvidenceType::OutcomeUnknown->value,
+                DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->value)
+                    ->value('evidence_type'));
+        });
+    }
+
+    public function test_provider_email_evidence_unknown_and_conflicting_states_are_recorded(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'unknown-evidence-boundary-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize unknown evidence boundary');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim unknown evidence boundary');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare unknown evidence boundary');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin unknown evidence boundary');
+            $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::AwaitingEvidence, $actor,
+                'await unknown evidence boundary');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::AwaitingEvidence, null,
+                $actor, 'await unknown evidence attempt boundary');
+            $reference = 'notification-attempt.'.$attempt->value;
+
+            $ledger->recordProviderEmailEvidence(
+                new ProviderEmailEvidenceResult($reference, ProviderEmailEvidenceState::OutcomeUnknown),
+                CarbonImmutable::now(), $actor, 'record unknown evidence boundary',
+            );
+            $ledger->recordProviderEmailEvidence(
+                new ProviderEmailEvidenceResult($reference, ProviderEmailEvidenceState::ConflictingEvidence),
+                CarbonImmutable::now()->addSecond(), $actor, 'record conflicting evidence boundary',
+            );
+
+            self::assertSame(2, DB::table('communication_notification_delivery_evidence')
+                ->where('attempt_id', $attempt->value)->count());
+            self::assertSame(1, DB::table('communication_notification_delivery_evidence')
+                ->where('attempt_id', $attempt->value)->where('evidence_type', NotificationDeliveryEvidenceType::OutcomeUnknown->value)->count());
+            self::assertSame(1, DB::table('communication_notification_delivery_evidence')
+                ->where('attempt_id', $attempt->value)->where('evidence_type', NotificationDeliveryEvidenceType::Conflicting->value)->count());
+        });
+    }
 }
