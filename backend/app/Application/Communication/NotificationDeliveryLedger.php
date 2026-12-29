@@ -246,6 +246,78 @@ final class NotificationDeliveryLedger
         return $revision;
     }
 
+    /**
+     * Return the exact non-secret Attempt binding immediately before an
+     * external provider boundary. The caller must keep the owning transaction
+     * open; credentials and recipient addresses are intentionally excluded.
+     *
+     * @return array{attempt_reference:string,idempotency_key:string,delivery_id:string,channel:string,purpose:string,recipient_reference:string,route_reference:string,route_version:int,route_context_kind:string,route_context_id:string,connection_reference:string,connection_version:int,credential_reference:string,credential_generation:int,sender_identity_reference:string}
+     */
+    public function providerDispatchSnapshot(
+        CanonicalIdentifier $attempt,
+        int $expectedAttemptRevision,
+        int $expectedDeliveryRevision,
+        CanonicalIdentifier $worker,
+    ): array {
+        $this->requireTransaction();
+        $attemptReference = DB::table('communication_notification_delivery_attempts')
+            ->where('id', $attempt->value)->first(['delivery_id']);
+        if ($attemptReference === null) {
+            throw new InvalidArgumentException('Notification provider dispatch Attempt is unavailable.');
+        }
+        $delivery = DB::table('communication_notification_deliveries')
+            ->where('id', $attemptReference->delivery_id)->lockForUpdate()->first();
+        $row = DB::table('communication_notification_delivery_attempts')
+            ->where('id', $attempt->value)->lockForUpdate()->first();
+        if ($delivery === null || $row === null || $row->delivery_id !== $delivery->id
+            || $delivery->state !== NotificationDeliveryState::Processing->value
+            || (int) $delivery->revision !== $expectedDeliveryRevision
+            || $delivery->claimed_by !== $worker->value || $delivery->claimed_until === null
+            || CarbonImmutable::parse((string) $delivery->claimed_until)->lessThanOrEqualTo(CarbonImmutable::now())
+            || ($delivery->valid_until !== null
+                && CarbonImmutable::parse((string) $delivery->valid_until)->lessThanOrEqualTo(CarbonImmutable::now()))
+            || $row->state !== NotificationDeliveryAttemptState::Dispatching->value
+            || (int) $row->revision !== $expectedAttemptRevision) {
+            throw new InvalidArgumentException('Notification provider dispatch binding is unavailable or stale.');
+        }
+        foreach ([
+            $row->attempt_reference, $row->idempotency_key, $delivery->id, $delivery->channel, $delivery->purpose,
+            $delivery->recipient_reference, $row->route_reference, $row->route_context_kind,
+            $row->route_context_id, $row->connection_reference, $row->credential_reference,
+            $row->sender_identity_reference,
+        ] as $value) {
+            if (! is_string($value) || trim($value) === '') {
+                throw new InvalidArgumentException('Notification provider dispatch binding is incomplete.');
+            }
+        }
+        foreach ([$row->route_version, $row->connection_version, $row->credential_generation] as $value) {
+            if (! is_numeric($value) || (int) $value < 1) {
+                throw new InvalidArgumentException('Notification provider dispatch binding is incomplete.');
+            }
+        }
+        if (! in_array($row->route_context_kind, ['main', 'provider', 'customer'], true)) {
+            throw new InvalidArgumentException('Notification provider dispatch context is unavailable.');
+        }
+
+        return [
+            'attempt_reference' => $row->attempt_reference,
+            'idempotency_key' => $row->idempotency_key,
+            'delivery_id' => $delivery->id,
+            'channel' => $delivery->channel,
+            'purpose' => $delivery->purpose,
+            'recipient_reference' => $delivery->recipient_reference,
+            'route_reference' => $row->route_reference,
+            'route_version' => (int) $row->route_version,
+            'route_context_kind' => $row->route_context_kind,
+            'route_context_id' => $row->route_context_id,
+            'connection_reference' => $row->connection_reference,
+            'connection_version' => (int) $row->connection_version,
+            'credential_reference' => $row->credential_reference,
+            'credential_generation' => (int) $row->credential_generation,
+            'sender_identity_reference' => $row->sender_identity_reference,
+        ];
+    }
+
     public function transitionAttempt(
         CanonicalIdentifier $attempt,
         int $expectedRevision,
@@ -724,6 +796,7 @@ final class NotificationDeliveryLedger
         if ($route->channel->value !== $delivery->channel || $route->purpose !== $delivery->purpose
             || $route->routeVersion === null || $route->connectionId === null
             || $route->connectionVersion === null || $route->credentialGeneration === null
+            || $route->credentialReference === null
             || $route->senderIdentityReference === null) {
             throw new InvalidArgumentException('Notification attempt route binding is unavailable.');
         }

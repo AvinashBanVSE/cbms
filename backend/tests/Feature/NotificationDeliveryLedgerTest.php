@@ -735,6 +735,14 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 ->where('id', $attempt->value)->value('credential_reference'));
             self::assertSame($route->senderIdentityReference, DB::table('communication_notification_delivery_attempts')
                 ->where('id', $attempt->value)->value('sender_identity_reference'));
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin route snapshot attempt');
+            $snapshot = $ledger->providerDispatchSnapshot($attempt, 2, 2, $actor);
+            self::assertSame('notification-attempt.'.$attempt->value, $snapshot['attempt_reference']);
+            self::assertSame($route->route->value, $snapshot['route_reference']);
+            self::assertSame($route->routeVersion, $snapshot['route_version']);
+            self::assertSame($route->connectionId?->value, $snapshot['connection_reference']);
+            self::assertSame($route->credentialReference, $snapshot['credential_reference']);
+            self::assertSame($route->credentialGeneration, $snapshot['credential_generation']);
         });
     }
 
