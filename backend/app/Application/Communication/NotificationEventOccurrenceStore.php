@@ -50,8 +50,7 @@ final readonly class NotificationEventOccurrenceStore
             $definition = DB::table('communication_event_definitions')->where('id', $event->value)
                 ->lockForUpdate()->first(['id', 'code', 'definition', 'state', 'revision']);
             if ($definition === null || ! is_string($definition->id ?? null) || ! is_string($definition->definition ?? null)
-                || ! is_string($definition->state ?? null) || ! is_numeric($definition->revision ?? null)
-                || (int) $definition->revision !== $expectedDefinitionRevision) {
+                || ! is_string($definition->state ?? null) || ! is_numeric($definition->revision ?? null)) {
                 throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
             $definitionState = NotificationEventDefinitionState::tryFrom($definition->state);
@@ -60,6 +59,12 @@ final readonly class NotificationEventOccurrenceStore
             }
             $existing = DB::table('communication_event_occurrences')->where('id', $occurrence->value)
                 ->lockForUpdate()->first();
+            $historicalReplay = $existing !== null
+                && ($existing->definition_id ?? null) === $event->value
+                && (int) ($existing->definition_revision ?? 0) === $expectedDefinitionRevision;
+            if (! $historicalReplay && (int) $definition->revision !== $expectedDefinitionRevision) {
+                throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
+            }
             if ($existing === null && $definitionState !== NotificationEventDefinitionState::Active) {
                 throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
