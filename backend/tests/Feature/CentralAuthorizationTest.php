@@ -59,6 +59,7 @@ use App\Application\Communication\ChannelQualificationProbe;
 use App\Application\Communication\ChannelQualificationRequest;
 use App\Application\Communication\ChannelQualificationResult;
 use App\Application\Communication\DatabaseRecoveryNoticeDispatchAdmission;
+use App\Application\Communication\LogicalMessageTemplateState;
 use App\Application\Communication\MessageTemplateCatalogueStore;
 use App\Application\Communication\MessageTemplateContract;
 use App\Application\Communication\MessageTemplateContractRegistry;
@@ -707,6 +708,41 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $this->deny(fn () => $foreignStore->publishDraft($third, 1, $providerActor->account,
             'foreign actor cannot publish'));
         self::assertSame(3, DB::table('communication_message_template_variant_versions')->count());
+    }
+
+    public function test_authenticated_message_template_guard_covers_the_full_template_lifecycle(): void
+    {
+        $main = $this->portal();
+        [$root, $session] = $this->account($main, mfa: true);
+        $this->installRoot($main, $root);
+        foreach (['message_templates.register', 'message_templates.edit_draft', 'message_templates.activate',
+            'message_templates.deactivate', 'message_templates.archive', 'message_templates.view_history'] as $operation) {
+            $this->grant($root, $operation);
+        }
+
+        $contracts = new MessageTemplateContractRegistry;
+        $contracts->register(new MessageTemplateContract('account.security', 1, 'account.security', 'email', 'en',
+            false, 'plain_text', [new MessageTemplateField('account.name', 'string', true)], 4096));
+        $resolver = new MessageTemplateLifecycleEvidenceResolver($contracts);
+        $guard = new AuthenticatedMessageTemplateChange($this->evaluator, $root, $session, self::SECRET, $this, $resolver);
+        $store = new MessageTemplateCatalogueStore($guard, $resolver);
+
+        $template = $store->register('security', 'protected.lifecycle', 'Protected lifecycle',
+            'Protected template lifecycle coverage', ['purpose' => 'account.security'], $root->account,
+            'register protected lifecycle template');
+        self::assertSame(2, $store->editDraft($template, 1, 'Protected lifecycle revised',
+            'Revised protected template lifecycle coverage', ['purpose' => 'account.security'], $root->account,
+            'edit protected lifecycle draft'));
+        self::assertSame(3, $store->transition($template, 2, LogicalMessageTemplateState::Active,
+            $root->account, 'activate protected lifecycle template'));
+        self::assertSame(4, $store->transition($template, 3, LogicalMessageTemplateState::Inactive,
+            $root->account, 'deactivate protected lifecycle template'));
+        self::assertSame(5, $store->transition($template, 4, LogicalMessageTemplateState::Archived,
+            $root->account, 'archive protected lifecycle template'));
+
+        $history = $store->history($template, $root->account, 'review protected lifecycle history');
+        self::assertSame(['registered', 'edited', 'activated', 'deactivated', 'archived'], array_column($history, 'action'));
+        self::assertSame('archived', DB::table('communication_message_templates')->where('id', $template->value)->value('state'));
     }
 
     public function test_session_policy_requires_exact_jurisdiction_scope_and_current_permission(): void
