@@ -287,6 +287,45 @@ final class MessageTemplateCataloguePersistenceTest extends TestCase implements 
         self::assertSame(0, DB::table('communication_message_template_variant_versions')->count());
     }
 
+    public function test_template_lifecycle_evidence_resolves_current_template_and_variant_bindings(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $template = $this->registerTemplate($actor, 'resolve lifecycle evidence');
+        $store = $this->variantStore();
+        $version = $store->createDraft($template, 'email', 'en', ['purpose' => 'account.security'],
+            'account.security', 1, 'Hello {{account.name}}', $actor, 'create evidence variant');
+        self::assertSame(2, $store->publishDraft($version, 1, $actor, 'publish evidence variant'));
+        self::assertSame(1, $store->selectEffectiveVersion($version, 2, 0, $actor,
+            'select evidence variant'));
+
+        $templateRow = (array) DB::table('communication_message_templates')->where('id', $template->value)
+            ->first(['id', 'applicability', 'state', 'revision']);
+        $variantId = (string) DB::table('communication_message_template_variant_versions')->where('id', $version->value)
+            ->value('variant_id');
+        $variantRow = (array) DB::table('communication_message_template_variants')->where('id', $variantId)
+            ->first(['id', 'template_id', 'channel', 'language', 'applicability']);
+        $versionRow = (array) DB::table('communication_message_template_variant_versions')->where('id', $version->value)
+            ->first(['id', 'variant_id', 'version', 'revision', 'state', 'contract_identity', 'contract_version', 'source']);
+        $templateRow['revision'] = (int) $templateRow['revision'];
+        $versionRow['version'] = (int) $versionRow['version'];
+        $versionRow['revision'] = (int) $versionRow['revision'];
+        $versionRow['contract_version'] = (int) $versionRow['contract_version'];
+
+        $resolver = $this->evidenceResolver();
+        $templateEvidence = $resolver->forTemplate($templateRow, true);
+        self::assertTrue($resolver->resolveTemplate($templateEvidence, $template->value, true, 1));
+        $templateEvidence['validation']['result'] = 'tampered';
+        self::assertFalse($resolver->resolveTemplate($templateEvidence, $template->value, true, 1));
+
+        $variantEvidence = $resolver->forVariant($templateRow, $variantRow, $versionRow, 1);
+        self::assertTrue($resolver->assertVariant($variantEvidence, $templateRow, $variantRow, $versionRow, 1));
+        self::assertTrue($resolver->resolveVariant($variantEvidence, $template->value, $variantId,
+            $version->value, 2, 1));
+        $variantEvidence['impact_review']['scope'][] = 'tampered';
+        self::assertFalse($resolver->resolveVariant($variantEvidence, $template->value, $variantId,
+            $version->value, 2, 1));
+    }
+
     private function registerTemplate(CanonicalIdentifier $actor, string $reason): CanonicalIdentifier
     {
         return (new MessageTemplateCatalogueStore($this, $this->evidenceResolver()))->register('security', 'account.notice',
