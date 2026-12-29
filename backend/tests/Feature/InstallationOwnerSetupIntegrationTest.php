@@ -55,9 +55,9 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertFalse($status->otpVerified);
         self::assertFalse($status->passwordEstablished);
         self::assertFalse($status->totpEnrolled);
-        self::assertFalse(property_exists($status, 'session'));
-        self::assertFalse(property_exists($status, 'password'));
-        self::assertFalse(property_exists($status, 'totpSeed'));
+        self::assertArrayNotHasKey('session', get_object_vars($status));
+        self::assertArrayNotHasKey('password', get_object_vars($status));
+        self::assertArrayNotHasKey('totpSeed', get_object_vars($status));
 
         $setup->begin($plan);
         $setup->resumeForOwnerChannel($plan);
@@ -97,43 +97,9 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertCount(1, $channel->deliveries);
     }
 
-    /** @return object{deliveries:list<array{purpose:string, value:string, reference:string}>, failPurpose:?string} */
-    private function channel(): object
+    private function channel(): RecordingInstallationOwnerChannel
     {
-        return new class implements InstallationOwnerChannel
-        {
-            /** @var list<array{purpose:string, value:string, reference:string}> */
-            public array $deliveries = [];
-
-            public ?string $failPurpose = null;
-
-            public function assertPrivateSession(InstallationStagingPlan $plan): void {}
-
-            public function policy(InstallationStagingPlan $plan): array
-            {
-                return [
-                    'sessionMinutes' => 10,
-                    'temporaryPasswordMinutes' => 5,
-                    'temporaryPasswordChannel' => 'email',
-                    'otpChannel' => 'email',
-                    'password' => new PasswordPolicy(minimum: 15, protectedOwner: true),
-                ];
-            }
-
-            public function deliver(
-                InstallationStagingPlan $plan,
-                string $setup,
-                string $purpose,
-                #[SensitiveParameter] string $value,
-                string $deliveryReference,
-            ): void {
-                if ($purpose === $this->failPurpose) {
-                    throw new InvalidArgumentException('Synthetic channel interruption.');
-                }
-
-                $this->deliveries[] = ['purpose' => $purpose, 'value' => $value, 'reference' => $deliveryReference];
-            }
-        };
+        return new RecordingInstallationOwnerChannel;
     }
 
     private function ownerSetup(InstallationOwnerChannel $channel): InstallationOwnerSetup
@@ -229,6 +195,44 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
 
     private function setupId(): string
     {
-        return (string) DB::table('installation_owner_setups')->value('id');
+        $id = DB::table('installation_owner_setups')->value('id');
+        self::assertIsString($id);
+
+        return $id;
+    }
+}
+
+final class RecordingInstallationOwnerChannel implements InstallationOwnerChannel
+{
+    /** @var list<array{purpose:string, value:string, reference:string}> */
+    public array $deliveries = [];
+
+    public ?string $failPurpose = null;
+
+    public function assertPrivateSession(InstallationStagingPlan $plan): void {}
+
+    public function policy(InstallationStagingPlan $plan): array
+    {
+        return [
+            'sessionMinutes' => 10,
+            'temporaryPasswordMinutes' => 5,
+            'temporaryPasswordChannel' => 'email',
+            'otpChannel' => 'email',
+            'password' => new PasswordPolicy(minimum: 15, protectedOwner: true),
+        ];
+    }
+
+    public function deliver(
+        InstallationStagingPlan $plan,
+        string $setup,
+        string $purpose,
+        #[SensitiveParameter] string $value,
+        string $deliveryReference,
+    ): void {
+        if ($purpose === $this->failPurpose) {
+            throw new InvalidArgumentException('Synthetic channel interruption.');
+        }
+
+        $this->deliveries[] = ['purpose' => $purpose, 'value' => $value, 'reference' => $deliveryReference];
     }
 }
