@@ -14,6 +14,7 @@ use App\Application\Communication\ProviderAdapterDefinition;
 use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderEmailCredentialResolver;
+use App\Application\Communication\NotificationProviderEmailWorker;
 use App\Application\Communication\RecoveryNoticeDispatchAdmission;
 use App\Application\Communication\RecoveryNoticeAttemptLedger;
 use App\Application\Communication\RecoveryNoticeProviderAccess;
@@ -162,6 +163,9 @@ class AppServiceProvider extends ServiceProvider
         // The worker is composable, but its default provider access remains
         // fail-closed until an independently qualified runtime binding exists.
         $this->app->singleton(RecoveryNoticeProviderWorker::class);
+        // Generic notification dispatch remains a non-serving composition
+        // boundary until an authorized message/recipient producer is wired.
+        $this->app->singleton(NotificationProviderEmailWorker::class);
         $this->app->bind(ProviderEmailCredentialResolver::class, RuntimeProviderEmailCredentialResolver::class);
         $this->app->bind(TrustedIngressProvider::class, RequestAttributeTrustedIngressProvider::class);
         $this->app->bind(ProtectedConsoleAuthority::class, RequestAttributeProtectedConsoleAuthority::class);
