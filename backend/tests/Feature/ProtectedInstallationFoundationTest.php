@@ -175,7 +175,7 @@ final class ProtectedInstallationFoundationTest extends TestCase
             });
             $this->fail('Skipped preparation was accepted.');
         } catch (QueryException) {
-            $this->assertSame('uninitialized', DB::table('installation_controls')->value('state'));
+            $this->assertSame('uninitialized', DB::table('installation_controls')->where('target_id', $target)->value('state'));
         }
         DB::table('installation_controls')->where('target_id', $target)->update(['state' => 'preparing', 'generation' => 2]);
         try {
@@ -213,7 +213,7 @@ final class ProtectedInstallationFoundationTest extends TestCase
             });
             $this->fail('Second effective secret was accepted.');
         } catch (QueryException) {
-            $this->assertSame(1, DB::table('deployment_secrets')->count());
+            $this->assertSame(1, DB::table('deployment_secrets')->where('target_id', $target)->count());
         }
         DB::table('deployment_secrets')->where('id', $id)->update(['state' => 'revoked']);
         DB::table('deployment_secrets')->where('id', $id)->update(['verifier_reference' => null]);
