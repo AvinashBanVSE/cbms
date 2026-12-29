@@ -39,7 +39,10 @@ final class NotificationDeliveryLedger
                 || $existing->purpose !== $purpose || $existing->channel !== $channel
                 || $existing->source_occurrence_id !== $occurrence?->value
                 || $existing->policy_version_id !== $policyVersion?->value
-                || $existing->source_intent_id !== $intent?->value) {
+                || $existing->source_intent_id !== $intent?->value
+                || ! (($existing->valid_until === null && $validUntil === null)
+                    || ($existing->valid_until !== null && $validUntil !== null
+                        && CarbonImmutable::parse((string) $existing->valid_until)->equalTo($validUntil)))) {
                 throw new InvalidArgumentException('Notification delivery idempotency binding conflicts.');
             }
 

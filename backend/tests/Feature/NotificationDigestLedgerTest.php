@@ -156,16 +156,58 @@ final class NotificationDigestLedgerTest extends TestCase
                 CarbonImmutable::now()->subHour(), CarbonImmutable::now()->addHour(),
                 'digest-execution-key', $actor, 'open executable digest');
             $digest->closeCollection($collection, 1, $actor, 'close executable digest');
+            $validUntil = CarbonImmutable::now()->addHour();
             $execution->materializeClosedCollection($collection, $delivery, 'email',
-                CarbonImmutable::now()->addHour(), $actor, 'materialize executable digest');
+                $validUntil, $actor, 'materialize executable digest');
             $execution->materializeClosedCollection($collection, $delivery, 'email',
-                CarbonImmutable::now()->addHour(), $actor, 'replay executable digest');
+                $validUntil, $actor, 'replay executable digest');
             self::assertSame('pending', DB::table('communication_notification_deliveries')
                 ->where('id', $delivery->value)->value('state'));
             self::assertSame('completed', DB::table('communication_notification_intents')
                 ->where('id', $intent->value)->value('state'));
             self::assertSame('completed', DB::table('communication_notification_schedule_occurrences')
                 ->where('id', $occurrence->value)->value('state'));
+        });
+    }
+
+    public function test_completed_digest_replay_rejects_changed_delivery_binding(): void
+    {
+        $digest = new NotificationDigestLedger();
+        $execution = new NotificationDigestExecution(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $collection = CanonicalIdentifier::generate();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($digest, $execution, $collection, $occurrence, $intent, $policy, $delivery, $actor): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'digest-replay-binding-schedule',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(), 'valid_until' => CarbonImmutable::now()->addHour(),
+                'state' => 'processing', 'revision' => 2, 'actor_reference' => $actor->value,
+                'reason' => 'digest replay binding occurrence', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'purpose' => 'account.security', 'idempotency_key' => 'digest-replay-binding-intent',
+                'state' => 'processing', 'revision' => 2, 'actor_reference' => $actor->value,
+                'reason' => 'digest replay binding intent', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $digest->openCollection($collection, $occurrence, $intent, $policy, 'recipient-reference',
+                CarbonImmutable::now()->subHour(), CarbonImmutable::now()->addHour(),
+                'digest-replay-binding-key', $actor, 'open replay binding digest');
+            $digest->closeCollection($collection, 1, $actor, 'close replay binding digest');
+            $validUntil = CarbonImmutable::now()->addHour();
+            $execution->materializeClosedCollection($collection, $delivery, 'email',
+                $validUntil, $actor, 'materialize replay binding digest');
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+                ->update(['channel' => 'sms']);
+            $execution->materializeClosedCollection($collection, $delivery, 'email',
+                $validUntil, $actor, 'reject changed replay binding');
         });
     }
 }

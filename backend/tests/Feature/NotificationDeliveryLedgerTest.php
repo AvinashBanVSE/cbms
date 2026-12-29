@@ -30,10 +30,11 @@ final class NotificationDeliveryLedgerTest extends TestCase
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $validUntil = CarbonImmutable::now()->addHour();
             $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
-                'email', 'delivery-key-1', CarbonImmutable::now()->addHour(), $actor, 'materialize notification');
+                'email', 'delivery-key-1', $validUntil, $actor, 'materialize notification');
             $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
-                'email', 'delivery-key-1', CarbonImmutable::now()->addHour(), $actor, 'replay notification');
+                'email', 'delivery-key-1', $validUntil, $actor, 'replay notification');
             self::assertSame(2, $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(), 'claim notification'));
             $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare notification attempt');
             self::assertSame(2, $ledger->beginAttempt($attempt, 1, $actor, 'begin notification attempt'));
@@ -42,6 +43,24 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 $actor, 'await notification evidence'));
             self::assertSame(1, DB::table('communication_notification_deliveries')->where('id', $delivery->value)->count());
             self::assertSame(1, DB::table('communication_notification_delivery_attempts')->where('delivery_id', $delivery->value)->count());
+        });
+    }
+
+    public function test_delivery_materialization_replay_rejects_a_changed_validity_boundary(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $validUntil = CarbonImmutable::now()->addHour();
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'delivery-validity-binding-key', $validUntil, $actor,
+                'materialize validity-bound delivery');
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'delivery-validity-binding-key', $validUntil->addMinute(), $actor,
+                'reject changed validity-bound replay');
         });
     }
 

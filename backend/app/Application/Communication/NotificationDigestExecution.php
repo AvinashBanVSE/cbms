@@ -48,8 +48,15 @@ final class NotificationDigestExecution
         $deliveryKey = 'digest_collection_'.$collection->value;
         if ($intentRow->state === NotificationIntentState::Completed->value) {
             $existing = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
-                ->where('idempotency_key', $deliveryKey)->where('source_intent_id', $intentRow->id)->exists();
-            if ($existing) {
+                ->where('idempotency_key', $deliveryKey)->where('source_intent_id', $intentRow->id)->first();
+            if ($existing !== null
+                && $existing->source_occurrence_id === $collectionRow->occurrence_id
+                && $existing->policy_version_id === $collectionRow->policy_version_id
+                && $existing->recipient_reference === $collectionRow->recipient_reference
+                && $existing->purpose === $intentRow->purpose
+                && $existing->channel === $channel
+                && $existing->valid_until !== null
+                && CarbonImmutable::parse((string) $existing->valid_until)->equalTo($validUntil)) {
                 return;
             }
             throw new InvalidArgumentException('Completed notification digest intent has inconsistent delivery work.');
