@@ -38,7 +38,9 @@ final class NotificationDigestLedger
             if ($existing->id !== $collection->value || $existing->occurrence_id !== $occurrence->value
                 || $existing->source_intent_id !== $intent->value
                 || $existing->policy_version_id !== $policyVersion->value
-                || $existing->recipient_reference !== $recipientReference) {
+                || $existing->recipient_reference !== $recipientReference
+                || ! CarbonImmutable::parse((string) $existing->window_start)->equalTo($windowStart)
+                || ! CarbonImmutable::parse((string) $existing->window_end)->equalTo($windowEnd)) {
                 throw new InvalidArgumentException('Notification digest idempotency binding conflicts.');
             }
 

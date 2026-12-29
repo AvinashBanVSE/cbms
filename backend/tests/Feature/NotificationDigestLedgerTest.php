@@ -95,6 +95,39 @@ final class NotificationDigestLedgerTest extends TestCase
         });
     }
 
+    public function test_digest_collection_replay_rejects_a_changed_window(): void
+    {
+        $ledger = new NotificationDigestLedger();
+        $collection = CanonicalIdentifier::generate();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $collection, $occurrence, $intent, $policy, $actor): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'digest-window-schedule', 'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(), 'valid_until' => CarbonImmutable::now()->addHour(),
+                'state' => 'processing', 'revision' => 2, 'actor_reference' => $actor->value,
+                'reason' => 'digest window source occurrence', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'purpose' => 'account.security', 'idempotency_key' => 'digest-window-intent',
+                'state' => 'processing', 'revision' => 2, 'actor_reference' => $actor->value,
+                'reason' => 'digest window source intent', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $start = CarbonImmutable::parse('2027-01-03T10:00:00Z');
+            $end = CarbonImmutable::parse('2027-01-03T11:00:00Z');
+            $ledger->openCollection($collection, $occurrence, $intent, $policy,
+                'recipient-reference', $start, $end, 'digest-window-key', $actor, 'open digest window');
+            $ledger->openCollection($collection, $occurrence, $intent, $policy,
+                'recipient-reference', $start->addMinute(), $end, 'reject changed digest window');
+        });
+    }
+
     public function test_closed_digest_materializes_delivery_then_completes_intent_and_occurrence(): void
     {
         $digest = new NotificationDigestLedger();
