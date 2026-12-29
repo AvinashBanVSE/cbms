@@ -15,6 +15,7 @@ use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderRouteSelectionCandidate;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -730,6 +731,31 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 ->where('id', $attempt->value)->value('credential_reference'));
             self::assertSame($route->senderIdentityReference, DB::table('communication_notification_delivery_attempts')
                 ->where('id', $attempt->value)->value('sender_identity_reference'));
+        });
+    }
+
+    public function test_attempt_route_binding_is_immutable_after_preparation(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $route = new ProviderRouteSelectionCandidate(
+            CanonicalIdentifier::generate(), ProviderChannel::Email, 'account.security', 'main',
+            CanonicalIdentifier::generate(), 1, 1, CanonicalIdentifier::generate(), 1,
+            'credential.reference', 1, 'sender.reference',
+        );
+
+        $this->expectException(QueryException::class);
+        DB::transaction(function () use ($ledger, $delivery, $actor, $route): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'immutable-route-binding-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize immutable route binding');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim immutable route binding');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor,
+                'prepare immutable route binding', $route);
+            DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
+                ->update(['credential_reference' => 'credential.replaced']);
         });
     }
 
