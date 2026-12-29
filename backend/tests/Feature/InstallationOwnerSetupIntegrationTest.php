@@ -136,7 +136,12 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         $setup->sendOtp($plan, $session, 'installation.email');
         $code = $channel->deliveries[1]['value'];
         self::assertTrue($setup->prove($plan, $session, 'installation.email', $code));
-        self::assertFalse($setup->prove($plan, $session, 'installation.email', $code));
+        try {
+            $setup->prove($plan, $session, 'installation.email', $code);
+            self::fail('A verified installation email proof was reused.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Installation proof unavailable.', $exception->getMessage());
+        }
         self::assertTrue($setup->status($plan, $session)->emailVerified);
     }
 
