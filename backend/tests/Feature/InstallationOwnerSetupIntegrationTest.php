@@ -40,7 +40,7 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
     {
         $channel = $this->channel();
         $plan = $this->plan();
-        $setup = $this->setup($channel);
+        $setup = $this->ownerSetup($channel);
 
         $session = $setup->begin($plan);
 
@@ -83,7 +83,7 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         $channel = $this->channel();
         $channel->failPurpose = 'installation.temporary';
         $plan = $this->plan();
-        $setup = $this->setup($channel);
+        $setup = $this->ownerSetup($channel);
 
         try {
             $setup->begin($plan);
@@ -150,7 +150,7 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         };
     }
 
-    private function setup(InstallationOwnerChannel $channel): InstallationOwnerSetup
+    private function ownerSetup(InstallationOwnerChannel $channel): InstallationOwnerSetup
     {
         $verifier = new SecretVerifier;
         $otp = new DeliveredOtp($verifier);
