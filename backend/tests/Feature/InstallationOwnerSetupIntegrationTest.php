@@ -15,6 +15,7 @@ use App\Application\Security\RestrictedProofs;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\TotpAuthenticator;
 use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -59,6 +60,7 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertArrayNotHasKey('password', get_object_vars($status));
         self::assertArrayNotHasKey('totpSeed', get_object_vars($status));
 
+        $setup->beginForOwnerChannel($plan);
         $setup->begin($plan);
         $setup->resumeForOwnerChannel($plan);
         self::assertCount(2, $channel->deliveries);
@@ -122,6 +124,56 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertNotNull($row->totp_delivered_at);
         self::assertNotNull($row->totp_delivery_reference);
         self::assertNotSame($channel->deliveries[3]['value'], $row->seed_ciphertext);
+
+        $setup->establishForOwnerChannel($plan, $session, 'Owner-password-12345!');
+        self::assertCount(4, $channel->deliveries);
+    }
+
+    public function test_expired_delivery_claim_can_resume_after_authoritative_non_delivery_reconciliation(): void
+    {
+        $channel = $this->channel();
+        $channel->failPurpose = 'installation.temporary';
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+
+        try {
+            $setup->begin($plan);
+            self::fail('An interrupted delivery was reported as successful.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Protected owner delivery outcome unavailable.', $exception->getMessage());
+        }
+
+        DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->update([
+            'temporary_delivery_state' => 'pending',
+            'temporary_delivery_claimed_at' => now()->subMinutes(6),
+        ]);
+        $channel->failPurpose = null;
+        $setup->resumeDelivery($plan, 'installation.temporary');
+
+        $row = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->firstOrFail();
+        self::assertSame('delivered', $row->temporary_delivery_state);
+        self::assertNotNull($row->temporary_delivered_at);
+        self::assertCount(2, $channel->deliveries);
+    }
+
+    public function test_totp_enrollment_consumes_the_bound_seed_and_rejects_reuse(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+        self::assertTrue($setup->prove($plan, $session, 'installation.temporary', $channel->deliveries[1]['value']));
+        $setup->sendOtp($plan, $session, 'installation.email');
+        self::assertTrue($setup->prove($plan, $session, 'installation.email', $channel->deliveries[2]['value']));
+        $setup->establishForOwnerChannel($plan, $session, 'Owner-password-12345!');
+
+        $row = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->firstOrFail();
+        self::assertIsString($row->seed_ciphertext);
+        $seed = Crypt::decryptString($row->seed_ciphertext);
+        self::assertTrue($setup->enroll($plan, $session, $seed, $this->totpCode($seed)));
+        self::assertFalse($setup->enroll($plan, $session, $seed, $this->totpCode($seed)));
+        self::assertNotNull(DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
+            ->value('totp_enrolled_at'));
     }
 
     public function test_delivered_otp_mode_omits_temporary_delivery_and_consumes_email_proof_once(): void
@@ -247,6 +299,18 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertIsString($id);
 
         return $id;
+    }
+
+    private function totpCode(string $seed): string
+    {
+        $step = intdiv(now()->getTimestamp(), 30);
+        $counter = pack('N2', intdiv($step, 4294967296), $step % 4294967296);
+        $digest = hash_hmac('sha1', $counter, $seed, true);
+        $offset = ord($digest[19]) & 15;
+        $value = (((ord($digest[$offset]) & 127) << 24) | (ord($digest[$offset + 1]) << 16)
+            | (ord($digest[$offset + 2]) << 8) | ord($digest[$offset + 3])) % 1000000;
+
+        return str_pad((string) $value, 6, '0', STR_PAD_LEFT);
     }
 }
 
