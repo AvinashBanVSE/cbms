@@ -17,8 +17,17 @@ final readonly class CommercialPriceBookDefinition
     public array $prices;
 
     /** @param list<array<string,mixed>> $prices */
-    public function __construct(array $prices)
-    {
+    public function __construct(
+        public string $productReference,
+        public int $productVersion,
+        public string $commercialContextReference,
+        array $prices,
+    ) {
+        self::identifier($productReference, 'Commercial price book product reference');
+        self::identifier($commercialContextReference, 'Commercial price book context reference');
+        if ($productVersion < 1) {
+            throw new InvalidArgumentException('Commercial price book product version is unavailable.');
+        }
         if (! array_is_list($prices) || $prices === []) {
             throw new InvalidArgumentException('Commercial price book definition is unavailable.');
         }
@@ -39,18 +48,26 @@ final readonly class CommercialPriceBookDefinition
     /** @param array<string,mixed> $value */
     public static function fromArray(array $value): self
     {
-        if (array_is_list($value) || array_diff(array_keys($value), ['prices']) !== []
-            || ! is_array($value['prices'] ?? null)) {
+        $keys = ['product_reference', 'product_version', 'commercial_context_reference', 'prices'];
+        if (array_is_list($value) || array_diff(array_keys($value), $keys) !== [] || count($value) !== count($keys)
+            || ! is_string($value['product_reference'] ?? null) || ! is_int($value['product_version'] ?? null)
+            || ! is_string($value['commercial_context_reference'] ?? null) || ! is_array($value['prices'] ?? null)) {
             throw new InvalidArgumentException('Commercial price book definition is unavailable.');
         }
 
-        return new self($value['prices']);
+        return new self($value['product_reference'], $value['product_version'], $value['commercial_context_reference'],
+            $value['prices']);
     }
 
-    /** @return array{prices:list<array<string,mixed>>} */
+    /** @return array{product_reference:string,product_version:int,commercial_context_reference:string,prices:list<array<string,mixed>>} */
     public function toArray(): array
     {
-        return ['prices' => $this->prices];
+        return [
+            'product_reference' => $this->productReference,
+            'product_version' => $this->productVersion,
+            'commercial_context_reference' => $this->commercialContextReference,
+            'prices' => $this->prices,
+        ];
     }
 
     /** @param array<string,mixed> $price
@@ -91,5 +108,12 @@ final readonly class CommercialPriceBookDefinition
             'eligibility_reference' => $price['eligibility_reference'],
             'valid_from' => $from->toIso8601String(), 'valid_until' => $until->toIso8601String(),
         ];
+    }
+
+    private static function identifier(string $value, string $label): void
+    {
+        if (preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $value) !== 1) {
+            throw new InvalidArgumentException($label.' is unavailable.');
+        }
     }
 }

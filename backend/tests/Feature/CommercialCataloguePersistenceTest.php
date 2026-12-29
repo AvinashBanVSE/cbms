@@ -81,21 +81,24 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         $store = new CommercialCatalogueDefinitionStore($this);
         $first = $store->registerDraft(new CommercialCatalogueDefinition(
             CommercialCatalogueRecordType::PriceBook, 'default.price-book', 1,
-            ['prices' => [[
+            ['product_reference' => 'service-provider.base', 'product_version' => 1,
+                'commercial_context_reference' => 'main.portal', 'prices' => [[
                 'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
                 'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
                 'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
             ]]],
         ), $actor, 'register price book contract');
         $second = $store->registerNextDraftVersion(CommercialCatalogueRecordType::PriceBook, 'default.price-book',
-            ['prices' => [[
+            ['product_reference' => 'service-provider.base', 'product_version' => 1,
+                'commercial_context_reference' => 'main.portal', 'prices' => [[
                 'price_reference' => 'base.monthly.v2', 'currency' => 'INR', 'amount_minor' => 1200,
                 'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
                 'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
             ]]], $actor, 'create price book version');
 
         self::assertSame(2, (int) DB::table('commercial_catalogue_versions')->where('id', $second->value)->value('version'));
-        self::assertSame(2, $store->editDraftVersion($second, 1, ['prices' => [[
+        self::assertSame(2, $store->editDraftVersion($second, 1, ['product_reference' => 'service-provider.base', 'product_version' => 1,
+            'commercial_context_reference' => 'main.portal', 'prices' => [[
             'price_reference' => 'base.monthly.v2-reviewed', 'currency' => 'INR', 'amount_minor' => 1200,
             'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
             'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
@@ -109,7 +112,8 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         $store = new CommercialCatalogueDefinitionStore($this);
         $version = $store->registerDraft(new CommercialCatalogueDefinition(
             CommercialCatalogueRecordType::PriceBook, 'default.price-book', 1,
-            ['prices' => [[
+            ['product_reference' => 'service-provider.base', 'product_version' => 1,
+                'commercial_context_reference' => 'main.portal', 'prices' => [[
                 'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
                 'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
                 'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
@@ -168,7 +172,8 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
 
         try {
             new CommercialCatalogueDefinition(CommercialCatalogueRecordType::PriceBook, 'invalid.price-book', 1, [
-                'prices' => [[
+                'product_reference' => 'service-provider.base', 'product_version' => 1,
+                'commercial_context_reference' => 'main.portal', 'prices' => [[
                     'price_reference' => 'base.monthly.v1', 'currency' => 'USD', 'amount_minor' => 1000,
                     'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
                     'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2027-01-01T00:00:00+00:00',
@@ -181,7 +186,8 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
 
         try {
             new CommercialCatalogueDefinition(CommercialCatalogueRecordType::PriceBook, 'invalid.reversed-price', 1, [
-                'prices' => [[
+                'product_reference' => 'service-provider.base', 'product_version' => 1,
+                'commercial_context_reference' => 'main.portal', 'prices' => [[
                     'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
                     'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
                     'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2027-01-01T00:00:00+00:00',
