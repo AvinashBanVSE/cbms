@@ -281,7 +281,8 @@ final class NotificationDeliveryLedger
                 $this->requireUnambiguousTerminalEvidence((string) $row->id);
                 $requiredEvidence = match ($outcome) {
                     NotificationDeliveryAttemptOutcome::ConfirmedRejected
-                        => NotificationDeliveryEvidenceType::ProviderRejected,
+                        => [NotificationDeliveryEvidenceType::ProviderRejected,
+                            NotificationDeliveryEvidenceType::SubmissionRejected],
                     NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery
                         => NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
                     NotificationDeliveryAttemptOutcome::ConfirmedDelivered
@@ -293,7 +294,11 @@ final class NotificationDeliveryLedger
                     default => null,
                 };
                 if ($requiredEvidence !== null && ! DB::table('communication_notification_delivery_evidence')
-                    ->where('attempt_id', $attempt->value)->where('evidence_type', $requiredEvidence->value)->exists()) {
+                    ->where('attempt_id', $attempt->value)
+                    ->whereIn('evidence_type', array_map(
+                        static fn (NotificationDeliveryEvidenceType $type): string => $type->value,
+                        is_array($requiredEvidence) ? $requiredEvidence : [$requiredEvidence],
+                    ))->exists()) {
                     throw new InvalidArgumentException('Closed notification attempt requires matching evidence.');
                 }
             }
@@ -423,6 +428,91 @@ final class NotificationDeliveryLedger
         return $attempt;
     }
 
+    /**
+     * Bind one adapter submission result to the exact Attempt and advance only
+     * the provider-neutral lifecycle. This never claims delivery; accepted and
+     * uncertain results remain awaiting later delivery evidence.
+     */
+    public function recordProviderEmailSubmission(
+        string $attemptReference,
+        ProviderEmailSubmissionResult $result,
+        CarbonImmutable $observedAt,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        $this->requireTransaction();
+        if (preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:@-]{0,149}$/D', $attemptReference) !== 1) {
+            throw new InvalidArgumentException('Notification provider submission attempt is unavailable.');
+        }
+        $attemptId = DB::table('communication_notification_delivery_attempts')
+            ->where('attempt_reference', $attemptReference)->value('id');
+        if (! is_string($attemptId)) {
+            throw new InvalidArgumentException('Notification provider submission attempt is unavailable.');
+        }
+
+        $type = match ($result->state) {
+            ProviderEmailSubmissionState::AcceptedWithoutDeliveryConfirmation
+                => NotificationDeliveryEvidenceType::DispatchSubmitted,
+            ProviderEmailSubmissionState::Rejected => NotificationDeliveryEvidenceType::SubmissionRejected,
+            ProviderEmailSubmissionState::OutcomeUnknown => NotificationDeliveryEvidenceType::OutcomeUnknown,
+        };
+        $status = $result->transportStatus === null ? 'none' : (string) $result->transportStatus;
+        $evidenceReference = 'provider-email-submission:'.substr(hash('sha256', $attemptReference), 0, 32)
+            .':'.$result->state->value.':'.$status;
+        $attempt = CanonicalIdentifier::fromString($attemptId);
+        $existing = DB::table('communication_notification_delivery_evidence')
+            ->where('attempt_id', $attemptId)
+            ->whereIn('evidence_type', [
+                NotificationDeliveryEvidenceType::DispatchSubmitted->value,
+                NotificationDeliveryEvidenceType::SubmissionRejected->value,
+                NotificationDeliveryEvidenceType::OutcomeUnknown->value,
+            ])->lockForUpdate()->first();
+        if ($existing !== null && $existing->evidence_type !== $type->value) {
+            throw new InvalidArgumentException('Notification provider submission result conflicts with the Attempt.');
+        }
+        $this->recordEvidence($attempt, $type, $evidenceReference, null, $observedAt, $actor, $reason);
+
+        $row = DB::table('communication_notification_delivery_attempts')->where('id', $attemptId)
+            ->lockForUpdate()->first(['delivery_id', 'revision', 'state']);
+        if ($row === null) {
+            throw new InvalidArgumentException('Notification provider submission Attempt is unavailable.');
+        }
+        if ($row->state !== NotificationDeliveryAttemptState::Dispatching->value) {
+            return $attempt;
+        }
+
+        if ($result->state === ProviderEmailSubmissionState::Rejected) {
+            $this->transitionAttempt($attempt, (int) $row->revision,
+                NotificationDeliveryAttemptState::Closed, NotificationDeliveryAttemptOutcome::ConfirmedRejected,
+                $actor, 'provider submission rejected');
+            $delivery = DB::table('communication_notification_deliveries')->where('id', $row->delivery_id)
+                ->lockForUpdate()->first(['revision']);
+            if ($delivery === null) {
+                throw new InvalidArgumentException('Notification provider submission delivery is unavailable.');
+            }
+            $this->transitionDelivery(CanonicalIdentifier::fromString($row->delivery_id), (int) $delivery->revision,
+                NotificationDeliveryState::Failed, $actor, 'provider submission rejected');
+
+            return $attempt;
+        }
+
+        $outcome = $result->state === ProviderEmailSubmissionState::AcceptedWithoutDeliveryConfirmation
+            ? NotificationDeliveryAttemptOutcome::AcceptedWithoutConfirmation : null;
+        $reason = $result->state === ProviderEmailSubmissionState::OutcomeUnknown
+            ? 'provider submission outcome unknown' : 'provider submission accepted';
+        $this->transitionAttempt($attempt, (int) $row->revision,
+            NotificationDeliveryAttemptState::AwaitingEvidence, $outcome, $actor, $reason);
+        $delivery = DB::table('communication_notification_deliveries')->where('id', $row->delivery_id)
+            ->lockForUpdate()->first(['revision']);
+        if ($delivery === null) {
+            throw new InvalidArgumentException('Notification provider submission delivery is unavailable.');
+        }
+        $this->transitionDelivery(CanonicalIdentifier::fromString($row->delivery_id), (int) $delivery->revision,
+            NotificationDeliveryState::AwaitingEvidence, $actor, $reason);
+
+        return $attempt;
+    }
+
     /** @return array{attempt_revision:int,delivery_revision:int} */
     public function reconcileAttemptEvidence(
         CanonicalIdentifier $attempt,
@@ -459,6 +549,7 @@ final class NotificationDeliveryLedger
         $types = $evidence->pluck('evidence_type')->all();
         $terminalTypes = array_values(array_unique(array_intersect($types, [
             NotificationDeliveryEvidenceType::ProviderRejected->value,
+            NotificationDeliveryEvidenceType::SubmissionRejected->value,
             NotificationDeliveryEvidenceType::ConfirmedDelivered->value,
             NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value,
             NotificationDeliveryEvidenceType::InternalPersistenceConfirmed->value,
@@ -474,6 +565,7 @@ final class NotificationDeliveryLedger
             in_array(NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value, $types, true)
                 => [NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery, NotificationDeliveryState::Failed],
             in_array(NotificationDeliveryEvidenceType::ProviderRejected->value, $types, true)
+                || in_array(NotificationDeliveryEvidenceType::SubmissionRejected->value, $types, true)
                 => [NotificationDeliveryAttemptOutcome::ConfirmedRejected, NotificationDeliveryState::Failed],
             default => null,
         };
@@ -532,7 +624,8 @@ final class NotificationDeliveryLedger
         }
         if ($outcome === NotificationDeliveryAttemptOutcome::ConfirmedRejected
             && ! DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->id)
-                ->where('evidence_type', NotificationDeliveryEvidenceType::ProviderRejected->value)->exists()) {
+                ->whereIn('evidence_type', [NotificationDeliveryEvidenceType::ProviderRejected->value,
+                    NotificationDeliveryEvidenceType::SubmissionRejected->value])->exists()) {
             throw new InvalidArgumentException('Provider rejection evidence is unavailable for controlled retry.');
         }
         if ($outcome === NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery
@@ -544,6 +637,7 @@ final class NotificationDeliveryLedger
             ->where('attempt_id', $attempt->id)
             ->whereIn('evidence_type', [
                 NotificationDeliveryEvidenceType::ProviderRejected->value,
+                NotificationDeliveryEvidenceType::SubmissionRejected->value,
                 NotificationDeliveryEvidenceType::ConfirmedDelivered->value,
                 NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value,
                 NotificationDeliveryEvidenceType::InternalPersistenceConfirmed->value,
@@ -706,7 +800,8 @@ final class NotificationDeliveryLedger
             },
             NotificationDeliveryState::Failed => match ($outcome) {
                 NotificationDeliveryAttemptOutcome::ConfirmedRejected
-                    => NotificationDeliveryEvidenceType::ProviderRejected,
+                    => [NotificationDeliveryEvidenceType::ProviderRejected,
+                        NotificationDeliveryEvidenceType::SubmissionRejected],
                 NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery
                     => NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
                 default => null,
@@ -714,7 +809,11 @@ final class NotificationDeliveryLedger
             default => null,
         };
         if ($required === null || ! DB::table('communication_notification_delivery_evidence')
-            ->where('attempt_id', $attempt->id)->where('evidence_type', $required->value)->exists()) {
+            ->where('attempt_id', $attempt->id)
+            ->whereIn('evidence_type', array_map(
+                static fn (NotificationDeliveryEvidenceType $type): string => $type->value,
+                is_array($required) ? $required : [$required],
+            ))->exists()) {
             throw new InvalidArgumentException('Terminal notification delivery state requires matching evidence.');
         }
     }
@@ -725,6 +824,7 @@ final class NotificationDeliveryLedger
             ->where('attempt_id', $attemptId)
             ->whereIn('evidence_type', [
                 NotificationDeliveryEvidenceType::ProviderRejected->value,
+                NotificationDeliveryEvidenceType::SubmissionRejected->value,
                 NotificationDeliveryEvidenceType::ConfirmedDelivered->value,
                 NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value,
                 NotificationDeliveryEvidenceType::InternalPersistenceConfirmed->value,

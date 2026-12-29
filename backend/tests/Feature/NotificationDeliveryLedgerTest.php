@@ -14,6 +14,8 @@ use App\Application\Communication\NotificationTimingLedger;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderEmailEvidenceResult;
 use App\Application\Communication\ProviderEmailEvidenceState;
+use App\Application\Communication\ProviderEmailSubmissionResult;
+use App\Application\Communication\ProviderEmailSubmissionState;
 use App\Application\Communication\ProviderRouteSelectionCandidate;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -796,6 +798,88 @@ final class NotificationDeliveryLedgerTest extends TestCase
             self::assertSame('provider-delivery-reference',
                 DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->value)
                     ->value('provider_reference'));
+        });
+    }
+
+    public function test_provider_email_submission_advances_to_evidence_without_claiming_delivery(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $observedAt = CarbonImmutable::now();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor, $observedAt): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'provider-submission-accepted-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize provider submission delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim provider submission delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare provider submission attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin provider submission attempt');
+            $result = new ProviderEmailSubmissionResult(
+                ProviderEmailSubmissionState::AcceptedWithoutDeliveryConfirmation, 202,
+            );
+
+            self::assertSame($attempt->value, $ledger->recordProviderEmailSubmission(
+                'notification-attempt.'.$attempt->value, $result, $observedAt, $actor,
+                'record provider submission',
+            )->value);
+            $ledger->recordProviderEmailSubmission(
+                'notification-attempt.'.$attempt->value, $result, $observedAt, $actor,
+                'replay provider submission',
+            );
+
+            self::assertSame(NotificationDeliveryAttemptState::AwaitingEvidence->value,
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('state'));
+            self::assertSame(NotificationDeliveryAttemptOutcome::AcceptedWithoutConfirmation->value,
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('outcome'));
+            self::assertSame(NotificationDeliveryState::AwaitingEvidence->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+            self::assertSame(1, DB::table('communication_notification_delivery_evidence')
+                ->where('attempt_id', $attempt->value)->count());
+            self::assertSame(NotificationDeliveryEvidenceType::DispatchSubmitted->value,
+                DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->value)
+                    ->value('evidence_type'));
+        });
+    }
+
+    public function test_provider_email_rejection_closes_the_attempt_without_provider_reference(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $observedAt = CarbonImmutable::now();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor, $observedAt): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'provider-submission-rejected-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize rejected submission delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim rejected submission delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare rejected submission attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin rejected submission attempt');
+            $result = new ProviderEmailSubmissionResult(ProviderEmailSubmissionState::Rejected, 422);
+
+            $ledger->recordProviderEmailSubmission(
+                'notification-attempt.'.$attempt->value, $result, $observedAt, $actor,
+                'record rejected provider submission',
+            );
+            $ledger->recordProviderEmailSubmission(
+                'notification-attempt.'.$attempt->value, $result, $observedAt, $actor,
+                'replay rejected provider submission',
+            );
+
+            self::assertSame(NotificationDeliveryAttemptState::Closed->value,
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('state'));
+            self::assertSame(NotificationDeliveryAttemptOutcome::ConfirmedRejected->value,
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)->value('outcome'));
+            self::assertSame(NotificationDeliveryState::Failed->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)->value('state'));
+            self::assertSame(NotificationDeliveryEvidenceType::SubmissionRejected->value,
+                DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->value)
+                    ->value('evidence_type'));
+            self::assertNull(DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->value)
+                ->value('provider_reference'));
         });
     }
 

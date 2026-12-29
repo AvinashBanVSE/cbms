@@ -7,6 +7,7 @@ namespace App\Application\Communication;
 enum NotificationDeliveryEvidenceType: string
 {
     case DispatchSubmitted = 'dispatch_submitted';
+    case SubmissionRejected = 'submission_rejected';
     case ProviderAccepted = 'provider_accepted';
     case ProviderRejected = 'provider_rejected';
     case ConfirmedDelivered = 'confirmed_delivered';
