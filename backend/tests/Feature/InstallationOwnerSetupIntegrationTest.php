@@ -210,6 +210,114 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertCount(2, $channel->deliveries);
     }
 
+    public function test_resume_rejects_an_unknown_private_delivery_purpose(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $setup->begin($plan);
+
+        $this->expectExceptionMessage('Protected owner delivery purpose unavailable.');
+        $setup->resumeDelivery($plan, 'installation.unknown');
+    }
+
+    public function test_resume_rejects_missing_persisted_delivery_material(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $setup->begin($plan);
+
+        DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->update([
+            'temporary_ciphertext' => null,
+            'temporary_delivery_state' => 'pending',
+            'temporary_delivery_claimed_at' => null,
+            'temporary_delivered_at' => null,
+        ]);
+
+        $this->expectExceptionMessage('Protected owner delivery recovery unavailable.');
+        $setup->resumeDelivery($plan, 'installation.temporary');
+    }
+
+    public function test_resume_rejects_a_delivered_state_without_delivery_timestamp(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $setup->begin($plan);
+
+        DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->update([
+            'temporary_delivery_state' => 'delivered',
+            'temporary_delivered_at' => null,
+            'temporary_delivery_claimed_at' => null,
+        ]);
+
+        $this->expectExceptionMessage('Protected owner delivery recovery unavailable.');
+        $setup->resumeDelivery($plan, 'installation.temporary');
+    }
+
+    public function test_resume_skips_temporary_password_delivery_for_delivered_otp_mode(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan('delivered_otp');
+        $setup = $this->ownerSetup($channel);
+
+        $setup->begin($plan);
+        $setup->resumeDelivery($plan, 'installation.temporary');
+
+        self::assertSame(['installation.session'], array_column($channel->deliveries, 'purpose'));
+    }
+
+    public function test_resume_skips_a_temporary_delivery_after_its_proof_is_verified(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+        self::assertTrue($setup->prove($plan, $session, 'installation.temporary', $channel->deliveries[1]['value']));
+
+        $setup->resumeDelivery($plan, 'installation.temporary');
+
+        self::assertSame(2, count($channel->deliveries));
+    }
+
+    public function test_send_otp_rejects_partial_persisted_delivery_material(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+        $setup->sendOtp($plan, $session, 'installation.email');
+
+        DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->update([
+            'email_otp_ciphertext' => null,
+            'email_otp_delivered_at' => null,
+            'email_otp_delivery_state' => 'pending',
+            'email_otp_delivery_claimed_at' => null,
+        ]);
+
+        $this->expectExceptionMessage('Installation OTP delivery recovery unavailable.');
+        $setup->sendOtp($plan, $session, 'installation.email');
+    }
+
+    public function test_send_otp_rejects_a_claimed_delivery_without_a_claim_timestamp(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+        $setup->sendOtp($plan, $session, 'installation.email');
+
+        DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->update([
+            'email_otp_delivered_at' => null,
+            'email_otp_delivery_state' => 'claimed',
+            'email_otp_delivery_claimed_at' => null,
+        ]);
+
+        $this->expectExceptionMessage('Installation OTP delivery recovery unavailable.');
+        $setup->sendOtp($plan, $session, 'installation.email');
+    }
+
     public function test_totp_enrollment_consumes_the_bound_seed_and_rejects_reuse(): void
     {
         $channel = $this->channel();
