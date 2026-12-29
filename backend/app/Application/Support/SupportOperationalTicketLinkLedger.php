@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -41,16 +42,16 @@ final readonly class SupportOperationalTicketLinkLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_operational_ticket_links')->where('id', $link->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->ticket_revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support operational ticket link is unavailable.');
         }
 
         return [
             'record_family' => 'support', 'record_type' => 'support_ticket_operational_link',
-            'record_id' => (string) $row->id, 'ticket_id' => (string) $row->ticket_id,
-            'ticket_revision' => (int) $row->ticket_revision,
-            'operational_record_type' => (string) $row->operational_record_type,
-            'operational_record_id' => (string) $row->operational_record_id,
+            'record_id' => DatabaseRow::string($row, 'id'), 'ticket_id' => DatabaseRow::string($row, 'ticket_id'),
+            'ticket_revision' => DatabaseRow::integer($row, 'ticket_revision'),
+            'operational_record_type' => DatabaseRow::string($row, 'operational_record_type'),
+            'operational_record_id' => DatabaseRow::string($row, 'operational_record_id'),
         ];
     }
 
@@ -71,8 +72,7 @@ final readonly class SupportOperationalTicketLinkLedger
         $this->requireIdempotencyKey($idempotencyKey);
         $this->requireReason($reason);
         $ticketRow = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first();
-        if ($ticketRow === null || ! is_numeric($ticketRow->revision ?? null)
-            || (int) $ticketRow->revision !== $ticketRevision) {
+        if ($ticketRow === null || DatabaseRow::integer($ticketRow, 'revision') !== $ticketRevision) {
             throw new InvalidArgumentException('Support operational ticket link has a stale ticket binding.');
         }
         $table = $recordType === 'major_incident' ? 'support_major_incidents' : 'support_problems';
@@ -83,7 +83,7 @@ final readonly class SupportOperationalTicketLinkLedger
             ->lockForUpdate()->first();
         if ($existing !== null) {
             if ($existing->id !== $link->value || $existing->ticket_id !== $ticket->value
-                || (int) $existing->ticket_revision !== $ticketRevision
+                || DatabaseRow::integer($existing, 'ticket_revision') !== $ticketRevision
                 || $existing->operational_record_type !== $recordType || $existing->operational_record_id !== $record->value) {
                 throw new InvalidArgumentException('Support operational ticket link idempotency conflicts.');
             }

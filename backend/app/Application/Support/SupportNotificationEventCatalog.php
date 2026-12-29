@@ -143,7 +143,14 @@ final class SupportNotificationEventCatalog
         ];
     }
 
-    /** @return array{friendly_name:string,description:string,contract:NotificationEventDefinitionContract} */
+    /** @param array<string,array{type:string,classification:string,source:string,allowed_purposes:list<string>,required:bool}> $fields
+     * @param  list<string>  $conditionFields
+     * @param  list<string>  $templateFields
+     * @param  list<string>  $recipientCapabilities
+     * @param  list<string>  $consumers
+     * @param  list<string>  $purposes
+     * @return array{friendly_name:string,description:string,contract:NotificationEventDefinitionContract}
+     */
     private static function definition(string $friendlyName, string $description, string $context,
         array $fields, array $conditionFields, array $templateFields,
         array $recipientCapabilities = ['support.requester'],

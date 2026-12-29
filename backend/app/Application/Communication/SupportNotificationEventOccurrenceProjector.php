@@ -25,24 +25,34 @@ final readonly class SupportNotificationEventOccurrenceProjector
                 || ! is_string($historyRow->recorded_at ?? null) || ! is_string($historyRow->snapshot ?? null)) {
                 throw new InvalidArgumentException('Support notification history is unavailable.');
             }
-            $ticket = DB::table('support_tickets')->where('id', $historyRow->ticket_id)
+            $historyTicketId = $historyRow->ticket_id;
+            $historyRevision = (int) $historyRow->revision;
+            $historyToState = $historyRow->to_state;
+            $historyRecordedAt = $historyRow->recorded_at;
+            $historySnapshot = $historyRow->snapshot;
+            $historyFromState = is_string($historyRow->from_state ?? null) ? $historyRow->from_state : '';
+            $ticket = DB::table('support_tickets')->where('id', $historyTicketId)
                 ->lockForUpdate()->first();
-            if ($ticket === null) {
+            if ($ticket === null || ! is_string($ticket->id ?? null)) {
                 throw new InvalidArgumentException('Support notification ticket is unavailable.');
             }
-            $snapshot = $this->snapshot($historyRow->snapshot);
-            if (($snapshot['id'] ?? null) !== $historyRow->ticket_id
-                || ($snapshot['id'] ?? null) !== $ticket->id
-                || (int) ($snapshot['revision'] ?? 0) !== (int) $historyRow->revision
-                || ($snapshot['state'] ?? null) !== $historyRow->to_state) {
+            $snapshot = $this->snapshot($historySnapshot);
+            $snapshotId = $snapshot['id'] ?? null;
+            $snapshotRevision = $snapshot['revision'] ?? null;
+            $snapshotState = $snapshot['state'] ?? null;
+            if (! is_string($snapshotId) || ! is_int($snapshotRevision) || ! is_string($snapshotState)
+                || $snapshotId !== $historyTicketId
+                || $snapshotId !== $ticket->id
+                || $snapshotRevision !== $historyRevision
+                || $snapshotState !== $historyToState) {
                 throw new InvalidArgumentException('Support notification history snapshot is unavailable.');
             }
-            $event = $this->eventCode((string) $historyRow->from_state, (string) $historyRow->to_state);
+            $event = $this->eventCode($historyFromState, $historyToState);
             if ($event === null) {
                 return null;
             }
-            $payload = $this->payload($event, $snapshot, (int) $historyRow->revision);
-            $occurredAt = CarbonImmutable::parse($historyRow->recorded_at)->utc();
+            $payload = $this->payload($event, $snapshot, $historyRevision);
+            $occurredAt = CarbonImmutable::parse($historyRecordedAt)->utc();
             $definition = DB::table('communication_event_definitions')->where('code', $event)
                 ->lockForUpdate()->first(['id']);
             if ($definition === null || ! is_string($definition->id ?? null)) {
@@ -79,7 +89,7 @@ final readonly class SupportNotificationEventOccurrenceProjector
         };
     }
 
-    /** @param array<string,mixed> $snapshot
+    /** @param array<array-key,mixed> $snapshot
      * @return array<string,string|int>
      */
     private function payload(string $event, array $snapshot, int $revision): array
@@ -114,11 +124,18 @@ final readonly class SupportNotificationEventOccurrenceProjector
         if (! is_array($value) || array_is_list($value)) {
             throw new InvalidArgumentException('Support notification history snapshot is unavailable.');
         }
+        $result = [];
+        foreach ($value as $key => $nested) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Support notification history snapshot is unavailable.');
+            }
+            $result[$key] = $nested;
+        }
 
-        return $value;
+        return $result;
     }
 
-    /** @param array<string,mixed> $snapshot */
+    /** @param array<array-key,mixed> $snapshot */
     private function stringValue(array $snapshot, string $key): string
     {
         $value = $snapshot[$key] ?? null;

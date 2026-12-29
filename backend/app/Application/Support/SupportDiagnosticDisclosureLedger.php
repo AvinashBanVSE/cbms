@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -57,14 +58,18 @@ final readonly class SupportDiagnosticDisclosureLedger
         $existing = DB::table('support_diagnostic_disclosures')->where('idempotency_key', $idempotencyKey)
             ->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->id !== $disclosure->value || $existing->ticket_id !== $ticket->value
-                || $existing->requester_reference !== $requesterReference
-                || $existing->recipient_reference !== $recipientReference || $existing->purpose !== $purpose
-                || $existing->field_scope !== $fieldScope || $existing->projection_reference !== $projectionReference
-                || $existing->underlying_authority_reference !== $underlyingAuthorityReference
-                || $existing->approval_reference !== $approvalReference
-                || ! CarbonImmutable::parse((string) $existing->expires_at)->equalTo(CarbonImmutable::instance($expiresAt))
-                || $existing->actor_reference !== $actor->value || $existing->reason !== $reason) {
+            if (DatabaseRow::string($existing, 'id') !== $disclosure->value
+                || DatabaseRow::string($existing, 'ticket_id') !== $ticket->value
+                || DatabaseRow::string($existing, 'requester_reference') !== $requesterReference
+                || DatabaseRow::string($existing, 'recipient_reference') !== $recipientReference
+                || DatabaseRow::string($existing, 'purpose') !== $purpose
+                || DatabaseRow::string($existing, 'field_scope') !== $fieldScope
+                || DatabaseRow::string($existing, 'projection_reference') !== $projectionReference
+                || DatabaseRow::string($existing, 'underlying_authority_reference') !== $underlyingAuthorityReference
+                || DatabaseRow::string($existing, 'approval_reference') !== $approvalReference
+                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'expires_at'))->equalTo(CarbonImmutable::instance($expiresAt))
+                || DatabaseRow::string($existing, 'actor_reference') !== $actor->value
+                || DatabaseRow::string($existing, 'reason') !== $reason) {
                 throw new InvalidArgumentException('Support diagnostic disclosure idempotency binding conflicts.');
             }
 
@@ -103,21 +108,22 @@ final readonly class SupportDiagnosticDisclosureLedger
         $this->requireReason($reason);
         $row = DB::table('support_diagnostic_disclosures')->where('id', $disclosure->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Support diagnostic disclosure is unavailable or stale.');
         }
-        if ($row->revoked_at !== null) {
+        if (DatabaseRow::value($row, 'revoked_at') !== null) {
             throw new InvalidArgumentException('Support diagnostic disclosure is already revoked.');
         }
         $revision = $expectedRevision + 1;
         $now = now();
-        $this->history((string) $row->id, $revision, 'revoked', $actor, $reason,
-            $this->snapshotData((string) $row->id, (string) $row->ticket_id,
-                (string) $row->requester_reference, (string) $row->recipient_reference,
-                (string) $row->purpose, (string) $row->field_scope,
-                (string) $row->projection_reference, (string) $row->underlying_authority_reference,
-                (string) $row->approval_reference, CarbonImmutable::parse((string) $row->expires_at), $now, $revision));
-        DB::table('support_diagnostic_disclosures')->where('id', $row->id)->update([
+        $rowId = DatabaseRow::string($row, 'id');
+        $this->history($rowId, $revision, 'revoked', $actor, $reason,
+            $this->snapshotData($rowId, DatabaseRow::string($row, 'ticket_id'),
+                DatabaseRow::string($row, 'requester_reference'), DatabaseRow::string($row, 'recipient_reference'),
+                DatabaseRow::string($row, 'purpose'), DatabaseRow::string($row, 'field_scope'),
+                DatabaseRow::string($row, 'projection_reference'), DatabaseRow::string($row, 'underlying_authority_reference'),
+                DatabaseRow::string($row, 'approval_reference'), CarbonImmutable::parse(DatabaseRow::string($row, 'expires_at')), $now, $revision));
+        DB::table('support_diagnostic_disclosures')->where('id', $rowId)->update([
             'revoked_at' => $now, 'revision' => $revision,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => $now,
         ]);
@@ -136,20 +142,22 @@ final readonly class SupportDiagnosticDisclosureLedger
         $this->requireTransaction();
         $row = DB::table('support_diagnostic_disclosures')->where('id', $disclosure->value)
             ->lockForUpdate()->first();
-        if ($row === null || $row->ticket_id !== $ticket->value
-            || $row->recipient_reference !== $recipientReference || $row->purpose !== $purpose
-            || $row->projection_reference !== $projectionReference || $row->revoked_at !== null
-            || CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse((string) $row->expires_at))) {
+        if ($row === null || DatabaseRow::string($row, 'ticket_id') !== $ticket->value
+            || DatabaseRow::string($row, 'recipient_reference') !== $recipientReference
+            || DatabaseRow::string($row, 'purpose') !== $purpose
+            || DatabaseRow::string($row, 'projection_reference') !== $projectionReference
+            || DatabaseRow::value($row, 'revoked_at') !== null
+            || CarbonImmutable::now()->greaterThanOrEqualTo(CarbonImmutable::parse(DatabaseRow::string($row, 'expires_at')))) {
             throw new InvalidArgumentException('Support diagnostic disclosure is unavailable or expired.');
         }
 
-        return $this->snapshotData((string) $row->id, (string) $row->ticket_id,
-            (string) $row->requester_reference, (string) $row->recipient_reference,
-            (string) $row->purpose, (string) $row->field_scope,
-            (string) $row->projection_reference, (string) $row->underlying_authority_reference,
-            (string) $row->approval_reference, CarbonImmutable::parse((string) $row->expires_at),
-            $row->revoked_at === null ? null : CarbonImmutable::parse((string) $row->revoked_at),
-            (int) $row->revision);
+        return $this->snapshotData(DatabaseRow::string($row, 'id'), DatabaseRow::string($row, 'ticket_id'),
+            DatabaseRow::string($row, 'requester_reference'), DatabaseRow::string($row, 'recipient_reference'),
+            DatabaseRow::string($row, 'purpose'), DatabaseRow::string($row, 'field_scope'),
+            DatabaseRow::string($row, 'projection_reference'), DatabaseRow::string($row, 'underlying_authority_reference'),
+            DatabaseRow::string($row, 'approval_reference'), CarbonImmutable::parse(DatabaseRow::string($row, 'expires_at')),
+            ($revokedAt = DatabaseRow::nullableString($row, 'revoked_at')) === null ? null : CarbonImmutable::parse($revokedAt),
+            DatabaseRow::integer($row, 'revision'));
     }
 
     /** @return array<string,string|int|null> */
@@ -158,17 +166,17 @@ final readonly class SupportDiagnosticDisclosureLedger
         $this->requireTransaction();
         $row = DB::table('support_diagnostic_disclosures')->where('id', $disclosure->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support diagnostic disclosure is unavailable.');
         }
 
-        return $this->snapshotData((string) $row->id, (string) $row->ticket_id,
-            (string) $row->requester_reference, (string) $row->recipient_reference,
-            (string) $row->purpose, (string) $row->field_scope,
-            (string) $row->projection_reference, (string) $row->underlying_authority_reference,
-            (string) $row->approval_reference, CarbonImmutable::parse((string) $row->expires_at),
-            $row->revoked_at === null ? null : CarbonImmutable::parse((string) $row->revoked_at),
-            (int) $row->revision);
+        return $this->snapshotData(DatabaseRow::string($row, 'id'), DatabaseRow::string($row, 'ticket_id'),
+            DatabaseRow::string($row, 'requester_reference'), DatabaseRow::string($row, 'recipient_reference'),
+            DatabaseRow::string($row, 'purpose'), DatabaseRow::string($row, 'field_scope'),
+            DatabaseRow::string($row, 'projection_reference'), DatabaseRow::string($row, 'underlying_authority_reference'),
+            DatabaseRow::string($row, 'approval_reference'), CarbonImmutable::parse(DatabaseRow::string($row, 'expires_at')),
+            ($revokedAt = DatabaseRow::nullableString($row, 'revoked_at')) === null ? null : CarbonImmutable::parse($revokedAt),
+            DatabaseRow::integer($row, 'revision'));
     }
 
     /** @return array<string,string|int|null> */

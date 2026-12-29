@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -90,22 +91,23 @@ final readonly class SupportTicketLedger
         $this->requireTransaction();
         $this->requireReason($reason);
         $row = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Support ticket is unavailable or stale.');
         }
-        $current = SupportTicketState::tryFrom((string) $row->state);
+        $current = SupportTicketState::tryFrom(DatabaseRow::string($row, 'state'));
         if ($current === null) {
             throw new InvalidArgumentException('Support ticket transition is unavailable.');
         }
         $next = $this->lifecycle->transition($current, $next);
         $revision = $expectedRevision + 1;
-        $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->historySnapshot((string) $row->id, (string) $row->ticket_reference, (string) $row->ticket_type,
-                (string) $row->requester_reference, (string) $row->account_context_reference,
-                (string) $row->scope_reference, (string) $row->affected_entity_reference,
-                (string) $row->original_provider_reference, (string) $row->current_provider_reference,
+        $rowId = DatabaseRow::string($row, 'id');
+        $this->history($rowId, $revision, $current->value, $next->value, $actor, $reason,
+            $this->historySnapshot($rowId, DatabaseRow::string($row, 'ticket_reference'), DatabaseRow::string($row, 'ticket_type'),
+                DatabaseRow::string($row, 'requester_reference'), DatabaseRow::string($row, 'account_context_reference'),
+                DatabaseRow::string($row, 'scope_reference'), DatabaseRow::string($row, 'affected_entity_reference'),
+                DatabaseRow::string($row, 'original_provider_reference'), DatabaseRow::string($row, 'current_provider_reference'),
                 $next->value, $revision));
-        DB::table('support_tickets')->where('id', $row->id)->update([
+        DB::table('support_tickets')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
         ]);
@@ -118,20 +120,20 @@ final readonly class SupportTicketLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support ticket is unavailable.');
         }
 
         return [
             'record_family' => 'support', 'record_type' => 'support_ticket',
-            'record_id' => (string) $row->id, 'ticket_reference' => (string) $row->ticket_reference,
-            'ticket_type' => (string) $row->ticket_type, 'requester_reference' => (string) $row->requester_reference,
-            'account_context_reference' => (string) $row->account_context_reference,
-            'scope_reference' => (string) $row->scope_reference,
-            'affected_entity_reference' => (string) $row->affected_entity_reference,
-            'original_provider_reference' => (string) $row->original_provider_reference,
-            'current_provider_reference' => (string) $row->current_provider_reference,
-            'state' => (string) $row->state, 'revision' => (int) $row->revision,
+            'record_id' => DatabaseRow::string($row, 'id'), 'ticket_reference' => DatabaseRow::string($row, 'ticket_reference'),
+            'ticket_type' => DatabaseRow::string($row, 'ticket_type'), 'requester_reference' => DatabaseRow::string($row, 'requester_reference'),
+            'account_context_reference' => DatabaseRow::string($row, 'account_context_reference'),
+            'scope_reference' => DatabaseRow::string($row, 'scope_reference'),
+            'affected_entity_reference' => DatabaseRow::string($row, 'affected_entity_reference'),
+            'original_provider_reference' => DatabaseRow::string($row, 'original_provider_reference'),
+            'current_provider_reference' => DatabaseRow::string($row, 'current_provider_reference'),
+            'state' => DatabaseRow::string($row, 'state'), 'revision' => DatabaseRow::integer($row, 'revision'),
         ];
     }
 
@@ -149,12 +151,17 @@ final readonly class SupportTicketLedger
         string $originalProviderReference,
         string $currentProviderReference,
     ): bool {
-        return $row->id === $ticket->value && $row->ticket_reference === $ticketReference
-            && $row->ticket_type === $ticketType && $row->subject === $subject && $row->description === $description
-            && $row->requester_reference === $requesterReference && $row->account_context_reference === $accountContextReference
-            && $row->scope_reference === $scopeReference && $row->affected_entity_reference === $affectedEntityReference
-            && $row->original_provider_reference === $originalProviderReference
-            && $row->current_provider_reference === $currentProviderReference;
+        return DatabaseRow::string($row, 'id') === $ticket->value
+            && DatabaseRow::string($row, 'ticket_reference') === $ticketReference
+            && DatabaseRow::string($row, 'ticket_type') === $ticketType
+            && DatabaseRow::string($row, 'subject') === $subject
+            && DatabaseRow::string($row, 'description') === $description
+            && DatabaseRow::string($row, 'requester_reference') === $requesterReference
+            && DatabaseRow::string($row, 'account_context_reference') === $accountContextReference
+            && DatabaseRow::string($row, 'scope_reference') === $scopeReference
+            && DatabaseRow::string($row, 'affected_entity_reference') === $affectedEntityReference
+            && DatabaseRow::string($row, 'original_provider_reference') === $originalProviderReference
+            && DatabaseRow::string($row, 'current_provider_reference') === $currentProviderReference;
     }
 
     /** @return array<string,string|int|null> */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -81,25 +82,31 @@ final readonly class SupportProblemLedger
         $this->requireReference($evidenceReference, 150, 'Support problem evidence is unavailable.');
         $this->requireReason($reason);
         $row = DB::table('support_problems')->where('id', $problem->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Support problem is unavailable or stale.');
         }
-        $current = SupportProblemState::tryFrom((string) $row->state);
+        $rowId = DatabaseRow::string($row, 'id');
+        $rowReference = DatabaseRow::string($row, 'problem_reference');
+        $rowScope = DatabaseRow::string($row, 'affected_scope_reference');
+        $rowSummary = DatabaseRow::string($row, 'summary');
+        $rowCoordinator = DatabaseRow::string($row, 'coordinator_reference');
+        $rowRootCause = DatabaseRow::nullableString($row, 'root_cause');
+        $current = SupportProblemState::tryFrom(DatabaseRow::string($row, 'state'));
         if ($current === null) {
             throw new InvalidArgumentException('Support problem transition is unavailable.');
         }
         $next = $this->lifecycle->transition($current, $next);
-        $effectiveRootCause = $rootCause ?? $row->root_cause;
+        $effectiveRootCause = $rootCause ?? $rowRootCause;
         if (in_array($next, [SupportProblemState::KnownError, SupportProblemState::Resolved, SupportProblemState::Closed], true)
             && ($effectiveRootCause === null || trim((string) $effectiveRootCause) === '')) {
             throw new InvalidArgumentException('Support problem root cause evidence is unavailable.');
         }
         $revision = $expectedRevision + 1;
-        $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->historySnapshot((string) $row->id, (string) $row->problem_reference,
-                (string) $row->affected_scope_reference, (string) $row->summary, $effectiveRootCause,
-                $currentUpdate, (string) $row->coordinator_reference, $next->value, $revision, $evidenceReference));
-        DB::table('support_problems')->where('id', $row->id)->update([
+        $this->history($rowId, $revision, $current->value, $next->value, $actor, $reason,
+            $this->historySnapshot($rowId, $rowReference,
+                $rowScope, $rowSummary, $effectiveRootCause,
+                $currentUpdate, $rowCoordinator, $next->value, $revision, $evidenceReference));
+        DB::table('support_problems')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision, 'root_cause' => $effectiveRootCause,
             'current_update' => $currentUpdate, 'evidence_reference' => $evidenceReference,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
@@ -113,16 +120,17 @@ final readonly class SupportProblemLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_problems')->where('id', $problem->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support problem is unavailable.');
         }
+        $rowId = DatabaseRow::string($row, 'id');
 
         return [
-            'record_family' => 'support', 'record_type' => 'support_problem', 'record_id' => (string) $row->id,
-            'problem_reference' => (string) $row->problem_reference,
-            'affected_scope_reference' => (string) $row->affected_scope_reference,
-            'coordinator_reference' => (string) $row->coordinator_reference,
-            'state' => (string) $row->state, 'revision' => (int) $row->revision,
+            'record_family' => 'support', 'record_type' => 'support_problem', 'record_id' => $rowId,
+            'problem_reference' => DatabaseRow::string($row, 'problem_reference'),
+            'affected_scope_reference' => DatabaseRow::string($row, 'affected_scope_reference'),
+            'coordinator_reference' => DatabaseRow::string($row, 'coordinator_reference'),
+            'state' => DatabaseRow::string($row, 'state'), 'revision' => DatabaseRow::integer($row, 'revision'),
         ];
     }
 

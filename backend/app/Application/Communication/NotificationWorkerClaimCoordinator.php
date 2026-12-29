@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -34,9 +35,9 @@ final class NotificationWorkerClaimCoordinator
         $occurrenceRow = DB::table('communication_notification_schedule_occurrences')
             ->where('id', $occurrence->value)->lockForUpdate()->first();
         if ($occurrenceRow === null || $intentRow === null
-            || $intentRow->occurrence_id !== $occurrence->value
-            || $intentRow->policy_version_id !== $occurrenceRow->policy_version_id
-            || $intentRow->state !== NotificationIntentState::Pending->value) {
+            || DatabaseRow::string($intentRow, 'occurrence_id') !== $occurrence->value
+            || DatabaseRow::string($intentRow, 'policy_version_id') !== DatabaseRow::string($occurrenceRow, 'policy_version_id')
+            || DatabaseRow::string($intentRow, 'state') !== NotificationIntentState::Pending->value) {
             throw new InvalidArgumentException('Notification occurrence and intent claim binding is unavailable.');
         }
         $occurrenceRevision = $this->timing->claimOccurrence(
@@ -59,14 +60,17 @@ final class NotificationWorkerClaimCoordinator
         $this->requireReason($reason);
         $deliveryRow = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
             ->lockForUpdate()->first();
-        if ($deliveryRow === null || $deliveryRow->source_intent_id === null) {
+        if ($deliveryRow === null || DatabaseRow::nullableString($deliveryRow, 'source_intent_id') === null) {
             throw new InvalidArgumentException('Notification delivery claim binding is unavailable.');
         }
-        $intentRow = DB::table('communication_notification_intents')->where('id', $deliveryRow->source_intent_id)
+        $deliveryIntent = DatabaseRow::string($deliveryRow, 'source_intent_id');
+        $deliveryOccurrence = DatabaseRow::string($deliveryRow, 'source_occurrence_id');
+        $deliveryPolicyVersion = DatabaseRow::string($deliveryRow, 'policy_version_id');
+        $intentRow = DB::table('communication_notification_intents')->where('id', $deliveryIntent)
             ->lockForUpdate()->first();
-        if ($intentRow === null || $intentRow->state !== NotificationIntentState::Completed->value
-            || $intentRow->occurrence_id !== $deliveryRow->source_occurrence_id
-            || $intentRow->policy_version_id !== $deliveryRow->policy_version_id) {
+        if ($intentRow === null || DatabaseRow::string($intentRow, 'state') !== NotificationIntentState::Completed->value
+            || DatabaseRow::string($intentRow, 'occurrence_id') !== $deliveryOccurrence
+            || DatabaseRow::string($intentRow, 'policy_version_id') !== $deliveryPolicyVersion) {
             throw new InvalidArgumentException('Completed notification intent is unavailable for delivery claim.');
         }
 
@@ -89,19 +93,22 @@ final class NotificationWorkerClaimCoordinator
         // Recovery must use the same intent -> occurrence lock order as claimIntent().
         $occurrenceRow = DB::table('communication_notification_schedule_occurrences')
             ->where('id', $occurrence->value)->lockForUpdate()->first();
+        $occurrenceClaimedBy = $occurrenceRow === null ? null : DatabaseRow::nullableString($occurrenceRow, 'claimed_by');
+        $intentClaimedBy = $intentRow === null ? null : DatabaseRow::nullableString($intentRow, 'claimed_by');
+        $occurrenceClaimedUntil = $occurrenceRow === null ? null : DatabaseRow::nullableString($occurrenceRow, 'claimed_until');
+        $intentClaimedUntil = $intentRow === null ? null : DatabaseRow::nullableString($intentRow, 'claimed_until');
         if ($occurrenceRow === null || $intentRow === null
-            || $intentRow->occurrence_id !== $occurrence->value
-            || $intentRow->policy_version_id !== $occurrenceRow->policy_version_id
-            || $occurrenceRow->state !== NotificationScheduleOccurrenceState::Processing->value
-            || $intentRow->state !== NotificationIntentState::Processing->value
-            || (int) $occurrenceRow->revision !== $expectedOccurrenceRevision
-            || (int) $intentRow->revision !== $expectedIntentRevision
-            || ! is_string($occurrenceRow->claimed_by ?? null)
-            || ! is_string($intentRow->claimed_by ?? null)
-            || $occurrenceRow->claimed_by !== $intentRow->claimed_by
-            || $occurrenceRow->claimed_until === null || $intentRow->claimed_until === null
-            || CarbonImmutable::parse((string) $occurrenceRow->claimed_until)->greaterThan(CarbonImmutable::now())
-            || CarbonImmutable::parse((string) $intentRow->claimed_until)->greaterThan(CarbonImmutable::now())) {
+            || DatabaseRow::string($intentRow, 'occurrence_id') !== $occurrence->value
+            || DatabaseRow::string($intentRow, 'policy_version_id') !== DatabaseRow::string($occurrenceRow, 'policy_version_id')
+            || DatabaseRow::string($occurrenceRow, 'state') !== NotificationScheduleOccurrenceState::Processing->value
+            || DatabaseRow::string($intentRow, 'state') !== NotificationIntentState::Processing->value
+            || DatabaseRow::integer($occurrenceRow, 'revision') !== $expectedOccurrenceRevision
+            || DatabaseRow::integer($intentRow, 'revision') !== $expectedIntentRevision
+            || $occurrenceClaimedBy === null || $intentClaimedBy === null
+            || $occurrenceClaimedBy !== $intentClaimedBy
+            || $occurrenceClaimedUntil === null || $intentClaimedUntil === null
+            || CarbonImmutable::parse($occurrenceClaimedUntil)->greaterThan(CarbonImmutable::now())
+            || CarbonImmutable::parse($intentClaimedUntil)->greaterThan(CarbonImmutable::now())) {
             throw new InvalidArgumentException('Expired notification occurrence and intent claims are unavailable or stale.');
         }
 
@@ -134,16 +141,16 @@ final class NotificationWorkerClaimCoordinator
         $occurrenceRow = DB::table('communication_notification_schedule_occurrences')
             ->where('id', $occurrence->value)->lockForUpdate()->first();
         if ($occurrenceRow === null || $intentRow === null
-            || $intentRow->occurrence_id !== $occurrence->value
-            || $intentRow->policy_version_id !== $occurrenceRow->policy_version_id
-            || ! is_numeric($occurrenceRow->revision ?? null)
-            || (int) $occurrenceRow->revision !== $expectedOccurrenceRevision
-            || ! is_numeric($intentRow->revision ?? null)
-            || (int) $intentRow->revision !== $expectedIntentRevision) {
+            || DatabaseRow::string($intentRow, 'occurrence_id') !== $occurrence->value
+            || DatabaseRow::string($intentRow, 'policy_version_id') !== DatabaseRow::string($occurrenceRow, 'policy_version_id')
+            || DatabaseRow::integer($occurrenceRow, 'revision') !== $expectedOccurrenceRevision
+            || DatabaseRow::integer($intentRow, 'revision') !== $expectedIntentRevision) {
             throw new InvalidArgumentException('Notification expiry binding is unavailable or stale.');
         }
-        if ($intentRow->state !== NotificationIntentState::Pending->value
-            || ! in_array($occurrenceRow->state, [
+        $intentState = DatabaseRow::string($intentRow, 'state');
+        $occurrenceState = DatabaseRow::string($occurrenceRow, 'state');
+        if ($intentState !== NotificationIntentState::Pending->value
+            || ! in_array($occurrenceState, [
                 NotificationScheduleOccurrenceState::Pending->value,
                 NotificationScheduleOccurrenceState::Expired->value,
             ], true)) {
@@ -154,7 +161,7 @@ final class NotificationWorkerClaimCoordinator
             $occurrence, $expectedOccurrenceRevision, $now, $actor, $reason,
         );
         $intentRevision = $occurrenceRevision === null
-            && $occurrenceRow->state !== NotificationScheduleOccurrenceState::Expired->value
+            && $occurrenceState !== NotificationScheduleOccurrenceState::Expired->value
             ? null
             : $this->timing->expireIntentForExpiredOccurrence(
                 $intent, $expectedIntentRevision, $actor, $reason,
@@ -207,7 +214,7 @@ final class NotificationWorkerClaimCoordinator
             throw new InvalidArgumentException('Notification attempt is unavailable for worker begin.');
         }
         $this->assertLiveDeliveryClaim(
-            CanonicalIdentifier::fromString($attemptRow->delivery_id),
+            CanonicalIdentifier::fromString(DatabaseRow::string($attemptRow, 'delivery_id')),
             $expectedDeliveryRevision,
             $worker,
         );
@@ -222,10 +229,11 @@ final class NotificationWorkerClaimCoordinator
     ): void {
         $row = DB::table('communication_notification_deliveries')->where('id', $delivery->value)
             ->lockForUpdate()->first();
-        if ($row === null || $row->state !== NotificationDeliveryState::Processing->value
-            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
-            || $row->claimed_by !== $worker->value || $row->claimed_until === null
-            || CarbonImmutable::parse((string) $row->claimed_until)->lessThanOrEqualTo(CarbonImmutable::now())) {
+        if ($row === null || DatabaseRow::string($row, 'state') !== NotificationDeliveryState::Processing->value
+            || DatabaseRow::integer($row, 'revision') !== $expectedRevision
+            || DatabaseRow::nullableString($row, 'claimed_by') !== $worker->value
+            || DatabaseRow::nullableString($row, 'claimed_until') === null
+            || CarbonImmutable::parse(DatabaseRow::string($row, 'claimed_until'))->lessThanOrEqualTo(CarbonImmutable::now())) {
             throw new InvalidArgumentException('Live notification delivery claim is unavailable or stale.');
         }
     }

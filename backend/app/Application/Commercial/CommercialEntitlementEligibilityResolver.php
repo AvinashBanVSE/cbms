@@ -95,11 +95,9 @@ final class CommercialEntitlementEligibilityResolver
         } catch (JsonException $exception) {
             throw new InvalidArgumentException('Entitlement catalogue is unavailable.', previous: $exception);
         }
-        if (! is_array($decoded)) {
-            throw new InvalidArgumentException('Entitlement catalogue is unavailable.');
-        }
 
-        return [CommercialEntitlementDefinition::fromArray($decoded), (string) $definition->version];
+        return [CommercialEntitlementDefinition::fromArray($this->mapValue($decoded,
+            'Entitlement catalogue')), (string) $this->integerValue($definition->version)];
     }
 
     /** @return array{CommercialProductDefinition,string}|null */
@@ -124,11 +122,9 @@ final class CommercialEntitlementEligibilityResolver
         } catch (JsonException $exception) {
             throw new InvalidArgumentException('Subscription product is unavailable.', previous: $exception);
         }
-        if (! is_array($decoded)) {
-            throw new InvalidArgumentException('Subscription product is unavailable.');
-        }
 
-        return [CommercialProductDefinition::fromArray($decoded), (string) $definition->version];
+        return [CommercialProductDefinition::fromArray($this->mapValue($decoded,
+            'Subscription product')), (string) $this->integerValue($definition->version)];
     }
 
     private function termContains(object $row, CarbonImmutable $when): bool
@@ -188,5 +184,22 @@ final class CommercialEntitlementEligibilityResolver
         }
 
         return 0;
+    }
+
+    /** @return array<string,mixed> */
+    private function mapValue(mixed $value, string $label): array
+    {
+        if (! is_array($value)) {
+            throw new InvalidArgumentException($label.' is unavailable.');
+        }
+        $result = [];
+        foreach ($value as $key => $item) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException($label.' is unavailable.');
+            }
+            $result[$key] = $item;
+        }
+
+        return $result;
     }
 }

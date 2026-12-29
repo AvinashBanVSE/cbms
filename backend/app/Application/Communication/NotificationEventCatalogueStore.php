@@ -110,21 +110,14 @@ final readonly class NotificationEventCatalogueStore
             $revision = $expectedRevision + 1;
             $after = [...$row, 'state' => $next->value, 'revision' => $revision,
                 'impact_review' => $impactReview];
-            $operation = match ($next) {
-                NotificationEventDefinitionState::Active => 'notification_event_definitions.activate',
-                NotificationEventDefinitionState::Inactive => 'notification_event_definitions.deactivate',
-                NotificationEventDefinitionState::Archived => 'notification_event_definitions.archive',
+            [$operation, $action] = match ($next) {
+                NotificationEventDefinitionState::Active => ['notification_event_definitions.activate', 'activated'],
+                NotificationEventDefinitionState::Inactive => ['notification_event_definitions.deactivate', 'deactivated'],
+                NotificationEventDefinitionState::Archived => ['notification_event_definitions.archive', 'archived'],
                 NotificationEventDefinitionState::Draft => throw new InvalidArgumentException(
                     'Notification event definition transition is unavailable.'),
             };
             $this->authority->verify($operation, $actor, $row, $after, $reason);
-            $action = match ($next) {
-                NotificationEventDefinitionState::Active => 'activated',
-                NotificationEventDefinitionState::Inactive => 'deactivated',
-                NotificationEventDefinitionState::Archived => 'archived',
-                NotificationEventDefinitionState::Draft => throw new InvalidArgumentException(
-                    'Notification event definition transition is unavailable.'),
-            };
             $this->appendHistory($row['id'], $revision, $action, $current->value, $next->value,
                 $actor, $reason, $after);
             DB::table('communication_event_definitions')->where('id', $row['id'])->update([
@@ -146,7 +139,7 @@ final readonly class NotificationEventCatalogueStore
             $this->authority->verify('notification_event_definitions.view_history', $actor, [],
                 ['event_id' => $event->value], $reason);
 
-            return DB::table('communication_event_definition_history')->where('event_definition_id', $event->value)
+            return array_values(DB::table('communication_event_definition_history')->where('event_definition_id', $event->value)
                 ->orderBy('revision')->get()->map(function (object $row): array {
                     if (! is_numeric($row->revision ?? null) || ! is_string($row->action ?? null)
                         || ! is_string($row->to_state ?? null) || ! is_string($row->actor_reference ?? null)
@@ -161,7 +154,7 @@ final readonly class NotificationEventCatalogueStore
                     return ['revision' => (int) $row->revision, 'action' => $row->action, 'from_state' => $from,
                         'to_state' => $row->to_state, 'actor_reference' => $row->actor_reference,
                         'reason' => $row->reason, 'snapshot' => $this->decode($row->snapshot)];
-                })->all();
+                })->all());
         }, 3);
     }
 
@@ -210,7 +203,7 @@ final readonly class NotificationEventCatalogueStore
         }
     }
 
-    /** @param array<string,mixed> $impactReview */
+    /** @param array<array-key,mixed> $impactReview */
     private function validateImpactReview(array $impactReview): void
     {
         if ($impactReview === [] || array_is_list($impactReview) || $this->containsProtectedKey($impactReview)) {

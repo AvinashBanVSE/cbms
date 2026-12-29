@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Installation;
 
+use App\Shared\Database\DatabaseRow;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -52,8 +53,8 @@ final class DatabaseInstallationOwnerCredentialMaterialProvider implements Prote
         }
 
         try {
-            $passwordHash = Crypt::decryptString($row->password_ciphertext);
-            $seed = Crypt::decryptString($row->seed_ciphertext);
+            $passwordHash = Crypt::decryptString(DatabaseRow::string($row, 'password_ciphertext'));
+            $seed = Crypt::decryptString(DatabaseRow::string($row, 'seed_ciphertext'));
             if (password_get_info($passwordHash)['algoName'] !== 'argon2id' || strlen($seed) !== 20) {
                 throw new InvalidArgumentException('Protected credential material is invalid.');
             }
@@ -72,10 +73,10 @@ final class DatabaseInstallationOwnerCredentialMaterialProvider implements Prote
             $plan->generation,
             $plan->accountSubject,
             $passwordHash,
-            CarbonImmutable::parse($row->password_established_at),
-            $row->seed_ciphertext,
-            (int) $row->verified_step,
-            CarbonImmutable::parse($row->totp_enrolled_at),
+            CarbonImmutable::parse(DatabaseRow::string($row, 'password_established_at')),
+            DatabaseRow::string($row, 'seed_ciphertext'),
+            DatabaseRow::integer($row, 'verified_step'),
+            CarbonImmutable::parse(DatabaseRow::string($row, 'totp_enrolled_at')),
         );
     }
 }

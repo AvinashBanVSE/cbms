@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Communication;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
@@ -49,28 +50,31 @@ final readonly class NotificationEventOccurrenceStore
             SecurityChangeFence::acquire();
             $definition = DB::table('communication_event_definitions')->where('id', $event->value)
                 ->lockForUpdate()->first(['id', 'code', 'definition', 'state', 'revision']);
-            if ($definition === null || ! is_string($definition->id ?? null) || ! is_string($definition->definition ?? null)
-                || ! is_string($definition->state ?? null) || ! is_numeric($definition->revision ?? null)) {
+            if ($definition === null) {
                 throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
-            $definitionState = NotificationEventDefinitionState::tryFrom($definition->state);
+            $definitionId = DatabaseRow::string($definition, 'id');
+            $definitionJson = DatabaseRow::string($definition, 'definition');
+            $definitionCode = DatabaseRow::string($definition, 'code');
+            $definitionRevision = DatabaseRow::integer($definition, 'revision');
+            $definitionState = NotificationEventDefinitionState::tryFrom(DatabaseRow::string($definition, 'state'));
             if ($definitionState === null) {
                 throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
             $existing = DB::table('communication_event_occurrences')->where('id', $occurrence->value)
                 ->lockForUpdate()->first();
             $historicalReplay = $existing !== null
-                && ($existing->definition_id ?? null) === $event->value
-                && (int) ($existing->definition_revision ?? 0) === $expectedDefinitionRevision;
+                && DatabaseRow::nullableString($existing, 'definition_id') === $event->value
+                && DatabaseRow::integer($existing, 'definition_revision') === $expectedDefinitionRevision;
             $historicalDefinition = $this->wasActiveAt($event->value, $expectedDefinitionRevision, $occurredAt);
             if (! $historicalReplay && ! $historicalDefinition
-                && (int) $definition->revision !== $expectedDefinitionRevision) {
+                && $definitionRevision !== $expectedDefinitionRevision) {
                 throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
             if ($existing === null && $definitionState !== NotificationEventDefinitionState::Active && ! $historicalDefinition) {
                 throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
-            $contract = NotificationEventDefinitionContract::fromArray($this->decode($definition->definition));
+            $contract = NotificationEventDefinitionContract::fromArray($this->decode($definitionJson));
             $contract->validateOccurrence($purpose, $context, $payload);
             $contextJson = $this->jsonObject($context, 'Event occurrence context is unavailable.');
             $payloadJson = $this->jsonObject($payload, 'Event occurrence payload is unavailable.');
@@ -78,7 +82,7 @@ final readonly class NotificationEventOccurrenceStore
                 $causationReference, $operationReference);
             $after = [
                 'id' => $occurrence->value, 'definition_id' => $event->value,
-                'definition_revision' => $expectedDefinitionRevision, 'code' => $definition->code,
+                'definition_revision' => $expectedDefinitionRevision, 'code' => $definitionCode,
                 'source' => $contract->source, 'producer' => $contract->producer, 'purpose' => $purpose,
                 'context' => $context, 'payload' => $payload, 'occurred_at' => $occurredAt->toIso8601String(),
                 'outcome' => $outcome, ...$references,
@@ -92,7 +96,7 @@ final readonly class NotificationEventOccurrenceStore
             $this->authority->verify('notification_event_occurrences.record_committed', $actor, [], $after, $reason);
             DB::table('communication_event_occurrences')->insert([
                 'id' => $occurrence->value, 'definition_id' => $event->value,
-                'definition_revision' => $expectedDefinitionRevision, 'code' => $definition->code,
+                'definition_revision' => $expectedDefinitionRevision, 'code' => $definitionCode,
                 'source' => $contract->source, 'producer' => $contract->producer, 'purpose' => $purpose,
                 'context' => $contextJson, 'payload' => $payloadJson, 'occurred_at' => $occurredAt,
                 'outcome' => $outcome, 'related_record_reference' => $relatedRecordReference,
@@ -121,8 +125,8 @@ final readonly class NotificationEventOccurrenceStore
             ->where('event_definition_id', $event)->where('recorded_at', '<=', $occurredAt)
             ->orderByDesc('recorded_at')->orderByDesc('revision')->first(['revision', 'to_state']);
 
-        return $history !== null && (int) ($history->revision ?? 0) === $revision
-            && ($history->to_state ?? null) === NotificationEventDefinitionState::Active->value;
+        return $history !== null && DatabaseRow::integer($history, 'revision') === $revision
+            && DatabaseRow::string($history, 'to_state') === NotificationEventDefinitionState::Active->value;
     }
 
     /** @return array{related_record_reference:?string,correlation_reference:?string,causation_reference:?string,operation_reference:?string} */
@@ -139,7 +143,7 @@ final readonly class NotificationEventOccurrenceStore
             'causation_reference' => $causation, 'operation_reference' => $operation];
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     private function jsonObject(array $value, string $message): string
     {
         if (array_is_list($value)) {
@@ -152,8 +156,8 @@ final readonly class NotificationEventOccurrenceStore
         }
     }
 
-    /** @param array<string,mixed> $value
-     * @return array<string,mixed>
+    /** @param array<array-key,mixed> $value
+     * @return array<array-key,mixed>
      */
     private function sort(array $value): array
     {
@@ -177,11 +181,18 @@ final readonly class NotificationEventOccurrenceStore
         } catch (JsonException $exception) {
             throw new InvalidArgumentException('Notification event definition is corrupt.', previous: $exception);
         }
-        if (! is_array($value) || array_is_list($value)) {
+        if (! is_array($value)) {
             throw new InvalidArgumentException('Notification event definition is corrupt.');
         }
+        $result = [];
+        foreach ($value as $key => $nested) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Notification event definition is corrupt.');
+            }
+            $result[$key] = $nested;
+        }
 
-        return $value;
+        return $result;
     }
 
     /**
@@ -190,24 +201,28 @@ final readonly class NotificationEventOccurrenceStore
     private function sameOccurrence(object $existing, array $after, string $context, string $payload): bool
     {
         try {
-            $existingTime = CarbonImmutable::parse((string) ($existing->occurred_at ?? ''));
-            $requestedTime = CarbonImmutable::parse((string) $after['occurred_at']);
+            $existingTime = CarbonImmutable::parse(DatabaseRow::string($existing, 'occurred_at'));
+            $requestedOccurredAt = $after['occurred_at'] ?? null;
+            if (! is_string($requestedOccurredAt)) {
+                return false;
+            }
+            $requestedTime = CarbonImmutable::parse($requestedOccurredAt);
         } catch (\Throwable) {
             return false;
         }
 
-        return ($existing->definition_id ?? null) === $after['definition_id']
-            && ($existing->code ?? null) === $after['code']
-            && ($existing->source ?? null) === $after['source']
-            && ($existing->producer ?? null) === $after['producer']
-            && (int) ($existing->definition_revision ?? 0) === $after['definition_revision']
-            && ($existing->purpose ?? null) === $after['purpose']
-            && ($existing->context ?? null) === $context && ($existing->payload ?? null) === $payload
+        return DatabaseRow::nullableString($existing, 'definition_id') === $after['definition_id']
+            && DatabaseRow::nullableString($existing, 'code') === $after['code']
+            && DatabaseRow::nullableString($existing, 'source') === $after['source']
+            && DatabaseRow::nullableString($existing, 'producer') === $after['producer']
+            && DatabaseRow::integer($existing, 'definition_revision') === $after['definition_revision']
+            && DatabaseRow::nullableString($existing, 'purpose') === $after['purpose']
+            && DatabaseRow::nullableString($existing, 'context') === $context && DatabaseRow::nullableString($existing, 'payload') === $payload
             && $existingTime->equalTo($requestedTime)
-            && ($existing->outcome ?? null) === $after['outcome']
-            && ($existing->related_record_reference ?? null) === $after['related_record_reference']
-            && ($existing->correlation_reference ?? null) === $after['correlation_reference']
-            && ($existing->causation_reference ?? null) === $after['causation_reference']
-            && ($existing->operation_reference ?? null) === $after['operation_reference'];
+            && DatabaseRow::nullableString($existing, 'outcome') === $after['outcome']
+            && DatabaseRow::nullableString($existing, 'related_record_reference') === $after['related_record_reference']
+            && DatabaseRow::nullableString($existing, 'correlation_reference') === $after['correlation_reference']
+            && DatabaseRow::nullableString($existing, 'causation_reference') === $after['causation_reference']
+            && DatabaseRow::nullableString($existing, 'operation_reference') === $after['operation_reference'];
     }
 }

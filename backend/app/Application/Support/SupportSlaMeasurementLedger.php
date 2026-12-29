@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -110,15 +111,23 @@ final readonly class SupportSlaMeasurementLedger
         CanonicalIdentifier $actor,
         string $reason,
     ): bool {
-        return $existing->id === $measurement->value && $existing->ticket_id === $ticket->value
-            && (int) $existing->ticket_revision === $ticketRevision && $existing->cycle_reference === $cycleReference
-            && $existing->cycle_type === $cycleType->value && $existing->outcome === $outcome->value
-            && $existing->policy_reference === $policyReference && $existing->policy_version === $policyVersion
-            && $existing->calendar_reference === $calendarReference && $existing->calendar_version === $calendarVersion
-            && $existing->calendar_timezone === $calendarTimezone
-            && CarbonImmutable::parse((string) $existing->event_at)->equalTo(CarbonImmutable::instance($eventAt))
-            && ($existing->elapsed_seconds === null ? $elapsedSeconds === null : (int) $existing->elapsed_seconds === $elapsedSeconds)
-            && $existing->actor_reference === $actor->value && $existing->reason === $reason;
+        $existingElapsed = DatabaseRow::nullableInteger($existing, 'elapsed_seconds');
+
+        return DatabaseRow::string($existing, 'id') === $measurement->value
+            && DatabaseRow::string($existing, 'ticket_id') === $ticket->value
+            && DatabaseRow::integer($existing, 'ticket_revision') === $ticketRevision
+            && DatabaseRow::string($existing, 'cycle_reference') === $cycleReference
+            && DatabaseRow::string($existing, 'cycle_type') === $cycleType->value
+            && DatabaseRow::string($existing, 'outcome') === $outcome->value
+            && DatabaseRow::string($existing, 'policy_reference') === $policyReference
+            && DatabaseRow::string($existing, 'policy_version') === $policyVersion
+            && DatabaseRow::string($existing, 'calendar_reference') === $calendarReference
+            && DatabaseRow::string($existing, 'calendar_version') === $calendarVersion
+            && DatabaseRow::string($existing, 'calendar_timezone') === $calendarTimezone
+            && CarbonImmutable::parse(DatabaseRow::string($existing, 'event_at'))->equalTo(CarbonImmutable::instance($eventAt))
+            && $existingElapsed === $elapsedSeconds
+            && DatabaseRow::string($existing, 'actor_reference') === $actor->value
+            && DatabaseRow::string($existing, 'reason') === $reason;
     }
 
     private function requireTransaction(): void

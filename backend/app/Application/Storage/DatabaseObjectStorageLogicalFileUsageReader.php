@@ -30,7 +30,7 @@ final readonly class DatabaseObjectStorageLogicalFileUsageReader implements Obje
         $this->assertReason($reason);
         $this->access->authorize($context, $actor, $reason);
 
-        /** @var list<object{id:string,current_version:int|string,logical_scope:?string,logical_reference:?string,version:?int|string,content_length:?int|string,operation_state:?string,scan_state:?string}> $rows */
+        /** @var list<object{id:string,current_version:int|string,logical_scope:?string,logical_reference:?string,version:int|string|null,content_length:int|string|null,operation_state:?string,scan_state:?string}> $rows */
         $rows = DB::table('object_storage_objects as objects')
             ->leftJoin('object_storage_versions as versions', function (JoinClause $join): void {
                 $join->on('versions.object_id', '=', 'objects.id')

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Communication;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Support\Facades\DB;
@@ -30,11 +31,10 @@ final readonly class NotificationPolicyDraftStore
             ]);
             $event = DB::table('communication_event_definitions')->where('id', $configuration->eventDefinition->value)
                 ->lockForUpdate()->first(['id', 'definition', 'revision']);
-            if ($event === null || ! is_string($event->id ?? null) || ! is_string($event->definition ?? null)
-                || ! is_numeric($event->revision ?? null) || (int) $event->revision !== $configuration->eventDefinitionRevision) {
+            if ($event === null || DatabaseRow::integer($event, 'revision') !== $configuration->eventDefinitionRevision) {
                 throw new InvalidArgumentException('Notification policy event definition is unavailable or stale.');
             }
-            $this->assertReferences($configuration, $event->definition);
+            $this->assertReferences($configuration, DatabaseRow::string($event, 'definition'));
             $policy = CanonicalIdentifier::generate();
             $version = CanonicalIdentifier::generate();
             $after = [
@@ -82,42 +82,45 @@ final readonly class NotificationPolicyDraftStore
                     'p.event_definition_id', 'p.event_definition_revision', 'p.purpose', 'p.applicability',
                     'p.governance_mode', 'p.state as policy_state',
                 ]);
-            if ($row === null || ! is_string($row->id ?? null) || ! is_string($row->policy_id ?? null)
-                || ! is_string($row->state ?? null) || ! is_string($row->policy_state ?? null)
-                || ! is_string($row->event_definition_id ?? null) || ! is_string($row->purpose ?? null)
-                || ! is_string($row->applicability ?? null) || ! is_string($row->governance_mode ?? null)
-                || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
-                || $row->state !== NotificationPolicyVersionState::Draft->value
-                || $row->policy_state === NotificationPolicyState::Archived->value) {
+            if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision
+                || DatabaseRow::string($row, 'state') !== NotificationPolicyVersionState::Draft->value
+                || DatabaseRow::string($row, 'policy_state') === NotificationPolicyState::Archived->value) {
                 throw new InvalidArgumentException('Notification policy Draft version is unavailable or stale.');
             }
-            if ($configuration->eventDefinition->value !== $row->event_definition_id
-                || $configuration->eventDefinitionRevision !== (int) $row->event_definition_revision
-                || $configuration->purpose !== $row->purpose
-                || $this->json($configuration->applicability) !== $row->applicability
-                || $configuration->governanceMode !== $row->governance_mode) {
+            $rowId = DatabaseRow::string($row, 'id');
+            $rowPolicyId = DatabaseRow::string($row, 'policy_id');
+            $rowEventId = DatabaseRow::string($row, 'event_definition_id');
+            $rowPurpose = DatabaseRow::string($row, 'purpose');
+            $rowApplicability = DatabaseRow::string($row, 'applicability');
+            $rowGovernanceMode = DatabaseRow::string($row, 'governance_mode');
+            $rowVersion = DatabaseRow::integer($row, 'version');
+            $rowState = DatabaseRow::string($row, 'state');
+            if ($configuration->eventDefinition->value !== $rowEventId
+                || $configuration->eventDefinitionRevision !== DatabaseRow::integer($row, 'event_definition_revision')
+                || $configuration->purpose !== $rowPurpose
+                || $this->json($configuration->applicability) !== $rowApplicability
+                || $configuration->governanceMode !== $rowGovernanceMode) {
                 throw new InvalidArgumentException('Notification policy Draft version binding is unavailable.');
             }
             $event = DB::table('communication_event_definitions')->where('id', $configuration->eventDefinition->value)
                 ->lockForUpdate()->first(['definition', 'revision']);
-            if ($event === null || ! is_string($event->definition ?? null) || ! is_numeric($event->revision ?? null)
-                || (int) $event->revision !== $configuration->eventDefinitionRevision) {
+            if ($event === null || DatabaseRow::integer($event, 'revision') !== $configuration->eventDefinitionRevision) {
                 throw new InvalidArgumentException('Notification policy Draft version event definition is stale.');
             }
-            $this->assertReferences($configuration, $event->definition);
+            $this->assertReferences($configuration, DatabaseRow::string($event, 'definition'));
             $revision = $expectedRevision + 1;
             $after = [
-                'policy_id' => $row->policy_id, 'version_id' => $row->id, 'version' => (int) $row->version,
+                'policy_id' => $rowPolicyId, 'version_id' => $rowId, 'version' => $rowVersion,
                 'revision' => $revision, 'state' => NotificationPolicyVersionState::Draft->value,
                 'configuration' => $configuration->toArray(),
             ];
-            $before = ['policy_id' => $row->policy_id, 'version_id' => $row->id, 'version' => (int) $row->version,
-                'revision' => $expectedRevision, 'state' => $row->state];
+            $before = ['policy_id' => $rowPolicyId, 'version_id' => $rowId, 'version' => $rowVersion,
+                'revision' => $expectedRevision, 'state' => $rowState];
             $this->authority->verify('notification_policy_versions.edit_draft', $actor, $before, $after, $reason);
-            $this->history('communication_notification_policy_version_history', $row->id, $revision, 'edited',
+            $this->history('communication_notification_policy_version_history', $rowId, $revision, 'edited',
                 NotificationPolicyVersionState::Draft->value, NotificationPolicyVersionState::Draft->value,
                 $actor, $reason, $after, 'version_id');
-            DB::table('communication_notification_policy_versions')->where('id', $row->id)->update([
+            DB::table('communication_notification_policy_versions')->where('id', $rowId)->update([
                 'revision' => $revision, 'configuration' => $this->json($configuration->toArray()),
                 'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
             ]);
@@ -142,38 +145,39 @@ final readonly class NotificationPolicyDraftStore
                     'v.id', 'v.policy_id', 'v.version', 'v.revision', 'v.state', 'v.configuration',
                     'p.state as policy_state',
                 ]);
-            if ($row === null || ! is_string($row->id ?? null) || ! is_string($row->policy_id ?? null)
-                || ! is_string($row->state ?? null) || ! is_string($row->configuration ?? null)
-                || ! is_string($row->policy_state ?? null) || ! is_numeric($row->revision ?? null)
-                || (int) $row->revision !== $expectedRevision
-                || $row->policy_state === 'archived') {
+            if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision
+                || DatabaseRow::string($row, 'policy_state') === 'archived') {
                 throw new InvalidArgumentException('Notification policy version is unavailable or stale.');
             }
-            $current = NotificationPolicyVersionState::from($row->state);
+            $rowId = DatabaseRow::string($row, 'id');
+            $rowPolicyId = DatabaseRow::string($row, 'policy_id');
+            $rowState = DatabaseRow::string($row, 'state');
+            $rowConfiguration = DatabaseRow::string($row, 'configuration');
+            $rowVersion = DatabaseRow::integer($row, 'version');
+            $current = NotificationPolicyVersionState::from($rowState);
             if (! $current->allowsTransitionTo($next)) {
                 throw new InvalidArgumentException('Notification policy version transition is unavailable.');
             }
-            $configuration = NotificationPolicyConfiguration::fromArray($this->decode($row->configuration));
+            $configuration = NotificationPolicyConfiguration::fromArray($this->decode($rowConfiguration));
             $event = DB::table('communication_event_definitions')->where('id', $configuration->eventDefinition->value)
                 ->lockForUpdate()->first(['definition', 'revision']);
-            if ($event === null || ! is_string($event->definition ?? null) || ! is_numeric($event->revision ?? null)
-                || (int) $event->revision !== $configuration->eventDefinitionRevision) {
+            if ($event === null || DatabaseRow::integer($event, 'revision') !== $configuration->eventDefinitionRevision) {
                 throw new InvalidArgumentException('Notification policy version references a stale event definition.');
             }
-            $this->assertReferences($configuration, $event->definition);
+            $this->assertReferences($configuration, DatabaseRow::string($event, 'definition'));
             $revision = $expectedRevision + 1;
-            $after = ['policy_id' => $row->policy_id, 'version_id' => $row->id, 'version' => (int) $row->version,
+            $after = ['policy_id' => $rowPolicyId, 'version_id' => $rowId, 'version' => $rowVersion,
                 'revision' => $revision, 'state' => $next->value, 'configuration' => $configuration->toArray()];
             $operation = $next === NotificationPolicyVersionState::Published
                 ? 'notification_policy_versions.publish' : 'notification_policy_versions.discard';
             $this->authority->verify($operation, $actor, [
-                'policy_id' => $row->policy_id, 'version_id' => $row->id, 'version' => (int) $row->version,
+                'policy_id' => $rowPolicyId, 'version_id' => $rowId, 'version' => $rowVersion,
                 'revision' => $expectedRevision, 'state' => $current->value, 'configuration' => $configuration->toArray(),
             ], $after, $reason);
             $action = $next === NotificationPolicyVersionState::Published ? 'published' : 'discarded';
-            $this->history('communication_notification_policy_version_history', $row->id, $revision, $action,
+            $this->history('communication_notification_policy_version_history', $rowId, $revision, $action,
                 $current->value, $next->value, $actor, $reason, $after, 'version_id');
-            DB::table('communication_notification_policy_versions')->where('id', $row->id)->update([
+            DB::table('communication_notification_policy_versions')->where('id', $rowId)->update([
                 'revision' => $revision, 'state' => $next->value, 'actor_reference' => $actor->value,
                 'reason' => $reason, 'updated_at' => now(),
             ]);
@@ -201,50 +205,49 @@ final readonly class NotificationPolicyDraftStore
                     'id', 'event_definition_id', 'event_definition_revision', 'purpose', 'applicability',
                     'governance_mode', 'state', 'revision', 'created_at',
                 ]);
-            if ($row === null || ! is_string($row->id ?? null) || ! is_string($row->event_definition_id ?? null)
-                || ! is_string($row->purpose ?? null) || ! is_string($row->applicability ?? null)
-                || ! is_string($row->governance_mode ?? null) || ! is_string($row->state ?? null)
-                || ! is_numeric($row->event_definition_revision ?? null) || ! is_numeric($row->revision ?? null)
-                || (int) $row->revision !== $expectedRevision || $row->state === NotificationPolicyState::Archived->value) {
+            if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision
+                || DatabaseRow::string($row, 'state') === NotificationPolicyState::Archived->value) {
                 throw new InvalidArgumentException('Notification policy is unavailable or stale.');
             }
-            $current = NotificationPolicyState::from($row->state);
+            $rowId = DatabaseRow::string($row, 'id');
+            $rowEventId = DatabaseRow::string($row, 'event_definition_id');
+            $rowEventRevision = DatabaseRow::integer($row, 'event_definition_revision');
+            $rowPurpose = DatabaseRow::string($row, 'purpose');
+            $rowApplicability = DatabaseRow::string($row, 'applicability');
+            $rowGovernanceMode = DatabaseRow::string($row, 'governance_mode');
+            $rowState = DatabaseRow::string($row, 'state');
+            $current = NotificationPolicyState::from($rowState);
             if (! $current->allowsTransitionTo($next)) {
                 throw new InvalidArgumentException('Notification policy transition is unavailable.');
             }
             if ($next === NotificationPolicyState::Active) {
-                $this->assertActivationReady($row);
+                $this->assertActivationReady($rowId, $rowEventId, $rowEventRevision, $rowPurpose,
+                    $rowApplicability, $rowGovernanceMode);
             }
             $revision = $expectedRevision + 1;
             $after = [
-                'policy_id' => $row->id,
-                'event_definition_id' => $row->event_definition_id,
-                'event_definition_revision' => (int) $row->event_definition_revision,
-                'purpose' => $row->purpose,
-                'applicability' => $this->decode($row->applicability),
-                'governance_mode' => $row->governance_mode,
+                'policy_id' => $rowId,
+                'event_definition_id' => $rowEventId,
+                'event_definition_revision' => $rowEventRevision,
+                'purpose' => $rowPurpose,
+                'applicability' => $this->decode($rowApplicability),
+                'governance_mode' => $rowGovernanceMode,
                 'revision' => $revision,
                 'state' => $next->value,
                 'impact_review' => $impactReview,
             ];
-            $operation = match ($next) {
-                NotificationPolicyState::Active => 'notification_policies.activate',
-                NotificationPolicyState::Inactive => 'notification_policies.deactivate',
-                NotificationPolicyState::Archived => 'notification_policies.archive',
+            [$operation, $action] = match ($next) {
+                NotificationPolicyState::Active => ['notification_policies.activate', 'activated'],
+                NotificationPolicyState::Inactive => ['notification_policies.deactivate', 'deactivated'],
+                NotificationPolicyState::Archived => ['notification_policies.archive', 'archived'],
                 NotificationPolicyState::Draft => throw new InvalidArgumentException('Notification policy transition is unavailable.'),
             };
             $this->authority->verify($operation, $actor, [
-                'policy_id' => $row->id, 'revision' => $expectedRevision, 'state' => $current->value,
+                'policy_id' => $rowId, 'revision' => $expectedRevision, 'state' => $current->value,
             ], $after, $reason);
-            $action = match ($next) {
-                NotificationPolicyState::Active => 'activated',
-                NotificationPolicyState::Inactive => 'deactivated',
-                NotificationPolicyState::Archived => 'archived',
-                NotificationPolicyState::Draft => throw new InvalidArgumentException('Notification policy transition is unavailable.'),
-            };
-            $this->history('communication_notification_policy_history', $row->id, $revision, $action,
+            $this->history('communication_notification_policy_history', $rowId, $revision, $action,
                 $current->value, $next->value, $actor, $reason, $after);
-            DB::table('communication_notification_policies')->where('id', $row->id)->update([
+            DB::table('communication_notification_policies')->where('id', $rowId)->update([
                 'state' => $next->value, 'revision' => $revision, 'actor_reference' => $actor->value,
                 'reason' => $reason, 'updated_at' => now(),
             ]);
@@ -275,34 +278,35 @@ final readonly class NotificationPolicyDraftStore
                 ->lockForUpdate()->first(['id', 'event_definition_id', 'event_definition_revision', 'state', 'revision']);
             $versionRow = DB::table('communication_notification_policy_versions')->where('id', $version->value)
                 ->lockForUpdate()->first(['id', 'policy_id', 'version', 'revision', 'state', 'configuration']);
-            if ($policyRow === null || $versionRow === null || ! is_string($policyRow->id ?? null)
-                || ! is_string($policyRow->state ?? null) || ! is_string($versionRow->id ?? null)
-                || ! is_string($versionRow->policy_id ?? null) || ! is_string($versionRow->state ?? null)
-                || ! is_string($versionRow->configuration ?? null) || ! is_numeric($policyRow->revision ?? null)
-                || ! is_numeric($versionRow->revision ?? null) || (int) $policyRow->revision !== $expectedPolicyRevision
-                || (int) $versionRow->revision !== $expectedVersionRevision || $versionRow->policy_id !== $policy->value
-                || $policyRow->state === 'archived' || $versionRow->state !== NotificationPolicyVersionState::Published->value) {
+            if ($policyRow === null || $versionRow === null
+                || DatabaseRow::integer($policyRow, 'revision') !== $expectedPolicyRevision
+                || DatabaseRow::integer($versionRow, 'revision') !== $expectedVersionRevision
+                || DatabaseRow::string($versionRow, 'policy_id') !== $policy->value
+                || DatabaseRow::string($policyRow, 'state') === 'archived'
+                || DatabaseRow::string($versionRow, 'state') !== NotificationPolicyVersionState::Published->value) {
                 throw new InvalidArgumentException('Notification policy effective selection is unavailable or stale.');
             }
-            $configuration = NotificationPolicyConfiguration::fromArray($this->decode($versionRow->configuration));
-            if ($configuration->eventDefinition->value !== $policyRow->event_definition_id
-                || $configuration->eventDefinitionRevision !== (int) $policyRow->event_definition_revision) {
+            $policyRowEventId = DatabaseRow::string($policyRow, 'event_definition_id');
+            $policyRowEventRevision = DatabaseRow::integer($policyRow, 'event_definition_revision');
+            $versionConfiguration = DatabaseRow::string($versionRow, 'configuration');
+            $configuration = NotificationPolicyConfiguration::fromArray($this->decode($versionConfiguration));
+            if ($configuration->eventDefinition->value !== $policyRowEventId
+                || $configuration->eventDefinitionRevision !== $policyRowEventRevision) {
                 throw new InvalidArgumentException('Notification policy effective selection binding is unavailable.');
             }
             $event = DB::table('communication_event_definitions')->where('id', $configuration->eventDefinition->value)
                 ->lockForUpdate()->first(['definition', 'revision', 'state']);
-            if ($event === null || ! is_string($event->definition ?? null) || ! is_string($event->state ?? null)
-                || ! is_numeric($event->revision ?? null) || (int) $event->revision !== $configuration->eventDefinitionRevision
-                || $event->state !== NotificationEventDefinitionState::Active->value) {
+            if ($event === null || DatabaseRow::integer($event, 'revision') !== $configuration->eventDefinitionRevision
+                || DatabaseRow::string($event, 'state') !== NotificationEventDefinitionState::Active->value) {
                 throw new InvalidArgumentException('Notification policy effective event is not Active.');
             }
-            $this->assertReferences($configuration, $event->definition, requireActive: true);
+            $this->assertReferences($configuration, DatabaseRow::string($event, 'definition'), requireActive: true);
             $current = DB::table('communication_notification_policy_effective_versions')->where('policy_id', $policy->value)
                 ->lockForUpdate()->first(['generation', 'version_id']);
-            if ($current !== null && (! is_numeric($current->generation ?? null) || (int) $current->generation < 0)) {
+            if ($current !== null && DatabaseRow::integer($current, 'generation') < 0) {
                 throw new InvalidArgumentException('Notification policy effective selection generation is corrupt.');
             }
-            $currentGeneration = $current === null ? 0 : (int) $current->generation;
+            $currentGeneration = $current === null ? 0 : DatabaseRow::integer($current, 'generation');
             if ($currentGeneration !== $expectedGeneration) {
                 throw new InvalidArgumentException('Notification policy effective selection generation is stale.');
             }
@@ -312,10 +316,11 @@ final readonly class NotificationPolicyDraftStore
                 'generation' => $generation, 'configuration' => $configuration->toArray()];
             $this->authority->verify('notification_policies.select_effective', $actor,
                 ['policy_id' => $policy->value, 'generation' => $currentGeneration,
-                    'version_id' => $current->version_id ?? null], $after, $reason);
+                    'version_id' => $current === null ? null : DatabaseRow::nullableString($current, 'version_id')], $after, $reason);
             DB::table('communication_notification_policy_effective_version_history')->insert([
                 'id' => CanonicalIdentifier::generate()->value, 'policy_id' => $policy->value,
-                'generation' => $generation, 'previous_version_id' => $current->version_id ?? null,
+                'generation' => $generation,
+                'previous_version_id' => $current === null ? null : DatabaseRow::nullableString($current, 'version_id'),
                 'version_id' => $version->value, 'version_revision' => $expectedVersionRevision,
                 'actor_reference' => $actor->value, 'reason' => $reason,
                 'snapshot' => $this->json($after), 'recorded_at' => now(),
@@ -367,8 +372,15 @@ final readonly class NotificationPolicyDraftStore
         if (! is_array($decoded) || array_is_list($decoded)) {
             throw new InvalidArgumentException('Notification policy event definition is corrupt.');
         }
+        $result = [];
+        foreach ($decoded as $key => $nested) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Notification policy event definition is corrupt.');
+            }
+            $result[$key] = $nested;
+        }
 
-        return $decoded;
+        return $result;
     }
 
     private function requireReason(string $reason): void
@@ -378,42 +390,56 @@ final readonly class NotificationPolicyDraftStore
         }
     }
 
-    /** @param object{ id:string,event_definition_id:string,event_definition_revision:int|string,purpose:string,applicability:string,governance_mode:string,state:string,revision:int|string } $policy */
-    private function assertActivationReady(object $policy): void
-    {
-        $version = DB::table('communication_notification_policy_versions')->where('policy_id', $policy->id)
+    private function assertActivationReady(
+        string $policyId,
+        string $eventDefinitionId,
+        int $eventDefinitionRevision,
+        string $purpose,
+        string $applicability,
+        string $governanceMode,
+    ): void {
+        $version = DB::table('communication_notification_policy_versions')->where('policy_id', $policyId)
             ->where('state', NotificationPolicyVersionState::Published->value)
             ->orderByDesc('version')->lockForUpdate()->first(['configuration']);
-        if ($version === null || ! is_string($version->configuration ?? null)) {
+        if ($version === null) {
             throw new InvalidArgumentException('Notification policy has no eligible published version.');
         }
-        $configuration = NotificationPolicyConfiguration::fromArray($this->decode($version->configuration));
-        if ($configuration->eventDefinition->value !== $policy->event_definition_id
-            || $configuration->eventDefinitionRevision !== (int) $policy->event_definition_revision
-            || $configuration->purpose !== $policy->purpose
-            || $this->json($configuration->applicability) !== $policy->applicability
-            || $configuration->governanceMode !== $policy->governance_mode) {
+        $configuration = NotificationPolicyConfiguration::fromArray($this->decode(DatabaseRow::string($version, 'configuration')));
+        if ($configuration->eventDefinition->value !== $eventDefinitionId
+            || $configuration->eventDefinitionRevision !== $eventDefinitionRevision
+            || $configuration->purpose !== $purpose
+            || $this->json($configuration->applicability) !== $applicability
+            || $configuration->governanceMode !== $governanceMode) {
             throw new InvalidArgumentException('Notification policy published configuration is not bound to the policy.');
         }
         $event = DB::table('communication_event_definitions')->where('id', $configuration->eventDefinition->value)
             ->lockForUpdate()->first(['definition', 'revision', 'state']);
-        if ($event === null || ! is_string($event->definition ?? null) || ! is_string($event->state ?? null)
-            || ! is_numeric($event->revision ?? null) || (int) $event->revision !== $configuration->eventDefinitionRevision
-            || $event->state !== NotificationEventDefinitionState::Active->value) {
+        if ($event === null || DatabaseRow::integer($event, 'revision') !== $configuration->eventDefinitionRevision
+            || DatabaseRow::string($event, 'state') !== NotificationEventDefinitionState::Active->value) {
             throw new InvalidArgumentException('Notification policy activation event is not Active.');
         }
-        $this->assertReferences($configuration, $event->definition, requireActive: true);
+        $this->assertReferences($configuration, DatabaseRow::string($event, 'definition'), requireActive: true);
     }
 
-    /** @param array<string,mixed> $impactReview */
+    /** @param array<array-key,mixed> $impactReview */
     private function validateImpactReview(array $impactReview): void
     {
-        if ($impactReview === [] || array_is_list($impactReview) || $this->containsProtectedKey($impactReview)) {
+        if ($impactReview === [] || array_is_list($impactReview)) {
+            throw new InvalidArgumentException('Notification policy impact review is unavailable.');
+        }
+        $normalized = [];
+        foreach ($impactReview as $key => $nested) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Notification policy impact review is unavailable.');
+            }
+            $normalized[$key] = $nested;
+        }
+        if ($this->containsProtectedKey($normalized)) {
             throw new InvalidArgumentException('Notification policy impact review is unavailable.');
         }
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     private function containsProtectedKey(array $value): bool
     {
         foreach ($value as $key => $nested) {

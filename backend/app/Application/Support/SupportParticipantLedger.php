@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use JsonException;
@@ -39,7 +41,7 @@ final readonly class SupportParticipantLedger
         $this->requireIdempotencyKey($idempotencyKey);
         $this->requireReason($reason);
         $ticketRow = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first();
-        if ($ticketRow === null || in_array($ticketRow->state, [
+        if ($ticketRow === null || in_array(DatabaseRow::string($ticketRow, 'state'), [
             SupportTicketState::Closed->value, SupportTicketState::Cancelled->value, SupportTicketState::Rejected->value,
         ], true)) {
             throw new InvalidArgumentException('Support participant requires a nonterminal support ticket.');
@@ -47,10 +49,13 @@ final readonly class SupportParticipantLedger
         $existing = DB::table('support_ticket_participants')->where('idempotency_key', $idempotencyKey)
             ->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->id !== $participant->value || $existing->ticket_id !== $ticket->value
-                || $existing->participant_reference !== $participantReference
-                || $existing->participant_role !== $participantRole || $existing->scope_reference !== $scopeReference
-                || $existing->purpose !== $purpose || $existing->classification !== $classification) {
+            if (DatabaseRow::string($existing, 'id') !== $participant->value
+                || DatabaseRow::string($existing, 'ticket_id') !== $ticket->value
+                || DatabaseRow::string($existing, 'participant_reference') !== $participantReference
+                || DatabaseRow::string($existing, 'participant_role') !== $participantRole
+                || DatabaseRow::string($existing, 'scope_reference') !== $scopeReference
+                || DatabaseRow::string($existing, 'purpose') !== $purpose
+                || DatabaseRow::string($existing, 'classification') !== $classification) {
                 throw new InvalidArgumentException('Support participant idempotency binding conflicts.');
             }
 
@@ -82,20 +87,21 @@ final readonly class SupportParticipantLedger
         $this->requireReason($reason);
         $row = DB::table('support_ticket_participants')->where('id', $participant->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Support participant is unavailable or stale.');
         }
-        if ($row->revoked_at !== null) {
+        if (DatabaseRow::value($row, 'revoked_at') !== null) {
             throw new InvalidArgumentException('Support participant is already revoked.');
         }
         $revision = $expectedRevision + 1;
         $now = now();
-        $this->history((string) $row->id, $revision, 'revoked', $actor, $reason,
-            $this->snapshotData((string) $row->id, (string) $row->ticket_id,
-                (string) $row->participant_reference, (string) $row->participant_role,
-                (string) $row->scope_reference, (string) $row->purpose,
-                (string) $row->classification, $row->granted_at, $now, $revision));
-        DB::table('support_ticket_participants')->where('id', $row->id)->update([
+        $rowId = DatabaseRow::string($row, 'id');
+        $this->history($rowId, $revision, 'revoked', $actor, $reason,
+            $this->snapshotData($rowId, DatabaseRow::string($row, 'ticket_id'),
+                DatabaseRow::string($row, 'participant_reference'), DatabaseRow::string($row, 'participant_role'),
+                DatabaseRow::string($row, 'scope_reference'), DatabaseRow::string($row, 'purpose'),
+                DatabaseRow::string($row, 'classification'), DatabaseRow::string($row, 'granted_at'), $now, $revision));
+        DB::table('support_ticket_participants')->where('id', $rowId)->update([
             'revoked_at' => $now, 'revision' => $revision,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => $now,
         ]);
@@ -110,16 +116,18 @@ final readonly class SupportParticipantLedger
         $this->requireTransaction();
         $row = DB::table('support_ticket_participants')->where('id', $participant->value)
             ->lockForUpdate()->first();
-        if ($row === null || $row->ticket_id !== $ticket->value
-            || $row->participant_reference !== $participantReference || $row->purpose !== $purpose
-            || $row->revoked_at !== null) {
+        if ($row === null || DatabaseRow::string($row, 'ticket_id') !== $ticket->value
+            || DatabaseRow::string($row, 'participant_reference') !== $participantReference
+            || DatabaseRow::string($row, 'purpose') !== $purpose
+            || DatabaseRow::value($row, 'revoked_at') !== null) {
             throw new InvalidArgumentException('Support participant is unavailable or revoked.');
         }
 
-        return $this->snapshotData((string) $row->id, (string) $row->ticket_id,
-            (string) $row->participant_reference, (string) $row->participant_role,
-            (string) $row->scope_reference, (string) $row->purpose,
-            (string) $row->classification, $row->granted_at, $row->revoked_at, (int) $row->revision);
+        return $this->snapshotData(DatabaseRow::string($row, 'id'), DatabaseRow::string($row, 'ticket_id'),
+            DatabaseRow::string($row, 'participant_reference'), DatabaseRow::string($row, 'participant_role'),
+            DatabaseRow::string($row, 'scope_reference'), DatabaseRow::string($row, 'purpose'),
+            DatabaseRow::string($row, 'classification'), DatabaseRow::string($row, 'granted_at'),
+            DatabaseRow::nullableString($row, 'revoked_at'), DatabaseRow::integer($row, 'revision'));
     }
 
     /** @return array<string,string|int|null> */
@@ -128,26 +136,29 @@ final readonly class SupportParticipantLedger
         $this->requireTransaction();
         $row = DB::table('support_ticket_participants')->where('id', $participant->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support participant is unavailable.');
         }
 
-        return $this->snapshotData((string) $row->id, (string) $row->ticket_id,
-            (string) $row->participant_reference, (string) $row->participant_role,
-            (string) $row->scope_reference, (string) $row->purpose,
-            (string) $row->classification, $row->granted_at, $row->revoked_at, (int) $row->revision);
+        return $this->snapshotData(DatabaseRow::string($row, 'id'), DatabaseRow::string($row, 'ticket_id'),
+            DatabaseRow::string($row, 'participant_reference'), DatabaseRow::string($row, 'participant_role'),
+            DatabaseRow::string($row, 'scope_reference'), DatabaseRow::string($row, 'purpose'),
+            DatabaseRow::string($row, 'classification'), DatabaseRow::string($row, 'granted_at'),
+            DatabaseRow::nullableString($row, 'revoked_at'), DatabaseRow::integer($row, 'revision'));
     }
 
     /** @return array<string,string|int|null> */
     private function snapshotData(string $id, string $ticket, string $participant, string $role,
-        string $scope, string $purpose, string $classification, mixed $grantedAt,
-        mixed $revokedAt, int $revision): array
+        string $scope, string $purpose, string $classification, DateTimeInterface|string $grantedAt,
+        DateTimeInterface|string|null $revokedAt, int $revision): array
     {
         return ['record_family' => 'support', 'record_type' => 'support_ticket_participant',
             'record_id' => $id, 'ticket_id' => $ticket, 'participant_reference' => $participant,
             'participant_role' => $role, 'scope_reference' => $scope, 'purpose' => $purpose,
-            'classification' => $classification, 'granted_at' => (string) $grantedAt,
-            'revoked_at' => $revokedAt === null ? null : (string) $revokedAt, 'revision' => $revision];
+            'classification' => $classification,
+            'granted_at' => $grantedAt instanceof DateTimeInterface ? $grantedAt->format(DATE_ATOM) : $grantedAt,
+            'revoked_at' => $revokedAt instanceof DateTimeInterface ? $revokedAt->format(DATE_ATOM) : $revokedAt,
+            'revision' => $revision];
     }
 
     /** @param array<string,string|int|null> $snapshot */

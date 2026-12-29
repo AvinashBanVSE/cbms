@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -81,21 +82,27 @@ final readonly class MajorIncidentLedger
         $this->requireReference($evidenceReference, 150, 'Major incident evidence is unavailable.');
         $this->requireReason($reason);
         $row = DB::table('support_major_incidents')->where('id', $incident->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Major incident is unavailable or stale.');
         }
-        $current = MajorIncidentState::tryFrom((string) $row->state);
+        $rowId = DatabaseRow::string($row, 'id');
+        $rowReference = DatabaseRow::string($row, 'incident_reference');
+        $rowScope = DatabaseRow::string($row, 'affected_scope_reference');
+        $rowSeverity = DatabaseRow::string($row, 'severity');
+        $rowSummary = DatabaseRow::string($row, 'summary');
+        $rowCoordinator = DatabaseRow::string($row, 'coordinator_reference');
+        $current = MajorIncidentState::tryFrom(DatabaseRow::string($row, 'state'));
         if ($current === null) {
             throw new InvalidArgumentException('Major incident transition is unavailable.');
         }
         $next = $this->lifecycle->transition($current, $next);
         $revision = $expectedRevision + 1;
-        $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->historySnapshot((string) $row->id, (string) $row->incident_reference,
-                (string) $row->affected_scope_reference, (string) $row->severity,
-                (string) $row->summary, $sanitizedUpdate, (string) $row->coordinator_reference,
+        $this->history($rowId, $revision, $current->value, $next->value, $actor, $reason,
+            $this->historySnapshot($rowId, $rowReference,
+                $rowScope, $rowSeverity,
+                $rowSummary, $sanitizedUpdate, $rowCoordinator,
                 $next->value, $revision, $evidenceReference));
-        DB::table('support_major_incidents')->where('id', $row->id)->update([
+        DB::table('support_major_incidents')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision, 'current_sanitized_update' => $sanitizedUpdate,
             'evidence_reference' => $evidenceReference, 'actor_reference' => $actor->value,
             'reason' => $reason, 'updated_at' => now(),
@@ -109,16 +116,17 @@ final readonly class MajorIncidentLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_major_incidents')->where('id', $incident->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Major incident is unavailable.');
         }
+        $rowId = DatabaseRow::string($row, 'id');
 
         return [
-            'record_family' => 'support', 'record_type' => 'major_incident', 'record_id' => (string) $row->id,
-            'incident_reference' => (string) $row->incident_reference,
-            'affected_scope_reference' => (string) $row->affected_scope_reference,
-            'severity' => (string) $row->severity, 'state' => (string) $row->state,
-            'coordinator_reference' => (string) $row->coordinator_reference, 'revision' => (int) $row->revision,
+            'record_family' => 'support', 'record_type' => 'major_incident', 'record_id' => $rowId,
+            'incident_reference' => DatabaseRow::string($row, 'incident_reference'),
+            'affected_scope_reference' => DatabaseRow::string($row, 'affected_scope_reference'),
+            'severity' => DatabaseRow::string($row, 'severity'), 'state' => DatabaseRow::string($row, 'state'),
+            'coordinator_reference' => DatabaseRow::string($row, 'coordinator_reference'), 'revision' => DatabaseRow::integer($row, 'revision'),
         ];
     }
 

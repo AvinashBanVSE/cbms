@@ -80,6 +80,8 @@ final class SecurityNotificationEventCatalog
     }
 
     /** @param array<string,array{type:string,classification:string,source:string,allowed_purposes:list<string>,required:bool}> $fields
+     * @param  list<string>  $conditionFields
+     * @param  list<string>  $templateFields
      * @return array{friendly_name:string,description:string,contract:NotificationEventDefinitionContract}
      */
     private static function definition(string $friendlyName, string $description, string $context, string $producer,

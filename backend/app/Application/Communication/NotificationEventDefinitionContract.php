@@ -34,6 +34,10 @@ final readonly class NotificationEventDefinitionContract
     /** @var list<string> */
     public array $purposes;
 
+    public string $source;
+
+    public string $producer;
+
     /** @param array<array-key,mixed> $contexts
      * @param  array<array-key,mixed>  $fields
      * @param  array<array-key,mixed>  $conditionFields
@@ -44,8 +48,8 @@ final readonly class NotificationEventDefinitionContract
      * @param  array<array-key,mixed>  $recipientCapabilityInventory
      */
     public function __construct(
-        public string $source,
-        public string $producer,
+        string $source,
+        string $producer,
         array $contexts,
         array $fields,
         array $conditionFields,
@@ -105,8 +109,8 @@ final readonly class NotificationEventDefinitionContract
     }
 
     /** Validate the minimal event-time contract before durable occurrence capture. */
-    /** @param array<string,mixed> $context
-     * @param  array<string,mixed>  $payload
+    /** @param array<array-key,mixed> $context
+     * @param  array<array-key,mixed>  $payload
      */
     public function validateOccurrence(string $purpose, array $context, array $payload): void
     {
@@ -172,7 +176,7 @@ final readonly class NotificationEventDefinitionContract
     }
 
     /** Validate only registered condition facts; missing keys remain distinguishable to the evaluator. */
-    /** @param array<string,mixed> $facts */
+    /** @param array<array-key,mixed> $facts */
     public function validateConditionFacts(string $purpose, array $facts): void
     {
         if (array_is_list($facts) || self::containsProtectedKey($facts)) {
@@ -277,7 +281,7 @@ final readonly class NotificationEventDefinitionContract
             if (! is_string($code) || ! is_array($definition) || array_is_list($definition)) {
                 throw new InvalidArgumentException('Event recipient capability inventory is unavailable.');
             }
-            $contract = NotificationRecipientCapabilityContract::fromArray($code, $definition);
+            $contract = NotificationRecipientCapabilityContract::fromArray($code, self::map($definition));
             $result[$code] = $contract->toArray();
         }
         ksort($result);
@@ -304,8 +308,8 @@ final readonly class NotificationEventDefinitionContract
         return false;
     }
 
-    /** @param array<string,mixed> $value
-     * @return array<string,mixed>
+    /** @param array<array-key,mixed> $value
+     * @return array<array-key,mixed>
      */
     private static function sort(array $value): array
     {
@@ -319,6 +323,22 @@ final readonly class NotificationEventDefinitionContract
         ksort($value);
 
         return $value;
+    }
+
+    /** @param array<array-key,mixed> $value
+     * @return array<string,mixed>
+     */
+    private static function map(array $value): array
+    {
+        $result = [];
+        foreach ($value as $key => $nested) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Event definition contract is unavailable.');
+            }
+            $result[$key] = $nested;
+        }
+
+        return $result;
     }
 
     private static function string(mixed $value): string

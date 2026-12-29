@@ -7,6 +7,7 @@ namespace App\Application\Installation;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\ExecutionOutcome;
 use App\Application\Execution\ExecutionTransaction;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -319,7 +320,7 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                         DB::table('deployment_secrets')->where('id', $secret->id)->update([
                             'state' => 'revoked', 'verifier_reference' => null,
                         ]);
-                        InstallationOwnerRecords::closeForAttempt($target, $secret->id, (int) $secret->generation);
+                        InstallationOwnerRecords::closeForAttempt($target, DatabaseRow::string($secret, 'id'), DatabaseRow::integer($secret, 'generation'));
                     }
                     DB::table('installation_controls')->where('target_id', $target->value)->update([
                         'state' => 'uninitialized', 'operator_reference' => null, 'installed_at' => null, 'updated_at' => $now,
@@ -372,10 +373,9 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                             'secret_state' => 'unknown',
                         ]);
                     }
-                    /** @var object{id:string,expires_at:string}|null $secret */
                     $secret = DB::table('deployment_secrets')->where('target_id', $target->value)
                         ->where('generation', $control->generation)->where('state', 'issued')->lockForUpdate()->first();
-                    if ($secret === null || $now->lt(CarbonImmutable::parse($secret->expires_at))) {
+                    if ($secret === null || $now->lt(CarbonImmutable::parse(DatabaseRow::string($secret, 'expires_at')))) {
                         return new ExecutionOutcome('rejected:unavailable', [
                             'target' => $target->value, 'operator_reference' => $operatorReference,
                             'reason' => $reason, 'outcome' => 'unavailable',
@@ -383,10 +383,12 @@ final class ProtectedInstallationAttempt implements ProtectedInstallationAttempt
                         ]);
                     }
 
-                    DB::table('deployment_secrets')->where('id', $secret->id)->update([
+                    $secretId = DatabaseRow::string($secret, 'id');
+                    $secretGeneration = DatabaseRow::integer($secret, 'generation');
+                    DB::table('deployment_secrets')->where('id', $secretId)->update([
                         'state' => 'expired', 'verifier_reference' => null,
                     ]);
-                    InstallationOwnerRecords::closeForAttempt($target, $secret->id, (int) $secret->generation);
+                    InstallationOwnerRecords::closeForAttempt($target, $secretId, $secretGeneration);
                     DB::table('installation_controls')->where('target_id', $target->value)->update([
                         'state' => 'uninitialized', 'operator_reference' => null, 'installed_at' => null, 'updated_at' => $now,
                     ]);

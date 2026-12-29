@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -65,15 +66,16 @@ final readonly class RecoveryNoticeProviderWorker
             $this->ledger->beginDispatch($resolved['intent'], $attempt, $route);
             $row = DB::table('recovery_notice_delivery_attempts')->where('id', $attempt->value)
                 ->first(['attempt_reference', 'idempotency_key']);
-            $email = DB::table('user_masters')->where('id', $account->value)->value('email');
-            if (! is_string($row->attempt_reference ?? null) || ! is_string($row->idempotency_key ?? null)
-                || ! is_string($email) || $resolved['intent']->message->content !== RecoveryNoticePurposeContract::CONTENT) {
+            $email = DB::table('user_masters')->where('id', $resolved['intent']->accountId)->value('email');
+            if ($row === null || ! is_string($email) || $resolved['intent']->message->content !== RecoveryNoticePurposeContract::CONTENT) {
                 throw new InvalidArgumentException('Recovery Notice payload unavailable.');
             }
+            $attemptReference = DatabaseRow::string($row, 'attempt_reference');
+            $idempotencyKey = DatabaseRow::string($row, 'idempotency_key');
 
             $submission = (new RecoveryNoticeProviderSubmissionFactory)->create(
-                $row->attempt_reference,
-                $row->idempotency_key,
+                $attemptReference,
+                $idempotencyKey,
                 $source,
                 $email,
                 '',

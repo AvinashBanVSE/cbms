@@ -83,7 +83,10 @@ final class MainPortalConfigurationController extends Controller
         ];
     }
 
-    /** @param array<mixed> $data @return array<string, int|bool|null> */
+    /**
+     * @param  array<array-key,mixed>  $data
+     * @return array<string, int|bool|null>
+     */
     private function sessionValues(array $data): array
     {
         $values = $data['values'] ?? null;
@@ -96,11 +99,18 @@ final class MainPortalConfigurationController extends Controller
             }
         }
 
-        /** @var array<string, int|bool|null> $values */
-        return $values;
+        $result = [];
+        foreach ($values as $key => $value) {
+            $result[$key] = $value;
+        }
+
+        return $result;
     }
 
-    /** @param array<mixed> $data @return array<string, bool|int|string|null> */
+    /**
+     * @param  array<array-key,mixed>  $data
+     * @return array<string, bool|int|string|null>
+     */
     private function securityValues(array $data): array
     {
         $values = $data['values'] ?? null;
@@ -113,11 +123,18 @@ final class MainPortalConfigurationController extends Controller
             }
         }
 
-        /** @var array<string, bool|int|string|null> $values */
-        return $values;
+        $result = [];
+        foreach ($values as $key => $value) {
+            $result[$key] = $value;
+        }
+
+        return $result;
     }
 
-    /** @param array<mixed> $data @return array<string, int> */
+    /**
+     * @param  array<array-key,mixed>  $data
+     * @return array<string, int>
+     */
     private function revisions(array $data): array
     {
         $revisions = $data['expected_revisions'] ?? null;
@@ -130,8 +147,12 @@ final class MainPortalConfigurationController extends Controller
             }
         }
 
-        /** @var array<string, int> $revisions */
-        return $revisions;
+        $result = [];
+        foreach ($revisions as $key => $revision) {
+            $result[$key] = $revision;
+        }
+
+        return $result;
     }
 
     /** @param array<mixed> $data */

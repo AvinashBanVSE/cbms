@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -31,11 +32,13 @@ final class NotificationTimingLedger
         $existing = DB::table('communication_notification_schedule_occurrences')
             ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->id !== $occurrence->value || $existing->policy_version_id !== $policyVersion->value
-                || ! CarbonImmutable::parse((string) $existing->scheduled_for)->equalTo($scheduledFor)
-                || ! (($existing->valid_until === null && $validUntil === null)
-                    || ($existing->valid_until !== null && $validUntil !== null
-                        && CarbonImmutable::parse((string) $existing->valid_until)->equalTo($validUntil)))) {
+            $existingValidUntil = DatabaseRow::nullableString($existing, 'valid_until');
+            if (DatabaseRow::string($existing, 'id') !== $occurrence->value
+                || DatabaseRow::string($existing, 'policy_version_id') !== $policyVersion->value
+                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'scheduled_for'))->equalTo($scheduledFor)
+                || ! (($existingValidUntil === null && $validUntil === null)
+                    || ($existingValidUntil !== null && $validUntil !== null
+                        && CarbonImmutable::parse($existingValidUntil)->equalTo($validUntil)))) {
                 throw new InvalidArgumentException('Notification occurrence idempotency binding conflicts.');
             }
 
@@ -73,18 +76,21 @@ final class NotificationTimingLedger
         }
         $row = DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
             ->lockForUpdate()->first();
-        if ($row === null || $row->state !== NotificationScheduleOccurrenceState::Pending->value
-            || CarbonImmutable::parse((string) $row->scheduled_for)->greaterThan(CarbonImmutable::now())
-            || ($row->valid_until !== null && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now()))
-            || ! is_numeric($row->revision ?? null)
-            || ($row->claimed_by ?? null) !== null || ($row->claimed_until ?? null) !== null) {
+        $rowValidUntil = $row === null ? null : DatabaseRow::nullableString($row, 'valid_until');
+        if ($row === null || DatabaseRow::string($row, 'state') !== NotificationScheduleOccurrenceState::Pending->value
+            || CarbonImmutable::parse(DatabaseRow::string($row, 'scheduled_for'))->greaterThan(CarbonImmutable::now())
+            || ($rowValidUntil !== null && CarbonImmutable::parse($rowValidUntil)->lessThanOrEqualTo(CarbonImmutable::now()))
+            || DatabaseRow::nullableString($row, 'claimed_by') !== null
+            || DatabaseRow::nullableString($row, 'claimed_until') !== null) {
             throw new InvalidArgumentException('Due notification occurrence is unavailable.');
         }
-        $revision = (int) $row->revision + 1;
-        $this->occurrenceHistory((string) $row->id, $revision, (string) $row->state,
+        $revision = DatabaseRow::integer($row, 'revision') + 1;
+        $rowId = DatabaseRow::string($row, 'id');
+        $rowState = DatabaseRow::string($row, 'state');
+        $this->occurrenceHistory($rowId, $revision, $rowState,
             NotificationScheduleOccurrenceState::Processing->value, $worker, $reason,
             $this->rowSnapshot($row, NotificationScheduleOccurrenceState::Processing->value, $revision));
-        DB::table('communication_notification_schedule_occurrences')->where('id', $row->id)->update([
+        DB::table('communication_notification_schedule_occurrences')->where('id', $rowId)->update([
             'state' => NotificationScheduleOccurrenceState::Processing->value, 'revision' => $revision,
             'claimed_by' => $worker->value, 'claimed_until' => $leaseUntil,
             'actor_reference' => $worker->value, 'reason' => $reason, 'updated_at' => now(),
@@ -104,10 +110,10 @@ final class NotificationTimingLedger
         $this->requireReason($reason);
         $row = DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Notification occurrence is unavailable or stale.');
         }
-        $current = NotificationScheduleOccurrenceState::from((string) $row->state);
+        $current = NotificationScheduleOccurrenceState::from(DatabaseRow::string($row, 'state'));
         if ($next === NotificationScheduleOccurrenceState::Processing) {
             throw new InvalidArgumentException('Notification occurrence processing requires its guarded claim path.');
         }
@@ -130,10 +136,12 @@ final class NotificationTimingLedger
         $this->requireReason($reason);
         $row = DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
             ->lockForUpdate()->first();
-        if ($row === null || $row->state !== NotificationScheduleOccurrenceState::Processing->value
-            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
-            || ! is_string($row->claimed_by ?? null) || $row->claimed_by === '' || $row->claimed_until === null
-            || CarbonImmutable::parse((string) $row->claimed_until)->greaterThan(CarbonImmutable::now())) {
+        $claimedBy = $row === null ? null : DatabaseRow::nullableString($row, 'claimed_by');
+        $claimedUntil = $row === null ? null : DatabaseRow::nullableString($row, 'claimed_until');
+        if ($row === null || DatabaseRow::string($row, 'state') !== NotificationScheduleOccurrenceState::Processing->value
+            || DatabaseRow::integer($row, 'revision') !== $expectedRevision
+            || $claimedBy === null || $claimedBy === '' || $claimedUntil === null
+            || CarbonImmutable::parse($claimedUntil)->greaterThan(CarbonImmutable::now())) {
             throw new InvalidArgumentException('Expired notification occurrence claim is unavailable or stale.');
         }
 
@@ -149,17 +157,18 @@ final class NotificationTimingLedger
         CanonicalIdentifier $actor,
         string $reason,
     ): int {
-        $current = NotificationScheduleOccurrenceState::from((string) $row->state);
+        $current = NotificationScheduleOccurrenceState::from(DatabaseRow::string($row, 'state'));
         if (! $current->allowsTransitionTo($next)) {
             throw new InvalidArgumentException('Notification occurrence transition is unavailable.');
         }
         $revision = $expectedRevision + 1;
-        $this->occurrenceHistory((string) $row->id, $revision, $current->value, $next->value,
+        $rowId = DatabaseRow::string($row, 'id');
+        $this->occurrenceHistory($rowId, $revision, $current->value, $next->value,
             $actor, $reason, $this->rowSnapshot($row, $next->value, $revision));
-        DB::table('communication_notification_schedule_occurrences')->where('id', $row->id)->update([
+        DB::table('communication_notification_schedule_occurrences')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision,
-            'claimed_by' => $next === NotificationScheduleOccurrenceState::Processing ? $row->claimed_by : null,
-            'claimed_until' => $next === NotificationScheduleOccurrenceState::Processing ? $row->claimed_until : null,
+            'claimed_by' => $next === NotificationScheduleOccurrenceState::Processing ? DatabaseRow::nullableString($row, 'claimed_by') : null,
+            'claimed_until' => $next === NotificationScheduleOccurrenceState::Processing ? DatabaseRow::nullableString($row, 'claimed_until') : null,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
         ]);
 
@@ -178,13 +187,12 @@ final class NotificationTimingLedger
         $this->requireReason($reason);
         $row = DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)
-            || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Notification occurrence is unavailable or stale.');
         }
-        if ($row->state !== NotificationScheduleOccurrenceState::Pending->value
-            || $row->valid_until === null
-            || CarbonImmutable::parse((string) $row->valid_until)->greaterThan($now->utc())) {
+        $validUntil = DatabaseRow::nullableString($row, 'valid_until');
+        if (DatabaseRow::string($row, 'state') !== NotificationScheduleOccurrenceState::Pending->value
+            || $validUntil === null || CarbonImmutable::parse($validUntil)->greaterThan($now->utc())) {
             return null;
         }
 
@@ -204,19 +212,18 @@ final class NotificationTimingLedger
         $this->requireReason($reason);
         $row = DB::table('communication_notification_intents')->where('id', $intent->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)
-            || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Notification intent is unavailable or stale.');
         }
         // Keep direct expiry in the same intent -> occurrence lock order as claimIntent().
         $occurrence = DB::table('communication_notification_schedule_occurrences')
-            ->where('id', $row->occurrence_id)->lockForUpdate()->first();
-        if ($occurrence === null || $row->occurrence_id !== $occurrence->id
-            || $row->policy_version_id !== $occurrence->policy_version_id) {
+            ->where('id', DatabaseRow::string($row, 'occurrence_id'))->lockForUpdate()->first();
+        if ($occurrence === null || DatabaseRow::string($row, 'occurrence_id') !== DatabaseRow::string($occurrence, 'id')
+            || DatabaseRow::string($row, 'policy_version_id') !== DatabaseRow::string($occurrence, 'policy_version_id')) {
             throw new InvalidArgumentException('Notification intent occurrence binding is unavailable.');
         }
-        if ($row->state !== NotificationIntentState::Pending->value
-            || $occurrence->state !== NotificationScheduleOccurrenceState::Expired->value) {
+        if (DatabaseRow::string($row, 'state') !== NotificationIntentState::Pending->value
+            || DatabaseRow::string($occurrence, 'state') !== NotificationScheduleOccurrenceState::Expired->value) {
             return null;
         }
 
@@ -245,13 +252,14 @@ final class NotificationTimingLedger
             ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
         $source = DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
             ->lockForUpdate()->first();
-        if ($source === null || $source->policy_version_id !== $policyVersion->value
-            || $source->state !== NotificationScheduleOccurrenceState::Processing->value) {
+        if ($source === null || DatabaseRow::string($source, 'policy_version_id') !== $policyVersion->value
+            || DatabaseRow::string($source, 'state') !== NotificationScheduleOccurrenceState::Processing->value) {
             throw new InvalidArgumentException('Processing notification occurrence is unavailable.');
         }
         if ($existing !== null) {
-            if ($existing->id !== $intent->value || $existing->occurrence_id !== $occurrence->value
-                || $existing->purpose !== $purpose) {
+            if (DatabaseRow::string($existing, 'id') !== $intent->value
+                || DatabaseRow::string($existing, 'occurrence_id') !== $occurrence->value
+                || DatabaseRow::string($existing, 'purpose') !== $purpose) {
                 throw new InvalidArgumentException('Notification intent idempotency binding conflicts.');
             }
 
@@ -288,28 +296,30 @@ final class NotificationTimingLedger
         }
         $row = DB::table('communication_notification_intents')->where('id', $intent->value)
             ->lockForUpdate()->first();
-        if ($row === null || $row->state !== NotificationIntentState::Pending->value
-            || ! is_numeric($row->revision ?? null)
-            || ($row->claimed_by ?? null) !== null || ($row->claimed_until ?? null) !== null) {
+        if ($row === null || DatabaseRow::string($row, 'state') !== NotificationIntentState::Pending->value
+            || DatabaseRow::nullableString($row, 'claimed_by') !== null
+            || DatabaseRow::nullableString($row, 'claimed_until') !== null) {
             throw new InvalidArgumentException('Pending notification intent is unavailable.');
         }
         $occurrence = DB::table('communication_notification_schedule_occurrences')
-            ->where('id', $row->occurrence_id)->lockForUpdate()->first();
+            ->where('id', DatabaseRow::string($row, 'occurrence_id'))->lockForUpdate()->first();
         if ($occurrence === null
-            || $occurrence->policy_version_id !== $row->policy_version_id
-            || $occurrence->state !== NotificationScheduleOccurrenceState::Processing->value
-            || $occurrence->claimed_by !== $worker->value
-            || $occurrence->claimed_until === null
-            || CarbonImmutable::parse((string) $occurrence->claimed_until)->lessThanOrEqualTo(CarbonImmutable::now())
-            || ($occurrence->valid_until !== null
-                && CarbonImmutable::parse((string) $occurrence->valid_until)->lessThanOrEqualTo(CarbonImmutable::now()))) {
+            || DatabaseRow::string($occurrence, 'policy_version_id') !== DatabaseRow::string($row, 'policy_version_id')
+            || DatabaseRow::string($occurrence, 'state') !== NotificationScheduleOccurrenceState::Processing->value
+            || DatabaseRow::nullableString($occurrence, 'claimed_by') !== $worker->value
+            || DatabaseRow::nullableString($occurrence, 'claimed_until') === null
+            || CarbonImmutable::parse(DatabaseRow::string($occurrence, 'claimed_until'))->lessThanOrEqualTo(CarbonImmutable::now())
+            || (($occurrenceValidUntil = DatabaseRow::nullableString($occurrence, 'valid_until')) !== null
+                && CarbonImmutable::parse($occurrenceValidUntil)->lessThanOrEqualTo(CarbonImmutable::now()))) {
             throw new InvalidArgumentException('Notification intent occurrence claim is unavailable.');
         }
-        $revision = (int) $row->revision + 1;
-        $this->intentHistory((string) $row->id, $revision, (string) $row->state,
+        $revision = DatabaseRow::integer($row, 'revision') + 1;
+        $rowId = DatabaseRow::string($row, 'id');
+        $rowState = DatabaseRow::string($row, 'state');
+        $this->intentHistory($rowId, $revision, $rowState,
             NotificationIntentState::Processing->value, $worker, $reason,
             $this->intentSnapshot($row, NotificationIntentState::Processing->value, $revision));
-        DB::table('communication_notification_intents')->where('id', $row->id)->update([
+        DB::table('communication_notification_intents')->where('id', $rowId)->update([
             'state' => NotificationIntentState::Processing->value, 'revision' => $revision,
             'claimed_by' => $worker->value, 'claimed_until' => $leaseUntil,
             'actor_reference' => $worker->value, 'reason' => $reason, 'updated_at' => now(),
@@ -329,10 +339,10 @@ final class NotificationTimingLedger
         $this->requireReason($reason);
         $row = DB::table('communication_notification_intents')->where('id', $intent->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Notification intent is unavailable or stale.');
         }
-        $current = NotificationIntentState::from((string) $row->state);
+        $current = NotificationIntentState::from(DatabaseRow::string($row, 'state'));
         if ($next === NotificationIntentState::Processing) {
             throw new InvalidArgumentException('Notification intent processing requires its guarded claim path.');
         }
@@ -354,10 +364,12 @@ final class NotificationTimingLedger
         $this->requireReason($reason);
         $row = DB::table('communication_notification_intents')->where('id', $intent->value)
             ->lockForUpdate()->first();
-        if ($row === null || $row->state !== NotificationIntentState::Processing->value
-            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
-            || ! is_string($row->claimed_by ?? null) || $row->claimed_by === '' || $row->claimed_until === null
-            || CarbonImmutable::parse((string) $row->claimed_until)->greaterThan(CarbonImmutable::now())) {
+        $claimedBy = $row === null ? null : DatabaseRow::nullableString($row, 'claimed_by');
+        $claimedUntil = $row === null ? null : DatabaseRow::nullableString($row, 'claimed_until');
+        if ($row === null || DatabaseRow::string($row, 'state') !== NotificationIntentState::Processing->value
+            || DatabaseRow::integer($row, 'revision') !== $expectedRevision
+            || $claimedBy === null || $claimedBy === '' || $claimedUntil === null
+            || CarbonImmutable::parse($claimedUntil)->greaterThan(CarbonImmutable::now())) {
             throw new InvalidArgumentException('Expired notification intent claim is unavailable or stale.');
         }
 
@@ -373,17 +385,18 @@ final class NotificationTimingLedger
         CanonicalIdentifier $actor,
         string $reason,
     ): int {
-        $current = NotificationIntentState::from((string) $row->state);
+        $current = NotificationIntentState::from(DatabaseRow::string($row, 'state'));
         if (! $current->allowsTransitionTo($next)) {
             throw new InvalidArgumentException('Notification intent transition is unavailable.');
         }
         $revision = $expectedRevision + 1;
-        $this->intentHistory((string) $row->id, $revision, $current->value, $next->value,
+        $rowId = DatabaseRow::string($row, 'id');
+        $this->intentHistory($rowId, $revision, $current->value, $next->value,
             $actor, $reason, $this->intentSnapshot($row, $next->value, $revision));
-        DB::table('communication_notification_intents')->where('id', $row->id)->update([
+        DB::table('communication_notification_intents')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision,
-            'claimed_by' => $next === NotificationIntentState::Processing ? $row->claimed_by : null,
-            'claimed_until' => $next === NotificationIntentState::Processing ? $row->claimed_until : null,
+            'claimed_by' => $next === NotificationIntentState::Processing ? DatabaseRow::nullableString($row, 'claimed_by') : null,
+            'claimed_until' => $next === NotificationIntentState::Processing ? DatabaseRow::nullableString($row, 'claimed_until') : null,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
         ]);
 
@@ -393,9 +406,11 @@ final class NotificationTimingLedger
     /** @return array<string,mixed> */
     private function rowSnapshot(object $row, string $state, int $revision): array
     {
-        return ['id' => $row->id, 'policy_version_id' => $row->policy_version_id,
-            'idempotency_key' => $row->idempotency_key, 'scheduled_for' => (string) $row->scheduled_for,
-            'valid_until' => $row->valid_until === null ? null : (string) $row->valid_until,
+        return ['id' => DatabaseRow::string($row, 'id'),
+            'policy_version_id' => DatabaseRow::string($row, 'policy_version_id'),
+            'idempotency_key' => DatabaseRow::string($row, 'idempotency_key'),
+            'scheduled_for' => DatabaseRow::string($row, 'scheduled_for'),
+            'valid_until' => DatabaseRow::nullableString($row, 'valid_until'),
             'state' => $state, 'revision' => $revision];
     }
 
@@ -410,9 +425,12 @@ final class NotificationTimingLedger
     /** @return array<string,mixed> */
     private function intentSnapshot(object $row, string $state, int $revision): array
     {
-        return ['id' => $row->id, 'occurrence_id' => $row->occurrence_id,
-            'policy_version_id' => $row->policy_version_id, 'purpose' => $row->purpose,
-            'idempotency_key' => $row->idempotency_key, 'state' => $state, 'revision' => $revision];
+        return ['id' => DatabaseRow::string($row, 'id'),
+            'occurrence_id' => DatabaseRow::string($row, 'occurrence_id'),
+            'policy_version_id' => DatabaseRow::string($row, 'policy_version_id'),
+            'purpose' => DatabaseRow::string($row, 'purpose'),
+            'idempotency_key' => DatabaseRow::string($row, 'idempotency_key'),
+            'state' => $state, 'revision' => $revision];
     }
 
     /** @param array<string,mixed> $snapshot */

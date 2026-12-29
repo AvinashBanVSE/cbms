@@ -52,7 +52,7 @@ final readonly class ProtectedInstallationDatabaseReadiness
             ->first(['target_id', 'generation', 'state', 'expires_at']);
         if ($control === null || $control->state !== 'preparing' || (int) $control->generation !== $plan->generation
             || $secret === null || $secret->state !== 'issued' || (int) $secret->generation !== $plan->generation
-            || ! is_string($secret->expires_at)) {
+        ) {
             throw new InvalidArgumentException('Protected installation database readiness is unavailable.');
         }
 

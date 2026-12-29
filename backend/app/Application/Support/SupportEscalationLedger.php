@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -45,11 +46,13 @@ final readonly class SupportEscalationLedger
         $existing = DB::table('support_escalations')->where('idempotency_key', $idempotencyKey)
             ->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->id !== $escalation->value || $existing->escalation_reference !== $escalationReference
-                || $existing->source_ticket_id !== $sourceTicket->value || $existing->purpose !== $purpose
-                || $existing->sender_reference !== $senderReference
-                || $existing->receiving_desk_reference !== $receivingDeskReference
-                || $this->canonicalPayload((string) $existing->authorized_payload) !== $payload) {
+            if (DatabaseRow::string($existing, 'id') !== $escalation->value
+                || DatabaseRow::string($existing, 'escalation_reference') !== $escalationReference
+                || DatabaseRow::string($existing, 'source_ticket_id') !== $sourceTicket->value
+                || DatabaseRow::string($existing, 'purpose') !== $purpose
+                || DatabaseRow::string($existing, 'sender_reference') !== $senderReference
+                || DatabaseRow::string($existing, 'receiving_desk_reference') !== $receivingDeskReference
+                || $this->canonicalPayload(DatabaseRow::string($existing, 'authorized_payload')) !== $payload) {
                 throw new InvalidArgumentException('Support escalation idempotency binding conflicts.');
             }
 
@@ -84,22 +87,23 @@ final readonly class SupportEscalationLedger
         $this->requireTransaction();
         $this->requireReason($reason);
         $row = DB::table('support_escalations')->where('id', $escalation->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Support escalation is unavailable or stale.');
         }
-        $current = SupportEscalationState::tryFrom((string) $row->state);
+        $current = SupportEscalationState::tryFrom(DatabaseRow::string($row, 'state'));
         if ($current === null) {
             throw new InvalidArgumentException('Support escalation transition is unavailable.');
         }
         $next = $this->lifecycle->transition($current, $next);
         $revision = $expectedRevision + 1;
-        $payload = $this->canonicalPayload((string) $row->authorized_payload);
-        $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->snapshotData((string) $row->id, (string) $row->escalation_reference,
-                (string) $row->source_ticket_id, (string) $row->purpose,
-                (string) $row->sender_reference, (string) $row->receiving_desk_reference,
+        $payload = $this->canonicalPayload(DatabaseRow::string($row, 'authorized_payload'));
+        $rowId = DatabaseRow::string($row, 'id');
+        $this->history($rowId, $revision, $current->value, $next->value, $actor, $reason,
+            $this->snapshotData($rowId, DatabaseRow::string($row, 'escalation_reference'),
+                DatabaseRow::string($row, 'source_ticket_id'), DatabaseRow::string($row, 'purpose'),
+                DatabaseRow::string($row, 'sender_reference'), DatabaseRow::string($row, 'receiving_desk_reference'),
                 $payload, $next->value, $revision));
-        DB::table('support_escalations')->where('id', $row->id)->update([
+        DB::table('support_escalations')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
         ]);
@@ -112,15 +116,16 @@ final readonly class SupportEscalationLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_escalations')->where('id', $escalation->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support escalation is unavailable.');
         }
 
         return $this->snapshotData(
-            (string) $row->id, (string) $row->escalation_reference, (string) $row->source_ticket_id,
-            (string) $row->purpose, (string) $row->sender_reference,
-            (string) $row->receiving_desk_reference, $this->canonicalPayload((string) $row->authorized_payload),
-            (string) $row->state, (int) $row->revision,
+            DatabaseRow::string($row, 'id'), DatabaseRow::string($row, 'escalation_reference'),
+            DatabaseRow::string($row, 'source_ticket_id'), DatabaseRow::string($row, 'purpose'),
+            DatabaseRow::string($row, 'sender_reference'), DatabaseRow::string($row, 'receiving_desk_reference'),
+            $this->canonicalPayload(DatabaseRow::string($row, 'authorized_payload')),
+            DatabaseRow::string($row, 'state'), DatabaseRow::integer($row, 'revision'),
         );
     }
 

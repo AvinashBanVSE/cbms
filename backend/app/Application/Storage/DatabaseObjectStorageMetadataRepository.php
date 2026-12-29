@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Storage;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -46,19 +47,21 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
                 throw new InvalidArgumentException('Object storage metadata is unavailable.');
             }
 
-            /** @var object{id:string,operation_id:?string,operation_state:string}|null $storedVersion */
             $storedVersion = DB::table('object_storage_versions')
-                ->where('object_id', $object->id)
+                ->where('object_id', DatabaseRow::string($object, 'id'))
                 ->where('version', $version)
                 ->lockForUpdate()
                 ->first(['id', 'operation_id', 'operation_state']);
-            if ($storedVersion === null || $storedVersion->operation_id === null
-                || $storedVersion->operation_id !== $result->operationId->value) {
+            if ($storedVersion === null || DatabaseRow::nullableString($storedVersion, 'operation_id') === null
+                || DatabaseRow::nullableString($storedVersion, 'operation_id') !== $result->operationId->value) {
                 throw new InvalidArgumentException('Object storage operation identity unavailable.');
             }
 
-            $latest = $this->latestReconciliation($storedVersion->id);
-            $currentState = $latest?->operation_state ?? $storedVersion->operation_state;
+            $storedVersionId = DatabaseRow::string($storedVersion, 'id');
+            $latest = $this->latestReconciliation($storedVersionId);
+            $currentState = $latest === null
+                ? DatabaseRow::string($storedVersion, 'operation_state')
+                : DatabaseRow::string($latest, 'operation_state');
             if ($currentState !== ObjectStorageOperationState::Uncertain->value
                 && $currentState !== $result->state->value) {
                 throw new InvalidArgumentException('Object storage terminal outcome cannot be rewritten.');
@@ -66,7 +69,7 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
 
             DB::table('object_storage_operation_reconciliations')->insert([
                 'id' => CanonicalIdentifier::generate()->value,
-                'version_id' => $storedVersion->id,
+                'version_id' => $storedVersionId,
                 'operation_id' => $result->operationId->value,
                 'operation_state' => $result->state->value,
                 'version_reference' => $result->versionReference,
@@ -90,7 +93,6 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         $this->access->authorize(new ObjectStorageAccessRequest(
             $reference, $actor, $context, 'storage.metadata.history'));
 
-        /** @var object{id:string,current_version:int|string}|null $object */
         $object = DB::table('object_storage_objects')
             ->where('scope', $reference->scope)
             ->where('stable_reference', $reference->stableId)
@@ -100,24 +102,23 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             throw new InvalidArgumentException('Object storage metadata is unavailable.');
         }
 
-        /** @var list<object{id:string,operation_id:?string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string}> $versions */
         $versions = DB::table('object_storage_versions')
-            ->where('object_id', $object->id)
+            ->where('object_id', DatabaseRow::string($object, 'id'))
             ->orderBy('version')
             ->get()
             ->all();
 
-        $currentVersion = (int) $object->current_version;
-        $latestVersion = $versions === [] ? 0 : (int) $versions[count($versions) - 1]->version;
+        $currentVersion = DatabaseRow::integer($object, 'current_version');
+        $latestVersion = $versions === [] ? 0 : DatabaseRow::integer($versions[count($versions) - 1], 'version');
         if ($latestVersion !== $currentVersion) {
             throw new InvalidArgumentException('Object storage version history integrity unavailable.');
         }
 
-        return array_map(
+        return array_values(array_map(
             fn (object $version): ObjectStorageMetadataVersion => $this->versionSnapshot(
-                $version, $this->latestReconciliation($version->id)),
+                $version, $this->latestReconciliation(DatabaseRow::string($version, 'id'))),
             $versions,
-        );
+        ));
     }
 
     public function inspect(
@@ -130,7 +131,6 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         $this->access->authorize(new ObjectStorageAccessRequest(
             $reference, $actor, $context, 'storage.metadata.inspect'));
 
-        /** @var object{id:string,scope:string,stable_reference:string,logical_scope:?string,logical_reference:?string,kind:string,context_kind:string,context_id:string,current_version:int|string}|null $object */
         $object = DB::table('object_storage_objects')
             ->where('scope', $reference->scope)
             ->where('stable_reference', $reference->stableId)
@@ -139,28 +139,29 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         if ($object === null) {
             throw new InvalidArgumentException('Object storage metadata is unavailable.');
         }
-        if ($object->logical_scope === null || $object->logical_reference === null) {
+        $logicalScope = DatabaseRow::nullableString($object, 'logical_scope');
+        $logicalReference = DatabaseRow::nullableString($object, 'logical_reference');
+        if ($logicalScope === null || $logicalReference === null) {
             throw new InvalidArgumentException('Object storage logical attribution unavailable.');
         }
 
-        /** @var object{id:string,operation_id:?string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string}|null $version */
         $version = DB::table('object_storage_versions')
-            ->where('object_id', $object->id)
-            ->where('version', (int) $object->current_version)
+            ->where('object_id', DatabaseRow::string($object, 'id'))
+            ->where('version', DatabaseRow::integer($object, 'current_version'))
             ->first();
-        if ((int) $object->current_version > 0 && $version === null) {
+        if (DatabaseRow::integer($object, 'current_version') > 0 && $version === null) {
             throw new InvalidArgumentException('Object storage current version integrity unavailable.');
         }
 
         return new ObjectStorageMetadataSnapshot(
-            CanonicalIdentifier::fromString((string) $object->id),
-            ObjectStorageReference::fromStrings($object->scope, $object->stable_reference),
-            ObjectStorageLogicalReference::fromStrings($object->logical_scope, $object->logical_reference),
-            ObjectStorageObjectKind::from($object->kind),
-            $object->context_kind,
-            CanonicalIdentifier::fromString($object->context_id),
-            (int) $object->current_version,
-            $version === null ? null : $this->versionSnapshot($version, $this->latestReconciliation($version->id)),
+            CanonicalIdentifier::fromString(DatabaseRow::string($object, 'id')),
+            ObjectStorageReference::fromStrings(DatabaseRow::string($object, 'scope'), DatabaseRow::string($object, 'stable_reference')),
+            ObjectStorageLogicalReference::fromStrings($logicalScope, $logicalReference),
+            ObjectStorageObjectKind::from(DatabaseRow::string($object, 'kind')),
+            DatabaseRow::string($object, 'context_kind'),
+            CanonicalIdentifier::fromString(DatabaseRow::string($object, 'context_id')),
+            DatabaseRow::integer($object, 'current_version'),
+            $version === null ? null : $this->versionSnapshot($version, $this->latestReconciliation(DatabaseRow::string($version, 'id'))),
         );
     }
 
@@ -231,7 +232,6 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             $reference, $actor, $context, 'storage.metadata.append_version'));
 
         return DB::transaction(function () use ($reference, $request, $operation, $scan, $fileName, $context): int {
-            /** @var object{id:string,current_version:int|string,kind:string}|null $object */
             $object = DB::table('object_storage_objects')->where('scope', $reference->scope)
                 ->where('stable_reference', $reference->stableId)
                 ->where('context_id', $context->value)
@@ -239,15 +239,15 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             if ($object === null) {
                 throw new InvalidArgumentException('Object storage metadata is unavailable.');
             }
-            if ($object->kind !== $request->kind->value) {
+            if (DatabaseRow::string($object, 'kind') !== $request->kind->value) {
                 throw new InvalidArgumentException('Object storage object kind mismatch.');
             }
-            $version = ((int) $object->current_version) + 1;
+            $version = DatabaseRow::integer($object, 'current_version') + 1;
             $id = CanonicalIdentifier::generate();
             DB::table('object_storage_versions')->insert([
                 'id' => $id->value,
                 'operation_id' => $operation->operationId->value,
-                'object_id' => $object->id,
+                'object_id' => DatabaseRow::string($object, 'id'),
                 'version' => $version,
                 'file_name' => $fileName?->value,
                 'content_length' => $request->contentLength,
@@ -261,7 +261,7 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
                 'evidence_reference' => $operation->evidenceReference ?? $scan->evidenceReference,
                 'created_at' => now(),
             ]);
-            DB::table('object_storage_objects')->where('id', $object->id)->update([
+            DB::table('object_storage_objects')->where('id', DatabaseRow::string($object, 'id'))->update([
                 'current_version' => $version,
                 'updated_at' => now(),
             ]);
@@ -284,7 +284,6 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         }
     }
 
-    /** @return object{operation_state:string,version_reference:?string,evidence_reference:?string}|null */
     private function latestReconciliation(string $versionId): ?object
     {
         return DB::table('object_storage_operation_reconciliations')
@@ -294,24 +293,33 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
             ->first(['operation_state', 'version_reference', 'evidence_reference']);
     }
 
-    /** @param object{id:string,operation_id:?string,version:int|string,file_name:?string,content_length:int|string,sha256:string,format_version:string,encrypted:bool|int,encryption_key_reference:?string,operation_state:string,scan_state:string,version_reference:?string,evidence_reference:?string} $version */
-    /** @param object{operation_state:string,version_reference:?string,evidence_reference:?string}|null $reconciliation */
     private function versionSnapshot(object $version, ?object $reconciliation = null): ObjectStorageMetadataVersion
     {
+        $operationId = DatabaseRow::nullableString($version, 'operation_id');
+        $fileName = DatabaseRow::nullableString($version, 'file_name');
+        $versionReference = $reconciliation === null
+            ? DatabaseRow::nullableString($version, 'version_reference')
+            : DatabaseRow::nullableString($reconciliation, 'version_reference');
+        $evidenceReference = $reconciliation === null
+            ? DatabaseRow::nullableString($version, 'evidence_reference')
+            : DatabaseRow::nullableString($reconciliation, 'evidence_reference');
+
         return new ObjectStorageMetadataVersion(
-            CanonicalIdentifier::fromString((string) $version->id),
-            $version->operation_id === null ? null : CanonicalIdentifier::fromString($version->operation_id),
-            (int) $version->version,
-            $version->file_name === null ? null : ObjectStorageFileName::fromString($version->file_name),
-            (int) $version->content_length,
-            $version->sha256,
-            $version->format_version,
-            (bool) $version->encrypted,
-            $version->encryption_key_reference,
-            ObjectStorageOperationState::from($reconciliation?->operation_state ?? $version->operation_state),
-            ObjectStorageContentScanState::from($version->scan_state),
-            $reconciliation?->version_reference ?? $version->version_reference,
-            $reconciliation?->evidence_reference ?? $version->evidence_reference,
+            CanonicalIdentifier::fromString(DatabaseRow::string($version, 'id')),
+            $operationId === null ? null : CanonicalIdentifier::fromString($operationId),
+            DatabaseRow::integer($version, 'version'),
+            $fileName === null ? null : ObjectStorageFileName::fromString($fileName),
+            DatabaseRow::integer($version, 'content_length'),
+            DatabaseRow::string($version, 'sha256'),
+            DatabaseRow::string($version, 'format_version'),
+            DatabaseRow::boolean($version, 'encrypted'),
+            DatabaseRow::nullableString($version, 'encryption_key_reference'),
+            ObjectStorageOperationState::from($reconciliation === null
+                ? DatabaseRow::string($version, 'operation_state')
+                : DatabaseRow::string($reconciliation, 'operation_state')),
+            ObjectStorageContentScanState::from(DatabaseRow::string($version, 'scan_state')),
+            $versionReference,
+            $evidenceReference,
         );
     }
 }

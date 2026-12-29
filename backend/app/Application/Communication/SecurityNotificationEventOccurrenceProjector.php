@@ -70,6 +70,13 @@ final readonly class SecurityNotificationEventOccurrenceProjector
             || ! is_string($payload['account'])) {
             throw new InvalidArgumentException('Security notification outbox payload is unavailable.');
         }
+        $normalizedPayload = [];
+        foreach ($payload as $key => $value) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Security notification outbox payload is unavailable.');
+            }
+            $normalizedPayload[$key] = $value;
+        }
         $account = CanonicalIdentifier::fromString($payload['account']);
         $sessionEvents = [
             SecurityEventContracts::LOGIN_SUCCEEDED, SecurityEventContracts::TOKEN_REPLAY,
@@ -88,7 +95,7 @@ final readonly class SecurityNotificationEventOccurrenceProjector
         }
         CanonicalIdentifier::fromString($reference);
 
-        return ['context' => ['type' => $type, 'reference' => $reference], 'payload' => $payload,
+        return ['context' => ['type' => $type, 'reference' => $reference], 'payload' => $normalizedPayload,
             'account' => $account->value];
     }
 }

@@ -9,6 +9,7 @@ use App\Application\Security\CredentialSetupMode;
 use App\Application\Security\DeliveredOtp;
 use App\Application\Security\SecretVerifier;
 use App\Application\Security\TotpAuthenticator;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
@@ -77,38 +78,43 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         $pending = DB::transaction(function () use ($plan, $purpose): ?array {
             $this->lockPlan($plan);
             $row = InstallationOwnerRecords::current($plan);
-            $mapping = match ($purpose) {
-                'installation.session' => [$row->session_ciphertext ?? null, $row->session_delivery_reference ?? null,
-                    $row->session_delivered_at ?? null, 'session_delivery_claimed_at', 'session_delivered_at', 'session_delivery_state'],
-                'installation.temporary' => [$row->temporary_ciphertext ?? null, $row->temporary_delivery_reference ?? null,
-                    $row->temporary_delivered_at ?? null, 'temporary_delivery_claimed_at', 'temporary_delivered_at', 'temporary_delivery_state'],
-                'installation.totp' => [$row->seed_ciphertext ?? null, $row->totp_delivery_reference ?? null,
-                    $row->totp_delivered_at ?? null, 'totp_delivery_claimed_at', 'totp_delivered_at', 'totp_delivery_state'],
+            [$ciphertextColumn, $referenceColumn, $deliveredColumn, $claimColumn, $stateColumn] = match ($purpose) {
+                'installation.session' => ['session_ciphertext', 'session_delivery_reference',
+                    'session_delivered_at', 'session_delivery_claimed_at', 'session_delivery_state'],
+                'installation.temporary' => ['temporary_ciphertext', 'temporary_delivery_reference',
+                    'temporary_delivered_at', 'temporary_delivery_claimed_at', 'temporary_delivery_state'],
+                'installation.totp' => ['seed_ciphertext', 'totp_delivery_reference',
+                    'totp_delivered_at', 'totp_delivery_claimed_at', 'totp_delivery_state'],
                 default => throw new InvalidArgumentException('Protected owner delivery purpose unavailable.'),
             };
-            $state = InstallationOwnerDeliveryState::tryFrom((string) ($row->{$mapping[5]} ?? InstallationOwnerDeliveryState::Pending->value));
-            if ($state === null || ($mapping[2] !== null && $state !== InstallationOwnerDeliveryState::Delivered)) {
+            $ciphertext = DatabaseRow::nullableString($row, $ciphertextColumn);
+            $reference = DatabaseRow::nullableString($row, $referenceColumn);
+            $deliveredAt = DatabaseRow::nullableString($row, $deliveredColumn);
+            $state = InstallationOwnerDeliveryState::tryFrom(
+                DatabaseRow::nullableString($row, $stateColumn) ?? InstallationOwnerDeliveryState::Pending->value,
+            );
+            if ($state === null || ($deliveredAt !== null && $state !== InstallationOwnerDeliveryState::Delivered)) {
                 throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
             }
             if ($state === InstallationOwnerDeliveryState::Uncertain) {
                 throw new InvalidArgumentException('Protected owner delivery reconciliation required.');
             }
-            if ($mapping[2] !== null) {
+            if ($deliveredAt !== null) {
                 return null;
             }
             if ($state === InstallationOwnerDeliveryState::Delivered) {
                 throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
             }
-            if ($purpose === 'installation.temporary' && $row->temporary_verified_at !== null) {
+            if ($purpose === 'installation.temporary' && DatabaseRow::value($row, 'temporary_verified_at') !== null) {
                 return null;
             }
-            if ($purpose === 'installation.totp' && $row->totp_enrolled_at !== null) {
+            if ($purpose === 'installation.totp' && DatabaseRow::value($row, 'totp_enrolled_at') !== null) {
                 return null;
             }
-            $claimedAt = $row->{$mapping[3]} ?? null;
+            $claimedAt = DatabaseRow::nullableString($row, $claimColumn);
             if ($claimedAt !== null) {
                 try {
-                    if (CarbonImmutable::parse((string) $claimedAt)
+                    if (CarbonImmutable::parse($claimedAt)
                         ->addSeconds(self::DELIVERY_CLAIM_LEASE_SECONDS)->isFuture()) {
                         return null;
                     }
@@ -117,34 +123,35 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                 }
             }
             if ($purpose === 'installation.temporary'
-                && CredentialSetupMode::requireExplicit($row->mode) === CredentialSetupMode::Otp) {
+                && CredentialSetupMode::requireExplicit(DatabaseRow::string($row, 'mode')) === CredentialSetupMode::Otp) {
                 return null;
             }
-            if (! is_string($mapping[0]) || ! is_string($mapping[1])) {
+            if ($ciphertext === null || $reference === null) {
                 throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
             }
             try {
-                $value = Crypt::decryptString($mapping[0]);
+                $value = Crypt::decryptString($ciphertext);
             } catch (Throwable $exception) {
                 throw new InvalidArgumentException('Protected owner delivery recovery unavailable.', previous: $exception);
             }
 
-            if (DB::table('installation_owner_setups')->where('id', $row->id)
-                ->whereNull($mapping[4])
+            $rowId = DatabaseRow::string($row, 'id');
+            if (DB::table('installation_owner_setups')->where('id', $rowId)
+                ->whereNull($deliveredColumn)
                 ->update([
-                    $mapping[3] => now(),
-                    $mapping[5] => InstallationOwnerDeliveryState::Claimed->value,
+                    $claimColumn => now(),
+                    $stateColumn => InstallationOwnerDeliveryState::Claimed->value,
                 ]) !== 1) {
                 throw new InvalidArgumentException('Protected owner delivery recovery unavailable.');
             }
 
             return [
-                'setup' => $row->id,
-                'reference' => $mapping[1],
+                'setup' => $rowId,
+                'reference' => $reference,
                 'value' => $value,
-                'delivered' => $mapping[4],
-                'claim' => $mapping[3],
-                'state' => $mapping[5],
+                'delivered' => $deliveredColumn,
+                'claim' => $claimColumn,
+                'state' => $stateColumn,
             ];
         });
         if ($pending === null) {
@@ -258,14 +265,14 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
             return new InstallationOwnerSetupStatus(
                 $plan->target,
                 $plan->generation,
-                CredentialSetupMode::requireExplicit($row->mode)->value,
-                $row->email_verified_at !== null,
-                $row->temporary_verified_at !== null,
-                $row->otp_verified_at !== null,
-                $row->password_established_at !== null,
-                $row->totp_enrolled_at !== null,
-                CarbonImmutable::parse($row->expires_at),
-                (int) $row->failures,
+                CredentialSetupMode::requireExplicit(DatabaseRow::string($row, 'mode'))->value,
+                DatabaseRow::value($row, 'email_verified_at') !== null,
+                DatabaseRow::value($row, 'temporary_verified_at') !== null,
+                DatabaseRow::value($row, 'otp_verified_at') !== null,
+                DatabaseRow::value($row, 'password_established_at') !== null,
+                DatabaseRow::value($row, 'totp_enrolled_at') !== null,
+                CarbonImmutable::parse(DatabaseRow::string($row, 'expires_at')),
+                DatabaseRow::integer($row, 'failures'),
             );
         });
     }
@@ -279,10 +286,12 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
             $row = $this->session($plan, $session);
             $this->otpField($row, $purpose);
             [$ciphertextColumn, $referenceColumn, $deliveredColumn, $claimColumn, $stateColumn] = $this->otpDeliveryColumns($purpose);
-            $ciphertext = $row->{$ciphertextColumn} ?? null;
-            $reference = $row->{$referenceColumn} ?? null;
-            $deliveredAt = $row->{$deliveredColumn} ?? null;
-            $state = InstallationOwnerDeliveryState::tryFrom((string) ($row->{$stateColumn} ?? InstallationOwnerDeliveryState::Pending->value));
+            $ciphertext = DatabaseRow::nullableString($row, $ciphertextColumn);
+            $reference = DatabaseRow::nullableString($row, $referenceColumn);
+            $deliveredAt = DatabaseRow::nullableString($row, $deliveredColumn);
+            $state = InstallationOwnerDeliveryState::tryFrom(
+                DatabaseRow::nullableString($row, $stateColumn) ?? InstallationOwnerDeliveryState::Pending->value,
+            );
             if ($state === null || $state === InstallationOwnerDeliveryState::Uncertain) {
                 throw new InvalidArgumentException('Installation OTP delivery reconciliation required.');
             }
@@ -290,13 +299,13 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                 if ($state === InstallationOwnerDeliveryState::Delivered) {
                     throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.');
                 }
-                $claimedAt = $row->{$claimColumn} ?? null;
+                $claimedAt = DatabaseRow::nullableString($row, $claimColumn);
                 if ($state === InstallationOwnerDeliveryState::Claimed && $claimedAt === null) {
                     throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.');
                 }
                 if ($claimedAt !== null) {
                     try {
-                        if (CarbonImmutable::parse((string) $claimedAt)
+                        if (CarbonImmutable::parse($claimedAt)
                             ->addSeconds(self::DELIVERY_CLAIM_LEASE_SECONDS)->isFuture()) {
                             return null;
                         }
@@ -313,7 +322,8 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                     throw new InvalidArgumentException('Installation OTP delivery recovery unavailable.', previous: $exception);
                 }
 
-                if (DB::table('installation_owner_setups')->where('id', $row->id)
+                $rowId = DatabaseRow::string($row, 'id');
+                if (DB::table('installation_owner_setups')->where('id', $rowId)
                     ->whereNull($deliveredColumn)->update([
                         $claimColumn => now(),
                         $stateColumn => InstallationOwnerDeliveryState::Claimed->value,
@@ -322,17 +332,18 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                 }
 
                 return [
-                    'setup' => $row->id, 'reference' => $reference, 'value' => $code,
+                    'setup' => $rowId, 'reference' => $reference, 'value' => $code,
                     'delivered' => $deliveredColumn, 'claim' => $claimColumn, 'state' => $stateColumn,
                 ];
             }
 
-            $code = $this->otp->issueInstallation($plan->target, $purpose, $row->id);
+            $rowId = DatabaseRow::string($row, 'id');
+            $code = $this->otp->issueInstallation($plan->target, $purpose, $rowId);
             if ($code === null) {
                 throw new InvalidArgumentException('Installation OTP unavailable.');
             }
             $reference = 'installation.otp:'.$purpose.':'.CanonicalIdentifier::generate()->value;
-            DB::table('installation_owner_setups')->where('id', $row->id)->update([
+            DB::table('installation_owner_setups')->where('id', $rowId)->update([
                 $ciphertextColumn => Crypt::encryptString($code),
                 $referenceColumn => $reference,
                 $deliveredColumn => null,
@@ -341,7 +352,7 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
             ]);
 
             return [
-                'setup' => $row->id, 'reference' => $reference, 'value' => $code,
+                'setup' => $rowId, 'reference' => $reference, 'value' => $code,
                 'delivered' => $deliveredColumn, 'claim' => $claimColumn, 'state' => $stateColumn,
             ];
         });
@@ -385,23 +396,27 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         return DB::transaction(function () use ($plan, $session, $purpose, $value): bool {
             $row = $this->session($plan, $session);
             if ($purpose === 'installation.temporary') {
-                if ($row->temporary_verifier === null || $row->temporary_expires_at === null
-                    || CarbonImmutable::now()->gte(CarbonImmutable::parse($row->temporary_expires_at))) {
+                $temporaryVerifier = DatabaseRow::nullableString($row, 'temporary_verifier');
+                $temporaryExpiresAt = DatabaseRow::nullableString($row, 'temporary_expires_at');
+                if ($temporaryVerifier === null || $temporaryExpiresAt === null
+                    || CarbonImmutable::now()->gte(CarbonImmutable::parse($temporaryExpiresAt))) {
                     return false;
                 }
-                if ($value === '' || ! $this->secrets->matches('installation.temporary:'.$row->id, $value, $row->temporary_verifier)) {
+                $rowId = DatabaseRow::string($row, 'id');
+                if ($value === '' || ! $this->secrets->matches('installation.temporary:'.$rowId, $value, $temporaryVerifier)) {
                     return $this->failure($row);
                 }
                 $changes = ['temporary_verified_at' => now(), 'temporary_verifier' => null, 'temporary_ciphertext' => null];
             } else {
                 $field = $this->otpField($row, $purpose);
-                if (! $this->otp->verifyInstallation($plan->target, $purpose, $value, $row->id)) {
+                $rowId = DatabaseRow::string($row, 'id');
+                if (! $this->otp->verifyInstallation($plan->target, $purpose, $value, $rowId)) {
                     return false;
                 }
                 [$ciphertextColumn] = $this->otpDeliveryColumns($purpose);
                 $changes = [$field => now(), $ciphertextColumn => null];
             }
-            DB::table('installation_owner_setups')->where('id', $row->id)->update($changes);
+            DB::table('installation_owner_setups')->where('id', DatabaseRow::string($row, 'id'))->update($changes);
 
             return true;
         });
@@ -425,15 +440,16 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
             $row = $this->session($plan, $session);
             InstallationOwnerRecords::requireProofs($row);
             $this->passwordPolicy($plan, $password);
-            if ($row->password_ciphertext !== null) {
+            if (DatabaseRow::value($row, 'password_ciphertext') !== null) {
                 throw new InvalidArgumentException('Enrollment already initialized.');
             }
             $seed = random_bytes(20);
-            DB::table('installation_owner_setups')->where('id', $row->id)->update([
+            $rowId = DatabaseRow::string($row, 'id');
+            DB::table('installation_owner_setups')->where('id', $rowId)->update([
                 'password_ciphertext' => Crypt::encryptString($hash),
                 'password_established_at' => now(),
-                'seed_verifier' => $this->secrets->digest('installation.totp:'.$row->id, $seed),
-                'totp_delivery_reference' => 'installation.totp:'.$row->id,
+                'seed_verifier' => $this->secrets->digest('installation.totp:'.$rowId, $seed),
+                'totp_delivery_reference' => 'installation.totp:'.$rowId,
             ]);
 
             return $seed;
@@ -467,14 +483,16 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         return DB::transaction(function () use ($plan, $session, $seed, $code): bool {
             $row = $this->session($plan, $session);
             InstallationOwnerRecords::requireProofs($row);
-            if ($row->seed_verifier === null || $row->password_ciphertext === null) {
+            $seedVerifier = DatabaseRow::nullableString($row, 'seed_verifier');
+            if ($seedVerifier === null || DatabaseRow::value($row, 'password_ciphertext') === null) {
                 return false;
             }
             $step = $this->totp->installationStep($seed, $code);
-            if ($step === null || ! $this->secrets->matches('installation.totp:'.$row->id, $seed, $row->seed_verifier)) {
+            $rowId = DatabaseRow::string($row, 'id');
+            if ($step === null || ! $this->secrets->matches('installation.totp:'.$rowId, $seed, $seedVerifier)) {
                 return $this->failure($row);
             }
-            DB::table('installation_owner_setups')->where('id', $row->id)->update([
+            DB::table('installation_owner_setups')->where('id', $rowId)->update([
                 'seed_ciphertext' => Crypt::encryptString($seed),
                 'verified_step' => $step,
                 'totp_enrolled_at' => now(),
@@ -497,9 +515,9 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
     private function otpField(object $row, string $purpose): string
     {
         return match (true) {
-            $purpose === 'installation.email' && $row->email_verified_at === null => 'email_verified_at',
-            $purpose === 'installation.setup' && $row->otp_verified_at === null
-                && $row->mode !== CredentialSetupMode::TemporaryPassword->value => 'otp_verified_at',
+            $purpose === 'installation.email' && DatabaseRow::value($row, 'email_verified_at') === null => 'email_verified_at',
+            $purpose === 'installation.setup' && DatabaseRow::value($row, 'otp_verified_at') === null
+                && DatabaseRow::string($row, 'mode') !== CredentialSetupMode::TemporaryPassword->value => 'otp_verified_at',
             default => throw new InvalidArgumentException('Installation proof unavailable.'),
         };
     }
@@ -524,7 +542,8 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
     {
         $this->lockPlan($plan);
         $row = InstallationOwnerRecords::current($plan);
-        if (! $this->secrets->matches('installation.session:'.$row->id, $session, $row->session_verifier)) {
+        if (! $this->secrets->matches('installation.session:'.DatabaseRow::string($row, 'id'), $session,
+            DatabaseRow::string($row, 'session_verifier'))) {
             throw new InvalidArgumentException('Protected session unavailable.');
         }
 
@@ -536,7 +555,7 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         $this->independent();
 
         return DB::transaction(function () use ($plan, $session): bool {
-            return is_string($this->session($plan, $session)->seed_ciphertext ?? null);
+            return DatabaseRow::nullableString($this->session($plan, $session), 'seed_ciphertext') !== null;
         });
     }
 
@@ -548,10 +567,10 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
             $this->lockPlan($plan);
             $row = InstallationOwnerRecords::current($plan);
 
-            return $row->totp_delivered_at === null
-                && $row->totp_enrolled_at === null
-                && is_string($row->seed_ciphertext ?? null)
-                && is_string($row->totp_delivery_reference ?? null);
+            return DatabaseRow::value($row, 'totp_delivered_at') === null
+                && DatabaseRow::value($row, 'totp_enrolled_at') === null
+                && DatabaseRow::nullableString($row, 'seed_ciphertext') !== null
+                && DatabaseRow::nullableString($row, 'totp_delivery_reference') !== null;
         });
     }
 
@@ -577,6 +596,7 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         return CarbonImmutable::parse($deadline);
     }
 
+    /** @return array<string,mixed> */
     private static function eraseSetup(): array
     {
         return InstallationOwnerRecords::erase();
@@ -584,9 +604,12 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
 
     private function failure(object $row): bool
     {
-        $failures = (int) $row->failures + 1;
-        DB::table('installation_owner_setups')->where('id', $row->id)
-            ->update(['failures' => $failures] + ($failures >= 5 ? InstallationOwnerRecords::erase() : []));
+        $failures = DatabaseRow::integer($row, 'failures') + 1;
+        $changes = ['failures' => $failures];
+        if ($failures >= 5) {
+            $changes += InstallationOwnerRecords::erase();
+        }
+        DB::table('installation_owner_setups')->where('id', DatabaseRow::string($row, 'id'))->update($changes);
 
         return false;
     }
@@ -598,9 +621,9 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         }
     }
 
-    private static function clearSensitive(string &$value): void
+    private static function clearSensitive(?string &$value): void
     {
-        if (function_exists('sodium_memzero')) {
+        if (is_string($value) && function_exists('sodium_memzero')) {
             sodium_memzero($value);
         }
     }

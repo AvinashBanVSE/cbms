@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -36,16 +37,16 @@ final readonly class SupportFeedbackLedger
         $this->requireIdempotencyKey($idempotencyKey);
         $this->requireReason($reason);
         $ticketRow = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first();
-        if ($ticketRow === null || $ticketRow->state !== SupportTicketState::Closed->value
-            || ! is_numeric($ticketRow->revision ?? null) || (int) $ticketRow->revision !== $ticketRevision) {
+        if ($ticketRow === null || DatabaseRow::string($ticketRow, 'state') !== SupportTicketState::Closed->value
+            || DatabaseRow::integer($ticketRow, 'revision') !== $ticketRevision) {
             throw new InvalidArgumentException('Support feedback requires the exact closed ticket revision.');
         }
         $existing = DB::table('support_ticket_feedback')->where('idempotency_key', $idempotencyKey)
             ->lockForUpdate()->first();
         if ($existing !== null) {
             if ($existing->id !== $feedback->value || $existing->ticket_id !== $ticket->value
-                || (int) $existing->ticket_revision !== $ticketRevision || $existing->respondent_reference !== $respondent->value
-                || (int) $existing->rating !== $rating || $existing->comment !== $comment) {
+                || DatabaseRow::integer($existing, 'ticket_revision') !== $ticketRevision || $existing->respondent_reference !== $respondent->value
+                || DatabaseRow::integer($existing, 'rating') !== $rating || DatabaseRow::nullableString($existing, 'comment') !== $comment) {
                 throw new InvalidArgumentException('Support feedback idempotency binding conflicts.');
             }
 
@@ -85,14 +86,14 @@ final readonly class SupportFeedbackLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_ticket_feedback')->where('id', $feedback->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->ticket_revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support feedback is unavailable.');
         }
 
         return [
-            'record_family' => 'support', 'record_type' => 'support_feedback', 'record_id' => (string) $row->id,
-            'ticket_id' => (string) $row->ticket_id, 'ticket_revision' => (int) $row->ticket_revision,
-            'respondent_reference' => (string) $row->respondent_reference, 'rating' => (int) $row->rating,
+            'record_family' => 'support', 'record_type' => 'support_feedback', 'record_id' => DatabaseRow::string($row, 'id'),
+            'ticket_id' => DatabaseRow::string($row, 'ticket_id'), 'ticket_revision' => DatabaseRow::integer($row, 'ticket_revision'),
+            'respondent_reference' => DatabaseRow::string($row, 'respondent_reference'), 'rating' => DatabaseRow::integer($row, 'rating'),
         ];
     }
 

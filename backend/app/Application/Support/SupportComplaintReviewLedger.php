@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -99,16 +100,16 @@ final readonly class SupportComplaintReviewLedger
 
         return [
             'record_family' => 'support', 'record_type' => 'support_complaint_review',
-            'record_id' => (string) $row->id, 'ticket_id' => (string) $row->ticket_id,
-            'complaint_reference' => (string) $row->complaint_reference,
-            'complaint_kind' => (string) $row->complaint_kind,
-            'restricted_queue_reference' => (string) $row->restricted_queue_reference,
-            'reviewer_reference' => (string) $row->reviewer_reference,
-            'accused_actor_reference' => (string) $row->accused_actor_reference,
-            'conflict_fence_reference' => (string) $row->conflict_fence_reference,
-            'disclosure_scope_reference' => (string) $row->disclosure_scope_reference,
-            'review_purpose' => (string) $row->review_purpose,
-            'independent_authority_reference' => (string) $row->independent_authority_reference,
+            'record_id' => DatabaseRow::string($row, 'id'), 'ticket_id' => DatabaseRow::string($row, 'ticket_id'),
+            'complaint_reference' => DatabaseRow::string($row, 'complaint_reference'),
+            'complaint_kind' => DatabaseRow::string($row, 'complaint_kind'),
+            'restricted_queue_reference' => DatabaseRow::string($row, 'restricted_queue_reference'),
+            'reviewer_reference' => DatabaseRow::string($row, 'reviewer_reference'),
+            'accused_actor_reference' => DatabaseRow::string($row, 'accused_actor_reference'),
+            'conflict_fence_reference' => DatabaseRow::string($row, 'conflict_fence_reference'),
+            'disclosure_scope_reference' => DatabaseRow::string($row, 'disclosure_scope_reference'),
+            'review_purpose' => DatabaseRow::string($row, 'review_purpose'),
+            'independent_authority_reference' => DatabaseRow::string($row, 'independent_authority_reference'),
         ];
     }
 

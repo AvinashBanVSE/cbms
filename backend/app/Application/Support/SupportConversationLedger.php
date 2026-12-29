@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -43,9 +44,8 @@ final readonly class SupportConversationLedger
         $this->requireIdempotencyKey($idempotencyKey);
         $this->requireReason($reason);
         $ticketRow = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first();
-        if ($ticketRow === null || ! is_numeric($ticketRow->revision ?? null)
-            || (int) $ticketRow->revision !== $ticketRevision
-            || ! in_array($ticketRow->state, [
+        if ($ticketRow === null || DatabaseRow::integer($ticketRow, 'revision') !== $ticketRevision
+            || ! in_array(DatabaseRow::string($ticketRow, 'state'), [
                 SupportTicketState::Submitted->value, SupportTicketState::InProgress->value,
                 SupportTicketState::AwaitingCustomer->value, SupportTicketState::AwaitingExternal->value,
                 SupportTicketState::Resolved->value,
@@ -56,7 +56,7 @@ final readonly class SupportConversationLedger
             ->lockForUpdate()->first();
         if ($existing !== null) {
             if ($existing->id !== $message->value || $existing->ticket_id !== $ticket->value
-                || (int) $existing->ticket_revision !== $ticketRevision || $existing->message_reference !== $messageReference
+                || DatabaseRow::integer($existing, 'ticket_revision') !== $ticketRevision || $existing->message_reference !== $messageReference
                 || $existing->projection !== $projection->value || $existing->visibility_context_reference !== $visibilityContextReference
                 || $existing->recipient_reference !== $recipientReference || $existing->author_reference !== $author->value
                 || $existing->body !== $body) {
@@ -69,7 +69,7 @@ final readonly class SupportConversationLedger
             || DB::table('support_ticket_messages')->where('message_reference', $messageReference)->exists()) {
             throw new InvalidArgumentException('Support message identity already exists.');
         }
-        $sequence = ((int) DB::table('support_ticket_messages')->where('ticket_id', $ticket->value)->max('sequence')) + 1;
+        $sequence = DatabaseRow::integerValue(DB::table('support_ticket_messages')->where('ticket_id', $ticket->value)->max('sequence'), 'sequence') + 1;
         DB::table('support_ticket_messages')->insert([
             'id' => $message->value, 'ticket_id' => $ticket->value, 'ticket_revision' => $ticketRevision,
             'sequence' => $sequence, 'message_reference' => $messageReference,
@@ -87,16 +87,16 @@ final readonly class SupportConversationLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_ticket_messages')->where('id', $message->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->ticket_revision ?? null) || ! is_numeric($row->sequence ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support message is unavailable.');
         }
 
         return [
             'record_family' => 'support', 'record_type' => 'support_conversation_message',
-            'record_id' => (string) $row->id, 'ticket_id' => (string) $row->ticket_id,
-            'ticket_revision' => (int) $row->ticket_revision, 'sequence' => (int) $row->sequence,
-            'projection' => (string) $row->projection,
-            'visibility_context_reference' => (string) $row->visibility_context_reference,
+            'record_id' => DatabaseRow::string($row, 'id'), 'ticket_id' => DatabaseRow::string($row, 'ticket_id'),
+            'ticket_revision' => DatabaseRow::integer($row, 'ticket_revision'), 'sequence' => DatabaseRow::integer($row, 'sequence'),
+            'projection' => DatabaseRow::string($row, 'projection'),
+            'visibility_context_reference' => DatabaseRow::string($row, 'visibility_context_reference'),
         ];
     }
 

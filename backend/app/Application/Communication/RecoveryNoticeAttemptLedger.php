@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -162,14 +163,19 @@ final class RecoveryNoticeAttemptLedger
         $destination = DB::table('user_masters')->where('id', $row['account_id'])
             ->lockForUpdate()->first(['email', 'email_verified']);
         $key = config('app.key');
-        if (! is_string($key) || $key === '' || ! is_string($destination->email ?? null)
-            || ! RecoveryNoticeEmailEligibility::accepts($destination->email_verified ?? null, $destination->email)
-            || ! hash_equals($row['recipient_fingerprint'], hash_hmac('sha256', mb_strtolower(trim($destination->email)), $key))) {
+        if ($destination === null) {
+            throw new InvalidArgumentException('Recovery Notice evidence recipient unavailable.');
+        }
+        $email = DatabaseRow::string($destination, 'email');
+        $emailVerified = DatabaseRow::boolean($destination, 'email_verified');
+        if (! is_string($key) || $key === ''
+            || ! RecoveryNoticeEmailEligibility::accepts($emailVerified, $email)
+            || ! hash_equals($row['recipient_fingerprint'], hash_hmac('sha256', mb_strtolower(trim($email)), $key))) {
             throw new InvalidArgumentException('Recovery Notice evidence recipient unavailable.');
         }
 
         return [
-            'inquiry' => new ProviderEmailEvidenceInquiry($row['attempt_reference'], $destination->email),
+            'inquiry' => new ProviderEmailEvidenceInquiry($row['attempt_reference'], $email),
             'connection' => $row['connection_id'],
             'version' => $row['connection_version'],
         ];

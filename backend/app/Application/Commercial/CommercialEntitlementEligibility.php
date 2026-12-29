@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Commercial;
 
 use App\Shared\Identity\CanonicalIdentifier;
-use InvalidArgumentException;
 
 /**
  * Derived commercial eligibility for one typed entitlement reference.

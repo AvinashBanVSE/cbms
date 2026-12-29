@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Support;
 
 use App\Application\Communication\NotificationTimingLedger;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ final readonly class SupportFeedbackRequestMaterializer
                 ->where('idempotency_key', $candidate['idempotency_key'])->lockForUpdate()->first(['id']);
             $occurrence = $existing === null
                 ? CanonicalIdentifier::generate()
-                : CanonicalIdentifier::fromString((string) $existing->id);
+                : CanonicalIdentifier::fromString(DatabaseRow::string($existing, 'id'));
             $wasMaterialized = $existing !== null;
 
             $this->timing->materializeOccurrence(

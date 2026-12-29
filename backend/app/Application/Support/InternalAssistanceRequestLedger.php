@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -87,20 +88,25 @@ final readonly class InternalAssistanceRequestLedger
         $this->requireReason($reason);
         $row = DB::table('support_internal_assistance_requests')->where('id', $request->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Internal Assistance Request is unavailable or stale.');
         }
-        $current = InternalAssistanceRequestState::tryFrom((string) $row->state);
+        $rowId = DatabaseRow::string($row, 'id');
+        $rowReference = DatabaseRow::string($row, 'request_reference');
+        $rowSourceTicket = DatabaseRow::string($row, 'source_ticket_id');
+        $rowSubmittingDesk = DatabaseRow::string($row, 'submitting_desk_reference');
+        $rowReceivingDesk = DatabaseRow::string($row, 'receiving_desk_reference');
+        $rowPurpose = DatabaseRow::string($row, 'purpose');
+        $current = InternalAssistanceRequestState::tryFrom(DatabaseRow::string($row, 'state'));
         if ($current === null) {
             throw new InvalidArgumentException('Internal Assistance Request transition is unavailable.');
         }
         $next = $this->lifecycle->transition($current, $next);
         $revision = $expectedRevision + 1;
-        $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->historySnapshot((string) $row->id, (string) $row->request_reference, (string) $row->source_ticket_id,
-                (string) $row->submitting_desk_reference, (string) $row->receiving_desk_reference,
-                (string) $row->purpose, $next->value, $revision));
-        DB::table('support_internal_assistance_requests')->where('id', $row->id)->update([
+        $this->history($rowId, $revision, $current->value, $next->value, $actor, $reason,
+            $this->historySnapshot($rowId, $rowReference, $rowSourceTicket,
+                $rowSubmittingDesk, $rowReceivingDesk, $rowPurpose, $next->value, $revision));
+        DB::table('support_internal_assistance_requests')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
         ]);
@@ -114,18 +120,19 @@ final readonly class InternalAssistanceRequestLedger
         $this->requireTransaction();
         $row = DB::table('support_internal_assistance_requests')->where('id', $request->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Internal Assistance Request is unavailable.');
         }
+        $rowId = DatabaseRow::string($row, 'id');
 
         return [
             'record_family' => 'support', 'record_type' => 'internal_assistance_request',
-            'record_id' => (string) $row->id, 'request_reference' => (string) $row->request_reference,
-            'source_ticket_id' => (string) $row->source_ticket_id,
-            'submitting_desk_reference' => (string) $row->submitting_desk_reference,
-            'receiving_desk_reference' => (string) $row->receiving_desk_reference,
-            'purpose' => (string) $row->purpose, 'state' => (string) $row->state,
-            'revision' => (int) $row->revision,
+            'record_id' => $rowId, 'request_reference' => DatabaseRow::string($row, 'request_reference'),
+            'source_ticket_id' => DatabaseRow::string($row, 'source_ticket_id'),
+            'submitting_desk_reference' => DatabaseRow::string($row, 'submitting_desk_reference'),
+            'receiving_desk_reference' => DatabaseRow::string($row, 'receiving_desk_reference'),
+            'purpose' => DatabaseRow::string($row, 'purpose'), 'state' => DatabaseRow::string($row, 'state'),
+            'revision' => DatabaseRow::integer($row, 'revision'),
         ];
     }
 

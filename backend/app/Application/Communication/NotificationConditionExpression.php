@@ -16,10 +16,11 @@ final class NotificationConditionExpression
 
     private const MAX_NODES = 64;
 
-    /** @param array<string,mixed> $condition */
+    /** @param array<array-key,mixed> $condition */
     public static function validateShape(array $condition): void
     {
-        if (array_is_list($condition) || ! is_string($condition['mode'] ?? null)
+        $condition = self::map($condition);
+        if (! is_string($condition['mode'] ?? null)
             || ! in_array($condition['mode'], ['unconditional', 'conditional'], true)
             || self::containsProtectedKey($condition)) {
             throw new InvalidArgumentException('Notification policy condition is unavailable.');
@@ -32,31 +33,35 @@ final class NotificationConditionExpression
             return;
         }
         if (! isset($condition['expression']) || count($condition) !== 2
-            || ! is_array($condition['expression']) || array_is_list($condition['expression'])
-            || $condition['expression'] === []) {
+            || ! is_array($condition['expression']) || array_is_list($condition['expression'])) {
+            throw new InvalidArgumentException('Conditional notification policy requires a registered expression.');
+        }
+        $expression = self::map($condition['expression']);
+        if ($expression === []) {
             throw new InvalidArgumentException('Conditional notification policy requires a registered expression.');
         }
         $nodes = 0;
-        self::validateNode($condition['expression'], 0, $nodes);
+        self::validateNode($expression, 0, $nodes);
     }
 
     /**
      * Bind a shaped expression to the event's registered condition fields and
      * exact field types. This is validation only; it does not evaluate a policy.
      *
-     * @param  array<string,mixed>  $condition
+     * @param  array<array-key,mixed>  $condition
      */
     public static function validateAgainstEvent(
         array $condition,
         NotificationEventDefinitionContract $event,
         string $purpose,
     ): void {
+        $condition = self::map($condition);
         self::validateShape($condition);
         if ($condition['mode'] === 'unconditional') {
             return;
         }
         $nodes = 0;
-        self::validateRegisteredNode($condition['expression'], $event, $purpose, 0, $nodes);
+        self::validateRegisteredNode(self::map($condition['expression']), $event, $purpose, 0, $nodes);
     }
 
     /** @param array<string,mixed> $node */
@@ -124,8 +129,8 @@ final class NotificationConditionExpression
         string $purpose,
     ): void {
         self::validatePredicateShape($node);
-        $field = $node['field'];
-        $operator = $node['operator'];
+        $field = self::stringValue($node['field'] ?? null);
+        $operator = self::stringValue($node['operator'] ?? null);
         if (! in_array($field, $event->conditionFields, true) || ! isset($event->fields[$field])) {
             throw new InvalidArgumentException('Notification policy condition field is not registered.');
         }
@@ -148,11 +153,11 @@ final class NotificationConditionExpression
             || count($node['children']) < 2 || count($node['children']) > 32) {
             throw new InvalidArgumentException('Notification policy condition group is unavailable.');
         }
-        foreach ($node['children'] as $child) {
+        foreach (self::list($node['children']) as $child) {
             if (! is_array($child) || array_is_list($child)) {
                 throw new InvalidArgumentException('Notification policy condition group is unavailable.');
             }
-            self::validateNode($child, $depth + 1, $nodes);
+            self::validateNode(self::map($child), $depth + 1, $nodes);
         }
     }
 
@@ -163,7 +168,7 @@ final class NotificationConditionExpression
             || array_is_list($node['child'])) {
             throw new InvalidArgumentException('Notification policy NOT condition is unavailable.');
         }
-        self::validateNode($node['child'], $depth + 1, $nodes);
+        self::validateNode(self::map($node['child']), $depth + 1, $nodes);
     }
 
     /** @param array<string,mixed> $node */
@@ -175,11 +180,11 @@ final class NotificationConditionExpression
         int &$nodes,
     ): void {
         self::validateGroupShapeWithoutChildren($node);
-        foreach ($node['children'] as $child) {
+        foreach (self::list($node['children']) as $child) {
             if (! is_array($child) || array_is_list($child)) {
                 throw new InvalidArgumentException('Notification policy condition group is unavailable.');
             }
-            self::validateRegisteredNode($child, $event, $purpose, $depth + 1, $nodes);
+            self::validateRegisteredNode(self::map($child), $event, $purpose, $depth + 1, $nodes);
         }
     }
 
@@ -192,7 +197,7 @@ final class NotificationConditionExpression
         int &$nodes,
     ): void {
         self::validateNotShapeWithoutChild($node);
-        self::validateRegisteredNode($node['child'], $event, $purpose, $depth + 1, $nodes);
+        self::validateRegisteredNode(self::map($node['child']), $event, $purpose, $depth + 1, $nodes);
     }
 
     /** @param array<string,mixed> $node */
@@ -225,9 +230,12 @@ final class NotificationConditionExpression
     }
 
     /** @param array<string,mixed> $node */
+    /** @param array<string,mixed> $node
+     * @param  list<string>  $allowed
+     */
     private static function keys(array $node, array $allowed): bool
     {
-        return array_is_list($node) === false && array_diff(array_keys($node), $allowed) === [];
+        return array_diff(array_keys($node), $allowed) === [];
     }
 
     private static function operator(string $operator): bool
@@ -289,7 +297,7 @@ final class NotificationConditionExpression
         };
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     private static function containsProtectedKey(array $value): bool
     {
         $protected = ['access_key', 'api_key', 'authorization', 'bearer', 'client_secret', 'credential',
@@ -304,5 +312,41 @@ final class NotificationConditionExpression
         }
 
         return false;
+    }
+
+    /** @return array<string,mixed> */
+    private static function map(mixed $value): array
+    {
+        if (! is_array($value) || array_is_list($value)) {
+            throw new InvalidArgumentException('Notification policy condition map is unavailable.');
+        }
+        $result = [];
+        foreach ($value as $key => $nested) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Notification policy condition map is unavailable.');
+            }
+            $result[$key] = $nested;
+        }
+
+        return $result;
+    }
+
+    /** @return list<mixed> */
+    private static function list(mixed $value): array
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            throw new InvalidArgumentException('Notification policy condition list is unavailable.');
+        }
+
+        return $value;
+    }
+
+    private static function stringValue(mixed $value): string
+    {
+        if (! is_string($value)) {
+            throw new InvalidArgumentException('Notification policy condition value is unavailable.');
+        }
+
+        return $value;
     }
 }

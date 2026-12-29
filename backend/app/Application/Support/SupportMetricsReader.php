@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Query\Builder;
@@ -35,8 +36,10 @@ final readonly class SupportMetricsReader
             ->where('created_at', '<=', $toAt)
             ->get(['id', 'state', 'created_at']);
 
-        $windowTicketIds = array_map(static fn (mixed $id): string => (string) $id,
-            $windowTickets->pluck('id')->all());
+        $windowTicketIds = [];
+        foreach ($windowTickets as $ticket) {
+            $windowTicketIds[] = DatabaseRow::string($ticket, 'id');
+        }
         $statesAtCutoff = $this->statesAt($allTickets, $toAt);
         $submitted = $windowTickets->count();
         $sla = $this->sla($scopeReference, $fromAt, $toAt);
@@ -51,11 +54,11 @@ final readonly class SupportMetricsReader
             'tickets' => [
                 'submitted' => $submitted,
                 'terminal' => $windowTickets->filter(fn (object $ticket): bool => in_array(
-                    (string) $statesAtCutoff->get((string) $ticket->id),
+                    (string) $statesAtCutoff->get(DatabaseRow::string($ticket, 'id')),
                     ['closed', 'cancelled', 'rejected'], true,
                 ))->count(),
                 'unknown_state' => $windowTickets->filter(fn (object $ticket): bool => ! $statesAtCutoff->has(
-                    (string) $ticket->id,
+                    DatabaseRow::string($ticket, 'id'),
                 ))->count(),
                 'complaints' => $windowTickets->where('ticket_type', 'complaint')->count(),
             ],
@@ -69,19 +72,20 @@ final readonly class SupportMetricsReader
         ];
     }
 
-    /** @param Collection<int,object> $tickets
+    /** @param Collection<int,\stdClass> $tickets
+     * @param  Collection<string,string>  $statesAtCutoff
      * @return array<string,int|float>
      */
     private function backlog(Collection $tickets, Collection $statesAtCutoff, CarbonImmutable $asOf): array
     {
         $unknownState = $tickets->filter(static fn (object $ticket): bool => ! $statesAtCutoff->has(
-            (string) $ticket->id,
+            DatabaseRow::string($ticket, 'id'),
         ))->count();
         $ages = $tickets->filter(static fn (object $ticket): bool => ! in_array(
-            (string) $statesAtCutoff->get((string) $ticket->id),
+            (string) $statesAtCutoff->get(DatabaseRow::string($ticket, 'id')),
             ['closed', 'cancelled', 'rejected'], true,
         ))->map(static function (object $ticket) use ($asOf): int {
-            $createdAt = CarbonImmutable::parse((string) $ticket->created_at);
+            $createdAt = CarbonImmutable::parse(DatabaseRow::string($ticket, 'created_at'));
 
             return max(0, $asOf->getTimestamp() - $createdAt->getTimestamp());
         })->values()->all();
@@ -95,15 +99,30 @@ final readonly class SupportMetricsReader
         ];
     }
 
+    /** @param Collection<int,\stdClass> $tickets
+     * @return Collection<string,string>
+     */
     private function statesAt(Collection $tickets, CarbonImmutable $asOf): Collection
     {
+        $ticketIds = [];
+        foreach ($tickets as $ticket) {
+            $ticketIds[] = DatabaseRow::string($ticket, 'id');
+        }
+
         return DB::table('support_ticket_history')
-            ->whereIn('ticket_id', $tickets->pluck('id')->map(static fn (mixed $id): string => (string) $id)->all())
+            ->whereIn('ticket_id', $ticketIds)
             ->where('recorded_at', '<=', $asOf)
             ->orderBy('ticket_id')->orderByDesc('revision')
             ->get(['ticket_id', 'to_state'])
             ->groupBy('ticket_id')
-            ->map(static fn (Collection $history): string => (string) $history->first()->to_state);
+            ->map(static function (Collection $history): string {
+                $row = $history->first();
+                if ($row === null) {
+                    throw new InvalidArgumentException('Support ticket history state is unavailable.');
+                }
+
+                return DatabaseRow::string($row, 'to_state');
+            });
     }
 
     /** @return array<string,array<string,int|float|null>> */
@@ -119,10 +138,10 @@ final readonly class SupportMetricsReader
             $cycleRows = $rows->where('cycle_type', $cycle->value);
             $met = $cycleRows->where('outcome', SupportSlaMeasurementOutcome::Met->value)->count();
             $breached = $cycleRows->where('outcome', SupportSlaMeasurementOutcome::Breached->value)->count();
-            $elapsed = $cycleRows->filter(static fn (object $row): bool => $row->elapsed_seconds !== null
-                && in_array((string) $row->outcome, [SupportSlaMeasurementOutcome::Met->value,
+            $elapsed = $cycleRows->filter(static fn (object $row): bool => DatabaseRow::value($row, 'elapsed_seconds') !== null
+                && in_array(DatabaseRow::string($row, 'outcome'), [SupportSlaMeasurementOutcome::Met->value,
                     SupportSlaMeasurementOutcome::Breached->value], true))
-                ->map(static fn (object $row): int => (int) $row->elapsed_seconds)->values()->all();
+                ->map(static fn (object $row): int => DatabaseRow::integer($row, 'elapsed_seconds'))->values()->all();
             $measured = $met + $breached;
             $result[$cycle->value] = [
                 'measured' => $measured,
@@ -168,7 +187,7 @@ final readonly class SupportMetricsReader
                     ->whereColumn('history.recorded_at', '<=', 'measurement.event_at');
             })
             ->pluck('measurement.elapsed_seconds')
-            ->map(static fn (mixed $value): int => (int) $value)
+            ->map(static fn (mixed $value): int => DatabaseRow::integerValue($value, 'elapsed_seconds'))
             ->all();
 
         return [
@@ -214,7 +233,7 @@ final readonly class SupportMetricsReader
         }
         $numerator = DB::table('support_escalations')->whereIn('source_ticket_id', $ticketIds)
             ->whereBetween('created_at', [$from, $to])->select('source_ticket_id')->distinct()
-            ->pluck('source_ticket_id')->count();
+            ->count('source_ticket_id');
 
         return ['numerator' => $numerator, 'denominator' => $submitted,
             'percent' => round($numerator / $submitted * 100, 2)];
@@ -229,7 +248,8 @@ final readonly class SupportMetricsReader
             return ['responses' => 0, 'average_rating' => null];
         }
         $ratings = DB::table('support_ticket_feedback')->whereIn('ticket_id', $ticketIds)
-            ->whereBetween('created_at', [$from, $to])->pluck('rating')->map(static fn (mixed $rating): int => (int) $rating)
+            ->whereBetween('created_at', [$from, $to])->pluck('rating')
+            ->map(static fn (mixed $rating): int => DatabaseRow::integerValue($rating, 'rating'))
             ->all();
 
         return ['responses' => count($ratings),

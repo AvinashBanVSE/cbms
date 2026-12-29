@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Commercial\CommercialAddonState;
 use App\Application\Commercial\CommercialAddonType;
 use App\Application\Commercial\CommercialCatalogueDefinition;
 use App\Application\Commercial\CommercialCatalogueDefinitionStore;
@@ -45,13 +46,13 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
         [$actor, $subscription, $addons] = $this->fixtures();
         $addon = $addons->createPending($this->definition($subscription), $actor, 'create accepted add-on terms');
 
-        self::assertSame(2, $addons->transition($addon, 1, \App\Application\Commercial\CommercialAddonState::Active,
+        self::assertSame(2, $addons->transition($addon, 1, CommercialAddonState::Active,
             $actor, 'activate eligible add-on'));
-        self::assertSame(3, $addons->transition($addon, 2, \App\Application\Commercial\CommercialAddonState::Suspended,
+        self::assertSame(3, $addons->transition($addon, 2, CommercialAddonState::Suspended,
             $actor, 'restrict add-on'));
-        self::assertSame(4, $addons->transition($addon, 3, \App\Application\Commercial\CommercialAddonState::Active,
+        self::assertSame(4, $addons->transition($addon, 3, CommercialAddonState::Active,
             $actor, 'restore add-on'));
-        self::assertSame(5, $addons->transition($addon, 4, \App\Application\Commercial\CommercialAddonState::Cancelled,
+        self::assertSame(5, $addons->transition($addon, 4, CommercialAddonState::Cancelled,
             $actor, 'cancel add-on at governed boundary'));
 
         $row = DB::table('commercial_purchased_addons')->where('id', $addon->value)->first();
@@ -66,11 +67,11 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
         [$actor, $subscription, $addons] = $this->fixtures();
         $definition = $this->definition($subscription);
         $addon = $addons->createPending($definition, $actor, 'create add-on for terminal test');
-        $addons->transition($addon, 1, \App\Application\Commercial\CommercialAddonState::Cancelled,
+        $addons->transition($addon, 1, CommercialAddonState::Cancelled,
             $actor, 'cancel add-on');
 
         try {
-            $addons->transition($addon, 2, \App\Application\Commercial\CommercialAddonState::Active,
+            $addons->transition($addon, 2, CommercialAddonState::Active,
                 $actor, 'reject terminal revival');
             self::fail('A cancelled add-on was revived.');
         } catch (InvalidArgumentException $exception) {

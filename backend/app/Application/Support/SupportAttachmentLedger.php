@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Support;
 
 use App\Application\Storage\ObjectStorageFileName;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -49,8 +50,8 @@ final readonly class SupportAttachmentLedger
         if ($existing !== null) {
             if ($existing->id !== $attachment->value || $existing->ticket_id !== $ticket->value
                 || $existing->attachment_reference !== $attachmentReference || $existing->filename !== $filename
-                || $existing->declared_content_type !== $declaredContentType || (int) $existing->byte_size !== $byteSize
-                || $existing->storage_reference !== $storageReference) {
+                || $existing->declared_content_type !== $declaredContentType || DatabaseRow::integer($existing, 'byte_size') !== $byteSize
+                || DatabaseRow::nullableString($existing, 'storage_reference') !== $storageReference) {
                 throw new InvalidArgumentException('Support attachment idempotency binding conflicts.');
             }
 
@@ -91,10 +92,18 @@ final readonly class SupportAttachmentLedger
         }
         $row = DB::table('support_ticket_attachments')->where('id', $attachment->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Support attachment is unavailable or stale.');
         }
-        $current = SupportAttachmentState::tryFrom((string) $row->state);
+        $rowId = DatabaseRow::string($row, 'id');
+        $rowTicket = DatabaseRow::string($row, 'ticket_id');
+        $rowReference = DatabaseRow::string($row, 'attachment_reference');
+        $rowFilename = DatabaseRow::string($row, 'filename');
+        $rowContentType = DatabaseRow::string($row, 'declared_content_type');
+        $rowSize = DatabaseRow::integer($row, 'byte_size');
+        $rowStorage = DatabaseRow::nullableString($row, 'storage_reference');
+        $rowDigest = DatabaseRow::nullableString($row, 'content_digest');
+        $current = SupportAttachmentState::tryFrom(DatabaseRow::string($row, 'state'));
         if ($current === null) {
             throw new InvalidArgumentException('Support attachment transition is unavailable.');
         }
@@ -102,28 +111,28 @@ final readonly class SupportAttachmentLedger
         if ($next === SupportAttachmentState::Available && $contentDigest === null) {
             throw new InvalidArgumentException('Available support attachment requires content evidence.');
         }
-        if ($next === SupportAttachmentState::Available && $row->storage_reference === null) {
+        if ($next === SupportAttachmentState::Available && $rowStorage === null) {
             throw new InvalidArgumentException('Available support attachment requires quarantined storage.');
         }
         if ($next === SupportAttachmentState::Available) {
             $evidence = DB::table('support_attachment_validation_evidence')
-                ->where('attachment_id', $row->id)->where('attachment_revision', $expectedRevision)
+                ->where('attachment_id', $rowId)->where('attachment_revision', $expectedRevision)
                 ->where('scan_outcome', SupportAttachmentValidationOutcome::Clear->value)
                 ->where('content_digest', $contentDigest)->latest('checked_at')->first();
-            if ($evidence === null || $evidence->actual_filename !== $row->filename
-                || $evidence->actual_content_type !== $row->declared_content_type
-                || (int) $evidence->actual_byte_size !== (int) $row->byte_size) {
+            if ($evidence === null || DatabaseRow::string($evidence, 'actual_filename') !== $rowFilename
+                || DatabaseRow::string($evidence, 'actual_content_type') !== $rowContentType
+                || DatabaseRow::integer($evidence, 'actual_byte_size') !== $rowSize) {
                 throw new InvalidArgumentException('Available support attachment requires matching validation evidence.');
             }
         }
         $revision = $expectedRevision + 1;
-        $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->historySnapshot((string) $row->id, (string) $row->ticket_id, (string) $row->attachment_reference,
-                (string) $row->filename, (string) $row->declared_content_type, (int) $row->byte_size,
+        $this->history($rowId, $revision, $current->value, $next->value, $actor, $reason,
+            $this->historySnapshot($rowId, $rowTicket, $rowReference,
+                $rowFilename, $rowContentType, $rowSize,
                 $next->value, $revision));
-        DB::table('support_ticket_attachments')->where('id', $row->id)->update([
+        DB::table('support_ticket_attachments')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision,
-            'content_digest' => $contentDigest ?? $row->content_digest,
+            'content_digest' => $contentDigest ?? $rowDigest,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
         ]);
 
@@ -135,14 +144,15 @@ final readonly class SupportAttachmentLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_ticket_attachments')->where('id', $attachment->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support attachment is unavailable.');
         }
+        $rowId = DatabaseRow::string($row, 'id');
 
         return ['record_family' => 'support', 'record_type' => 'support_attachment',
-            'record_id' => (string) $row->id, 'ticket_id' => (string) $row->ticket_id,
-            'attachment_reference' => (string) $row->attachment_reference, 'state' => (string) $row->state,
-            'revision' => (int) $row->revision];
+            'record_id' => $rowId, 'ticket_id' => DatabaseRow::string($row, 'ticket_id'),
+            'attachment_reference' => DatabaseRow::string($row, 'attachment_reference'), 'state' => DatabaseRow::string($row, 'state'),
+            'revision' => DatabaseRow::integer($row, 'revision')];
     }
 
     /** @return array<string,string|int> */

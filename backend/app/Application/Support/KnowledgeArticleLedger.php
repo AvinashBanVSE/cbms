@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -53,11 +54,16 @@ final readonly class KnowledgeArticleLedger
         $existing = DB::table('support_knowledge_articles')->where('idempotency_key', $idempotencyKey)
             ->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->id !== $article->value || $existing->article_key !== $articleKey
-                || $existing->article_reference !== $articleReference || (int) $existing->version !== $version
-                || $existing->article_kind !== $articleKind || $existing->publication_scope_reference !== $publicationScopeReference
-                || $existing->audience_reference !== $audienceReference || $existing->brand_reference !== $brandReference
-                || $existing->title !== $title || $existing->body !== $body) {
+            if (DatabaseRow::string($existing, 'id') !== $article->value
+                || DatabaseRow::string($existing, 'article_key') !== $articleKey
+                || DatabaseRow::string($existing, 'article_reference') !== $articleReference
+                || DatabaseRow::integer($existing, 'version') !== $version
+                || DatabaseRow::string($existing, 'article_kind') !== $articleKind
+                || DatabaseRow::string($existing, 'publication_scope_reference') !== $publicationScopeReference
+                || DatabaseRow::string($existing, 'audience_reference') !== $audienceReference
+                || DatabaseRow::nullableString($existing, 'brand_reference') !== $brandReference
+                || DatabaseRow::string($existing, 'title') !== $title
+                || DatabaseRow::string($existing, 'body') !== $body) {
                 throw new InvalidArgumentException('Knowledge article idempotency binding conflicts.');
             }
 
@@ -97,22 +103,23 @@ final readonly class KnowledgeArticleLedger
         $this->requireReference($evidenceReference, 150, 'Knowledge article review evidence is unavailable.');
         $this->requireReason($reason);
         $row = DB::table('support_knowledge_articles')->where('id', $article->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Knowledge article is unavailable or stale.');
         }
-        $current = KnowledgeArticleState::tryFrom((string) $row->state);
+        $current = KnowledgeArticleState::tryFrom(DatabaseRow::string($row, 'state'));
         if ($current === null) {
             throw new InvalidArgumentException('Knowledge article transition is unavailable.');
         }
         $next = $this->lifecycle->transition($current, $next);
         $revision = $expectedRevision + 1;
-        $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->historySnapshot((string) $row->id, (string) $row->article_key,
-                (string) $row->article_reference, (int) $row->version, (string) $row->article_kind,
-                (string) $row->publication_scope_reference, (string) $row->audience_reference,
-                $row->brand_reference === null ? null : (string) $row->brand_reference,
-                (string) $row->title, (string) $row->body, $next->value, $revision, $evidenceReference));
-        DB::table('support_knowledge_articles')->where('id', $row->id)->update([
+        $rowId = DatabaseRow::string($row, 'id');
+        $this->history($rowId, $revision, $current->value, $next->value, $actor, $reason,
+            $this->historySnapshot($rowId, DatabaseRow::string($row, 'article_key'),
+                DatabaseRow::string($row, 'article_reference'), DatabaseRow::integer($row, 'version'),
+                DatabaseRow::string($row, 'article_kind'), DatabaseRow::string($row, 'publication_scope_reference'),
+                DatabaseRow::string($row, 'audience_reference'), DatabaseRow::nullableString($row, 'brand_reference'),
+                DatabaseRow::string($row, 'title'), DatabaseRow::string($row, 'body'), $next->value, $revision, $evidenceReference));
+        DB::table('support_knowledge_articles')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision, 'evidence_reference' => $evidenceReference,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
         ]);
@@ -125,15 +132,17 @@ final readonly class KnowledgeArticleLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_knowledge_articles')->where('id', $article->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Knowledge article is unavailable.');
         }
 
         return [
-            'record_family' => 'support', 'record_type' => 'knowledge_article', 'record_id' => (string) $row->id,
-            'article_key' => (string) $row->article_key, 'article_reference' => (string) $row->article_reference,
-            'version' => (int) $row->version, 'publication_scope_reference' => (string) $row->publication_scope_reference,
-            'state' => (string) $row->state, 'revision' => (int) $row->revision,
+            'record_family' => 'support', 'record_type' => 'knowledge_article', 'record_id' => DatabaseRow::string($row, 'id'),
+            'article_key' => DatabaseRow::string($row, 'article_key'),
+            'article_reference' => DatabaseRow::string($row, 'article_reference'),
+            'version' => DatabaseRow::integer($row, 'version'),
+            'publication_scope_reference' => DatabaseRow::string($row, 'publication_scope_reference'),
+            'state' => DatabaseRow::string($row, 'state'), 'revision' => DatabaseRow::integer($row, 'revision'),
         ];
     }
 

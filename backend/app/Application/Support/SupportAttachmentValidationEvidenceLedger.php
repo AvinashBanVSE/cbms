@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Support;
 
 use App\Application\Storage\ObjectStorageFileName;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
@@ -49,10 +50,10 @@ final readonly class SupportAttachmentValidationEvidenceLedger
             ->lockForUpdate()->first();
         if ($existing !== null) {
             if ($existing->id !== $evidence->value || $existing->attachment_id !== $attachment->value
-                || (int) $existing->attachment_revision !== $attachmentRevision
+                || DatabaseRow::integer($existing, 'attachment_revision') !== $attachmentRevision
                 || $existing->actual_filename !== $actualFilename
                 || $existing->actual_content_type !== $actualContentType
-                || (int) $existing->actual_byte_size !== $actualByteSize
+                || DatabaseRow::integer($existing, 'actual_byte_size') !== $actualByteSize
                 || $existing->content_digest !== $contentDigest
                 || $existing->scan_outcome !== $outcome->value
                 || $existing->scanner_reference !== $scannerReference

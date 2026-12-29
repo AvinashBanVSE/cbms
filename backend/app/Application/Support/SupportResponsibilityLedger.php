@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
+use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use JsonException;
@@ -37,9 +39,8 @@ final readonly class SupportResponsibilityLedger
         $this->requireIdempotencyKey($idempotencyKey);
         $this->requireReason($reason);
         $ticketRow = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first();
-        if ($ticketRow === null || ! is_numeric($ticketRow->revision ?? null)
-            || (int) $ticketRow->revision !== $ticketRevision
-            || ! in_array($ticketRow->state, [
+        if ($ticketRow === null || DatabaseRow::integer($ticketRow, 'revision') !== $ticketRevision
+            || ! in_array(DatabaseRow::string($ticketRow, 'state'), [
                 SupportTicketState::Submitted->value, SupportTicketState::InProgress->value,
                 SupportTicketState::AwaitingCustomer->value, SupportTicketState::AwaitingExternal->value,
             ], true)) {
@@ -48,10 +49,13 @@ final readonly class SupportResponsibilityLedger
         $existing = DB::table('support_ticket_responsibilities')->where('idempotency_key', $idempotencyKey)
             ->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->id !== $responsibility->value || $existing->ticket_id !== $ticket->value
-                || (int) $existing->ticket_revision !== $ticketRevision || $existing->assignment_reference !== $assignmentReference
-                || $existing->desk_reference !== $deskReference || $existing->queue_reference !== $queueReference
-                || $existing->agent_reference !== $agentReference) {
+            if (DatabaseRow::string($existing, 'id') !== $responsibility->value
+                || DatabaseRow::string($existing, 'ticket_id') !== $ticket->value
+                || DatabaseRow::integer($existing, 'ticket_revision') !== $ticketRevision
+                || DatabaseRow::string($existing, 'assignment_reference') !== $assignmentReference
+                || DatabaseRow::string($existing, 'desk_reference') !== $deskReference
+                || DatabaseRow::string($existing, 'queue_reference') !== $queueReference
+                || DatabaseRow::nullableString($existing, 'agent_reference') !== $agentReference) {
                 throw new InvalidArgumentException('Support assignment idempotency binding conflicts.');
             }
 
@@ -63,14 +67,16 @@ final readonly class SupportResponsibilityLedger
         }
         $current = DB::table('support_ticket_responsibilities')->where('ticket_id', $ticket->value)
             ->whereNull('ended_at')->lockForUpdate()->first();
-        if ($current !== null && $current->desk_reference === $deskReference
-            && $current->queue_reference === $queueReference && $current->agent_reference === $agentReference) {
+        if ($current !== null && DatabaseRow::string($current, 'desk_reference') === $deskReference
+            && DatabaseRow::string($current, 'queue_reference') === $queueReference
+            && DatabaseRow::nullableString($current, 'agent_reference') === $agentReference) {
             throw new InvalidArgumentException('Support assignment is already current.');
         }
         $now = now();
         if ($current !== null) {
-            $this->history((string) $current->id, 2, 'ended', $actor, $reason, $this->snapshotRow($current, $now));
-            DB::table('support_ticket_responsibilities')->where('id', $current->id)->update(['ended_at' => $now]);
+            $currentId = DatabaseRow::string($current, 'id');
+            $this->history($currentId, 2, 'ended', $actor, $reason, $this->snapshotRow($current, $now));
+            DB::table('support_ticket_responsibilities')->where('id', $currentId)->update(['ended_at' => $now]);
         }
         DB::table('support_ticket_responsibilities')->insert([
             'id' => $responsibility->value, 'ticket_id' => $ticket->value, 'ticket_revision' => $ticketRevision,
@@ -95,27 +101,32 @@ final readonly class SupportResponsibilityLedger
         $this->requireTransaction();
         $row = DB::table('support_ticket_responsibilities')->where('ticket_id', $ticket->value)
             ->whereNull('ended_at')->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->ticket_revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Current support responsibility is unavailable.');
         }
 
         return [
             'record_family' => 'support', 'record_type' => 'support_ticket_responsibility',
-            'record_id' => (string) $row->id, 'ticket_id' => (string) $row->ticket_id,
-            'ticket_revision' => (int) $row->ticket_revision, 'desk_reference' => (string) $row->desk_reference,
-            'queue_reference' => (string) $row->queue_reference, 'agent_reference' => $row->agent_reference,
+            'record_id' => DatabaseRow::string($row, 'id'), 'ticket_id' => DatabaseRow::string($row, 'ticket_id'),
+            'ticket_revision' => DatabaseRow::integer($row, 'ticket_revision'),
+            'desk_reference' => DatabaseRow::string($row, 'desk_reference'),
+            'queue_reference' => DatabaseRow::string($row, 'queue_reference'),
+            'agent_reference' => DatabaseRow::nullableString($row, 'agent_reference'),
         ];
     }
 
     /** @return array<string,string|int|null> */
-    private function snapshotRow(object $row, mixed $endedAt): array
+    private function snapshotRow(object $row, DateTimeInterface|string $endedAt): array
     {
         return [
-            'id' => (string) $row->id, 'ticket_id' => (string) $row->ticket_id,
-            'ticket_revision' => (int) $row->ticket_revision, 'assignment_reference' => (string) $row->assignment_reference,
-            'desk_reference' => (string) $row->desk_reference, 'queue_reference' => (string) $row->queue_reference,
-            'agent_reference' => $row->agent_reference, 'started_at' => (string) $row->started_at,
-            'ended_at' => $endedAt instanceof \DateTimeInterface ? $endedAt->format(DATE_ATOM) : (string) $endedAt,
+            'id' => DatabaseRow::string($row, 'id'), 'ticket_id' => DatabaseRow::string($row, 'ticket_id'),
+            'ticket_revision' => DatabaseRow::integer($row, 'ticket_revision'),
+            'assignment_reference' => DatabaseRow::string($row, 'assignment_reference'),
+            'desk_reference' => DatabaseRow::string($row, 'desk_reference'),
+            'queue_reference' => DatabaseRow::string($row, 'queue_reference'),
+            'agent_reference' => DatabaseRow::nullableString($row, 'agent_reference'),
+            'started_at' => DatabaseRow::string($row, 'started_at'),
+            'ended_at' => $endedAt instanceof DateTimeInterface ? $endedAt->format(DATE_ATOM) : $endedAt,
         ];
     }
 

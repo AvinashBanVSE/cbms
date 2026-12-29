@@ -198,6 +198,7 @@ final readonly class CommercialPurchasedAddonStore
         $terms = $this->decodeTerms($this->stringValue($this->rowValue($row, 'accepted_terms'), 'Purchased add-on terms'));
         $effectiveUntil = $this->rowValue($row, 'effective_until');
         $independentService = $this->rowValue($row, 'independent_service_reference');
+
         return new CommercialPurchasedAddonDefinition(
             CommercialAddonType::from($this->stringValue($this->rowValue($row, 'addon_type'), 'Purchased add-on type')),
             $this->stringValue($this->rowValue($row, 'subject_reference'), 'Purchased add-on subject'),

@@ -52,7 +52,7 @@ final readonly class NotificationPolicyConfiguration
         ];
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     public static function fromArray(array $value): self
     {
         if (! is_string($value['event_definition_id'] ?? null)
@@ -78,7 +78,7 @@ final readonly class NotificationPolicyConfiguration
     /** @param array<string,mixed> $value */
     private function validateApplicability(array $value): void
     {
-        if (array_is_list($value) || ! is_string($value['mode'] ?? null)
+        if (! is_string($value['mode'] ?? null)
             || ! in_array($value['mode'], ['self', 'selected_entities', 'current_snapshot', 'current_future_dynamic'], true)
             || $this->containsProtectedKey($value)) {
             throw new InvalidArgumentException('Notification policy applicability is unavailable.');
@@ -123,7 +123,15 @@ final readonly class NotificationPolicyConfiguration
             throw new InvalidArgumentException('Notification policy configuration is unavailable.');
         }
 
-        return $value;
+        $result = [];
+        foreach ($value as $key => $nested) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Notification policy configuration is unavailable.');
+            }
+            $result[$key] = $nested;
+        }
+
+        return $result;
     }
 
     private static function integer(mixed $value): int

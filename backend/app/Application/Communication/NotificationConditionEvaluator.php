@@ -18,13 +18,14 @@ final class NotificationConditionEvaluator
         string $purpose,
         array $facts,
     ): NotificationConditionEvaluationResult {
+        $condition = self::map($condition);
         NotificationConditionExpression::validateAgainstEvent($condition, $event, $purpose);
         $event->validateConditionFacts($purpose, $facts);
         if ($condition['mode'] === 'unconditional') {
             return NotificationConditionEvaluationResult::Matched;
         }
 
-        return $this->evaluateNode($condition['expression'], $facts, $event);
+        return $this->evaluateNode(self::map($condition['expression']), $facts, $event);
     }
 
     /** @param array<string,mixed> $node
@@ -35,10 +36,12 @@ final class NotificationConditionEvaluator
         array $facts,
         NotificationEventDefinitionContract $event,
     ): NotificationConditionEvaluationResult {
-        return match ($node['type']) {
+        $type = self::stringValue($node['type'] ?? null);
+
+        return match ($type) {
             'predicate' => $this->evaluatePredicate($node, $facts, $event),
             'group' => $this->evaluateGroup($node, $facts, $event),
-            'not' => $this->negate($this->evaluateNode($node['child'], $facts, $event)),
+            'not' => $this->negate($this->evaluateNode(self::map($node['child'] ?? null), $facts, $event)),
             default => throw new InvalidArgumentException('Notification policy condition node is unavailable.'),
         };
     }
@@ -51,8 +54,8 @@ final class NotificationConditionEvaluator
         array $facts,
         NotificationEventDefinitionContract $event,
     ): NotificationConditionEvaluationResult {
-        $field = $node['field'];
-        $operator = $node['operator'];
+        $field = self::stringValue($node['field'] ?? null);
+        $operator = self::stringValue($node['operator'] ?? null);
         $present = array_key_exists($field, $facts);
         if ($operator === 'is_missing') {
             return $present ? NotificationConditionEvaluationResult::NotMatched : NotificationConditionEvaluationResult::Matched;
@@ -87,10 +90,10 @@ final class NotificationConditionEvaluator
         array $facts,
         NotificationEventDefinitionContract $event,
     ): NotificationConditionEvaluationResult {
-        $results = array_map(
-            fn (array $child): NotificationConditionEvaluationResult => $this->evaluateNode($child, $facts, $event),
-            $node['children'],
-        );
+        $results = [];
+        foreach (self::maps($node['children'] ?? null) as $child) {
+            $results[] = $this->evaluateNode($child, $facts, $event);
+        }
         if ($node['operator'] === 'AND') {
             if (in_array(NotificationConditionEvaluationResult::NotMatched, $results, true)) {
                 return NotificationConditionEvaluationResult::NotMatched;
@@ -124,7 +127,7 @@ final class NotificationConditionEvaluator
     {
         if (in_array($operator, ['in', 'not_in'], true)) {
             $matched = false;
-            foreach ($expected as $candidate) {
+            foreach (self::list($expected) as $candidate) {
                 if ($this->sameValue($actual, $candidate, $type)) {
                     $matched = true;
                     break;
@@ -152,7 +155,7 @@ final class NotificationConditionEvaluator
     private function sameValue(mixed $actual, mixed $expected, string $type): bool
     {
         if (in_array($type, ['decimal', 'monetary'], true)) {
-            return $this->decimalCompare((string) $actual, (string) $expected) === 0;
+            return $this->decimalCompare(self::decimalString($actual), self::decimalString($expected)) === 0;
         }
 
         return $actual === $expected;
@@ -161,7 +164,7 @@ final class NotificationConditionEvaluator
     private function orderedCompare(mixed $actual, mixed $expected, string $type): int
     {
         if (in_array($type, ['decimal', 'monetary'], true)) {
-            return $this->decimalCompare((string) $actual, (string) $expected);
+            return $this->decimalCompare(self::decimalString($actual), self::decimalString($expected));
         }
 
         return $actual <=> $expected;
@@ -197,5 +200,62 @@ final class NotificationConditionEvaluator
         [$integer, $fraction] = array_pad(explode('.', $normalized, 2), 2, '');
 
         return [$negative && $integer !== '0' && trim($fraction, '0') !== '', $integer, rtrim($fraction, '0')];
+    }
+
+    /** @return array<string,mixed> */
+    private static function map(mixed $value): array
+    {
+        if (! is_array($value) || array_is_list($value)) {
+            throw new InvalidArgumentException('Notification policy condition map is unavailable.');
+        }
+        $result = [];
+        foreach ($value as $key => $nested) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Notification policy condition map is unavailable.');
+            }
+            $result[$key] = $nested;
+        }
+
+        return $result;
+    }
+
+    /** @return list<mixed> */
+    private static function list(mixed $value): array
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            throw new InvalidArgumentException('Notification policy condition list is unavailable.');
+        }
+
+        return $value;
+    }
+
+    /** @return list<array<string,mixed>> */
+    private static function maps(mixed $value): array
+    {
+        $items = self::list($value);
+        $result = [];
+        foreach ($items as $item) {
+            $result[] = self::map($item);
+        }
+
+        return $result;
+    }
+
+    private static function stringValue(mixed $value): string
+    {
+        if (! is_string($value)) {
+            throw new InvalidArgumentException('Notification policy condition value is unavailable.');
+        }
+
+        return $value;
+    }
+
+    private static function decimalString(mixed $value): string
+    {
+        if (is_int($value) || is_string($value)) {
+            return (string) $value;
+        }
+
+        throw new InvalidArgumentException('Notification policy condition decimal is unavailable.');
     }
 }

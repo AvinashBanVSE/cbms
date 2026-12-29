@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Support;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -55,16 +56,20 @@ final readonly class SupportCommunicationMandateLedger
         $existing = DB::table('support_communication_mandates')->where('idempotency_key', $idempotencyKey)
             ->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->id !== $mandate->value || $existing->ticket_id !== $ticket->value
-                || $existing->provider_reference !== $providerReference || $existing->context_reference !== $contextReference
-                || $existing->operation_reference !== $operationReference || $existing->purpose !== $purpose
-                || $existing->authorized_actor_reference !== $authorizedActorReference
-                || $existing->sender_identity_reference !== $senderIdentityReference
-                || $existing->content_template_reference !== $contentTemplateReference
-                || $existing->authorization_reference !== $authorizationReference
-                || ! CarbonImmutable::parse((string) $existing->valid_from)->equalTo(CarbonImmutable::instance($validFrom))
-                || ! CarbonImmutable::parse((string) $existing->valid_until)->equalTo(CarbonImmutable::instance($validUntil))
-                || $existing->actor_reference !== $actor->value || $existing->reason !== $reason) {
+            if (DatabaseRow::string($existing, 'id') !== $mandate->value
+                || DatabaseRow::string($existing, 'ticket_id') !== $ticket->value
+                || DatabaseRow::string($existing, 'provider_reference') !== $providerReference
+                || DatabaseRow::string($existing, 'context_reference') !== $contextReference
+                || DatabaseRow::string($existing, 'operation_reference') !== $operationReference
+                || DatabaseRow::string($existing, 'purpose') !== $purpose
+                || DatabaseRow::string($existing, 'authorized_actor_reference') !== $authorizedActorReference
+                || DatabaseRow::string($existing, 'sender_identity_reference') !== $senderIdentityReference
+                || DatabaseRow::string($existing, 'content_template_reference') !== $contentTemplateReference
+                || DatabaseRow::string($existing, 'authorization_reference') !== $authorizationReference
+                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'valid_from'))->equalTo(CarbonImmutable::instance($validFrom))
+                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'valid_until'))->equalTo(CarbonImmutable::instance($validUntil))
+                || DatabaseRow::string($existing, 'actor_reference') !== $actor->value
+                || DatabaseRow::string($existing, 'reason') !== $reason) {
                 throw new InvalidArgumentException('Support communication mandate idempotency binding conflicts.');
             }
 
@@ -102,22 +107,24 @@ final readonly class SupportCommunicationMandateLedger
         $this->requireReason($reason);
         $row = DB::table('support_communication_mandates')->where('id', $mandate->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Support communication mandate is unavailable or stale.');
         }
-        if ($row->revoked_at !== null) {
+        if (DatabaseRow::value($row, 'revoked_at') !== null) {
             throw new InvalidArgumentException('Support communication mandate is already revoked.');
         }
         $revision = $expectedRevision + 1;
         $now = now();
-        $this->history((string) $row->id, $revision, 'revoked', $actor, $reason,
-            $this->snapshotData((string) $row->id, (string) $row->ticket_id,
-                (string) $row->provider_reference, (string) $row->context_reference,
-                (string) $row->operation_reference, (string) $row->purpose,
-                (string) $row->authorized_actor_reference, (string) $row->sender_identity_reference,
-                (string) $row->content_template_reference, (string) $row->authorization_reference,
-                CarbonImmutable::parse((string) $row->valid_from), CarbonImmutable::parse((string) $row->valid_until), $now, $revision));
-        DB::table('support_communication_mandates')->where('id', $row->id)->update([
+        $rowId = DatabaseRow::string($row, 'id');
+        $this->history($rowId, $revision, 'revoked', $actor, $reason,
+            $this->snapshotData($rowId, DatabaseRow::string($row, 'ticket_id'),
+                DatabaseRow::string($row, 'provider_reference'), DatabaseRow::string($row, 'context_reference'),
+                DatabaseRow::string($row, 'operation_reference'), DatabaseRow::string($row, 'purpose'),
+                DatabaseRow::string($row, 'authorized_actor_reference'), DatabaseRow::string($row, 'sender_identity_reference'),
+                DatabaseRow::string($row, 'content_template_reference'), DatabaseRow::string($row, 'authorization_reference'),
+                CarbonImmutable::parse(DatabaseRow::string($row, 'valid_from')),
+                CarbonImmutable::parse(DatabaseRow::string($row, 'valid_until')), $now, $revision));
+        DB::table('support_communication_mandates')->where('id', $rowId)->update([
             'revoked_at' => $now, 'revision' => $revision,
             'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => $now,
         ]);
@@ -135,22 +142,28 @@ final readonly class SupportCommunicationMandateLedger
         $row = DB::table('support_communication_mandates')->where('id', $mandate->value)
             ->lockForUpdate()->first();
         $observedAt = CarbonImmutable::instance($at ?? CarbonImmutable::now());
-        if ($row === null || $row->ticket_id !== $ticket->value || $row->provider_reference !== $providerReference
-            || $row->context_reference !== $contextReference || $row->operation_reference !== $operationReference
-            || $row->purpose !== $purpose || $row->sender_identity_reference !== $senderIdentityReference
-            || $row->content_template_reference !== $contentTemplateReference || $row->revoked_at !== null
-            || $observedAt->lessThan(CarbonImmutable::parse((string) $row->valid_from))
-            || $observedAt->greaterThanOrEqualTo(CarbonImmutable::parse((string) $row->valid_until))) {
+        if ($row === null || DatabaseRow::string($row, 'ticket_id') !== $ticket->value
+            || DatabaseRow::string($row, 'provider_reference') !== $providerReference
+            || DatabaseRow::string($row, 'context_reference') !== $contextReference
+            || DatabaseRow::string($row, 'operation_reference') !== $operationReference
+            || DatabaseRow::string($row, 'purpose') !== $purpose
+            || DatabaseRow::string($row, 'sender_identity_reference') !== $senderIdentityReference
+            || DatabaseRow::string($row, 'content_template_reference') !== $contentTemplateReference
+            || DatabaseRow::value($row, 'revoked_at') !== null
+            || $observedAt->lessThan(CarbonImmutable::parse(DatabaseRow::string($row, 'valid_from')))
+            || $observedAt->greaterThanOrEqualTo(CarbonImmutable::parse(DatabaseRow::string($row, 'valid_until')))) {
             throw new InvalidArgumentException('Support communication mandate is unavailable, expired or revoked.');
         }
 
-        return $this->snapshotData((string) $row->id, (string) $row->ticket_id,
-            (string) $row->provider_reference, (string) $row->context_reference,
-            (string) $row->operation_reference, (string) $row->purpose,
-            (string) $row->authorized_actor_reference, (string) $row->sender_identity_reference,
-            (string) $row->content_template_reference, (string) $row->authorization_reference,
-            CarbonImmutable::parse((string) $row->valid_from), CarbonImmutable::parse((string) $row->valid_until),
-            $row->revoked_at === null ? null : CarbonImmutable::parse((string) $row->revoked_at), (int) $row->revision);
+        return $this->snapshotData(DatabaseRow::string($row, 'id'), DatabaseRow::string($row, 'ticket_id'),
+            DatabaseRow::string($row, 'provider_reference'), DatabaseRow::string($row, 'context_reference'),
+            DatabaseRow::string($row, 'operation_reference'), DatabaseRow::string($row, 'purpose'),
+            DatabaseRow::string($row, 'authorized_actor_reference'), DatabaseRow::string($row, 'sender_identity_reference'),
+            DatabaseRow::string($row, 'content_template_reference'), DatabaseRow::string($row, 'authorization_reference'),
+            CarbonImmutable::parse(DatabaseRow::string($row, 'valid_from')),
+            CarbonImmutable::parse(DatabaseRow::string($row, 'valid_until')),
+            ($revokedAt = DatabaseRow::nullableString($row, 'revoked_at')) === null ? null : CarbonImmutable::parse($revokedAt),
+            DatabaseRow::integer($row, 'revision'));
     }
 
     /** @return array<string,string|int|null> */
@@ -158,17 +171,19 @@ final readonly class SupportCommunicationMandateLedger
     {
         $this->requireTransaction();
         $row = DB::table('support_communication_mandates')->where('id', $mandate->value)->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)) {
+        if ($row === null) {
             throw new InvalidArgumentException('Support communication mandate is unavailable.');
         }
 
-        return $this->snapshotData((string) $row->id, (string) $row->ticket_id,
-            (string) $row->provider_reference, (string) $row->context_reference,
-            (string) $row->operation_reference, (string) $row->purpose,
-            (string) $row->authorized_actor_reference, (string) $row->sender_identity_reference,
-            (string) $row->content_template_reference, (string) $row->authorization_reference,
-            CarbonImmutable::parse((string) $row->valid_from), CarbonImmutable::parse((string) $row->valid_until),
-            $row->revoked_at === null ? null : CarbonImmutable::parse((string) $row->revoked_at), (int) $row->revision);
+        return $this->snapshotData(DatabaseRow::string($row, 'id'), DatabaseRow::string($row, 'ticket_id'),
+            DatabaseRow::string($row, 'provider_reference'), DatabaseRow::string($row, 'context_reference'),
+            DatabaseRow::string($row, 'operation_reference'), DatabaseRow::string($row, 'purpose'),
+            DatabaseRow::string($row, 'authorized_actor_reference'), DatabaseRow::string($row, 'sender_identity_reference'),
+            DatabaseRow::string($row, 'content_template_reference'), DatabaseRow::string($row, 'authorization_reference'),
+            CarbonImmutable::parse(DatabaseRow::string($row, 'valid_from')),
+            CarbonImmutable::parse(DatabaseRow::string($row, 'valid_until')),
+            ($revokedAt = DatabaseRow::nullableString($row, 'revoked_at')) === null ? null : CarbonImmutable::parse($revokedAt),
+            DatabaseRow::integer($row, 'revision'));
     }
 
     /** @return array<string,string|int|null> */

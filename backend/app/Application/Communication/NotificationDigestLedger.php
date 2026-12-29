@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -35,12 +36,12 @@ final class NotificationDigestLedger
         $existing = DB::table('communication_notification_digest_collections')
             ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->id !== $collection->value || $existing->occurrence_id !== $occurrence->value
-                || $existing->source_intent_id !== $intent->value
-                || $existing->policy_version_id !== $policyVersion->value
-                || $existing->recipient_reference !== $recipientReference
-                || ! CarbonImmutable::parse((string) $existing->window_start)->equalTo($windowStart)
-                || ! CarbonImmutable::parse((string) $existing->window_end)->equalTo($windowEnd)) {
+            if (DatabaseRow::string($existing, 'id') !== $collection->value || DatabaseRow::string($existing, 'occurrence_id') !== $occurrence->value
+                || DatabaseRow::string($existing, 'source_intent_id') !== $intent->value
+                || DatabaseRow::string($existing, 'policy_version_id') !== $policyVersion->value
+                || DatabaseRow::string($existing, 'recipient_reference') !== $recipientReference
+                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'window_start'))->equalTo($windowStart)
+                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'window_end'))->equalTo($windowEnd)) {
                 throw new InvalidArgumentException('Notification digest idempotency binding conflicts.');
             }
 
@@ -82,15 +83,15 @@ final class NotificationDigestLedger
         $this->requireReason($reason);
         $row = DB::table('communication_notification_digest_collections')->where('id', $collection->value)
             ->lockForUpdate()->first();
-        if ($row === null || $row->state !== NotificationDigestCollectionState::Open->value) {
+        if ($row === null || DatabaseRow::string($row, 'state') !== NotificationDigestCollectionState::Open->value) {
             throw new InvalidArgumentException('Open notification digest collection is unavailable.');
         }
         $existing = DB::table('communication_notification_digest_items')
             ->where('collection_id', $collection->value)->where('membership_key', $membershipKey)
             ->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->event_occurrence_id !== $eventOccurrence->value
-                || $existing->item_reference !== $itemReference) {
+            if (DatabaseRow::string($existing, 'event_occurrence_id') !== $eventOccurrence->value
+                || DatabaseRow::string($existing, 'item_reference') !== $itemReference) {
                 throw new InvalidArgumentException('Notification digest membership conflicts.');
             }
 
@@ -135,22 +136,28 @@ final class NotificationDigestLedger
         $this->requireReason($reason);
         $row = DB::table('communication_notification_digest_collections')->where('id', $collection->value)
             ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null)
-            || (int) $row->revision !== $expectedRevision) {
+        if ($row === null || DatabaseRow::integer($row, 'revision') !== $expectedRevision) {
             throw new InvalidArgumentException('Notification digest collection is unavailable or stale.');
         }
-        $current = NotificationDigestCollectionState::from((string) $row->state);
+        $rowId = DatabaseRow::string($row, 'id');
+        $rowOccurrence = DatabaseRow::string($row, 'occurrence_id');
+        $rowIntent = DatabaseRow::string($row, 'source_intent_id');
+        $rowPolicyVersion = DatabaseRow::string($row, 'policy_version_id');
+        $rowRecipient = DatabaseRow::string($row, 'recipient_reference');
+        $rowWindowStart = DatabaseRow::string($row, 'window_start');
+        $rowWindowEnd = DatabaseRow::string($row, 'window_end');
+        $current = NotificationDigestCollectionState::from(DatabaseRow::string($row, 'state'));
         if (! $current->allowsTransitionTo($next)) {
             throw new InvalidArgumentException('Notification digest collection transition is unavailable.');
         }
         $revision = $expectedRevision + 1;
-        $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            ['id' => $row->id, 'occurrence_id' => $row->occurrence_id,
-                'source_intent_id' => $row->source_intent_id,
-                'policy_version_id' => $row->policy_version_id, 'recipient_reference' => $row->recipient_reference,
-                'window_start' => (string) $row->window_start, 'window_end' => (string) $row->window_end,
+        $this->history($rowId, $revision, $current->value, $next->value, $actor, $reason,
+            ['id' => $rowId, 'occurrence_id' => $rowOccurrence,
+                'source_intent_id' => $rowIntent,
+                'policy_version_id' => $rowPolicyVersion, 'recipient_reference' => $rowRecipient,
+                'window_start' => $rowWindowStart, 'window_end' => $rowWindowEnd,
                 'state' => $next->value, 'revision' => $revision]);
-        DB::table('communication_notification_digest_collections')->where('id', $row->id)->update([
+        DB::table('communication_notification_digest_collections')->where('id', $rowId)->update([
             'state' => $next->value, 'revision' => $revision, 'actor_reference' => $actor->value,
             'reason' => $reason, 'updated_at' => now(),
         ]);
@@ -163,8 +170,8 @@ final class NotificationDigestLedger
     {
         $row = DB::table('communication_notification_intents')->where('id', $intent->value)
             ->lockForUpdate()->first();
-        if ($row === null || $row->state !== NotificationIntentState::Processing->value
-            || $row->occurrence_id !== $occurrence->value || $row->policy_version_id !== $policyVersion->value) {
+        if ($row === null || DatabaseRow::string($row, 'state') !== NotificationIntentState::Processing->value
+            || DatabaseRow::string($row, 'occurrence_id') !== $occurrence->value || DatabaseRow::string($row, 'policy_version_id') !== $policyVersion->value) {
             throw new InvalidArgumentException('Processing notification intent binding is unavailable for digest collection.');
         }
     }

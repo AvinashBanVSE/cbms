@@ -134,11 +134,9 @@ final readonly class CommercialCapacityReservation
         } catch (JsonException $exception) {
             throw new InvalidArgumentException('Commercial capacity definition is unavailable.', previous: $exception);
         }
-        if (! is_array($decodedCapacity)) {
-            throw new InvalidArgumentException('Commercial capacity definition is unavailable.');
-        }
 
-        return CommercialCapacityDefinition::fromArray($decodedCapacity);
+        return CommercialCapacityDefinition::fromArray($this->mapValue($decodedCapacity,
+            'Commercial capacity definition'));
     }
 
     private function assertCurrentTerm(object $row): void
@@ -188,5 +186,22 @@ final readonly class CommercialCapacityReservation
         }
 
         return 0;
+    }
+
+    /** @return array<string,mixed> */
+    private function mapValue(mixed $value, string $label): array
+    {
+        if (! is_array($value)) {
+            throw new InvalidArgumentException($label.' is unavailable.');
+        }
+        $result = [];
+        foreach ($value as $key => $item) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException($label.' is unavailable.');
+            }
+            $result[$key] = $item;
+        }
+
+        return $result;
     }
 }
