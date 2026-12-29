@@ -112,6 +112,22 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         self::assertSame(1, DB::table('commercial_catalogue_history')->where('version_id', $version->value)->count());
     }
 
+    public function test_registers_named_capacity_contract_without_assigning_a_limit_or_grant(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Capacity, 'storage.unified', 1,
+            [
+                'kind' => 'storage.unified', 'measurement_reference' => 'storage.logical.aggregate',
+                'reservation_reference' => 'storage.capacity.reservation', 'restriction_references' => ['storage.fail.closed'],
+            ],
+        ), $actor, 'register named capacity contract');
+
+        self::assertSame('draft', DB::table('commercial_catalogue_versions')->where('id', $version->value)->value('state'));
+        self::assertSame(1, DB::table('commercial_catalogue_history')->where('version_id', $version->value)->count());
+    }
+
     public function test_product_and_price_book_reject_unsupported_or_ambiguous_configuration(): void
     {
         try {
@@ -159,6 +175,16 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             self::fail('An unsupported commercial policy model was accepted.');
         } catch (InvalidArgumentException $exception) {
             self::assertStringContainsString('model', strtolower($exception->getMessage()));
+        }
+
+        try {
+            new CommercialCatalogueDefinition(CommercialCatalogueRecordType::Capacity, 'invalid.capacity', 1, [
+                'kind' => 'arbitrary.capacity', 'measurement_reference' => 'storage.logical.aggregate',
+                'reservation_reference' => 'storage.capacity.reservation', 'restriction_references' => [],
+            ]);
+            self::fail('An unsupported capacity kind was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('kind', strtolower($exception->getMessage()));
         }
     }
 

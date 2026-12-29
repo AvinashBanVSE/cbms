@@ -43,6 +43,9 @@ final readonly class CommercialCatalogueDefinition
         if ($recordType === CommercialCatalogueRecordType::CommercialPolicy) {
             CommercialPolicyDefinition::fromArray($definition);
         }
+        if ($recordType === CommercialCatalogueRecordType::Capacity) {
+            CommercialCapacityDefinition::fromArray($definition);
+        }
         if ($recordType === CommercialCatalogueRecordType::AddonType) {
             $addonType = $definition['addon_type'] ?? null;
             if (! is_string($addonType) || CommercialAddonType::tryFrom($addonType) === null) {
