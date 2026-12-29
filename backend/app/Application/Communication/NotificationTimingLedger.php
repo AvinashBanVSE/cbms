@@ -31,7 +31,11 @@ final class NotificationTimingLedger
         $existing = DB::table('communication_notification_schedule_occurrences')
             ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
         if ($existing !== null) {
-            if ($existing->id !== $occurrence->value || $existing->policy_version_id !== $policyVersion->value) {
+            if ($existing->id !== $occurrence->value || $existing->policy_version_id !== $policyVersion->value
+                || ! CarbonImmutable::parse((string) $existing->scheduled_for)->equalTo($scheduledFor)
+                || ! (($existing->valid_until === null && $validUntil === null)
+                    || ($existing->valid_until !== null && $validUntil !== null
+                        && CarbonImmutable::parse((string) $existing->valid_until)->equalTo($validUntil)))) {
                 throw new InvalidArgumentException('Notification occurrence idempotency binding conflicts.');
             }
 

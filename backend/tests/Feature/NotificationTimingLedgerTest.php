@@ -26,11 +26,13 @@ final class NotificationTimingLedgerTest extends TestCase
         $policy = CanonicalIdentifier::generate();
         $worker = CanonicalIdentifier::generate();
         DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker): void {
+            $scheduledFor = CarbonImmutable::now()->subMinute();
+            $validUntil = CarbonImmutable::now()->addHour();
             $ledger->materializeOccurrence($occurrence, $policy, 'schedule-key-1',
-                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                $scheduledFor, $validUntil, $worker,
                 'materialize schedule occurrence');
             $ledger->materializeOccurrence($occurrence, $policy, 'schedule-key-1',
-                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                $scheduledFor, $validUntil, $worker,
                 'replay schedule occurrence');
             self::assertSame(2, $ledger->claimOccurrence($occurrence, $worker,
                 CarbonImmutable::now()->addMinute(), 'claim schedule occurrence'));
@@ -46,6 +48,24 @@ final class NotificationTimingLedgerTest extends TestCase
                 ->where('id', $occurrence->value)->count());
             self::assertSame(1, DB::table('communication_notification_intents')
                 ->where('id', $intent->value)->count());
+        });
+    }
+
+    public function test_occurrence_replay_rejects_a_changed_schedule_boundary(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $policy, $actor): void {
+            $scheduledFor = CarbonImmutable::now()->addMinute();
+            $validUntil = CarbonImmutable::now()->addHour();
+            $ledger->materializeOccurrence($occurrence, $policy, 'schedule-boundary-key',
+                $scheduledFor, $validUntil, $actor, 'materialize schedule boundary');
+            $ledger->materializeOccurrence($occurrence, $policy, 'schedule-boundary-key',
+                $scheduledFor->addMinute(), $validUntil, $actor, 'reject changed schedule boundary');
         });
     }
 
