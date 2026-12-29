@@ -52,6 +52,11 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
             'fingerprint' => hash('sha256', 'security-projector'), 'status' => 'committed',
             'outcome_key' => 'committed', 'created_at' => now(), 'completed_at' => now(),
         ]);
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attempt->value,
+            'owner' => 'security', 'event' => 'security.login', 'actor_key' => $actor->value,
+            'context_key' => $account->value, 'facts' => '{}', 'occurred_at' => now(),
+        ]);
         DB::table('durable_outbox')->insert([
             'id' => $outbox->value, 'attempt_id' => $attempt->value, 'owner' => 'security',
             'event' => SecurityEventContracts::LOGIN_SUCCEEDED,
@@ -86,6 +91,11 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
             'fingerprint' => hash('sha256', 'security-projector-draft'), 'status' => 'committed',
             'outcome_key' => 'committed', 'created_at' => now(), 'completed_at' => now(),
         ]);
+        DB::table('mandatory_audit')->insert([
+            'id' => CanonicalIdentifier::generate()->value, 'attempt_id' => $attempt->value,
+            'owner' => 'security', 'event' => 'security.login', 'actor_key' => $actor->value,
+            'context_key' => $account->value, 'facts' => '{}', 'occurred_at' => now(),
+        ]);
         DB::table('durable_outbox')->insert([
             'id' => $outbox->value, 'attempt_id' => $attempt->value, 'owner' => 'security',
             'event' => SecurityEventContracts::LOGIN_SUCCEEDED,
@@ -96,5 +106,31 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
         $this->expectException(InvalidArgumentException::class);
         (new SecurityNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this)))
             ->project($outbox, $actor, 'reject draft event projection');
+    }
+
+    public function test_projection_fails_closed_when_the_security_attempt_is_not_committed(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $attempt = CanonicalIdentifier::generate();
+        $outbox = CanonicalIdentifier::generate();
+        DB::table('execution_attempts')->insert([
+            'id' => $attempt->value, 'owner' => 'security', 'operation' => 'security.login',
+            'context_key' => $account->value, 'request_key' => 'security-projector-request-pending',
+            'fingerprint' => hash('sha256', 'security-projector-pending'), 'status' => 'pending',
+            'outcome_key' => null, 'created_at' => now(), 'completed_at' => null,
+        ]);
+        DB::table('durable_outbox')->insert([
+            'id' => $outbox->value, 'attempt_id' => $attempt->value, 'owner' => 'security',
+            'event' => SecurityEventContracts::LOGIN_SUCCEEDED,
+            'payload' => json_encode(['account' => $account->value, 'session' => CanonicalIdentifier::generate()->value,
+                'client' => 'web'], JSON_THROW_ON_ERROR),
+            'created_at' => '2027-01-03T10:00:00Z',
+        ]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Security notification outbox commit is unavailable.');
+        (new SecurityNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this)))
+            ->project($outbox, $actor, 'reject pending security event projection');
     }
 }

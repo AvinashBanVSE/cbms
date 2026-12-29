@@ -26,6 +26,15 @@ final readonly class SecurityNotificationEventOccurrenceProjector
                 throw new InvalidArgumentException('Security notification outbox event is unavailable.');
             }
             $context = $this->context($row->event, $row->payload);
+            $attempt = DB::table('execution_attempts')->where('id', $row->attempt_id)->lockForUpdate()
+                ->first(['owner', 'operation', 'context_key', 'status']);
+            if ($attempt === null || $attempt->owner !== 'security' || $attempt->operation !== $row->event
+                || $attempt->context_key !== $context['account'] || $attempt->status !== 'committed'
+                || DB::table('mandatory_audit')->where('attempt_id', $row->attempt_id)
+                    ->where('owner', 'security')->where('event', $row->event)
+                    ->where('context_key', $context['account'])->count() !== 1) {
+                throw new InvalidArgumentException('Security notification outbox commit is unavailable.');
+            }
             $definition = DB::table('communication_event_definitions')->where('code', $row->event)
                 ->lockForUpdate()->first(['id', 'revision', 'state']);
             if ($definition === null || ! is_string($definition->id ?? null) || ! is_numeric($definition->revision ?? null)
