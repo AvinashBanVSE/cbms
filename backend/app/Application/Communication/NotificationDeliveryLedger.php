@@ -204,13 +204,13 @@ final class NotificationDeliveryLedger
     ): int {
         $this->requireTransaction();
         $this->requireReason($reason);
-        $row = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
-            ->lockForUpdate()->first();
-        if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
-            || $row->state !== NotificationDeliveryAttemptState::Prepared->value) {
+        $attemptReference = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
+            ->first(['delivery_id']);
+        if ($attemptReference === null) {
             throw new InvalidArgumentException('Prepared notification attempt is unavailable or stale.');
         }
-        $delivery = DB::table('communication_notification_deliveries')->where('id', $row->delivery_id)
+        // Keep delivery -> attempt lock order consistent with retry and terminal transitions.
+        $delivery = DB::table('communication_notification_deliveries')->where('id', $attemptReference->delivery_id)
             ->lockForUpdate()->first();
         if ($delivery === null || $delivery->state !== NotificationDeliveryState::Processing->value
             || ! is_string($delivery->claimed_by ?? null) || $delivery->claimed_by === ''
@@ -219,6 +219,13 @@ final class NotificationDeliveryLedger
             || ($delivery->valid_until !== null
                 && CarbonImmutable::parse((string) $delivery->valid_until)->lessThanOrEqualTo(CarbonImmutable::now()))) {
             throw new InvalidArgumentException('Processing notification delivery is unavailable.');
+        }
+        $row = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
+            ->lockForUpdate()->first();
+        if ($row === null || $row->delivery_id !== $delivery->id
+            || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
+            || $row->state !== NotificationDeliveryAttemptState::Prepared->value) {
+            throw new InvalidArgumentException('Prepared notification attempt is unavailable or stale.');
         }
         $revision = $expectedRevision + 1;
         $this->attemptHistory((string) $row->id, $revision, (string) $row->state,
@@ -371,15 +378,22 @@ final class NotificationDeliveryLedger
     ): array {
         $this->requireTransaction();
         $this->requireReason($reason);
+        $attemptReference = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
+            ->first(['delivery_id']);
+        if ($attemptReference === null) {
+            throw new InvalidArgumentException('Notification attempt is unavailable or stale for reconciliation.');
+        }
+        // Keep delivery -> attempt lock order consistent with terminal transitions and retries.
+        $deliveryRow = DB::table('communication_notification_deliveries')->where('id', $attemptReference->delivery_id)
+            ->lockForUpdate()->first();
         $attemptRow = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
             ->lockForUpdate()->first();
-        if ($attemptRow === null || (int) $attemptRow->revision !== $expectedAttemptRevision
+        if ($attemptRow === null || $attemptRow->delivery_id !== $deliveryRow?->id
+            || (int) $attemptRow->revision !== $expectedAttemptRevision
             || ! in_array($attemptRow->state, [NotificationDeliveryAttemptState::Dispatching->value,
                 NotificationDeliveryAttemptState::AwaitingEvidence->value], true)) {
             throw new InvalidArgumentException('Notification attempt is unavailable or stale for reconciliation.');
         }
-        $deliveryRow = DB::table('communication_notification_deliveries')->where('id', $attemptRow->delivery_id)
-            ->lockForUpdate()->first();
         if ($deliveryRow === null || (int) $deliveryRow->revision !== $expectedDeliveryRevision
             || ! in_array($deliveryRow->state, [NotificationDeliveryState::Processing->value,
                 NotificationDeliveryState::AwaitingEvidence->value], true)) {

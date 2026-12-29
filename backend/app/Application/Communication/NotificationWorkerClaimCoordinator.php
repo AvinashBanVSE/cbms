@@ -201,7 +201,7 @@ final class NotificationWorkerClaimCoordinator
         $this->requireTransaction();
         $this->requireReason($reason);
         $attemptRow = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
-            ->lockForUpdate()->first();
+            ->first(['delivery_id']);
         if ($attemptRow === null) {
             throw new InvalidArgumentException('Notification attempt is unavailable for worker begin.');
         }
