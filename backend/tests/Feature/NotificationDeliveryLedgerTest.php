@@ -458,6 +458,33 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_attempt_close_rejects_conflicting_terminal_evidence_without_reconciliation(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'conflicting-close-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize conflicting close delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim conflicting close delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare conflicting close attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin conflicting close attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                'conflicting-close-delivered', 'conflicting-close-provider', CarbonImmutable::now(), $actor,
+                'record conflicting close delivery');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
+                'conflicting-close-non-delivery', 'conflicting-close-provider', CarbonImmutable::now(), $actor,
+                'record conflicting close non-delivery');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::ConfirmedDelivered, $actor,
+                'reject conflicting terminal close');
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();

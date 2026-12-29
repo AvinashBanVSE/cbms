@@ -275,6 +275,7 @@ final class NotificationDeliveryLedger
                     throw new InvalidArgumentException('Not-dispatched outcome requires a prepared attempt.');
                 }
             } else {
+                $this->requireUnambiguousTerminalEvidence((string) $row->id);
                 $requiredEvidence = match ($outcome) {
                     NotificationDeliveryAttemptOutcome::ConfirmedRejected
                         => NotificationDeliveryEvidenceType::ProviderRejected,
@@ -683,6 +684,23 @@ final class NotificationDeliveryLedger
         if ($required === null || ! DB::table('communication_notification_delivery_evidence')
             ->where('attempt_id', $attempt->id)->where('evidence_type', $required->value)->exists()) {
             throw new InvalidArgumentException('Terminal notification delivery state requires matching evidence.');
+        }
+    }
+
+    private function requireUnambiguousTerminalEvidence(string $attemptId): void
+    {
+        $terminalTypes = DB::table('communication_notification_delivery_evidence')
+            ->where('attempt_id', $attemptId)
+            ->whereIn('evidence_type', [
+                NotificationDeliveryEvidenceType::ProviderRejected->value,
+                NotificationDeliveryEvidenceType::ConfirmedDelivered->value,
+                NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value,
+                NotificationDeliveryEvidenceType::InternalPersistenceConfirmed->value,
+            ])->distinct()->pluck('evidence_type')->all();
+        if (count($terminalTypes) > 1
+            || DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attemptId)
+                ->where('evidence_type', NotificationDeliveryEvidenceType::Conflicting->value)->exists()) {
+            throw new InvalidArgumentException('Conflicting notification delivery evidence requires reconciliation.');
         }
     }
 
