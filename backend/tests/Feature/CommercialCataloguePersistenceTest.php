@@ -300,4 +300,34 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         self::assertSame(2, $store->transitionVersion($version, 1, CommercialCatalogueVersionState::Published,
             $actor, 'publish bound price book'));
     }
+
+    public function test_product_publication_requires_registered_module_entitlement_and_capacity_references(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Product, 'referenced.product', 1,
+            ['family' => 'service_provider', 'module_references' => ['module.missing'],
+                'entitlement_references' => [], 'capacity_references' => [], 'compatibility_references' => [],
+                'allowed_addon_types' => [], 'restriction_references' => [], 'override_references' => []],
+        ), $actor, 'register product with missing module reference');
+
+        try {
+            $store->transitionVersion($version, 1, CommercialCatalogueVersionState::Published,
+                $actor, 'reject product with missing module reference');
+            self::fail('A product with a missing module reference was published.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('module reference', strtolower($exception->getMessage()));
+        }
+
+        $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Module, 'module.missing', 1, [
+                'module_id' => CanonicalIdentifier::generate()->value,
+                'supported_entity_types' => ['organization'], 'resources' => ['module.settings'],
+                'actions' => ['read'], 'bindings' => [['resource' => 'module.settings', 'action' => 'read']],
+            ],
+        ), $actor, 'register referenced module');
+        self::assertSame(2, $store->transitionVersion($version, 1, CommercialCatalogueVersionState::Published,
+            $actor, 'publish product with registered module'));
+    }
 }

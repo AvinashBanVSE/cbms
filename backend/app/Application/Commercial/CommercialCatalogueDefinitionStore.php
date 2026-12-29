@@ -162,6 +162,10 @@ final class CommercialCatalogueDefinitionStore
                 && $definition->recordType === CommercialCatalogueRecordType::PriceBook) {
                 $this->assertPriceBookProductExists($definition);
             }
+            if ($target === CommercialCatalogueVersionState::Published
+                && $definition->recordType === CommercialCatalogueRecordType::Product) {
+                $this->assertProductReferencesExist($definition);
+            }
             $next = $expectedRevision + 1;
             $after = $this->versionSnapshot($catalogue->id, $row->id, $definition, $target, $next);
             $before = $this->decodeSnapshot((string) $row->definition, $row);
@@ -261,6 +265,31 @@ final class CommercialCatalogueDefinitionStore
             ->exists();
         if (! $exists) {
             throw new InvalidArgumentException('Commercial price book product version is unavailable.');
+        }
+    }
+
+    private function assertProductReferencesExist(CommercialCatalogueDefinition $definition): void
+    {
+        $product = CommercialProductDefinition::fromArray($definition->definition);
+        $this->assertCatalogueReferencesExist(CommercialCatalogueRecordType::Module, $product->moduleReferences,
+            'Commercial product module reference');
+        $this->assertCatalogueReferencesExist(CommercialCatalogueRecordType::Entitlement, $product->entitlementReferences,
+            'Commercial product entitlement reference');
+        $this->assertCatalogueReferencesExist(CommercialCatalogueRecordType::Capacity, $product->capacityReferences,
+            'Commercial product capacity reference');
+    }
+
+    /** @param list<string> $references */
+    private function assertCatalogueReferencesExist(
+        CommercialCatalogueRecordType $recordType,
+        array $references,
+        string $label,
+    ): void {
+        foreach ($references as $reference) {
+            if (! DB::table('commercial_catalogues')->where('record_type', $recordType->value)
+                ->where('stable_reference', $reference)->exists()) {
+                throw new InvalidArgumentException($label.' is unavailable.');
+            }
         }
     }
 
