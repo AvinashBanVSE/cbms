@@ -498,7 +498,7 @@ final class NotificationDeliveryLedger
             ->lockForUpdate()->first();
         if ($row === null || $row->state !== NotificationDeliveryState::Processing->value
             || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision
-            || $row->claimed_until === null
+            || $row->claimed_by !== $worker->value || $row->claimed_until === null
             || CarbonImmutable::parse((string) $row->claimed_until)->greaterThan(CarbonImmutable::now())) {
             throw new InvalidArgumentException('Expired notification delivery claim is unavailable or stale.');
         }

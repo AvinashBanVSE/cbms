@@ -627,6 +627,25 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_expired_claim_cannot_be_released_by_a_different_worker(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $claimingWorker = CanonicalIdentifier::generate();
+        $differentWorker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $claimingWorker, $differentWorker): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'wrong-worker-expired-claim-key', CarbonImmutable::now()->addHour(), $claimingWorker,
+                'materialize wrong-worker expired claim');
+            $ledger->claimPending($delivery, $claimingWorker, CarbonImmutable::now()->subMinute(),
+                'claim wrong-worker expired delivery');
+            $ledger->releaseExpiredClaim($delivery, 2, $differentWorker,
+                'reject wrong-worker expired claim release');
+        });
+    }
+
     public function test_expired_claim_does_not_requeue_a_delivery_past_its_validity_boundary(): void
     {
         $ledger = new NotificationDeliveryLedger();
