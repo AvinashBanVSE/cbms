@@ -13,7 +13,6 @@ use App\Application\Security\SecurityEventContracts;
 use App\Application\Security\SecurityNotificationEventCatalog;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -58,15 +57,13 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
             'owner' => 'security', 'event' => SecurityEventContracts::LOGIN_SUCCEEDED, 'actor_key' => $actor->value,
             'context_key' => $account->value, 'facts' => '{}', 'occurred_at' => now(),
         ]);
-        $activatedAt = DB::table('communication_event_definition_history')
-            ->where('event_definition_id', $event->value)->where('revision', 2)->value('recorded_at');
         DB::table('durable_outbox')->insert([
             'id' => $outbox->value, 'attempt_id' => $attempt->value, 'owner' => 'security',
             'event' => SecurityEventContracts::LOGIN_SUCCEEDED,
             'payload' => json_encode(['account' => $account->value, 'session' => $session->value, 'client' => 'web'], JSON_THROW_ON_ERROR),
-            // Query-builder date bindings use second precision; keep the outbox event
-            // unambiguously after the activation history row.
-            'created_at' => CarbonImmutable::parse((string) $activatedAt)->addSecond(),
+            // Capture the event after activation and before the later deactivation
+            // with the same database clock used by the history records.
+            'created_at' => DB::raw('clock_timestamp()'),
         ]);
         $catalogue->transition($event, 2, NotificationEventDefinitionState::Inactive,
             ['review' => 'pause historical login event processing'], $actor, 'deactivate historical login event');
