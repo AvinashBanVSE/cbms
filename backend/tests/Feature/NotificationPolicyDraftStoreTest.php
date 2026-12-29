@@ -140,6 +140,107 @@ final class NotificationPolicyDraftStoreTest extends TestCase implements Authori
         }
     }
 
+    public function test_policy_creation_rejects_stale_events_invalid_capabilities_and_unavailable_references(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        [$event, $configuration] = $this->fixture($actor);
+        $store = new NotificationPolicyDraftStore($this);
+
+        try {
+            $store->createDraft(new NotificationPolicyConfiguration(
+                $event, 2, $configuration->purpose, $configuration->applicability, $configuration->governanceMode,
+                $configuration->recipientCapability, $configuration->condition, $configuration->channelCatalogue,
+                $configuration->messageTemplate, $configuration->timing,
+            ), $actor, 'reject stale notification event');
+            self::fail('A stale notification event definition was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy event definition is unavailable or stale.', $exception->getMessage());
+        }
+
+        try {
+            $store->createDraft(new NotificationPolicyConfiguration(
+                $event, 1, 'account.billing', $configuration->applicability, $configuration->governanceMode,
+                $configuration->recipientCapability, $configuration->condition, $configuration->channelCatalogue,
+                $configuration->messageTemplate, $configuration->timing,
+            ), $actor, 'reject unregistered notification capability');
+            self::fail('An unregistered notification capability was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy references an unregistered event capability.', $exception->getMessage());
+        }
+
+        try {
+            $store->createDraft(new NotificationPolicyConfiguration(
+                $event, 1, $configuration->purpose, $configuration->applicability, $configuration->governanceMode,
+                $configuration->recipientCapability, $configuration->condition, CanonicalIdentifier::generate(),
+                $configuration->messageTemplate, $configuration->timing,
+            ), $actor, 'reject unavailable notification channel');
+            self::fail('An unavailable notification channel was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy channel or template reference is unavailable.', $exception->getMessage());
+        }
+    }
+
+    public function test_policy_edits_and_transitions_reject_binding_staleness_and_illegal_states(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        [$event, $configuration] = $this->fixture($actor);
+        $store = new NotificationPolicyDraftStore($this);
+        $created = $store->createDraft($configuration, $actor, 'register guarded policy');
+
+        try {
+            $store->editDraftVersion(CanonicalIdentifier::fromString($created['version_id']->value), 1, new NotificationPolicyConfiguration(
+                $event, 1, 'account.recovery', $configuration->applicability, $configuration->governanceMode,
+                $configuration->recipientCapability, $configuration->condition, $configuration->channelCatalogue,
+                $configuration->messageTemplate, $configuration->timing,
+            ), $actor, 'reject draft binding drift');
+            self::fail('A draft binding drift was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy Draft version binding is unavailable.', $exception->getMessage());
+        }
+
+        try {
+            $store->transitionDraftVersion($created['version_id'], 1, NotificationPolicyVersionState::Draft, $actor,
+                'reject draft self transition');
+            self::fail('A draft self transition was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy version transition is unavailable.', $exception->getMessage());
+        }
+
+        try {
+            $store->transitionPolicy($created['policy_id'], 1, NotificationPolicyState::Inactive,
+                ['review' => 'reject inactive draft'], $actor, 'reject inactive draft policy');
+            self::fail('An inactive draft policy transition was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy transition is unavailable.', $exception->getMessage());
+        }
+
+        try {
+            $store->selectEffectiveVersion($created['policy_id'], 1, CanonicalIdentifier::generate(), 1, 0, $actor,
+                'reject unrelated effective version');
+            self::fail('An unrelated effective version was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy effective selection is unavailable or stale.', $exception->getMessage());
+        }
+    }
+
+    public function test_policy_impact_review_rejects_empty_and_nested_protected_inputs(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        [, $configuration] = $this->fixture($actor);
+        $store = new NotificationPolicyDraftStore($this);
+        $created = $store->createDraft($configuration, $actor, 'register impact review policy');
+
+        foreach ([[], ['review' => ['token' => 'must not persist']]] as $impactReview) {
+            try {
+                $store->transitionPolicy($created['policy_id'], 1, NotificationPolicyState::Archived,
+                    $impactReview, $actor, 'reject unsafe impact review');
+                self::fail('An unsafe notification policy impact review was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification policy impact review is unavailable.', $exception->getMessage());
+            }
+        }
+    }
+
     /** @return array{0:CanonicalIdentifier,1:NotificationPolicyConfiguration} */
     private function fixture(CanonicalIdentifier $actor): array
     {
