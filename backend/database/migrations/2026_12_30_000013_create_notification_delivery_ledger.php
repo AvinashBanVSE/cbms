@@ -75,8 +75,11 @@ return new class extends Migration
             $table->string('reason', 500);
             $table->jsonb('snapshot');
             $table->timestampTz('recorded_at', 6);
-            $table->foreign('attempt_id')->references('id')->on('communication_notification_delivery_attempts')->restrictOnDelete();
-            $table->unique(['attempt_id', 'revision']);
+            // Keep these names explicit: PostgreSQL truncates generated names at 63 bytes,
+            // which otherwise makes this foreign key and unique constraint collide.
+            $table->foreign('attempt_id', 'comm_notification_attempt_history_attempt_fk')
+                ->references('id')->on('communication_notification_delivery_attempts')->restrictOnDelete();
+            $table->unique(['attempt_id', 'revision'], 'comm_notification_attempt_history_attempt_revision_uq');
         });
 
         DB::unprepared(<<<'SQL'
