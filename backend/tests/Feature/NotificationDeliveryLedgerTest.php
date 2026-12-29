@@ -1277,4 +1277,137 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 ->where('attempt_id', $attempt->value)->where('evidence_type', NotificationDeliveryEvidenceType::Conflicting->value)->count());
         });
     }
+
+    public function test_provider_result_entry_points_reject_invalid_attempt_references(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $actor): void {
+            try {
+                $ledger->recordProviderEmailEvidence(
+                    new ProviderEmailEvidenceResult('missing-attempt-reference', ProviderEmailEvidenceState::OutcomeUnknown),
+                    CarbonImmutable::now(), $actor, 'reject missing evidence attempt',
+                );
+                self::fail('A provider evidence result without a persisted Attempt was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification provider evidence attempt is unavailable.', $exception->getMessage());
+            }
+
+            try {
+                $ledger->recordProviderEmailSubmission(
+                    'invalid attempt reference',
+                    new ProviderEmailSubmissionResult(ProviderEmailSubmissionState::OutcomeUnknown),
+                    CarbonImmutable::now(), $actor, 'reject invalid submission reference',
+                );
+                self::fail('An invalid provider submission reference was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification provider submission attempt is unavailable.', $exception->getMessage());
+            }
+
+            try {
+                $ledger->recordProviderEmailSubmission(
+                    'missing-attempt-reference',
+                    new ProviderEmailSubmissionResult(ProviderEmailSubmissionState::OutcomeUnknown),
+                    CarbonImmutable::now(), $actor, 'reject missing submission attempt',
+                );
+                self::fail('A provider submission result without a persisted Attempt was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification provider submission attempt is unavailable.', $exception->getMessage());
+            }
+        });
+    }
+
+    public function test_evidence_replay_with_changed_observation_is_rejected(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'evidence-replay-boundary-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize evidence replay boundary');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim evidence replay boundary');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare evidence replay boundary');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin evidence replay boundary');
+            $observedAt = CarbonImmutable::now();
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderAccepted,
+                'evidence-replay-reference', 'evidence-replay-provider', $observedAt, $actor,
+                'record evidence replay boundary');
+
+            try {
+                $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderAccepted,
+                    'evidence-replay-reference', 'evidence-replay-provider', $observedAt->addMinute(), $actor,
+                    'reject changed evidence replay');
+                self::fail('A changed notification evidence replay was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification delivery evidence replay conflicts.', $exception->getMessage());
+            }
+        });
+    }
+
+    public function test_not_dispatched_outcome_cannot_close_an_attempt_after_dispatch_started(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'not-dispatched-after-start-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize not dispatched after start');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim not dispatched after start');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare not dispatched after start');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin not dispatched after start');
+
+            try {
+                $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                    NotificationDeliveryAttemptOutcome::NotDispatched, $actor,
+                    'reject not dispatched after start');
+                self::fail('A dispatching Attempt was closed as not dispatched.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Not-dispatched outcome requires a prepared attempt.', $exception->getMessage());
+            }
+        });
+    }
+
+    public function test_reconciliation_requires_terminal_evidence_and_exact_revisions(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'reconciliation-boundary-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize reconciliation boundary');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim reconciliation boundary');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare reconciliation boundary');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin reconciliation boundary');
+            $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::AwaitingEvidence, $actor,
+                'await reconciliation boundary');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::AwaitingEvidence, null,
+                $actor, 'await reconciliation attempt boundary');
+
+            try {
+                $ledger->reconcileAttemptEvidence($attempt, 3, 3, $actor,
+                    'reject reconciliation without terminal evidence');
+                self::fail('Reconciliation accepted without terminal evidence.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification delivery evidence does not establish a terminal outcome.', $exception->getMessage());
+            }
+
+            try {
+                $ledger->reconcileAttemptEvidence($attempt, 3, 2, $actor,
+                    'reject stale reconciliation delivery revision');
+                self::fail('Reconciliation accepted a stale delivery revision.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification delivery is unavailable or stale for reconciliation.', $exception->getMessage());
+            }
+        });
+    }
 }
