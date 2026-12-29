@@ -59,7 +59,8 @@ final class NotificationPolicyDraftStoreTest extends TestCase implements Authori
             'archive retired notification policy'));
         self::assertSame('archived', DB::table('communication_notification_policies')
             ->where('id', $created['policy_id']->value)->value('state'));
-        self::assertSame(['notification_policies.create_draft', 'notification_policy_versions.edit_draft',
+        self::assertSame(['notification_event_definitions.register', 'notification_policies.create_draft',
+            'notification_policy_versions.edit_draft',
             'notification_policy_versions.publish', 'notification_policies.archive'], $this->operations);
     }
 
