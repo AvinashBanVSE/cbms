@@ -29,6 +29,54 @@ final class NotificationDeliveryLedgerTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_provider_dispatch_and_evidence_snapshots_preserve_exact_non_secret_bindings(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $contextId = CanonicalIdentifier::generate();
+        $connectionId = CanonicalIdentifier::generate();
+        $route = new ProviderRouteSelectionCandidate(
+            CanonicalIdentifier::generate(), ProviderChannel::Email, 'account.security', 'main',
+            $contextId, 1, 3, $connectionId, 4,
+            'credential.reference', 5, 'sender.reference',
+        );
+
+        DB::transaction(function () use ($ledger, $delivery, $actor, $contextId, $connectionId, $route): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'snapshot-bindings-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize snapshot bindings');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim snapshot bindings');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare snapshot bindings', $route);
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin snapshot bindings');
+
+            self::assertSame([
+                'attempt_reference' => 'notification-attempt.'.$attempt->value,
+                'idempotency_key' => 'notification_delivery_'.$delivery->value.'_1',
+                'delivery_id' => $delivery->value, 'channel' => 'email', 'purpose' => 'account.security',
+                'recipient_reference' => 'recipient-reference', 'route_reference' => $route->route->value,
+                'route_version' => 3, 'route_context_kind' => 'main', 'route_context_id' => $contextId->value,
+                'connection_reference' => $connectionId->value, 'connection_version' => 4,
+                'credential_reference' => 'credential.reference', 'credential_generation' => 5,
+                'sender_identity_reference' => 'sender.reference',
+            ], $ledger->providerDispatchSnapshot($attempt, 2, 2, $actor));
+
+            $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::AwaitingEvidence,
+                $actor, 'await snapshot evidence');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::AwaitingEvidence,
+                null, $actor, 'await snapshot evidence attempt');
+
+            self::assertSame([
+                'attempt_reference' => 'notification-attempt.'.$attempt->value,
+                'attempt_revision' => 3, 'delivery_revision' => 3,
+                'recipient_reference' => 'recipient-reference',
+                'connection_reference' => $connectionId->value, 'connection_version' => 4,
+                'credential_reference' => 'credential.reference', 'credential_generation' => 5,
+            ], $ledger->providerEvidenceSnapshot($attempt));
+        });
+    }
+
     public function test_materialization_claim_and_attempt_boundary_are_durable_and_idempotent(): void
     {
         $ledger = new NotificationDeliveryLedger;
