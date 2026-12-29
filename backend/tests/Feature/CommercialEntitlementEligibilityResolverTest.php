@@ -56,6 +56,52 @@ final class CommercialEntitlementEligibilityResolverTest extends TestCase implem
             (new CommercialEntitlementEligibilityResolver)->resolve($subscription, 'feature.missing')->state);
     }
 
+    public function test_missing_subscription_and_empty_reference_fail_closed(): void
+    {
+        $resolver = new CommercialEntitlementEligibilityResolver;
+        self::assertSame(CommercialEntitlementEligibilityState::Missing,
+            $resolver->resolve(CanonicalIdentifier::generate(), 'feature.portal')->state);
+
+        $this->expectExceptionMessage('Commercial entitlement reference is unavailable.');
+        $resolver->resolve(CanonicalIdentifier::generate(), '');
+    }
+
+    public function test_subscription_outside_its_current_term_is_not_applicable(): void
+    {
+        [, $subscription] = $this->subscriptionWithEntitlement();
+        DB::table('commercial_subscriptions')->where('id', $subscription->value)->update([
+            'effective_until' => now()->subMinute(),
+        ]);
+
+        $resolved = (new CommercialEntitlementEligibilityResolver)->resolve($subscription, 'feature.portal');
+
+        self::assertSame(CommercialEntitlementEligibilityState::NotApplicable, $resolved->state);
+        self::assertSame(['catalogue:1'], $resolved->sources);
+    }
+
+    public function test_cancelled_subscription_has_no_entitlement_eligibility(): void
+    {
+        [$actor, $subscription] = $this->subscriptionWithEntitlement();
+        (new CommercialSubscriptionStore($this))->transition($subscription, 2,
+            CommercialSubscriptionState::Cancelled, $actor, 'cancel subscription');
+
+        self::assertSame(CommercialEntitlementEligibilityState::NotApplicable,
+            (new CommercialEntitlementEligibilityResolver)->resolve($subscription, 'feature.portal')->state);
+    }
+
+    public function test_subscription_with_a_missing_published_product_is_missing_eligibility(): void
+    {
+        [, $subscription] = $this->subscriptionWithEntitlement();
+        DB::table('commercial_subscriptions')->where('id', $subscription->value)->update([
+            'product_reference' => 'customer.missing-plan',
+        ]);
+
+        $resolved = (new CommercialEntitlementEligibilityResolver)->resolve($subscription, 'feature.portal');
+
+        self::assertSame(CommercialEntitlementEligibilityState::Missing, $resolved->state);
+        self::assertSame('Subscription product is unavailable.', $resolved->reason);
+    }
+
     /** @return array{CanonicalIdentifier,CanonicalIdentifier} */
     private function subscriptionWithEntitlement(): array
     {
