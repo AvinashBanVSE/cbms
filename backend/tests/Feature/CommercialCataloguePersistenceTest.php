@@ -330,4 +330,29 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         self::assertSame(2, $store->transitionVersion($version, 1, CommercialCatalogueVersionState::Published,
             $actor, 'publish product with registered module'));
     }
+
+    public function test_archived_catalogue_cannot_publish_a_remaining_draft_version(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Module, 'archived.module', 1, [
+                'module_id' => CanonicalIdentifier::generate()->value,
+                'supported_entity_types' => ['organization'], 'resources' => ['module.settings'],
+                'actions' => ['read'], 'bindings' => [['resource' => 'module.settings', 'action' => 'read']],
+            ],
+        ), $actor, 'register module before archival');
+        $catalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
+            ->where('stable_reference', 'archived.module')->value('id'));
+
+        self::assertSame(2, $store->transitionCatalogue($catalogue, CommercialCatalogueRecordState::Archived,
+            $actor, 'archive module catalogue'));
+        try {
+            $store->transitionVersion($version, 1, CommercialCatalogueVersionState::Published,
+                $actor, 'reject publication after archival');
+            self::fail('An archived catalogue version was published.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('archived', strtolower($exception->getMessage()));
+        }
+    }
 }

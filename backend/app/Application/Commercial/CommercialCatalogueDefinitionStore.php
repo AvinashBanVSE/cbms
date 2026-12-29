@@ -157,6 +157,9 @@ final class CommercialCatalogueDefinitionStore
             if ($catalogue === null) {
                 throw new InvalidArgumentException('Commercial catalogue is unavailable for transition.');
             }
+            if (CommercialCatalogueRecordState::from((string) $catalogue->state) === CommercialCatalogueRecordState::Archived) {
+                throw new InvalidArgumentException('Archived commercial catalogue versions cannot transition.');
+            }
             $definition = $this->definition($catalogue, $row);
             if ($target === CommercialCatalogueVersionState::Published
                 && $definition->recordType === CommercialCatalogueRecordType::PriceBook) {
