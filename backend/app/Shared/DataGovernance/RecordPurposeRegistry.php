@@ -23,7 +23,8 @@ final class RecordPurposeRegistry
         }
         foreach ($purpose->tables as $table) {
             if (isset($this->tableOwners[$table])
-                && explode('.', $this->tableOwners[$table], 2)[0] !== explode('.', $purpose->code, 2)[0]) {
+                && ! (str_starts_with($this->tableOwners[$table], 'storage.')
+                    && str_starts_with($purpose->code, 'storage.'))) {
                 throw new InvalidArgumentException('Duplicate record purpose table.');
             }
         }

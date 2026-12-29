@@ -89,6 +89,7 @@ final class SupportAttachmentLedgerTest extends TestCase
     {
         $tickets = new SupportTicketLedger;
         $ledger = new SupportAttachmentLedger;
+        $evidence = new SupportAttachmentValidationEvidenceLedger;
         $attachment = CanonicalIdentifier::generate();
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

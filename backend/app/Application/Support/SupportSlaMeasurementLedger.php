@@ -125,9 +125,7 @@ final readonly class SupportSlaMeasurementLedger
             && DatabaseRow::string($existing, 'calendar_version') === $calendarVersion
             && DatabaseRow::string($existing, 'calendar_timezone') === $calendarTimezone
             && CarbonImmutable::parse(DatabaseRow::string($existing, 'event_at'))->equalTo(CarbonImmutable::instance($eventAt))
-            && $existingElapsed === $elapsedSeconds
-            && DatabaseRow::string($existing, 'actor_reference') === $actor->value
-            && DatabaseRow::string($existing, 'reason') === $reason;
+            && $existingElapsed === $elapsedSeconds;
     }
 
     private function requireTransaction(): void

@@ -12,7 +12,8 @@ final class FoundationRecordPurposes
     {
         $registry = new RecordPurposeRegistry;
         foreach ([self::common(), self::security(), self::dataProtection(), self::business(), self::ownership(),
-            self::authorization(), self::approval(), self::communication(), self::providerAndInstallation(), self::storage()] as $family) {
+            self::authorization(), self::approval(), self::communication(), self::providerAndInstallation(), self::storage(),
+            self::supplementalApplicationRecords()] as $family) {
             foreach ($family->all() as $purpose) {
                 $registry->register($purpose);
             }
@@ -248,6 +249,97 @@ final class FoundationRecordPurposes
                 access: 'exact authorized storage operation',
                 acceptance: 'GF-06B and GF-11B',
                 tables: $tables,
+            ));
+        }
+
+        return $registry;
+    }
+
+    /**
+     * Application ledgers added after the original Foundation inventory.
+     * These entries bind physical tables to source-derived metadata without
+     * selecting a provider, retention policy or commercial interpretation.
+     */
+    private static function supplementalApplicationRecords(): RecordPurposeRegistry
+    {
+        $registry = new RecordPurposeRegistry;
+        foreach ([
+            ['commercial', 'GF-07A–GF-07F', 'commercial_catalogue_history'],
+            ['commercial', 'GF-07A–GF-07F', 'commercial_catalogue_versions'],
+            ['commercial', 'GF-07A–GF-07F', 'commercial_catalogues'],
+            ['commercial', 'GF-07A–GF-07F', 'commercial_purchased_addon_history'],
+            ['commercial', 'GF-07A–GF-07F', 'commercial_purchased_addons'],
+            ['commercial', 'GF-07A–GF-07F', 'commercial_subscription_history'],
+            ['commercial', 'GF-07A–GF-07F', 'commercial_subscriptions'],
+            ['communication', 'GF-05A', 'communication_event_definition_history'],
+            ['communication', 'GF-05A', 'communication_event_definitions'],
+            ['communication', 'GF-05A', 'communication_event_occurrences'],
+            ['communication', 'GF-05A', 'communication_notification_deliveries'],
+            ['communication', 'GF-05A', 'communication_notification_delivery_attempt_history'],
+            ['communication', 'GF-05A', 'communication_notification_delivery_attempts'],
+            ['communication', 'GF-05A', 'communication_notification_delivery_evidence'],
+            ['communication', 'GF-05A', 'communication_notification_delivery_history'],
+            ['communication', 'GF-05A', 'communication_notification_digest_collection_history'],
+            ['communication', 'GF-05A', 'communication_notification_digest_collections'],
+            ['communication', 'GF-05A', 'communication_notification_digest_items'],
+            ['communication', 'GF-05A', 'communication_notification_intent_history'],
+            ['communication', 'GF-05A', 'communication_notification_intents'],
+            ['communication', 'GF-05A', 'communication_notification_policies'],
+            ['communication', 'GF-05A', 'communication_notification_policy_effective_version_history'],
+            ['communication', 'GF-05A', 'communication_notification_policy_effective_versions'],
+            ['communication', 'GF-05A', 'communication_notification_policy_history'],
+            ['communication', 'GF-05A', 'communication_notification_policy_version_history'],
+            ['communication', 'GF-05A', 'communication_notification_policy_versions'],
+            ['communication', 'GF-05A', 'communication_notification_schedule_occurrence_history'],
+            ['communication', 'GF-05A', 'communication_notification_schedule_occurrences'],
+            ['installation', 'GF-05B', 'installation_otp_channels'],
+            ['installation', 'GF-05B', 'installation_otp_issues'],
+            ['support', 'GF-06E', 'support_attachment_validation_evidence'],
+            ['support', 'GF-06E', 'support_communication_mandate_history'],
+            ['support', 'GF-06E', 'support_communication_mandates'],
+            ['support', 'GF-06E', 'support_complaint_reviews'],
+            ['support', 'GF-06E', 'support_diagnostic_disclosure_history'],
+            ['support', 'GF-06E', 'support_diagnostic_disclosures'],
+            ['support', 'GF-06E', 'support_escalation_history'],
+            ['support', 'GF-06E', 'support_escalations'],
+            ['support', 'GF-06E', 'support_internal_assistance_request_history'],
+            ['support', 'GF-06E', 'support_internal_assistance_requests'],
+            ['support', 'GF-06E', 'support_knowledge_article_history'],
+            ['support', 'GF-06E', 'support_knowledge_articles'],
+            ['support', 'GF-06E', 'support_major_incident_history'],
+            ['support', 'GF-06E', 'support_major_incidents'],
+            ['support', 'GF-06E', 'support_operational_ticket_link_history'],
+            ['support', 'GF-06E', 'support_operational_ticket_links'],
+            ['support', 'GF-06E', 'support_problem_history'],
+            ['support', 'GF-06E', 'support_problems'],
+            ['support', 'GF-06E', 'support_ticket_attachment_history'],
+            ['support', 'GF-06E', 'support_ticket_attachments'],
+            ['support', 'GF-06E', 'support_ticket_feedback'],
+            ['support', 'GF-06E', 'support_ticket_feedback_history'],
+            ['support', 'GF-06E', 'support_ticket_history'],
+            ['support', 'GF-06E', 'support_ticket_messages'],
+            ['support', 'GF-06E', 'support_ticket_participant_history'],
+            ['support', 'GF-06E', 'support_ticket_participants'],
+            ['support', 'GF-06E', 'support_ticket_responsibilities'],
+            ['support', 'GF-06E', 'support_ticket_responsibility_history'],
+            ['support', 'GF-06E', 'support_ticket_sla_measurements'],
+            ['support', 'GF-06E', 'support_tickets'],
+        ] as [$family, $sourcePackage, $table]) {
+            $category = str_ends_with($table, '_history') ? 4 : 12;
+            $registry->register(new RecordPurpose(
+                'application.'.$family.'.'.$table,
+                $category,
+                'Application Ledger',
+                $sourcePackage.' '.$table.' / Group 13 record-governance metadata',
+                'authoritative application record metadata for '.$table,
+                'sensitive',
+                false,
+                ['main', 'provider', 'organization', 'unit'],
+                str_ends_with($table, '_history') ? 'created' : 'effective_end',
+                storage: 'PostgreSQL',
+                access: 'exact governed Backend operation',
+                acceptance: $sourcePackage.' and GF-11B',
+                tables: [$table],
             ));
         }
 

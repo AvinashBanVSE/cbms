@@ -161,7 +161,7 @@ final class SupportNotificationEventCatalog
             'support.requester' => [
                 'selector_family' => 'record', 'context' => $context,
                 'purpose' => $purposes[0], 'eligibility' => 'current authorized ticket participant',
-                'data_access' => 'safe current support projection', 'event_time_basis' => 'occurred_at',
+                'data_access' => 'safe current support projection', 'event_time_basis' => 'event',
             ],
         ] : [];
 

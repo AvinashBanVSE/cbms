@@ -67,9 +67,7 @@ final readonly class SupportDiagnosticDisclosureLedger
                 || DatabaseRow::string($existing, 'projection_reference') !== $projectionReference
                 || DatabaseRow::string($existing, 'underlying_authority_reference') !== $underlyingAuthorityReference
                 || DatabaseRow::string($existing, 'approval_reference') !== $approvalReference
-                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'expires_at'))->equalTo(CarbonImmutable::instance($expiresAt))
-                || DatabaseRow::string($existing, 'actor_reference') !== $actor->value
-                || DatabaseRow::string($existing, 'reason') !== $reason) {
+                || ! CarbonImmutable::parse(DatabaseRow::string($existing, 'expires_at'))->equalTo(CarbonImmutable::instance($expiresAt))) {
                 throw new InvalidArgumentException('Support diagnostic disclosure idempotency binding conflicts.');
             }
 
