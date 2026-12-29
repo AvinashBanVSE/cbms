@@ -23,6 +23,60 @@ use Tests\TestCase;
 
 final class InstallationOwnerSetupIntegrationTest extends TestCase
 {
+    public function test_resume_requires_a_persisted_owner_setup_for_the_exact_plan(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+
+        $this->expectExceptionMessage('Protected owner setup unavailable.');
+        $setup->resumeForOwnerChannel($plan);
+    }
+
+    public function test_owner_channel_resume_delivers_a_pending_totp_seed_after_credential_establishment(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+
+        $session = $setup->begin($plan);
+        self::assertTrue($setup->prove($plan, $session, 'installation.temporary', $channel->deliveries[1]['value']));
+        $setup->sendOtp($plan, $session, 'installation.email');
+        self::assertTrue($setup->prove($plan, $session, 'installation.email', $channel->deliveries[2]['value']));
+        $setup->establish($plan, $session, 'Owner-password-12345!');
+
+        $setup->resumeForOwnerChannel($plan);
+
+        self::assertSame([
+            'installation.session', 'installation.temporary', 'installation.email', 'installation.totp',
+        ], array_column($channel->deliveries, 'purpose'));
+        self::assertSame('delivered', DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
+            ->value('totp_delivery_state'));
+    }
+
+    public function test_interrupted_email_otp_delivery_is_uncertain_and_requires_reconciliation(): void
+    {
+        $channel = $this->channel();
+        $channel->failPurpose = 'installation.email';
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+
+        $session = $setup->begin($plan);
+        self::assertTrue($setup->prove($plan, $session, 'installation.temporary', $channel->deliveries[1]['value']));
+
+        try {
+            $setup->sendOtp($plan, $session, 'installation.email');
+            self::fail('An interrupted installation email delivery was reported as successful.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Installation OTP delivery outcome unavailable.', $exception->getMessage());
+        }
+
+        self::assertSame('uncertain', DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
+            ->value('email_otp_delivery_state'));
+        $this->expectExceptionMessage('Installation OTP delivery reconciliation required.');
+        $setup->sendOtp($plan, $session, 'installation.email');
+    }
+
     public function test_begin_persists_and_delivers_a_private_setup_once_and_exposes_only_status(): void
     {
         $channel = $this->channel();
@@ -35,7 +89,7 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertSame(['installation.session', 'installation.temporary'], array_column($channel->deliveries, 'purpose'));
         self::assertNotSame('', $session);
         self::assertSame($session, $channel->deliveries[0]['value']);
-        self::assertSame('installation.session:'.$this->setupId(), $channel->deliveries[0]['reference']);
+        self::assertSame('installation.session:'.$this->setupId($plan), $channel->deliveries[0]['reference']);
 
         $row = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->first();
         self::assertNotNull($row);
@@ -293,9 +347,9 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         return $plan;
     }
 
-    private function setupId(): string
+    private function setupId(InstallationStagingPlan $plan): string
     {
-        $id = DB::table('installation_owner_setups')->value('id');
+        $id = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->value('id');
         self::assertIsString($id);
 
         return $id;
