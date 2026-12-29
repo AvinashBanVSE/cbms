@@ -24,10 +24,10 @@ final readonly class CommercialPolicyDefinition
     /** @var list<string> */
     public array $termReferences;
 
-    /** @param list<string> $productReferences
-     * @param  list<string>  $providerAgreementReferences
-     * @param  list<string>  $eligibilityReferences
-     * @param  list<string>  $termReferences
+    /** @param array<array-key,mixed> $productReferences
+     * @param  array<array-key,mixed>  $providerAgreementReferences
+     * @param  array<array-key,mixed>  $eligibilityReferences
+     * @param  array<array-key,mixed>  $termReferences
      */
     public function __construct(
         public CommercialPolicyModel $model,
@@ -42,11 +42,11 @@ final readonly class CommercialPolicyDefinition
         $this->termReferences = self::references($termReferences);
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     public static function fromArray(array $value): self
     {
         $keys = ['model', 'product_references', 'provider_agreement_references', 'eligibility_references', 'term_references'];
-        if (array_is_list($value) || array_diff(array_keys($value), $keys) !== [] || count($value) !== count($keys)) {
+        if (array_diff(array_keys($value), $keys) !== [] || count($value) !== count($keys)) {
             throw new InvalidArgumentException('Commercial policy definition is unavailable.');
         }
         foreach (array_slice($keys, 1) as $key) {

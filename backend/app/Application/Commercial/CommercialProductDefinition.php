@@ -33,13 +33,13 @@ final readonly class CommercialProductDefinition
     /** @var list<string> */
     public array $overrideReferences;
 
-    /** @param list<string> $moduleReferences
-     * @param  list<string>  $entitlementReferences
-     * @param  list<string>  $capacityReferences
-     * @param  list<string>  $compatibilityReferences
-     * @param  list<string>  $allowedAddonTypes
-     * @param  list<string>  $restrictionReferences
-     * @param  list<string>  $overrideReferences
+    /** @param array<array-key,mixed> $moduleReferences
+     * @param  array<array-key,mixed>  $entitlementReferences
+     * @param  array<array-key,mixed>  $capacityReferences
+     * @param  array<array-key,mixed>  $compatibilityReferences
+     * @param  array<array-key,mixed>  $allowedAddonTypes
+     * @param  array<array-key,mixed>  $restrictionReferences
+     * @param  array<array-key,mixed>  $overrideReferences
      */
     public function __construct(
         public CommercialSubscriptionFamily $family,
@@ -60,7 +60,7 @@ final readonly class CommercialProductDefinition
         $this->overrideReferences = self::identifiers($overrideReferences);
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     public static function fromArray(array $value): self
     {
         $keys = ['family', 'module_references', 'entitlement_references', 'capacity_references',

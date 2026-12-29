@@ -15,7 +15,7 @@ final readonly class CommercialCapacityDefinition
     /** @var list<string> */
     public array $restrictionReferences;
 
-    /** @param list<string> $restrictionReferences */
+    /** @param array<array-key,mixed> $restrictionReferences */
     public function __construct(
         public CommercialCapacityKind $kind,
         public string $measurementReference,
@@ -31,7 +31,7 @@ final readonly class CommercialCapacityDefinition
     public static function fromArray(array $value): self
     {
         $keys = ['kind', 'measurement_reference', 'reservation_reference', 'restriction_references'];
-        if (array_is_list($value) || array_diff(array_keys($value), $keys) !== [] || count($value) !== count($keys)
+        if (array_diff(array_keys($value), $keys) !== [] || count($value) !== count($keys)
             || ! is_string($value['kind'] ?? null) || ! is_string($value['measurement_reference'] ?? null)
             || ! is_string($value['reservation_reference'] ?? null) || ! is_array($value['restriction_references'] ?? null)) {
             throw new InvalidArgumentException('Commercial capacity definition is unavailable.');

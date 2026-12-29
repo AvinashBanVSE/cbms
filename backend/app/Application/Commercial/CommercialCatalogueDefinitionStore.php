@@ -38,7 +38,8 @@ final class CommercialCatalogueDefinitionStore
                     ->where('version', $definition->version)->first();
                 if ($version !== null && $version->definition === $definition->canonicalJson()
                     && $version->state === CommercialCatalogueVersionState::Draft->value) {
-                    return CanonicalIdentifier::fromString((string) $version->id);
+                    return CanonicalIdentifier::fromString($this->stringValue($this->rowValue($version, 'id'),
+                        'Commercial catalogue version identity'));
                 }
                 throw new InvalidArgumentException('Commercial catalogue definition already exists or conflicts.');
             }
@@ -62,6 +63,7 @@ final class CommercialCatalogueDefinitionStore
         }, 3);
     }
 
+    /** @param array<array-key,mixed> $definition */
     public function registerNextDraftVersion(
         CommercialCatalogueRecordType $recordType,
         string $stableReference,
@@ -76,27 +78,31 @@ final class CommercialCatalogueDefinitionStore
             $catalogue = DB::table('commercial_catalogues')
                 ->where('record_type', $recordType->value)->where('stable_reference', $stableReference)
                 ->lockForUpdate()->first();
-            if ($catalogue === null || ! CommercialCatalogueRecordState::from((string) $catalogue->state)->allowsVersionChange()) {
+            if ($catalogue === null || ! CommercialCatalogueRecordState::from(
+                $this->stringValue($this->rowValue($catalogue, 'state'), 'Commercial catalogue state'),
+            )->allowsVersionChange()) {
                 throw new InvalidArgumentException('Commercial catalogue is unavailable for a new version.');
             }
-            $latest = DB::table('commercial_catalogue_versions')->where('catalogue_id', $catalogue->id)->max('version');
-            $version = is_numeric($latest) ? ((int) $latest) + 1 : 1;
+            $catalogueId = $this->stringValue($this->rowValue($catalogue, 'id'), 'Commercial catalogue identity');
+            $latest = DB::table('commercial_catalogue_versions')->where('catalogue_id', $catalogueId)->max('version');
+            $version = $this->integerValue($latest) + 1;
             $contract = new CommercialCatalogueDefinition($recordType, $stableReference, $version, $definition);
             $id = CanonicalIdentifier::generate();
-            $after = $this->versionSnapshot($catalogue->id, $id->value, $contract, CommercialCatalogueVersionState::Draft);
+            $after = $this->versionSnapshot($catalogueId, $id->value, $contract, CommercialCatalogueVersionState::Draft);
             $this->authority->verify('commercial_catalogue_versions.create', $actor, [], $after, $reason);
             DB::table('commercial_catalogue_versions')->insert([
-                'id' => $id->value, 'catalogue_id' => $catalogue->id, 'version' => $version, 'revision' => 1,
+                'id' => $id->value, 'catalogue_id' => $catalogueId, 'version' => $version, 'revision' => 1,
                 'state' => CommercialCatalogueVersionState::Draft->value, 'definition' => $contract->canonicalJson(),
                 'actor_reference' => $actor->value, 'reason' => $reason, 'created_at' => now(), 'updated_at' => now(),
             ]);
-            $this->history($catalogue->id, $id->value, 1, 'version_created', null,
+            $this->history($catalogueId, $id->value, 1, 'version_created', null,
                 CommercialCatalogueVersionState::Draft, $actor, $reason, $after);
 
             return $id;
         }, 3);
     }
 
+    /** @param array<array-key,mixed> $definition */
     public function editDraftVersion(
         CanonicalIdentifier $versionId,
         int $expectedRevision,
@@ -108,27 +114,41 @@ final class CommercialCatalogueDefinitionStore
             $this->requireReason($reason);
             SecurityChangeFence::acquire();
             $row = DB::table('commercial_catalogue_versions')->where('id', $versionId->value)->lockForUpdate()->first();
-            if ($row === null || (int) $row->revision !== $expectedRevision
-                || CommercialCatalogueVersionState::from((string) $row->state) !== CommercialCatalogueVersionState::Draft) {
+            if ($row === null || $this->integerValue($this->rowValue($row, 'revision')) !== $expectedRevision
+                || CommercialCatalogueVersionState::from(
+                    $this->stringValue($this->rowValue($row, 'state'), 'Commercial catalogue version state'),
+                ) !== CommercialCatalogueVersionState::Draft) {
                 throw new InvalidArgumentException('Commercial catalogue version is unavailable for editing.');
             }
-            $catalogue = DB::table('commercial_catalogues')->where('id', $row->catalogue_id)->lockForUpdate()->first();
-            if ($catalogue === null || ! CommercialCatalogueRecordState::from((string) $catalogue->state)->allowsVersionChange()) {
+            $rowCatalogueId = $this->stringValue($this->rowValue($row, 'catalogue_id'), 'Commercial catalogue identity');
+            $catalogue = DB::table('commercial_catalogues')->where('id', $rowCatalogueId)->lockForUpdate()->first();
+            if ($catalogue === null || ! CommercialCatalogueRecordState::from(
+                $this->stringValue($this->rowValue($catalogue, 'state'), 'Commercial catalogue state'),
+            )->allowsVersionChange()) {
                 throw new InvalidArgumentException('Commercial catalogue is unavailable for editing.');
             }
+            $catalogueId = $this->stringValue($this->rowValue($catalogue, 'id'), 'Commercial catalogue identity');
+            $catalogueReference = $this->stringValue($this->rowValue($catalogue, 'stable_reference'),
+                'Commercial catalogue reference');
+            $rowId = $this->stringValue($this->rowValue($row, 'id'), 'Commercial catalogue version identity');
+            $rowVersion = $this->integerValue($this->rowValue($row, 'version'));
+            $rowState = $this->stringValue($this->rowValue($row, 'state'), 'Commercial catalogue version state');
+            $rowDefinition = $this->stringValue($this->rowValue($row, 'definition'), 'Commercial catalogue definition');
             $contract = new CommercialCatalogueDefinition(
-                CommercialCatalogueRecordType::from((string) $catalogue->record_type),
-                (string) $catalogue->stable_reference, (int) $row->version, $definition,
+                CommercialCatalogueRecordType::from($this->stringValue($this->rowValue($catalogue, 'record_type'),
+                    'Commercial catalogue record type')),
+                $catalogueReference, $rowVersion, $definition,
             );
             $next = $expectedRevision + 1;
-            $after = $this->versionSnapshot($catalogue->id, $row->id, $contract, CommercialCatalogueVersionState::Draft, $next);
-            $before = $this->decodeSnapshot((string) $row->definition, $row);
+            $after = $this->versionSnapshot($catalogueId, $rowId, $contract, CommercialCatalogueVersionState::Draft, $next);
+            $before = $this->decodeSnapshot($rowDefinition, $row);
             $this->authority->verify('commercial_catalogue_versions.edit_draft', $actor, $before, $after, $reason);
-            DB::table('commercial_catalogue_versions')->where('id', $row->id)->update([
+            DB::table('commercial_catalogue_versions')->where('id', $rowId)->update([
                 'revision' => $next, 'definition' => $contract->canonicalJson(),
                 'actor_reference' => $actor->value, 'reason' => $reason, 'updated_at' => now(),
             ]);
-            $this->history($catalogue->id, $row->id, $next, 'version_edited', $row->state,
+            $this->history($catalogueId, $rowId, $next, 'version_edited',
+                CommercialCatalogueVersionState::from($rowState),
                 CommercialCatalogueVersionState::Draft, $actor, $reason, $after);
 
             return $next;
@@ -146,18 +166,23 @@ final class CommercialCatalogueDefinitionStore
             $this->requireReason($reason);
             SecurityChangeFence::acquire();
             $row = DB::table('commercial_catalogue_versions')->where('id', $versionId->value)->lockForUpdate()->first();
-            if ($row === null || (int) $row->revision !== $expectedRevision) {
+            if ($row === null || $this->integerValue($this->rowValue($row, 'revision')) !== $expectedRevision) {
                 throw new InvalidArgumentException('Commercial catalogue version is unavailable for transition.');
             }
-            $from = CommercialCatalogueVersionState::from((string) $row->state);
+            $from = CommercialCatalogueVersionState::from(
+                $this->stringValue($this->rowValue($row, 'state'), 'Commercial catalogue version state'),
+            );
             if (! $from->allowsTransitionTo($target)) {
                 throw new InvalidArgumentException('Commercial catalogue version transition is unavailable.');
             }
-            $catalogue = DB::table('commercial_catalogues')->where('id', $row->catalogue_id)->lockForUpdate()->first();
+            $catalogueId = $this->stringValue($this->rowValue($row, 'catalogue_id'), 'Commercial catalogue identity');
+            $catalogue = DB::table('commercial_catalogues')->where('id', $catalogueId)->lockForUpdate()->first();
             if ($catalogue === null) {
                 throw new InvalidArgumentException('Commercial catalogue is unavailable for transition.');
             }
-            if (CommercialCatalogueRecordState::from((string) $catalogue->state) === CommercialCatalogueRecordState::Archived) {
+            if (CommercialCatalogueRecordState::from(
+                $this->stringValue($this->rowValue($catalogue, 'state'), 'Commercial catalogue state'),
+            ) === CommercialCatalogueRecordState::Archived) {
                 throw new InvalidArgumentException('Archived commercial catalogue versions cannot transition.');
             }
             $definition = $this->definition($catalogue, $row);
@@ -170,14 +195,17 @@ final class CommercialCatalogueDefinitionStore
                 $this->assertProductReferencesExist($definition);
             }
             $next = $expectedRevision + 1;
-            $after = $this->versionSnapshot($catalogue->id, $row->id, $definition, $target, $next);
-            $before = $this->decodeSnapshot((string) $row->definition, $row);
+            $catalogueId = $this->stringValue($this->rowValue($catalogue, 'id'), 'Commercial catalogue identity');
+            $rowId = $this->stringValue($this->rowValue($row, 'id'), 'Commercial catalogue version identity');
+            $after = $this->versionSnapshot($catalogueId, $rowId, $definition, $target, $next);
+            $before = $this->decodeSnapshot($this->stringValue($this->rowValue($row, 'definition'),
+                'Commercial catalogue definition'), $row);
             $this->authority->verify('commercial_catalogue_versions.transition', $actor, $before, $after, $reason);
-            DB::table('commercial_catalogue_versions')->where('id', $row->id)->update([
+            DB::table('commercial_catalogue_versions')->where('id', $rowId)->update([
                 'revision' => $next, 'state' => $target->value, 'actor_reference' => $actor->value,
                 'reason' => $reason, 'updated_at' => now(),
             ]);
-            $this->history($catalogue->id, $row->id, $next, 'version_'.$target->value, $from,
+            $this->history($catalogueId, $rowId, $next, 'version_'.$target->value, $from,
                 $target, $actor, $reason, $after);
 
             return $next;
@@ -197,7 +225,9 @@ final class CommercialCatalogueDefinitionStore
             if ($row === null) {
                 throw new InvalidArgumentException('Commercial catalogue is unavailable for transition.');
             }
-            $from = CommercialCatalogueRecordState::from((string) $row->state);
+            $from = CommercialCatalogueRecordState::from(
+                $this->stringValue($this->rowValue($row, 'state'), 'Commercial catalogue state'),
+            );
             if (! $from->allowsTransitionTo($target)) {
                 throw new InvalidArgumentException('Commercial catalogue transition is unavailable.');
             }
@@ -206,17 +236,23 @@ final class CommercialCatalogueDefinitionStore
                     ->where('state', CommercialCatalogueVersionState::Published->value)->exists()) {
                 throw new InvalidArgumentException('An active commercial catalogue requires a published version.');
             }
-            $next = ((int) $row->revision) + 1;
-            $after = ['id' => $row->id, 'record_type' => $row->record_type, 'stable_reference' => $row->stable_reference,
+            $rowId = $this->stringValue($this->rowValue($row, 'id'), 'Commercial catalogue identity');
+            $recordType = $this->stringValue($this->rowValue($row, 'record_type'), 'Commercial catalogue record type');
+            $stableReference = $this->stringValue($this->rowValue($row, 'stable_reference'),
+                'Commercial catalogue reference');
+            $rowState = $this->stringValue($this->rowValue($row, 'state'), 'Commercial catalogue state');
+            $rowRevision = $this->integerValue($this->rowValue($row, 'revision'));
+            $next = $rowRevision + 1;
+            $after = ['id' => $rowId, 'record_type' => $recordType, 'stable_reference' => $stableReference,
                 'state' => $target->value, 'revision' => $next];
-            $before = ['id' => $row->id, 'record_type' => $row->record_type, 'stable_reference' => $row->stable_reference,
-                'state' => $row->state, 'revision' => $row->revision];
+            $before = ['id' => $rowId, 'record_type' => $recordType, 'stable_reference' => $stableReference,
+                'state' => $rowState, 'revision' => $rowRevision];
             $this->authority->verify('commercial_catalogues.transition', $actor, $before, $after, $reason);
-            DB::table('commercial_catalogues')->where('id', $row->id)->update([
+            DB::table('commercial_catalogues')->where('id', $rowId)->update([
                 'revision' => $next, 'state' => $target->value, 'actor_reference' => $actor->value,
                 'reason' => $reason, 'updated_at' => now(),
             ]);
-            $this->history($row->id, null, $next, 'catalogue_'.$target->value, $from, null,
+            $this->history($rowId, null, $next, 'catalogue_'.$target->value, $from, null,
                 $actor, $reason, $after);
 
             return $next;
@@ -300,7 +336,8 @@ final class CommercialCatalogueDefinitionStore
     private function versionSnapshot(object|string $catalogueId, string $versionId, CommercialCatalogueDefinition $definition,
         CommercialCatalogueVersionState $state, int $revision = 1): array
     {
-        return ['catalogue_id' => is_object($catalogueId) ? $catalogueId->id : $catalogueId, 'version_id' => $versionId,
+        return ['catalogue_id' => is_object($catalogueId) ? $this->stringValue($this->rowValue($catalogueId, 'id'),
+            'Commercial catalogue identity') : $catalogueId, 'version_id' => $versionId,
             'record_type' => $definition->recordType->value, 'stable_reference' => $definition->stableReference,
             'version' => $definition->version, 'revision' => $revision, 'state' => $state->value,
             'definition' => $definition->definition];
@@ -308,15 +345,21 @@ final class CommercialCatalogueDefinitionStore
 
     private function definition(object $catalogue, object $version): CommercialCatalogueDefinition
     {
-        return new CommercialCatalogueDefinition(CommercialCatalogueRecordType::from((string) $catalogue->record_type),
-            (string) $catalogue->stable_reference, (int) $version->version, $this->decode((string) $version->definition));
+        return new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::from($this->stringValue($this->rowValue($catalogue, 'record_type'),
+                'Commercial catalogue record type')),
+            $this->stringValue($this->rowValue($catalogue, 'stable_reference'), 'Commercial catalogue reference'),
+            $this->integerValue($this->rowValue($version, 'version')),
+            $this->decode($this->stringValue($this->rowValue($version, 'definition'), 'Commercial catalogue definition')),
+        );
     }
 
     /** @return array<string,mixed> */
     private function decodeSnapshot(string $definition, object $row): array
     {
-        return ['version_id' => $row->id, 'version' => $row->version, 'revision' => $row->revision,
-            'state' => $row->state, 'definition' => $this->decode($definition)];
+        return ['version_id' => $this->rowValue($row, 'id'), 'version' => $this->rowValue($row, 'version'),
+            'revision' => $this->rowValue($row, 'revision'), 'state' => $this->rowValue($row, 'state'),
+            'definition' => $this->decode($definition)];
     }
 
     /** @return array<string,mixed> */
@@ -331,9 +374,18 @@ final class CommercialCatalogueDefinitionStore
             throw new InvalidArgumentException('Commercial catalogue definition is unavailable.');
         }
 
-        return $decoded;
+        $result = [];
+        foreach ($decoded as $key => $item) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Commercial catalogue definition is unavailable.');
+            }
+            $result[$key] = $item;
+        }
+
+        return $result;
     }
 
+    /** @param array<string,mixed> $snapshot */
     private function history(string $catalogueId, ?string $versionId, int $revision, string $action,
         CommercialCatalogueRecordState|CommercialCatalogueVersionState|null $from,
         CommercialCatalogueRecordState|CommercialCatalogueVersionState|null $to,
@@ -347,6 +399,7 @@ final class CommercialCatalogueDefinitionStore
         ]);
     }
 
+    /** @param array<string,mixed> $value */
     private function json(array $value): string
     {
         try {
@@ -361,5 +414,31 @@ final class CommercialCatalogueDefinitionStore
         if (trim($reason) === '' || preg_match('/[\r\n\x00]/', $reason) === 1 || mb_strlen($reason) > 500) {
             throw new InvalidArgumentException('Commercial catalogue reason is unavailable.');
         }
+    }
+
+    private function stringValue(mixed $value, string $label): string
+    {
+        if (! is_string($value) || $value === '') {
+            throw new InvalidArgumentException($label.' is unavailable.');
+        }
+
+        return $value;
+    }
+
+    private function rowValue(object $row, string $field): mixed
+    {
+        return get_object_vars($row)[$field] ?? null;
+    }
+
+    private function integerValue(mixed $value): int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && ctype_digit($value)) {
+            return (int) $value;
+        }
+
+        return 0;
     }
 }

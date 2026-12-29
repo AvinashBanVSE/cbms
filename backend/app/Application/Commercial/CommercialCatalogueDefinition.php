@@ -16,15 +16,16 @@ final readonly class CommercialCatalogueDefinition
     /** @var array<string,mixed> */
     public array $definition;
 
-    /** @param array<string,mixed> $definition */
+    /** @param array<array-key,mixed> $definition */
     public function __construct(
         public CommercialCatalogueRecordType $recordType,
         public string $stableReference,
         public int $version,
         array $definition,
     ) {
+        $definition = self::sort($definition);
         self::identifier($stableReference, 'Commercial catalogue reference');
-        if ($version < 1 || array_is_list($definition)) {
+        if ($version < 1) {
             throw new InvalidArgumentException('Commercial catalogue definition is unavailable.');
         }
         self::assertStructured($definition);
@@ -59,7 +60,7 @@ final readonly class CommercialCatalogueDefinition
         if ($recordType === CommercialCatalogueRecordType::Entitlement) {
             CommercialEntitlementDefinition::fromArray($definition);
         }
-        $this->definition = self::sort($definition);
+        $this->definition = $definition;
     }
 
     /** @return array{record_type:string,stable_reference:string,version:int,definition:array<string,mixed>} */
@@ -82,11 +83,11 @@ final readonly class CommercialCatalogueDefinition
         }
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     private static function assertStructured(array $value): void
     {
         foreach ($value as $key => $nested) {
-            if (! is_string($key) || preg_match('/(?:script|formula|expression|executable|callback|class|sql|query)/i', $key) === 1) {
+            if (is_string($key) && preg_match('/(?:script|formula|expression|executable|callback|class|sql|query)/i', $key) === 1) {
                 throw new InvalidArgumentException('Commercial catalogue definition contains executable content.');
             }
             if (is_object($nested) || is_resource($nested)) {
@@ -98,19 +99,24 @@ final readonly class CommercialCatalogueDefinition
         }
     }
 
-    /** @param array<string,mixed> $value
+    /** @param array<array-key,mixed> $value
      * @return array<string,mixed>
      */
     private static function sort(array $value): array
     {
+        $sorted = [];
         foreach ($value as $key => $nested) {
-            if (is_array($nested) && ! array_is_list($nested)) {
-                $value[$key] = self::sort($nested);
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Commercial catalogue definition is unavailable.');
             }
+            if (is_array($nested) && ! array_is_list($nested)) {
+                $nested = self::sort($nested);
+            }
+            $sorted[$key] = $nested;
         }
-        ksort($value);
+        ksort($sorted);
 
-        return $value;
+        return $sorted;
     }
 
     private static function identifier(string $value, string $label): void

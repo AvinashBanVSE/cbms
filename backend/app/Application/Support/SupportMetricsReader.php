@@ -69,7 +69,7 @@ final readonly class SupportMetricsReader
         ];
     }
 
-    /** @param \Illuminate\Support\Collection<int,object> $tickets
+    /** @param Collection<int,object> $tickets
      * @return array<string,int|float>
      */
     private function backlog(Collection $tickets, Collection $statesAtCutoff, CarbonImmutable $asOf): array

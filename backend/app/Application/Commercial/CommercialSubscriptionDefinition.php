@@ -16,7 +16,7 @@ use JsonException;
  */
 final readonly class CommercialSubscriptionDefinition
 {
-    /** @param array<string,mixed> $acceptedTerms */
+    /** @param array<array-key,mixed> $acceptedTerms */
     public function __construct(
         public CommercialSubscriptionFamily $family,
         public string $subjectReference,
@@ -33,7 +33,7 @@ final readonly class CommercialSubscriptionDefinition
         if ($productVersion < 1) {
             throw new InvalidArgumentException('Commercial subscription product version is unavailable.');
         }
-        if (array_is_list($acceptedTerms) || $acceptedTerms === []) {
+        if (count($acceptedTerms) === 0) {
             throw new InvalidArgumentException('Commercial subscription terms are unavailable.');
         }
         self::assertSafeTerms($acceptedTerms);
@@ -59,7 +59,7 @@ final readonly class CommercialSubscriptionDefinition
         return hash('sha256', $this->canonicalTerms());
     }
 
-    /** @param array<string,mixed> $terms */
+    /** @param array<array-key,mixed> $terms */
     private static function assertSafeTerms(array $terms): void
     {
         foreach ($terms as $key => $value) {
@@ -81,7 +81,7 @@ final readonly class CommercialSubscriptionDefinition
         }
     }
 
-    /** @param array<string,mixed> &$value */
+    /** @param array<array-key,mixed> &$value */
     private static function sortKeys(array &$value): void
     {
         foreach ($value as &$item) {

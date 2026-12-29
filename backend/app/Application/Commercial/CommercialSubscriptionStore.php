@@ -84,10 +84,12 @@ final readonly class CommercialSubscriptionStore
             $this->requireReason($reason);
             SecurityChangeFence::acquire();
             $row = DB::table('commercial_subscriptions')->where('id', $subscription->value)->lockForUpdate()->first();
-            if ($row === null || (int) $row->revision !== $expectedRevision) {
+            if ($row === null || $this->integerValue($this->rowValue($row, 'revision')) !== $expectedRevision) {
                 throw new InvalidArgumentException('Commercial subscription is unavailable for transition.');
             }
-            $from = CommercialSubscriptionState::from((string) $row->state);
+            $from = CommercialSubscriptionState::from(
+                $this->stringValue($this->rowValue($row, 'state'), 'Commercial subscription state'),
+            );
             if (! $from->allowsTransitionTo($target)) {
                 throw new InvalidArgumentException('Commercial subscription transition is unavailable.');
             }
@@ -95,14 +97,15 @@ final readonly class CommercialSubscriptionStore
             $after = $this->rowSnapshot($row, $target, $next);
             $before = $this->rowSnapshot($row, $from, $expectedRevision);
             $this->authority->verify('commercial_subscriptions.transition', $actor, $before, $after, $reason);
-            DB::table('commercial_subscriptions')->where('id', $row->id)->update([
+            $rowId = $this->stringValue($this->rowValue($row, 'id'), 'Commercial subscription identity');
+            DB::table('commercial_subscriptions')->where('id', $rowId)->update([
                 'state' => $target->value,
                 'revision' => $next,
                 'actor_reference' => $actor->value,
                 'reason' => $reason,
                 'updated_at' => now(),
             ]);
-            $this->history((string) $row->id, $next, $from, $target, $actor, $reason, $after);
+            $this->history($rowId, $next, $from, $target, $actor, $reason, $after);
 
             return $next;
         }, 3);
@@ -116,7 +119,9 @@ final readonly class CommercialSubscriptionStore
             throw new InvalidArgumentException('Commercial subscription is unavailable.');
         }
 
-        return $this->rowSnapshot($row, CommercialSubscriptionState::from((string) $row->state), (int) $row->revision);
+        return $this->rowSnapshot($row, CommercialSubscriptionState::from(
+            $this->stringValue($this->rowValue($row, 'state'), 'Commercial subscription state'),
+        ), $this->integerValue($this->rowValue($row, 'revision')));
     }
 
     private function lockSubject(CommercialSubscriptionDefinition $definition): void
@@ -133,7 +138,8 @@ final readonly class CommercialSubscriptionStore
             ->where('stable_reference', $definition->productReference)
             ->where('state', CommercialCatalogueRecordState::Active->value)->first();
         if ($catalogue === null || ! DB::table('commercial_catalogue_versions')
-            ->where('catalogue_id', $catalogue->id)->where('version', $definition->productVersion)
+            ->where('catalogue_id', $this->stringValue($this->rowValue($catalogue, 'id'), 'Commercial catalogue identity'))
+            ->where('version', $definition->productVersion)
             ->where('state', CommercialCatalogueVersionState::Published->value)->exists()) {
             throw new InvalidArgumentException('Commercial subscription product is not eligible.');
         }
@@ -163,13 +169,17 @@ final readonly class CommercialSubscriptionStore
     private function rowSnapshot(object $row, CommercialSubscriptionState $state, int $revision): array
     {
         return [
-            'subscription_id' => (string) $row->id,
-            'family' => (string) $row->family,
-            'subject_reference' => (string) $row->subject_reference,
-            'commercial_account_reference' => (string) $row->commercial_account_reference,
-            'product_reference' => (string) $row->product_reference,
-            'product_version' => (int) $row->product_version,
-            'accepted_terms_fingerprint' => (string) $row->accepted_terms_fingerprint,
+            'subscription_id' => $this->stringValue($this->rowValue($row, 'id'), 'Commercial subscription identity'),
+            'family' => $this->stringValue($this->rowValue($row, 'family'), 'Commercial subscription family'),
+            'subject_reference' => $this->stringValue($this->rowValue($row, 'subject_reference'),
+                'Commercial subscription subject'),
+            'commercial_account_reference' => $this->stringValue($this->rowValue($row, 'commercial_account_reference'),
+                'Commercial account'),
+            'product_reference' => $this->stringValue($this->rowValue($row, 'product_reference'),
+                'Commercial subscription product'),
+            'product_version' => $this->integerValue($this->rowValue($row, 'product_version')),
+            'accepted_terms_fingerprint' => $this->stringValue($this->rowValue($row, 'accepted_terms_fingerprint'),
+                'Commercial subscription terms fingerprint'),
             'state' => $state->value,
             'revision' => $revision,
         ];
@@ -203,5 +213,31 @@ final readonly class CommercialSubscriptionStore
             || preg_match('/[\r\n\x00]/', $reason) === 1) {
             throw new InvalidArgumentException('Commercial subscription reason is unavailable.');
         }
+    }
+
+    private function rowValue(object $row, string $field): mixed
+    {
+        return get_object_vars($row)[$field] ?? null;
+    }
+
+    private function stringValue(mixed $value, string $label): string
+    {
+        if (! is_string($value) || $value === '') {
+            throw new InvalidArgumentException($label.' is unavailable.');
+        }
+
+        return $value;
+    }
+
+    private function integerValue(mixed $value): int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value) && ctype_digit($value)) {
+            return (int) $value;
+        }
+
+        return 0;
     }
 }

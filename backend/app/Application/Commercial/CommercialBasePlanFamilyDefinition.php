@@ -14,7 +14,7 @@ final readonly class CommercialBasePlanFamilyDefinition
     /** @param array<string,mixed> $value */
     public static function fromArray(array $value): self
     {
-        if (array_is_list($value) || array_diff(array_keys($value), ['family']) !== []
+        if (array_diff(array_keys($value), ['family']) !== []
             || count($value) !== 1 || ! is_string($value['family'] ?? null)) {
             throw new InvalidArgumentException('Commercial base-plan family definition is unavailable.');
         }

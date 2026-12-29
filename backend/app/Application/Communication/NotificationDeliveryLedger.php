@@ -152,6 +152,7 @@ final class NotificationDeliveryLedger
         if (in_array($next, [NotificationDeliveryState::Completed, NotificationDeliveryState::Failed], true)) {
             $this->requireTerminalDeliveryEvidence((string) $row->id, $next);
         }
+
         return $this->transitionDeliveryLocked($row, $next, $actor, $reason);
     }
 
@@ -401,17 +402,12 @@ final class NotificationDeliveryLedger
             } else {
                 $this->requireUnambiguousTerminalEvidence((string) $row->id);
                 $requiredEvidence = match ($outcome) {
-                    NotificationDeliveryAttemptOutcome::ConfirmedRejected
-                        => [NotificationDeliveryEvidenceType::ProviderRejected,
-                            NotificationDeliveryEvidenceType::SubmissionRejected],
-                    NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery
-                        => NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
-                    NotificationDeliveryAttemptOutcome::ConfirmedDelivered
-                        => NotificationDeliveryEvidenceType::ConfirmedDelivered,
-                    NotificationDeliveryAttemptOutcome::AcceptedWithoutConfirmation
-                        => NotificationDeliveryEvidenceType::ProviderAccepted,
-                    NotificationDeliveryAttemptOutcome::InternallyPersisted
-                        => NotificationDeliveryEvidenceType::InternalPersistenceConfirmed,
+                    NotificationDeliveryAttemptOutcome::ConfirmedRejected => [NotificationDeliveryEvidenceType::ProviderRejected,
+                        NotificationDeliveryEvidenceType::SubmissionRejected],
+                    NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery => NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
+                    NotificationDeliveryAttemptOutcome::ConfirmedDelivered => NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                    NotificationDeliveryAttemptOutcome::AcceptedWithoutConfirmation => NotificationDeliveryEvidenceType::ProviderAccepted,
+                    NotificationDeliveryAttemptOutcome::InternallyPersisted => NotificationDeliveryEvidenceType::InternalPersistenceConfirmed,
                     default => null,
                 };
                 if ($requiredEvidence !== null && ! DB::table('communication_notification_delivery_evidence')
@@ -572,8 +568,7 @@ final class NotificationDeliveryLedger
         }
 
         $type = match ($result->state) {
-            ProviderEmailSubmissionState::AcceptedWithoutDeliveryConfirmation
-                => NotificationDeliveryEvidenceType::DispatchSubmitted,
+            ProviderEmailSubmissionState::AcceptedWithoutDeliveryConfirmation => NotificationDeliveryEvidenceType::DispatchSubmitted,
             ProviderEmailSubmissionState::Rejected => NotificationDeliveryEvidenceType::SubmissionRejected,
             ProviderEmailSubmissionState::OutcomeUnknown => NotificationDeliveryEvidenceType::OutcomeUnknown,
         };
@@ -679,15 +674,11 @@ final class NotificationDeliveryLedger
             throw new InvalidArgumentException('Conflicting notification delivery evidence requires reconciliation.');
         }
         $outcome = match (true) {
-            in_array(NotificationDeliveryEvidenceType::ConfirmedDelivered->value, $types, true)
-                => [NotificationDeliveryAttemptOutcome::ConfirmedDelivered, NotificationDeliveryState::Completed],
-            in_array(NotificationDeliveryEvidenceType::InternalPersistenceConfirmed->value, $types, true)
-                => [NotificationDeliveryAttemptOutcome::InternallyPersisted, NotificationDeliveryState::Completed],
-            in_array(NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value, $types, true)
-                => [NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery, NotificationDeliveryState::Failed],
+            in_array(NotificationDeliveryEvidenceType::ConfirmedDelivered->value, $types, true) => [NotificationDeliveryAttemptOutcome::ConfirmedDelivered, NotificationDeliveryState::Completed],
+            in_array(NotificationDeliveryEvidenceType::InternalPersistenceConfirmed->value, $types, true) => [NotificationDeliveryAttemptOutcome::InternallyPersisted, NotificationDeliveryState::Completed],
+            in_array(NotificationDeliveryEvidenceType::ConfirmedNonDelivery->value, $types, true) => [NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery, NotificationDeliveryState::Failed],
             in_array(NotificationDeliveryEvidenceType::ProviderRejected->value, $types, true)
-                || in_array(NotificationDeliveryEvidenceType::SubmissionRejected->value, $types, true)
-                => [NotificationDeliveryAttemptOutcome::ConfirmedRejected, NotificationDeliveryState::Failed],
+                || in_array(NotificationDeliveryEvidenceType::SubmissionRejected->value, $types, true) => [NotificationDeliveryAttemptOutcome::ConfirmedRejected, NotificationDeliveryState::Failed],
             default => null,
         };
         if ($outcome === null) {
@@ -914,18 +905,14 @@ final class NotificationDeliveryLedger
         $outcome = NotificationDeliveryAttemptOutcome::tryFrom((string) $attempt->outcome);
         $required = match ($next) {
             NotificationDeliveryState::Completed => match ($outcome) {
-                NotificationDeliveryAttemptOutcome::ConfirmedDelivered
-                    => NotificationDeliveryEvidenceType::ConfirmedDelivered,
-                NotificationDeliveryAttemptOutcome::InternallyPersisted
-                    => NotificationDeliveryEvidenceType::InternalPersistenceConfirmed,
+                NotificationDeliveryAttemptOutcome::ConfirmedDelivered => NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                NotificationDeliveryAttemptOutcome::InternallyPersisted => NotificationDeliveryEvidenceType::InternalPersistenceConfirmed,
                 default => null,
             },
             NotificationDeliveryState::Failed => match ($outcome) {
-                NotificationDeliveryAttemptOutcome::ConfirmedRejected
-                    => [NotificationDeliveryEvidenceType::ProviderRejected,
-                        NotificationDeliveryEvidenceType::SubmissionRejected],
-                NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery
-                    => NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
+                NotificationDeliveryAttemptOutcome::ConfirmedRejected => [NotificationDeliveryEvidenceType::ProviderRejected,
+                    NotificationDeliveryEvidenceType::SubmissionRejected],
+                NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery => NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
                 default => null,
             },
             default => null,

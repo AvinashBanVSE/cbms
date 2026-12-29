@@ -22,10 +22,10 @@ final readonly class CommercialModuleDefinition
     /** @var list<array{resource:string,action:string}> */
     public array $bindings;
 
-    /** @param list<string> $supportedEntityTypes
-     * @param  list<string>  $resources
-     * @param  list<string>  $actions
-     * @param  list<array{resource:string,action:string}>  $bindings
+    /** @param array<array-key,mixed> $supportedEntityTypes
+     * @param  array<array-key,mixed>  $resources
+     * @param  array<array-key,mixed>  $actions
+     * @param  array<array-key,mixed>  $bindings
      */
     public function __construct(
         public CanonicalIdentifier $moduleId,
@@ -40,7 +40,7 @@ final readonly class CommercialModuleDefinition
         $this->bindings = self::bindings($bindings, $this->resources, $this->actions);
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     public static function fromArray(array $value): self
     {
         if (array_is_list($value)

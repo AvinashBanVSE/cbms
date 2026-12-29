@@ -25,11 +25,10 @@ final readonly class CommercialEntitlementDefinition
         self::identifier($context, 'Commercial entitlement context');
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     public static function fromArray(array $value): self
     {
-        if (array_is_list($value)
-            || array_diff(array_keys($value), ['value_type', 'unit', 'context', 'composition']) !== []
+        if (array_diff(array_keys($value), ['value_type', 'unit', 'context', 'composition']) !== []
             || count($value) !== 4) {
             throw new InvalidArgumentException('Commercial entitlement definition is unavailable.');
         }

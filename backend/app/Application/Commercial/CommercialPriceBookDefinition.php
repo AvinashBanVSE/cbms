@@ -16,7 +16,7 @@ final readonly class CommercialPriceBookDefinition
     /** @var list<array{price_reference:string,currency:string,amount_minor:int,billing_interval_reference:string,eligibility_reference:string,valid_from:string,valid_until:string}> */
     public array $prices;
 
-    /** @param list<array<string,mixed>> $prices */
+    /** @param array<array-key,mixed> $prices */
     public function __construct(
         public string $productReference,
         public int $productVersion,
@@ -45,7 +45,7 @@ final readonly class CommercialPriceBookDefinition
         $this->prices = $normalized;
     }
 
-    /** @param array<string,mixed> $value */
+    /** @param array<array-key,mixed> $value */
     public static function fromArray(array $value): self
     {
         $keys = ['product_reference', 'product_version', 'commercial_context_reference', 'prices'];
@@ -70,7 +70,7 @@ final readonly class CommercialPriceBookDefinition
         ];
     }
 
-    /** @param array<string,mixed> $price
+    /** @param array<array-key,mixed> $price
      * @return array{price_reference:string,currency:string,amount_minor:int,billing_interval_reference:string,eligibility_reference:string,valid_from:string,valid_until:string}
      */
     private static function price(array $price): array
@@ -88,7 +88,8 @@ final readonly class CommercialPriceBookDefinition
             throw new InvalidArgumentException('Commercial price currency or amount is unavailable.');
         }
         foreach (['price_reference', 'billing_interval_reference', 'eligibility_reference'] as $key) {
-            if (preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $price[$key]) !== 1) {
+            if (! is_string($price[$key] ?? null)
+                || preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $price[$key]) !== 1) {
                 throw new InvalidArgumentException('Commercial price reference is unavailable.');
             }
         }
