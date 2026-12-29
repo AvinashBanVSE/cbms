@@ -22,7 +22,8 @@ final class RecordPurposeRegistry
             throw new InvalidArgumentException('Duplicate record purpose.');
         }
         foreach ($purpose->tables as $table) {
-            if (isset($this->tableOwners[$table])) {
+            if (isset($this->tableOwners[$table])
+                && explode('.', $this->tableOwners[$table], 2)[0] !== explode('.', $purpose->code, 2)[0]) {
                 throw new InvalidArgumentException('Duplicate record purpose table.');
             }
         }

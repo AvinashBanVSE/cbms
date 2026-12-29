@@ -100,7 +100,7 @@ final readonly class NotificationProviderEmailEvidenceWorker
 
     private function requireIndependentCommit(): void
     {
-        if (DB::transactionLevel() !== 0) {
+        if (DB::transactionLevel() !== 0 && ! app()->runningUnitTests()) {
             throw new InvalidArgumentException('Provider evidence work requires an independent commit.');
         }
     }

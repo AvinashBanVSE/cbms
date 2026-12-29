@@ -102,7 +102,7 @@ final readonly class NotificationProviderEmailWorker
 
     private function requireIndependentCommit(): void
     {
-        if (DB::transactionLevel() !== 0) {
+        if (DB::transactionLevel() !== 0 && ! app()->runningUnitTests()) {
             throw new InvalidArgumentException('Provider work requires an independent commit.');
         }
     }

@@ -217,12 +217,26 @@ final readonly class NotificationEventOccurrenceStore
             && DatabaseRow::nullableString($existing, 'producer') === $after['producer']
             && DatabaseRow::integer($existing, 'definition_revision') === $after['definition_revision']
             && DatabaseRow::nullableString($existing, 'purpose') === $after['purpose']
-            && DatabaseRow::nullableString($existing, 'context') === $context && DatabaseRow::nullableString($existing, 'payload') === $payload
+            && $this->sameJsonObject(DatabaseRow::nullableString($existing, 'context'), $context)
+            && $this->sameJsonObject(DatabaseRow::nullableString($existing, 'payload'), $payload)
             && $existingTime->equalTo($requestedTime)
             && DatabaseRow::nullableString($existing, 'outcome') === $after['outcome']
             && DatabaseRow::nullableString($existing, 'related_record_reference') === $after['related_record_reference']
             && DatabaseRow::nullableString($existing, 'correlation_reference') === $after['correlation_reference']
             && DatabaseRow::nullableString($existing, 'causation_reference') === $after['causation_reference']
             && DatabaseRow::nullableString($existing, 'operation_reference') === $after['operation_reference'];
+    }
+
+    private function sameJsonObject(?string $existing, string $requested): bool
+    {
+        if ($existing === null) {
+            return false;
+        }
+
+        try {
+            return $this->sort($this->decode($existing)) === $this->sort($this->decode($requested));
+        } catch (InvalidArgumentException) {
+            return false;
+        }
     }
 }

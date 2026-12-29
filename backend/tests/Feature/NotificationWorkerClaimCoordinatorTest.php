@@ -59,10 +59,29 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
         $worker = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
         DB::transaction(function () use ($coordinator, $delivery, $worker): void {
+            $occurrence = CanonicalIdentifier::generate();
+            $intent = CanonicalIdentifier::generate();
+            $policy = CanonicalIdentifier::generate();
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'coordinator-invalid-schedule',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(),
+                'valid_until' => CarbonImmutable::now()->addHour(), 'state' => 'pending', 'revision' => 1,
+                'actor_reference' => $worker->value, 'reason' => 'coordinator invalid schedule',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'coordinator-invalid-intent', 'state' => 'pending', 'revision' => 1,
+                'actor_reference' => $worker->value, 'reason' => 'coordinator invalid intent',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
             DB::table('communication_notification_deliveries')->insert([
-                'id' => $delivery->value, 'source_occurrence_id' => CanonicalIdentifier::generate()->value,
-                'policy_version_id' => CanonicalIdentifier::generate()->value,
-                'source_intent_id' => CanonicalIdentifier::generate()->value,
+                'id' => $delivery->value, 'source_occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value,
+                'source_intent_id' => $intent->value,
                 'recipient_reference' => 'recipient-reference', 'purpose' => 'account.security', 'channel' => 'email',
                 'state' => 'pending', 'idempotency_key' => 'coordinator-delivery-key', 'revision' => 1,
                 'actor_reference' => $worker->value, 'reason' => 'coordinator delivery',

@@ -31,7 +31,8 @@ final class InstallationOwnerRecords
     public static function requireComplete(object $row): void
     {
         self::requireProofs($row);
-        $verifiedStep = DatabaseRow::nullableString($row, 'verified_step') ?? '';
+        $verifiedStepValue = DatabaseRow::nullableInteger($row, 'verified_step');
+        $verifiedStep = $verifiedStepValue === null ? '' : (string) $verifiedStepValue;
         $passwordCiphertext = DatabaseRow::nullableString($row, 'password_ciphertext');
         $seedCiphertext = DatabaseRow::nullableString($row, 'seed_ciphertext');
         $passwordEstablishedAt = DatabaseRow::nullableString($row, 'password_established_at');

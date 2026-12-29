@@ -30,7 +30,7 @@ return new class extends Migration
             $table->unsignedBigInteger('version');
             $table->unsignedBigInteger('revision')->default(1);
             $table->string('state', 20)->default('draft');
-            $table->jsonb('definition');
+            $table->json('definition');
             $table->string('actor_reference', 150);
             $table->string('reason', 500);
             $table->timestampTz('created_at', 6);
@@ -64,7 +64,7 @@ ALTER TABLE commercial_catalogues ADD CONSTRAINT commercial_catalogue_shape CHEC
 );
 ALTER TABLE commercial_catalogue_versions ADD CONSTRAINT commercial_catalogue_version_shape CHECK (
     version > 0 AND revision > 0 AND state IN ('draft','published','discarded') AND
-    jsonb_typeof(definition) = 'object' AND length(btrim(actor_reference)) > 0 AND length(btrim(reason)) > 0
+    json_typeof(definition) = 'object' AND length(btrim(actor_reference)) > 0 AND length(btrim(reason)) > 0
 );
 ALTER TABLE commercial_catalogue_history ADD CONSTRAINT commercial_catalogue_history_shape CHECK (
     revision > 0 AND action IN ('registered','version_created','version_edited','version_published','version_discarded',

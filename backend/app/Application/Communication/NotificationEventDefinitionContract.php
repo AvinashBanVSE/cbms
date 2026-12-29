@@ -179,7 +179,7 @@ final readonly class NotificationEventDefinitionContract
     /** @param array<array-key,mixed> $facts */
     public function validateConditionFacts(string $purpose, array $facts): void
     {
-        if (array_is_list($facts) || self::containsProtectedKey($facts)) {
+        if (($facts !== [] && array_is_list($facts)) || self::containsProtectedKey($facts)) {
             throw new InvalidArgumentException('Notification condition facts are unavailable.');
         }
         foreach ($facts as $field => $value) {

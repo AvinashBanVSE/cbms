@@ -23,8 +23,14 @@ final readonly class NotificationRecipientCapabilityContract
         public string $dataAccess,
         public string $eventTimeBasis = 'event',
     ) {
-        foreach ([$code, $context, $purpose, $eligibility, $dataAccess] as $value) {
+        foreach ([$code, $context, $purpose] as $value) {
             if (preg_match('/^[a-z][a-z0-9_.-]{0,99}$/D', $value) !== 1) {
+                throw new InvalidArgumentException('Notification recipient capability contract is unavailable.');
+            }
+        }
+        foreach ([$eligibility, $dataAccess] as $value) {
+            if ($value === '' || trim($value) !== $value || mb_strlen($value) > 100
+                || preg_match('/[\r\n\x00]/', $value) === 1) {
                 throw new InvalidArgumentException('Notification recipient capability contract is unavailable.');
             }
         }

@@ -72,6 +72,7 @@ final class SupportAttachmentLedgerTest extends TestCase
     public function test_attachment_rejects_control_characters_in_declared_content_type(): void
     {
         $ledger = new SupportAttachmentLedger;
+        $evidence = new SupportAttachmentValidationEvidenceLedger;
         $attachment = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

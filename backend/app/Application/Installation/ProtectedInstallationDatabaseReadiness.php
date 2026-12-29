@@ -70,7 +70,7 @@ final readonly class ProtectedInstallationDatabaseReadiness
                 static fn ($owner): string => $owner->value,
                 $plan->owners,
             ))->count() !== count($plan->owners)) {
-            throw new InvalidArgumentException('Protected installation database readiness facts are unavailable.');
+            throw new InvalidArgumentException('Protected installation readiness database facts are unavailable.');
         }
 
         return $expiresAt;

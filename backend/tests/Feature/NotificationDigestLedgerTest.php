@@ -124,7 +124,8 @@ final class NotificationDigestLedgerTest extends TestCase
             $ledger->openCollection($collection, $occurrence, $intent, $policy,
                 'recipient-reference', $start, $end, 'digest-window-key', $actor, 'open digest window');
             $ledger->openCollection($collection, $occurrence, $intent, $policy,
-                'recipient-reference', $start->addMinute(), $end, 'reject changed digest window');
+                'recipient-reference', $start->addMinute(), $end, 'digest-window-key', $actor,
+                'reject changed digest window');
         });
     }
 
