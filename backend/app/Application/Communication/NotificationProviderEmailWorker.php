@@ -23,6 +23,7 @@ final readonly class NotificationProviderEmailWorker
     public function __construct(
         private NotificationDeliveryLedger $deliveries,
         private ProviderAdapterRegistry $adapters,
+        private ProviderEmailCredentialResolver $credentials,
     ) {}
 
     public function dispatch(
@@ -32,7 +33,6 @@ final readonly class NotificationProviderEmailWorker
         CanonicalIdentifier $worker,
         NotificationProviderEmailDispatchInput $input,
         ProviderEmailConnection $connection,
-        ProviderEmailCredential $credential,
         CanonicalIdentifier $actor,
         CarbonImmutable $observedAt,
         string $reason,
@@ -45,7 +45,12 @@ final readonly class NotificationProviderEmailWorker
             $expectedDeliveryRevision,
             $worker,
         ));
-        $this->assertExactBinding($snapshot, $input, $connection, $credential);
+        $this->assertExactBinding($snapshot, $input, $connection);
+        $credential = $this->credentials->resolve($connection);
+        if ($credential->reference !== $snapshot['credential_reference']
+            || $credential->generation !== $snapshot['credential_generation']) {
+            throw new InvalidArgumentException('Notification provider credential binding is unavailable or stale.');
+        }
         $adapter = $this->adapters->requireEmailAdapter(
             $connection->adapterIdentity,
             $connection->adapterVersion,
@@ -78,7 +83,6 @@ final readonly class NotificationProviderEmailWorker
         array $snapshot,
         NotificationProviderEmailDispatchInput $input,
         ProviderEmailConnection $connection,
-        ProviderEmailCredential $credential,
     ): void {
         if ($snapshot['channel'] !== ProviderChannel::Email->value
             || $snapshot['attempt_reference'] !== $input->submission->attemptReference
@@ -91,8 +95,7 @@ final readonly class NotificationProviderEmailWorker
             || $snapshot['connection_version'] !== $connection->configurationVersion
             || $snapshot['credential_reference'] !== $connection->credentialReference
             || $snapshot['credential_generation'] !== $connection->credentialGeneration
-            || $credential->reference !== $snapshot['credential_reference']
-            || $credential->generation !== $snapshot['credential_generation']) {
+            ) {
             throw new InvalidArgumentException('Notification provider dispatch binding is unavailable or stale.');
         }
     }

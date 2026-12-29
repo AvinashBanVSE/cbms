@@ -15,6 +15,7 @@ use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderEmailAdapter;
 use App\Application\Communication\ProviderEmailConnection;
 use App\Application\Communication\ProviderEmailCredential;
+use App\Application\Communication\ProviderEmailCredentialResolver;
 use App\Application\Communication\ProviderEmailSubmission;
 use App\Application\Communication\ProviderEmailSubmissionResult;
 use App\Application\Communication\ProviderEmailSubmissionState;
@@ -80,6 +81,15 @@ final class NotificationProviderEmailWorkerTest extends TestCase
             new SmtpEmailConnectionSettings('smtp.example.test', 2525, SmtpEmailTlsMode::StartTls),
         );
         $credential = ProviderEmailCredential::smtp('credential.notification', 4, 'test-user', 'test-secret');
+        $credentials = new class($credential) implements ProviderEmailCredentialResolver
+        {
+            public function __construct(private ProviderEmailCredential $credential) {}
+
+            public function resolve(ProviderEmailConnection $connection): ProviderEmailCredential
+            {
+                return $this->credential;
+            }
+        };
         $ledger = new NotificationDeliveryLedger;
         $attempt = DB::transaction(function () use ($ledger, $delivery, $actor, $route): CanonicalIdentifier {
             $ledger->materializePending($delivery, null, null, 'account-recipient', 'account.security',
@@ -102,8 +112,8 @@ final class NotificationProviderEmailWorkerTest extends TestCase
             $submission, 'account-recipient', $route->route->value, 3, 'sender.notification',
         );
 
-        (new NotificationProviderEmailWorker($ledger, $registry))->dispatch(
-            $attempt, 2, 2, $actor, $input, $connection, $credential, $actor,
+        (new NotificationProviderEmailWorker($ledger, $registry, $credentials))->dispatch(
+            $attempt, 2, 2, $actor, $input, $connection, $actor,
             CarbonImmutable::now(), 'submit generic notification',
         );
 
@@ -129,6 +139,15 @@ final class NotificationProviderEmailWorkerTest extends TestCase
             new SmtpEmailConnectionSettings('smtp.example.test', 2525, SmtpEmailTlsMode::StartTls),
         );
         $credential = ProviderEmailCredential::smtp('credential.notification', 4, 'test-user', 'test-secret');
+        $credentials = new class($credential) implements ProviderEmailCredentialResolver
+        {
+            public function __construct(private ProviderEmailCredential $credential) {}
+
+            public function resolve(ProviderEmailConnection $connection): ProviderEmailCredential
+            {
+                return $this->credential;
+            }
+        };
         $ledger = new NotificationDeliveryLedger;
         $attempt = DB::transaction(function () use ($ledger, $delivery, $actor, $route): CanonicalIdentifier {
             $ledger->materializePending($delivery, null, null, 'account-recipient', 'account.security',
@@ -151,8 +170,8 @@ final class NotificationProviderEmailWorkerTest extends TestCase
             $submission, 'changed-recipient', $route->route->value, 3, 'sender.notification',
         );
 
-        (new NotificationProviderEmailWorker($ledger, new ProviderAdapterRegistry))->dispatch(
-            $attempt, 2, 2, $actor, $input, $connection, $credential, $actor,
+        (new NotificationProviderEmailWorker($ledger, new ProviderAdapterRegistry, $credentials))->dispatch(
+            $attempt, 2, 2, $actor, $input, $connection, $actor,
             CarbonImmutable::now(), 'reject changed recipient binding',
         );
     }
