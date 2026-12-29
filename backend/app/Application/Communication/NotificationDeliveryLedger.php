@@ -184,6 +184,8 @@ final class NotificationDeliveryLedger
             'id' => $attempt->value, 'delivery_id' => $delivery->value, 'sequence' => $sequence,
             'state' => NotificationDeliveryAttemptState::Prepared->value, 'outcome' => null,
             'route_reference' => $route?->route->value, 'route_version' => $route?->routeVersion,
+            'route_context_kind' => $route?->contextKind,
+            'route_context_id' => $route?->contextId->value,
             'connection_reference' => $route?->connectionId?->value,
             'connection_version' => $route?->connectionVersion,
             'credential_reference' => $route?->credentialReference,

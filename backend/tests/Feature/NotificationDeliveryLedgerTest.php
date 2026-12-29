@@ -720,6 +720,10 @@ final class NotificationDeliveryLedgerTest extends TestCase
             $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare admitted route attempt', $route);
             self::assertSame($route->route->value, DB::table('communication_notification_delivery_attempts')
                 ->where('id', $attempt->value)->value('route_reference'));
+            self::assertSame($route->contextKind, DB::table('communication_notification_delivery_attempts')
+                ->where('id', $attempt->value)->value('route_context_kind'));
+            self::assertSame($route->contextId->value, DB::table('communication_notification_delivery_attempts')
+                ->where('id', $attempt->value)->value('route_context_id'));
             self::assertSame($route->connectionId?->value, DB::table('communication_notification_delivery_attempts')
                 ->where('id', $attempt->value)->value('connection_reference'));
             self::assertSame($route->credentialReference, DB::table('communication_notification_delivery_attempts')
