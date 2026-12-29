@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Database;
 
-use UnexpectedValueException;
+use InvalidArgumentException;
 
 /**
  * Typed access to rows returned by the query builder.
@@ -19,7 +19,7 @@ final class DatabaseRow
     {
         $values = get_object_vars($row);
         if (! array_key_exists($column, $values)) {
-            throw new UnexpectedValueException("Database row column {$column} is unavailable.");
+            throw new InvalidArgumentException("Database row column {$column} is unavailable.");
         }
 
         return $values[$column];
@@ -29,7 +29,7 @@ final class DatabaseRow
     {
         $value = self::value($row, $column);
         if (! is_string($value) || $value === '') {
-            throw new UnexpectedValueException("Database row column {$column} is not a non-empty string.");
+            throw new InvalidArgumentException("Database row column {$column} is not a non-empty string.");
         }
 
         return $value;
@@ -39,7 +39,7 @@ final class DatabaseRow
     {
         $value = self::value($row, $column);
         if ($value !== null && ! is_string($value)) {
-            throw new UnexpectedValueException("Database row column {$column} is not a string or null.");
+            throw new InvalidArgumentException("Database row column {$column} is not a string or null.");
         }
 
         return $value;
@@ -59,7 +59,7 @@ final class DatabaseRow
             return (int) $value;
         }
 
-        throw new UnexpectedValueException("Database value {$label} is not an integer.");
+        throw new InvalidArgumentException("Database value {$label} is not an integer.");
     }
 
     public static function nullableInteger(object $row, string $column): ?int
@@ -75,7 +75,7 @@ final class DatabaseRow
             return (int) $value;
         }
 
-        throw new UnexpectedValueException("Database row column {$column} is not an integer or null.");
+        throw new InvalidArgumentException("Database row column {$column} is not an integer or null.");
     }
 
     public static function boolean(object $row, string $column): bool
@@ -91,6 +91,6 @@ final class DatabaseRow
             return true;
         }
 
-        throw new UnexpectedValueException("Database row column {$column} is not a boolean.");
+        throw new InvalidArgumentException("Database row column {$column} is not a boolean.");
     }
 }

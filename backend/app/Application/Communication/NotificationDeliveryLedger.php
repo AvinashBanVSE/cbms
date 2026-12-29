@@ -189,8 +189,9 @@ final class NotificationDeliveryLedger
             throw new InvalidArgumentException('Processing notification delivery is unavailable or stale.');
         }
         $this->validateRouteBinding(DatabaseRow::string($row, 'channel'), DatabaseRow::string($row, 'purpose'), $route);
-        $sequence = DatabaseRow::integerValue(DB::table('communication_notification_delivery_attempts')
-            ->where('delivery_id', $delivery->value)->max('sequence'), 'attempt sequence') + 1;
+        $latestSequence = DB::table('communication_notification_delivery_attempts')
+            ->where('delivery_id', $delivery->value)->max('sequence');
+        $sequence = ($latestSequence === null ? 0 : DatabaseRow::integerValue($latestSequence, 'attempt sequence')) + 1;
         $attempt = CanonicalIdentifier::generate();
         $idempotency = 'notification_delivery_'.$delivery->value.'_'.$sequence;
         $now = now();

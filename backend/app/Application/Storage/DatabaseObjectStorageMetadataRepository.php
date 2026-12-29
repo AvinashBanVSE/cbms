@@ -141,6 +141,11 @@ final readonly class DatabaseObjectStorageMetadataRepository implements ObjectSt
         }
         $logicalScope = DatabaseRow::nullableString($object, 'logical_scope');
         $logicalReference = DatabaseRow::nullableString($object, 'logical_reference');
+        if (($logicalScope === null || $logicalReference === null)
+            && DatabaseRow::string($object, 'kind') === ObjectStorageObjectKind::Original->value) {
+            $logicalScope = DatabaseRow::string($object, 'scope');
+            $logicalReference = DatabaseRow::string($object, 'stable_reference');
+        }
         if ($logicalScope === null || $logicalReference === null) {
             throw new InvalidArgumentException('Object storage logical attribution unavailable.');
         }

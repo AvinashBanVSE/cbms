@@ -159,7 +159,7 @@ final class SupportNotificationEventCatalog
     {
         $recipientCapabilityInventory = $recipientCapabilities === ['support.requester'] ? [
             'support.requester' => [
-                'selector_family' => 'support', 'context' => $context,
+                'selector_family' => 'record', 'context' => $context,
                 'purpose' => $purposes[0], 'eligibility' => 'current authorized ticket participant',
                 'data_access' => 'safe current support projection', 'event_time_basis' => 'occurred_at',
             ],

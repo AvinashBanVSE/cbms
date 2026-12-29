@@ -23,7 +23,6 @@ final readonly class CommercialCatalogueDefinition
         public int $version,
         array $definition,
     ) {
-        $definition = self::sort($definition);
         self::identifier($stableReference, 'Commercial catalogue reference');
         if ($version < 1) {
             throw new InvalidArgumentException('Commercial catalogue definition is unavailable.');

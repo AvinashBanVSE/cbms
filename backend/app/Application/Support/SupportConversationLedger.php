@@ -69,7 +69,8 @@ final readonly class SupportConversationLedger
             || DB::table('support_ticket_messages')->where('message_reference', $messageReference)->exists()) {
             throw new InvalidArgumentException('Support message identity already exists.');
         }
-        $sequence = DatabaseRow::integerValue(DB::table('support_ticket_messages')->where('ticket_id', $ticket->value)->max('sequence'), 'sequence') + 1;
+        $latestSequence = DB::table('support_ticket_messages')->where('ticket_id', $ticket->value)->max('sequence');
+        $sequence = ($latestSequence === null ? 0 : DatabaseRow::integerValue($latestSequence, 'sequence')) + 1;
         DB::table('support_ticket_messages')->insert([
             'id' => $message->value, 'ticket_id' => $ticket->value, 'ticket_revision' => $ticketRevision,
             'sequence' => $sequence, 'message_reference' => $messageReference,

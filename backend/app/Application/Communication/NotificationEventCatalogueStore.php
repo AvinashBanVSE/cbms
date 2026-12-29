@@ -35,7 +35,7 @@ final readonly class NotificationEventCatalogueStore
                 if (! is_string($existing->id ?? null) || ! is_string($existing->definition ?? null)
                     || ! is_string($existing->friendly_name ?? null) || ! is_string($existing->description ?? null)
                     || $existing->friendly_name !== $friendlyName || $existing->description !== $description
-                    || $this->decode($existing->definition) !== $definition) {
+                    || $this->decode($existing->definition) !== $this->decode($definitionJson)) {
                     throw new InvalidArgumentException('Notification event definition conflicts with its stable code.');
                 }
 
