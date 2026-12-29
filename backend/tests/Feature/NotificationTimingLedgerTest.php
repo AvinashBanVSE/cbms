@@ -69,6 +69,45 @@ final class NotificationTimingLedgerTest extends TestCase
         });
     }
 
+    public function test_generic_occurrence_transition_cannot_start_processing_without_claim_guards(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $policy, $actor): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'generic-occurrence-processing-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $actor,
+                'materialize generic occurrence processing');
+            $ledger->transitionOccurrence($occurrence, 1, NotificationScheduleOccurrenceState::Processing,
+                $actor, 'reject unguarded occurrence processing');
+        });
+    }
+
+    public function test_generic_intent_transition_cannot_start_processing_without_claim_guards(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $actor): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'generic-intent-processing-occurrence-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $actor,
+                'materialize generic intent processing occurrence');
+            $ledger->claimOccurrence($occurrence, $actor, CarbonImmutable::now()->addMinute(),
+                'claim generic intent processing occurrence');
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'generic-intent-processing-key', $actor, 'materialize generic intent processing');
+            $ledger->transitionIntent($intent, 1, NotificationIntentState::Processing,
+                $actor, 'reject unguarded intent processing');
+        });
+    }
+
     public function test_intent_claim_requires_the_same_worker_to_hold_a_live_processing_occurrence_claim(): void
     {
         $ledger = new NotificationTimingLedger();

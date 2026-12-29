@@ -102,6 +102,9 @@ final class NotificationTimingLedger
         if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
             throw new InvalidArgumentException('Notification occurrence is unavailable or stale.');
         }
+        if ($next === NotificationScheduleOccurrenceState::Processing) {
+            throw new InvalidArgumentException('Notification occurrence processing requires its guarded claim path.');
+        }
         $current = NotificationScheduleOccurrenceState::from((string) $row->state);
         if (! $current->allowsTransitionTo($next)) {
             throw new InvalidArgumentException('Notification occurrence transition is unavailable.');
@@ -284,6 +287,9 @@ final class NotificationTimingLedger
             ->lockForUpdate()->first();
         if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
             throw new InvalidArgumentException('Notification intent is unavailable or stale.');
+        }
+        if ($next === NotificationIntentState::Processing) {
+            throw new InvalidArgumentException('Notification intent processing requires its guarded claim path.');
         }
         $current = NotificationIntentState::from((string) $row->state);
         if (! $current->allowsTransitionTo($next)) {
