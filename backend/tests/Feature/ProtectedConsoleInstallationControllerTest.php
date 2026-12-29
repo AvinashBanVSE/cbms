@@ -11,6 +11,7 @@ use App\Application\Installation\InstallationAttempt;
 use App\Application\Installation\InstallationAttemptStatus;
 use App\Application\Installation\InstallationFinalizationAdmission;
 use App\Application\Installation\InstallationInput;
+use App\Application\Installation\InstallationOwnerSetupStatus;
 use App\Application\Installation\InstallationSecretVerification;
 use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\InstallationStagingReconciliation;
@@ -400,6 +401,75 @@ final class ProtectedConsoleInstallationControllerTest extends TestCase
             'input_fingerprint' => $plan->inputFingerprint,
             'reconciled_at' => $reconciled->reconciledAt->toIso8601String(), 'serving' => false,
         ])->assertJsonMissingPath('secret')->assertJsonMissingPath('verifier_reference');
+    }
+
+    public function test_owner_installation_routes_keep_all_private_material_inside_the_protected_contracts(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $owner = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $verification = new InstallationSecretVerification($target, CanonicalIdentifier::generate()->value, 2, 'qualified-operator');
+        $plan = new InstallationStagingPlan(
+            $target, $verification->secretId, 2, 'qualified-operator',
+            CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4),
+            'console-authorization', 'Example Legal', 'Private Limited', 'Trading name', 'verified-association',
+            [$owner], $account, 'owner@example.test', 'both_required', hash('sha256', 'owner-route-input'),
+        );
+        $attempt = $this->createMock(ProtectedInstallationAttemptContract::class);
+        $attempt->method('verify')->willReturn($verification);
+        $staging = $this->createMock(ProtectedInstallationStagingContract::class);
+        $staging->method('prepare')->willReturn($plan);
+        $ownerSetup = $this->createMock(ProtectedInstallationOwnerSetupContract::class);
+        $ownerSetup->expects(self::once())->method('beginForOwnerChannel')->with($plan);
+        $ownerSetup->expects(self::once())->method('resumeForOwnerChannel')->with($plan);
+        $ownerSetup->expects(self::once())->method('status')->with($plan, 'private-session')->willReturn(
+            new InstallationOwnerSetupStatus($target, 2, 'both_required', true, false, false, false, false,
+                CarbonImmutable::now()->addMinutes(5), 0),
+        );
+        $ownerSetup->expects(self::once())->method('sendOtp')->with($plan, 'private-session', 'installation.email');
+        $ownerSetup->expects(self::once())->method('prove')->with($plan, 'private-session', 'installation.email', '123456')
+            ->willReturn(true);
+        $ownerSetup->expects(self::once())->method('establishForOwnerChannel')->with($plan, 'private-session', 'Owner-password-12345!');
+        $ownerSetup->expects(self::once())->method('enroll')->with($plan, 'private-session', 'synthetic-seed', '123456')
+            ->willReturn(false);
+        $context = $this->createMock(ProtectedInstallationContext::class);
+        $context->method('operatorReference')->willReturn('qualified-operator');
+        $context->method('verifierKey')->willReturn('protected-verifier-key');
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->method('resolve')->willReturn($plan->ingress);
+        $this->app->instance(ProtectedInstallationAttemptContract::class, $attempt);
+        $this->app->instance(ProtectedInstallationStagingContract::class, $staging);
+        $this->app->instance(ProtectedInstallationOwnerSetupContract::class, $ownerSetup);
+        $this->app->instance(ProtectedInstallationContext::class, $context);
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
+
+        $base = [
+            'secret' => 'one-time-installation-secret', 'operator_authorization' => 'console-authorization',
+            'reason' => 'Protected owner setup', 'request_key' => 'owner-route-request-01',
+            'legal_name' => 'Example Legal', 'legal_form' => 'Private Limited',
+            'professional_name' => 'Trading name', 'professional_association_reference' => 'verified-association',
+            'owners' => [$owner->value], 'account_subject' => $account->value,
+            'email' => 'owner@example.test', 'credential_mode' => 'both_required',
+        ];
+        $path = '/api/v1/protected-console/'.$target->value.'/installation/owner-setup/';
+
+        $this->postJson($path.'begin', $base)->assertOk()->assertExactJson([
+            'target' => $target->value, 'generation' => 2, 'credential_mode' => 'both_required', 'serving' => false,
+        ]);
+        $this->postJson($path.'resume', $base)->assertOk()->assertExactJson([
+            'target' => $target->value, 'generation' => 2, 'status' => 'resumed', 'serving' => false,
+        ]);
+        $this->postJson($path.'status', [...$base, 'session' => 'private-session'])
+            ->assertOk()->assertJsonPath('email_verified', true)->assertJsonPath('serving', false)
+            ->assertJsonMissingPath('session')->assertJsonMissingPath('password')->assertJsonMissingPath('totp_seed');
+        $this->postJson($path.'send-otp', [...$base, 'session' => 'private-session', 'purpose' => 'installation.email'])
+            ->assertOk()->assertExactJson(['status' => 'accepted', 'purpose' => 'installation.email', 'serving' => false]);
+        $this->postJson($path.'prove', [...$base, 'session' => 'private-session', 'purpose' => 'installation.email', 'value' => '123456'])
+            ->assertOk()->assertExactJson(['verified' => true, 'serving' => false]);
+        $this->postJson($path.'establish', [...$base, 'session' => 'private-session', 'password' => 'Owner-password-12345!'])
+            ->assertOk()->assertExactJson(['status' => 'accepted', 'serving' => false]);
+        $this->postJson($path.'enroll', [...$base, 'session' => 'private-session', 'seed' => 'synthetic-seed', 'code' => '123456'])
+            ->assertOk()->assertExactJson(['verified' => false, 'serving' => false]);
     }
 
     public function test_finalize_admission_route_binds_confirmation_and_returns_only_non_serving_admission(): void
