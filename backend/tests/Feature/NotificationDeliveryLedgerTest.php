@@ -293,6 +293,24 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_delivery_cannot_enter_a_terminal_state_without_a_closed_attempt_and_matching_evidence(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'missing-delivery-terminal-evidence-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize missing delivery terminal evidence');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim missing delivery terminal evidence');
+            $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::Completed,
+                $actor, 'reject direct delivery completion');
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();

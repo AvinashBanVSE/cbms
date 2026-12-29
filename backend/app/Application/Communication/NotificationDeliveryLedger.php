@@ -140,6 +140,9 @@ final class NotificationDeliveryLedger
                 || CarbonImmutable::parse((string) $row->valid_until)->greaterThan(CarbonImmutable::now()))) {
             throw new InvalidArgumentException('Notification delivery has not reached its validity boundary.');
         }
+        if (in_array($next, [NotificationDeliveryState::Completed, NotificationDeliveryState::Failed], true)) {
+            $this->requireTerminalDeliveryEvidence((string) $row->id, $next);
+        }
         return $this->transitionDeliveryLocked($row, $next, $actor, $reason);
     }
 
@@ -598,6 +601,37 @@ final class NotificationDeliveryLedger
             || $intent->policy_version_id !== $delivery->policy_version_id
             || $intent->purpose !== $delivery->purpose) {
             throw new InvalidArgumentException('Completed notification intent binding is unavailable.');
+        }
+    }
+
+    private function requireTerminalDeliveryEvidence(string $deliveryId, NotificationDeliveryState $next): void
+    {
+        $attempt = DB::table('communication_notification_delivery_attempts')
+            ->where('delivery_id', $deliveryId)->orderByDesc('sequence')->lockForUpdate()->first();
+        if ($attempt === null || $attempt->state !== NotificationDeliveryAttemptState::Closed->value) {
+            throw new InvalidArgumentException('Terminal notification delivery state requires a closed attempt.');
+        }
+        $outcome = NotificationDeliveryAttemptOutcome::tryFrom((string) $attempt->outcome);
+        $required = match ($next) {
+            NotificationDeliveryState::Completed => match ($outcome) {
+                NotificationDeliveryAttemptOutcome::ConfirmedDelivered
+                    => NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                NotificationDeliveryAttemptOutcome::InternallyPersisted
+                    => NotificationDeliveryEvidenceType::InternalPersistenceConfirmed,
+                default => null,
+            },
+            NotificationDeliveryState::Failed => match ($outcome) {
+                NotificationDeliveryAttemptOutcome::ConfirmedRejected
+                    => NotificationDeliveryEvidenceType::ProviderRejected,
+                NotificationDeliveryAttemptOutcome::ConfirmedNonDelivery
+                    => NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
+                default => null,
+            },
+            default => null,
+        };
+        if ($required === null || ! DB::table('communication_notification_delivery_evidence')
+            ->where('attempt_id', $attempt->id)->where('evidence_type', $required->value)->exists()) {
+            throw new InvalidArgumentException('Terminal notification delivery state requires matching evidence.');
         }
     }
 
