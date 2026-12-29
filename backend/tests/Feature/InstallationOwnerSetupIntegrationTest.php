@@ -121,6 +121,55 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertCount(2, $channel->deliveries);
     }
 
+    public function test_status_and_credential_establishment_reject_wrong_session_and_weak_password(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+
+        try {
+            $setup->status($plan, 'wrong-private-session');
+            self::fail('A status request with the wrong private session was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Protected session unavailable.', $exception->getMessage());
+        }
+
+        self::assertTrue($setup->prove($plan, $session, 'installation.temporary', $channel->deliveries[1]['value']));
+        $setup->sendOtp($plan, $session, 'installation.email');
+        self::assertTrue($setup->prove($plan, $session, 'installation.email', $channel->deliveries[2]['value']));
+
+        try {
+            $setup->establish($plan, $session, 'weak');
+            self::fail('A weak protected-owner password was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Password does not meet effective policy.', $exception->getMessage());
+        }
+        self::assertNull(DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
+            ->value('password_established_at'));
+    }
+
+    public function test_active_otp_delivery_claim_is_not_dispatched_twice(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+        $setup->sendOtp($plan, $session, 'installation.email');
+        $deliveryCount = count($channel->deliveries);
+
+        DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->update([
+            'email_otp_delivered_at' => null,
+            'email_otp_delivery_state' => 'pending',
+            'email_otp_delivery_claimed_at' => now(),
+        ]);
+        $setup->sendOtp($plan, $session, 'installation.email');
+
+        self::assertCount($deliveryCount, $channel->deliveries);
+        self::assertSame('pending', DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
+            ->value('email_otp_delivery_state'));
+    }
+
     public function test_an_uncertain_delivery_is_fenced_until_its_outcome_is_reconciled(): void
     {
         $channel = $this->channel();
@@ -196,6 +245,7 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         $setup->establishForOwnerChannel($plan, $session, 'Owner-password-12345!');
 
         $row = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->firstOrFail();
+        self::assertIsString($row->seed_ciphertext);
         $seed = Crypt::decryptString($row->seed_ciphertext);
         self::assertTrue($setup->enroll($plan, $session, $seed, $this->totpCode($seed)));
 
@@ -368,6 +418,30 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertFalse($setup->enroll($plan, $session, $seed, $this->totpCode($seed)));
         self::assertNotNull(DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
             ->value('totp_enrolled_at'));
+    }
+
+    public function test_repeated_invalid_totp_enrollment_erases_protected_credential_material(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+        self::assertTrue($setup->prove($plan, $session, 'installation.temporary', $channel->deliveries[1]['value']));
+        $setup->sendOtp($plan, $session, 'installation.email');
+        self::assertTrue($setup->prove($plan, $session, 'installation.email', $channel->deliveries[2]['value']));
+        $setup->establishForOwnerChannel($plan, $session, 'Owner-password-12345!');
+
+        $row = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->firstOrFail();
+        self::assertIsString($row->seed_ciphertext);
+        $seed = Crypt::decryptString($row->seed_ciphertext);
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            self::assertFalse($setup->enroll($plan, $session, $seed, 'invalid-totp-code'));
+        }
+
+        $closed = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->firstOrFail();
+        self::assertNotNull($closed->closed_at);
+        self::assertNull($closed->seed_ciphertext);
+        self::assertNull($closed->password_ciphertext);
     }
 
     public function test_delivered_otp_mode_omits_temporary_delivery_and_consumes_email_proof_once(): void
