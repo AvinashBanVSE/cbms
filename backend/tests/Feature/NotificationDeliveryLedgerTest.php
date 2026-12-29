@@ -465,6 +465,44 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_late_evidence_appends_without_reopening_a_closed_attempt_or_delivery(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'late-evidence-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize late evidence delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim late evidence delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare late evidence attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin late evidence attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                'late-evidence-confirmed', 'provider-message-late', CarbonImmutable::now(), $actor,
+                'record confirmed delivery before late evidence');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::ConfirmedDelivered, $actor,
+                'close late evidence attempt');
+            $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::Completed, $actor,
+                'complete late evidence delivery');
+
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderAccepted,
+                'late-evidence-accepted', 'provider-message-late', CarbonImmutable::now(), $actor,
+                'append late provider acceptance evidence');
+
+            self::assertSame(NotificationDeliveryAttemptState::Closed->value,
+                DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
+                    ->value('state'));
+            self::assertSame(NotificationDeliveryState::Completed->value,
+                DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+                    ->value('state'));
+            self::assertSame(2, DB::table('communication_notification_delivery_evidence')
+                ->where('attempt_id', $attempt->value)->count());
+        });
+    }
+
     public function test_internal_persistence_evidence_cannot_be_bound_to_an_external_provider_reference(): void
     {
         $ledger = new NotificationDeliveryLedger();
