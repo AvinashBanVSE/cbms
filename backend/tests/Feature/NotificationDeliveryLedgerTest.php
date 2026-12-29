@@ -433,6 +433,31 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_evidence_rejects_a_provider_reference_mismatch_within_one_attempt(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'provider-reference-binding-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize provider reference binding delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim provider reference binding delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor,
+                'prepare provider reference binding attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin provider reference binding attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderAccepted,
+                'provider-binding-accepted', 'provider-reference-a', CarbonImmutable::now(), $actor,
+                'record provider binding acceptance');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ConfirmedDelivered,
+                'provider-binding-delivered', 'provider-reference-b', CarbonImmutable::now(), $actor,
+                'reject mismatched provider binding');
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();

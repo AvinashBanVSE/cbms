@@ -357,6 +357,14 @@ final class NotificationDeliveryLedger
             && $attemptRow->outcome === NotificationDeliveryAttemptOutcome::NotDispatched->value)) {
             throw new InvalidArgumentException('Notification delivery evidence requires a dispatched attempt.');
         }
+        if ($providerReference !== null) {
+            $boundProviderReference = DB::table('communication_notification_delivery_evidence')
+                ->where('attempt_id', $attempt->value)->whereNotNull('provider_reference')
+                ->orderBy('recorded_at')->value('provider_reference');
+            if ($boundProviderReference !== null && $boundProviderReference !== $providerReference) {
+                throw new InvalidArgumentException('Notification provider evidence reference conflicts with the attempt binding.');
+            }
+        }
         $existing = DB::table('communication_notification_delivery_evidence')
             ->where('attempt_id', $attempt->value)->where('evidence_type', $type->value)
             ->where('evidence_reference', $evidenceReference)->lockForUpdate()->first();
