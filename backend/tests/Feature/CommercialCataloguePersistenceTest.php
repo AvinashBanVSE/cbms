@@ -268,4 +268,36 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         self::assertSame(2, $store->transitionCatalogue($catalogue, CommercialCatalogueRecordState::Active,
             $actor, 'activate published module contract'));
     }
+
+    public function test_price_book_publication_requires_an_existing_product_version(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::PriceBook, 'unbound.price-book', 1,
+            ['product_reference' => 'missing.product', 'product_version' => 1,
+                'commercial_context_reference' => 'main.portal', 'prices' => [[
+                'price_reference' => 'missing.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
+                'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
+            ]]],
+        ), $actor, 'register unbound price book draft');
+
+        try {
+            $store->transitionVersion($version, 1, CommercialCatalogueVersionState::Published,
+                $actor, 'reject unbound price book publication');
+            self::fail('An unbound price book was published.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('product version', strtolower($exception->getMessage()));
+        }
+
+        $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Product, 'missing.product', 1,
+            ['family' => 'service_provider', 'module_references' => ['module.core'], 'entitlement_references' => [],
+                'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => [],
+                'restriction_references' => [], 'override_references' => []],
+        ), $actor, 'register referenced product');
+        self::assertSame(2, $store->transitionVersion($version, 1, CommercialCatalogueVersionState::Published,
+            $actor, 'publish bound price book'));
+    }
 }

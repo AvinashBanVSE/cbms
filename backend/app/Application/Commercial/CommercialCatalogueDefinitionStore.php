@@ -157,8 +157,13 @@ final class CommercialCatalogueDefinitionStore
             if ($catalogue === null) {
                 throw new InvalidArgumentException('Commercial catalogue is unavailable for transition.');
             }
+            $definition = $this->definition($catalogue, $row);
+            if ($target === CommercialCatalogueVersionState::Published
+                && $definition->recordType === CommercialCatalogueRecordType::PriceBook) {
+                $this->assertPriceBookProductExists($definition);
+            }
             $next = $expectedRevision + 1;
-            $after = $this->versionSnapshot($catalogue->id, $row->id, $this->definition($catalogue, $row), $target, $next);
+            $after = $this->versionSnapshot($catalogue->id, $row->id, $definition, $target, $next);
             $before = $this->decodeSnapshot((string) $row->definition, $row);
             $this->authority->verify('commercial_catalogue_versions.transition', $actor, $before, $after, $reason);
             DB::table('commercial_catalogue_versions')->where('id', $row->id)->update([
@@ -243,6 +248,20 @@ final class CommercialCatalogueDefinitionStore
     private function lockBasePlanFamilies(): void
     {
         DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['commercial-catalogue:base-plan-families']);
+    }
+
+    private function assertPriceBookProductExists(CommercialCatalogueDefinition $definition): void
+    {
+        $priceBook = CommercialPriceBookDefinition::fromArray($definition->definition);
+        $exists = DB::table('commercial_catalogue_versions as versions')
+            ->join('commercial_catalogues as catalogues', 'catalogues.id', '=', 'versions.catalogue_id')
+            ->where('catalogues.record_type', CommercialCatalogueRecordType::Product->value)
+            ->where('catalogues.stable_reference', $priceBook->productReference)
+            ->where('versions.version', $priceBook->productVersion)
+            ->exists();
+        if (! $exists) {
+            throw new InvalidArgumentException('Commercial price book product version is unavailable.');
+        }
     }
 
     /** @return array<string,mixed> */
