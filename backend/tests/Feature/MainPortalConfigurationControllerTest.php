@@ -44,4 +44,26 @@ final class MainPortalConfigurationControllerTest extends TestCase
             'request_key' => 'configuration-request-01',
         ])->assertOk()->assertExactJson(['attempt' => 'configuration-attempt', 'serving' => false]);
     }
+
+    public function test_configuration_route_delegates_a_bounded_non_serving_session_change(): void
+    {
+        $target = CanonicalIdentifier::generate();
+        $account = CanonicalIdentifier::generate();
+        $session = CanonicalIdentifier::generate();
+        $gateway = $this->createMock(MainPortalConfigurationGatewayContract::class);
+        $gateway->expects(self::once())->method('writeSessionPolicy')->willReturn('session-configuration-attempt');
+        $this->app->instance(MainPortalConfigurationGatewayContract::class, $gateway);
+        $ingress = $this->createMock(TrustedIngressProvider::class);
+        $ingress->expects(self::once())->method('resolve')->with(self::isInstanceOf(Request::class))
+            ->willReturn(CanonicalIngress::fromVerifiedMapping('cbmsys.in', 'cbmsys.in', 'platform', 4));
+        $this->app->instance(TrustedIngressProvider::class, $ingress);
+
+        $this->postJson('/api/v1/main-portal/'.$target->value.'/configuration/session', [
+            'account' => $account->value, 'session' => $session->value, 'secret' => 'session-secret',
+            'password' => 'fresh-password', 'mfa_code' => '123456', 'operation' => 'session_policy.configure',
+            'values' => ['session.web_minutes' => 30, 'session.idle_minutes' => 15],
+            'expected_revisions' => ['session.web_minutes' => 2, 'session.idle_minutes' => 1],
+            'request_key' => 'session-configuration-request-01', 'controlled_retry' => true,
+        ])->assertOk()->assertExactJson(['attempt' => 'session-configuration-attempt', 'serving' => false]);
+    }
 }
