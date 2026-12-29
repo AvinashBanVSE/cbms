@@ -618,9 +618,12 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         [$root, $session] = $this->account($main, mfa: true);
         $this->installRoot($main, $root);
         $this->grant($root, 'message_templates.register');
+        $this->grant($root, 'message_template_variants.edit_draft');
         $this->grant($root, 'message_template_variants.create_draft');
         $this->grant($root, 'message_template_variants.discard_draft');
         $this->grant($root, 'message_template_variants.publish');
+        $this->grant($root, 'message_template_variants.select_effective');
+        $this->grant($root, 'message_template_variants.view_history');
 
         $contracts = new MessageTemplateContractRegistry;
         $contracts->register(new MessageTemplateContract('account.security', 1, 'account.security', 'email', 'en',
@@ -696,6 +699,16 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 'reject stale pre-publication evidence');
         }));
 
+        $editable = $create($root->account, 'create editable authenticated draft');
+        self::assertSame(2, $store->editDraft($editable, 1, 'account.security', 1,
+            'Edited {{account.name}}', $root->account, 'edit authenticated draft'));
+        self::assertSame(3, $store->discardDraft($editable, 2, $root->account,
+            'discard edited authenticated draft'));
+        self::assertSame(1, $store->selectEffectiveVersion($second, 2, 0, $root->account,
+            'select authenticated effective version'));
+        self::assertSame(['created', 'published', 'selected'], array_column($store->history(
+            $second, $root->account, 'review authenticated effective history'), 'action'));
+
         $provider = $this->business('provider');
         [$providerActor, $providerSession] = $this->account($provider);
         $foreignGuard = new AuthenticatedMessageTemplateChange($this->evaluator, $providerActor, $providerSession,
@@ -707,7 +720,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
             'account.security', 1, 'Welcome {{account.name}}', $root->account, 'create unauthorized publish fixture');
         $this->deny(fn () => $foreignStore->publishDraft($third, 1, $providerActor->account,
             'foreign actor cannot publish'));
-        self::assertSame(3, DB::table('communication_message_template_variant_versions')->count());
+        self::assertSame(4, DB::table('communication_message_template_variant_versions')->count());
     }
 
     public function test_authenticated_message_template_guard_covers_the_full_template_lifecycle(): void
