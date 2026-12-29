@@ -22,20 +22,6 @@ use Tests\TestCase;
 
 final class InstallationOwnerSetupIntegrationTest extends TestCase
 {
-    private ?string $targetId = null;
-
-    protected function tearDown(): void
-    {
-        if ($this->targetId !== null) {
-            DB::table('installation_owner_setups')->where('target_id', $this->targetId)->delete();
-            DB::table('execution_attempts')->where('context_key', $this->targetId)->delete();
-            DB::table('deployment_secrets')->where('target_id', $this->targetId)->delete();
-            DB::table('installation_controls')->where('target_id', $this->targetId)->delete();
-        }
-
-        parent::tearDown();
-    }
-
     public function test_begin_persists_and_delivers_a_private_setup_once_and_exposes_only_status(): void
     {
         $channel = $this->channel();
@@ -170,7 +156,6 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
     private function plan(): InstallationStagingPlan
     {
         $target = CanonicalIdentifier::generate();
-        $this->targetId = $target->value;
         $secret = CanonicalIdentifier::generate();
         $account = CanonicalIdentifier::generate();
         $draft = new InstallationStagingPlan(
