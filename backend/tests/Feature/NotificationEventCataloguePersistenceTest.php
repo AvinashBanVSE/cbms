@@ -280,6 +280,18 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
         ], ['owner_id' => CanonicalIdentifier::generate()->value]);
     }
 
+    public function test_occurrence_context_rejects_unregistered_context_fields(): void
+    {
+        $contract = $this->contract();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Event occurrence context is unavailable.');
+        $contract->validateOccurrence('account.security', [
+            'type' => 'main', 'reference' => CanonicalIdentifier::generate()->value,
+            'tenant' => 'unregistered',
+        ], ['owner_id' => CanonicalIdentifier::generate()->value]);
+    }
+
     private function contract(): NotificationEventDefinitionContract
     {
         return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main', 'organization'], [

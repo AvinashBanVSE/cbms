@@ -112,6 +112,7 @@ final readonly class NotificationEventDefinitionContract
     {
         $contextReference = $context['reference'] ?? null;
         if (! in_array($purpose, $this->purposes, true) || array_is_list($context)
+            || count($context) !== 2 || array_diff(array_keys($context), ['type', 'reference']) !== []
             || ! is_string($context['type'] ?? null) || ! in_array($context['type'], $this->contexts, true)
             || ! is_string($contextReference) || $contextReference === '' || trim($contextReference) !== $contextReference
             || mb_strlen($contextReference) > 150 || preg_match('/[\r\n\x00]/', $contextReference) === 1
