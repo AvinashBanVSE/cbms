@@ -94,6 +94,23 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         self::assertSame(1, DB::table('commercial_catalogue_history')->where('version_id', $version->value)->count());
     }
 
+    public function test_registers_a_versioned_commercial_policy_without_executable_rules(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::CommercialPolicy, 'provider.commission-policy', 1,
+            [
+                'model' => 'commission', 'product_references' => ['service-provider.base'],
+                'provider_agreement_references' => ['provider.agreement.v1'],
+                'eligibility_references' => ['provider.sale.eligible'], 'term_references' => ['commission.terms.v1'],
+            ],
+        ), $actor, 'register typed commercial policy contract');
+
+        self::assertSame('draft', DB::table('commercial_catalogue_versions')->where('id', $version->value)->value('state'));
+        self::assertSame(1, DB::table('commercial_catalogue_history')->where('version_id', $version->value)->count());
+    }
+
     public function test_product_and_price_book_reject_unsupported_or_ambiguous_configuration(): void
     {
         try {
@@ -130,6 +147,16 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             self::fail('A reversed price validity window was accepted.');
         } catch (InvalidArgumentException $exception) {
             self::assertStringContainsString('validity', strtolower($exception->getMessage()));
+        }
+
+        try {
+            new CommercialCatalogueDefinition(CommercialCatalogueRecordType::CommercialPolicy, 'invalid.policy', 1, [
+                'model' => 'arbitrary_formula', 'product_references' => [], 'provider_agreement_references' => [],
+                'eligibility_references' => [], 'term_references' => [],
+            ]);
+            self::fail('An unsupported commercial policy model was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('model', strtolower($exception->getMessage()));
         }
     }
 
