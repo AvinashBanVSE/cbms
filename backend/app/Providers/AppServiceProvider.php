@@ -15,6 +15,9 @@ use App\Application\Communication\ProviderAdapterRegistry;
 use App\Application\Communication\ProviderChannel;
 use App\Application\Communication\ProviderEmailCredentialResolver;
 use App\Application\Communication\NotificationProviderEmailWorker;
+use App\Application\Communication\NotificationProviderEmailEvidenceAccess;
+use App\Application\Communication\FailClosedNotificationProviderEmailEvidenceAccess;
+use App\Application\Communication\NotificationProviderEmailEvidenceWorker;
 use App\Application\Communication\RecoveryNoticeDispatchAdmission;
 use App\Application\Communication\RecoveryNoticeAttemptLedger;
 use App\Application\Communication\RecoveryNoticeProviderAccess;
@@ -166,6 +169,11 @@ class AppServiceProvider extends ServiceProvider
         // Generic notification dispatch remains a non-serving composition
         // boundary until an authorized message/recipient producer is wired.
         $this->app->singleton(NotificationProviderEmailWorker::class);
+        $this->app->bind(NotificationProviderEmailEvidenceAccess::class,
+            FailClosedNotificationProviderEmailEvidenceAccess::class);
+        // Generic evidence reconciliation is composable, but remains fail-closed
+        // until a trusted recipient/connection evidence binding is qualified.
+        $this->app->singleton(NotificationProviderEmailEvidenceWorker::class);
         $this->app->bind(ProviderEmailCredentialResolver::class, RuntimeProviderEmailCredentialResolver::class);
         $this->app->bind(TrustedIngressProvider::class, RequestAttributeTrustedIngressProvider::class);
         $this->app->bind(ProtectedConsoleAuthority::class, RequestAttributeProtectedConsoleAuthority::class);

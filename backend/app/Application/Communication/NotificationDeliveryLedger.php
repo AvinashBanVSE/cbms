@@ -318,6 +318,55 @@ final class NotificationDeliveryLedger
         ];
     }
 
+    /**
+     * Return the exact non-secret binding for a pending provider evidence
+     * inquiry. Only an AwaitingEvidence Attempt may be reconciled here.
+     *
+     * @return array{attempt_reference:string,attempt_revision:int,delivery_revision:int,recipient_reference:string,connection_reference:string,connection_version:int,credential_reference:string,credential_generation:int}
+     */
+    public function providerEvidenceSnapshot(CanonicalIdentifier $attempt): array
+    {
+        $this->requireTransaction();
+        $attemptReference = DB::table('communication_notification_delivery_attempts')
+            ->where('id', $attempt->value)->first(['delivery_id']);
+        if ($attemptReference === null) {
+            throw new InvalidArgumentException('Notification provider evidence Attempt is unavailable.');
+        }
+        $delivery = DB::table('communication_notification_deliveries')
+            ->where('id', $attemptReference->delivery_id)->lockForUpdate()->first();
+        $row = DB::table('communication_notification_delivery_attempts')
+            ->where('id', $attempt->value)->lockForUpdate()->first();
+        if ($delivery === null || $row === null || $row->delivery_id !== $delivery->id
+            || $delivery->channel !== ProviderChannel::Email->value
+            || $delivery->state !== NotificationDeliveryState::AwaitingEvidence->value
+            || $row->state !== NotificationDeliveryAttemptState::AwaitingEvidence->value) {
+            throw new InvalidArgumentException('Notification provider evidence Attempt is unavailable or stale.');
+        }
+        foreach ([$row->attempt_reference, $delivery->recipient_reference, $row->connection_reference,
+            $row->credential_reference] as $value) {
+            if (! is_string($value) || trim($value) === '') {
+                throw new InvalidArgumentException('Notification provider evidence binding is incomplete.');
+            }
+        }
+        foreach ([$row->revision, $delivery->revision, $row->connection_version,
+            $row->credential_generation] as $value) {
+            if (! is_numeric($value) || (int) $value < 1) {
+                throw new InvalidArgumentException('Notification provider evidence binding is incomplete.');
+            }
+        }
+
+        return [
+            'attempt_reference' => $row->attempt_reference,
+            'attempt_revision' => (int) $row->revision,
+            'delivery_revision' => (int) $delivery->revision,
+            'recipient_reference' => $delivery->recipient_reference,
+            'connection_reference' => $row->connection_reference,
+            'connection_version' => (int) $row->connection_version,
+            'credential_reference' => $row->credential_reference,
+            'credential_generation' => (int) $row->credential_generation,
+        ];
+    }
+
     public function transitionAttempt(
         CanonicalIdentifier $attempt,
         int $expectedRevision,
