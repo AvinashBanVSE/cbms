@@ -72,7 +72,8 @@ final class NotificationTimingLedger
         if ($row === null || $row->state !== NotificationScheduleOccurrenceState::Pending->value
             || CarbonImmutable::parse((string) $row->scheduled_for)->greaterThan(CarbonImmutable::now())
             || ($row->valid_until !== null && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now()))
-            || ! is_numeric($row->revision ?? null)) {
+            || ! is_numeric($row->revision ?? null)
+            || ($row->claimed_by ?? null) !== null || ($row->claimed_until ?? null) !== null) {
             throw new InvalidArgumentException('Due notification occurrence is unavailable.');
         }
         $revision = (int) $row->revision + 1;
@@ -285,7 +286,8 @@ final class NotificationTimingLedger
         $row = DB::table('communication_notification_intents')->where('id', $intent->value)
             ->lockForUpdate()->first();
         if ($row === null || $row->state !== NotificationIntentState::Pending->value
-            || ! is_numeric($row->revision ?? null)) {
+            || ! is_numeric($row->revision ?? null)
+            || ($row->claimed_by ?? null) !== null || ($row->claimed_until ?? null) !== null) {
             throw new InvalidArgumentException('Pending notification intent is unavailable.');
         }
         $occurrence = DB::table('communication_notification_schedule_occurrences')

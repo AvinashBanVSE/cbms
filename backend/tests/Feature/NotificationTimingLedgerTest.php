@@ -69,6 +69,52 @@ final class NotificationTimingLedgerTest extends TestCase
         });
     }
 
+    public function test_pending_occurrence_with_residual_claim_metadata_cannot_be_claimed(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $staleWorker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $policy, $actor, $staleWorker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'residual-occurrence-claim-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $actor,
+                'materialize residual claim occurrence');
+            DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
+                ->update(['claimed_by' => $staleWorker->value, 'claimed_until' => CarbonImmutable::now()->addMinute()]);
+            $ledger->claimOccurrence($occurrence, $actor, CarbonImmutable::now()->addMinute(),
+                'reject residual occurrence claim');
+        });
+    }
+
+    public function test_pending_intent_with_residual_claim_metadata_cannot_be_claimed(): void
+    {
+        $ledger = new NotificationTimingLedger();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $staleWorker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker, $staleWorker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'residual-intent-claim-occurrence-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                'materialize residual intent occurrence');
+            $ledger->claimOccurrence($occurrence, $worker, CarbonImmutable::now()->addMinute(),
+                'claim residual intent occurrence');
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'residual-intent-claim-key', $worker, 'materialize residual intent');
+            DB::table('communication_notification_intents')->where('id', $intent->value)->update([
+                'claimed_by' => $staleWorker->value, 'claimed_until' => CarbonImmutable::now()->addMinute(),
+            ]);
+            $ledger->claimIntent($intent, $worker, CarbonImmutable::now()->addMinute(),
+                'reject residual intent claim');
+        });
+    }
+
     public function test_generic_occurrence_transition_cannot_start_processing_without_claim_guards(): void
     {
         $ledger = new NotificationTimingLedger();

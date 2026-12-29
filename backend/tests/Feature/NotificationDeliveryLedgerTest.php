@@ -55,6 +55,26 @@ final class NotificationDeliveryLedgerTest extends TestCase
             CanonicalIdentifier::generate(), 'invalid terminal attempt');
     }
 
+    public function test_pending_delivery_with_residual_claim_metadata_cannot_be_claimed(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $staleWorker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor, $staleWorker): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'residual-delivery-claim-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize residual claim delivery');
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)->update([
+                'claimed_by' => $staleWorker->value, 'claimed_until' => CarbonImmutable::now()->addMinute(),
+            ]);
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'reject residual delivery claim');
+        });
+    }
+
     public function test_delivery_materialization_requires_the_processing_intent_binding(): void
     {
         $timing = new NotificationTimingLedger();
