@@ -97,6 +97,49 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertCount(1, $channel->deliveries);
     }
 
+    public function test_owner_proofs_gate_password_establishment_and_one_time_totp_delivery(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+
+        $session = $setup->begin($plan);
+        self::assertFalse($setup->prove($plan, $session, 'installation.temporary', 'wrong-temporary-value'));
+        self::assertTrue($setup->prove($plan, $session, 'installation.temporary', $channel->deliveries[1]['value']));
+        $setup->sendOtp($plan, $session, 'installation.email');
+        $emailCode = $channel->deliveries[2]['value'];
+        self::assertTrue($setup->prove($plan, $session, 'installation.email', $emailCode));
+
+        $setup->establishForOwnerChannel($plan, $session, 'Owner-password-12345!');
+
+        self::assertSame([
+            'installation.session', 'installation.temporary', 'installation.email', 'installation.totp',
+        ], array_column($channel->deliveries, 'purpose'));
+        $row = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->firstOrFail();
+        self::assertNotNull($row->password_established_at);
+        self::assertNotNull($row->seed_verifier);
+        self::assertSame('delivered', $row->totp_delivery_state);
+        self::assertNotNull($row->totp_delivered_at);
+        self::assertNotNull($row->totp_delivery_reference);
+        self::assertNotSame($channel->deliveries[3]['value'], $row->seed_ciphertext);
+    }
+
+    public function test_delivered_otp_mode_omits_temporary_delivery_and_consumes_email_proof_once(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan('delivered_otp');
+        $setup = $this->ownerSetup($channel);
+
+        $session = $setup->begin($plan);
+
+        self::assertCount(1, $channel->deliveries);
+        $setup->sendOtp($plan, $session, 'installation.email');
+        $code = $channel->deliveries[1]['value'];
+        self::assertTrue($setup->prove($plan, $session, 'installation.email', $code));
+        self::assertFalse($setup->prove($plan, $session, 'installation.email', $code));
+        self::assertTrue($setup->status($plan, $session)->emailVerified);
+    }
+
     private function channel(): RecordingInstallationOwnerChannel
     {
         return new RecordingInstallationOwnerChannel;
@@ -119,7 +162,7 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         return new InstallationOwnerSetup($channel, $otp, $verifier, $totp, $breaches);
     }
 
-    private function plan(): InstallationStagingPlan
+    private function plan(string $mode = 'temporary_password'): InstallationStagingPlan
     {
         $target = CanonicalIdentifier::generate();
         $secret = CanonicalIdentifier::generate();
@@ -138,7 +181,7 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
             [CanonicalIdentifier::generate()],
             $account,
             'owner@example.test',
-            'temporary_password',
+            $mode,
             str_repeat('0', 64),
         );
         $plan = new InstallationStagingPlan(
@@ -155,7 +198,7 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
             $draft->owners,
             $account,
             'owner@example.test',
-            'temporary_password',
+            $mode,
             $draft->computedFingerprint(),
         );
         $now = now();

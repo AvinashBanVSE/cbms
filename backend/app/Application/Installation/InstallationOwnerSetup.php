@@ -449,6 +449,7 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
                 'password_ciphertext' => Crypt::encryptString($hash),
                 'password_established_at' => now(),
                 'seed_verifier' => $this->secrets->digest('installation.totp:'.$rowId, $seed),
+                'seed_ciphertext' => Crypt::encryptString($seed),
                 'totp_delivery_reference' => 'installation.totp:'.$rowId,
             ]);
 
