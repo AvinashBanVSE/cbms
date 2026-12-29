@@ -40,7 +40,8 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             CommercialCatalogueRecordType::Product, 'service-provider.base', 1,
             ['family' => 'service_provider', 'module_references' => ['module.core'], 'entitlement_references' => [],
                 'capacity_references' => ['storage.capacity'], 'compatibility_references' => ['base.default'],
-                'allowed_addon_types' => ['capacity', 'feature']],
+                'allowed_addon_types' => ['capacity', 'feature'], 'restriction_references' => ['provider.boundary'],
+                'override_references' => ['portal.override']],
         ), $actor, 'register development product contract');
 
         self::assertSame('draft', DB::table('commercial_catalogues')->where('stable_reference', 'service-provider.base')->value('state'));
@@ -117,6 +118,7 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             new CommercialCatalogueDefinition(CommercialCatalogueRecordType::Product, 'invalid.product', 1, [
                 'family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
                 'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => ['unsupported'],
+                'restriction_references' => [], 'override_references' => [],
             ]);
             self::fail('An unsupported add-on type was accepted.');
         } catch (InvalidArgumentException $exception) {

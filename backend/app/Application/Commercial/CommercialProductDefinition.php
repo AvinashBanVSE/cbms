@@ -27,11 +27,19 @@ final readonly class CommercialProductDefinition
     /** @var list<string> */
     public array $allowedAddonTypes;
 
+    /** @var list<string> */
+    public array $restrictionReferences;
+
+    /** @var list<string> */
+    public array $overrideReferences;
+
     /** @param list<string> $moduleReferences
      * @param list<string> $entitlementReferences
      * @param list<string> $capacityReferences
      * @param list<string> $compatibilityReferences
      * @param list<string> $allowedAddonTypes
+     * @param list<string> $restrictionReferences
+     * @param list<string> $overrideReferences
      */
     public function __construct(
         public CommercialSubscriptionFamily $family,
@@ -40,19 +48,23 @@ final readonly class CommercialProductDefinition
         array $capacityReferences,
         array $compatibilityReferences,
         array $allowedAddonTypes,
+        array $restrictionReferences,
+        array $overrideReferences,
     ) {
         $this->moduleReferences = self::identifiers($moduleReferences);
         $this->entitlementReferences = self::identifiers($entitlementReferences);
         $this->capacityReferences = self::identifiers($capacityReferences);
         $this->compatibilityReferences = self::identifiers($compatibilityReferences);
         $this->allowedAddonTypes = self::addonTypes($allowedAddonTypes);
+        $this->restrictionReferences = self::identifiers($restrictionReferences);
+        $this->overrideReferences = self::identifiers($overrideReferences);
     }
 
     /** @param array<string,mixed> $value */
     public static function fromArray(array $value): self
     {
         $keys = ['family', 'module_references', 'entitlement_references', 'capacity_references',
-            'compatibility_references', 'allowed_addon_types'];
+            'compatibility_references', 'allowed_addon_types', 'restriction_references', 'override_references'];
         if (array_is_list($value) || array_diff(array_keys($value), $keys) !== [] || count($value) !== count($keys)) {
             throw new InvalidArgumentException('Commercial product definition is unavailable.');
         }
@@ -70,6 +82,7 @@ final readonly class CommercialProductDefinition
             CommercialSubscriptionFamily::from($value['family']),
             $value['module_references'], $value['entitlement_references'], $value['capacity_references'],
             $value['compatibility_references'], $value['allowed_addon_types'],
+            $value['restriction_references'], $value['override_references'],
         );
     }
 
@@ -83,6 +96,8 @@ final readonly class CommercialProductDefinition
             'capacity_references' => $this->capacityReferences,
             'compatibility_references' => $this->compatibilityReferences,
             'allowed_addon_types' => $this->allowedAddonTypes,
+            'restriction_references' => $this->restrictionReferences,
+            'override_references' => $this->overrideReferences,
         ];
     }
 
