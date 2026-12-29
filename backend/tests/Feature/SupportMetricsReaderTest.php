@@ -53,7 +53,7 @@ final class SupportMetricsReaderTest extends TestCase
             'reason' => 'measure satisfaction', 'created_at' => '2027-01-01T08:00:00Z',
         ]);
 
-        $snapshot = (new SupportMetricsReader())->snapshot('support-scope-metrics', $from, $to);
+        $snapshot = (new SupportMetricsReader)->snapshot('support-scope-metrics', $from, $to);
 
         self::assertSame(2, $snapshot['tickets']['submitted']);
         self::assertSame(1, $snapshot['tickets']['terminal']);
@@ -74,7 +74,7 @@ final class SupportMetricsReaderTest extends TestCase
 
     public function test_snapshot_rejects_an_empty_or_reversed_window(): void
     {
-        $reader = new SupportMetricsReader();
+        $reader = new SupportMetricsReader;
         $from = CarbonImmutable::parse('2027-01-02T00:00:00Z');
 
         $this->expectException(InvalidArgumentException::class);
@@ -104,7 +104,7 @@ final class SupportMetricsReaderTest extends TestCase
                 'reason' => 'close historical ticket', 'snapshot' => '{}', 'recorded_at' => '2027-01-03T04:00:00Z'],
         ]);
 
-        $snapshot = (new SupportMetricsReader())->snapshot(
+        $snapshot = (new SupportMetricsReader)->snapshot(
             'support-scope-historical', CarbonImmutable::parse('2027-01-01T00:00:00Z'),
             CarbonImmutable::parse('2027-01-02T00:00:00Z'),
         );
@@ -135,7 +135,7 @@ final class SupportMetricsReaderTest extends TestCase
                 'reason' => 'close terminal cutoff ticket', 'snapshot' => '{}', 'recorded_at' => '2027-01-03T04:00:00Z'],
         ]);
 
-        $snapshot = (new SupportMetricsReader())->snapshot(
+        $snapshot = (new SupportMetricsReader)->snapshot(
             'support-scope-terminal', CarbonImmutable::parse('2027-01-01T00:00:00Z'),
             CarbonImmutable::parse('2027-01-02T00:00:00Z'),
         );
@@ -158,7 +158,7 @@ final class SupportMetricsReaderTest extends TestCase
             'created_at' => '2027-01-01T04:00:00Z', 'updated_at' => '2027-01-03T04:00:00Z',
         ]);
 
-        $snapshot = (new SupportMetricsReader())->snapshot(
+        $snapshot = (new SupportMetricsReader)->snapshot(
             'support-scope-unknown', CarbonImmutable::parse('2027-01-01T00:00:00Z'),
             CarbonImmutable::parse('2027-01-02T00:00:00Z'),
         );

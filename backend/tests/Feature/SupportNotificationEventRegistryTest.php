@@ -31,7 +31,7 @@ final class SupportNotificationEventRegistryTest extends TestCase implements Aut
     public function test_support_registry_registers_the_complete_catalog_as_draft_and_is_idempotent(): void
     {
         $actor = CanonicalIdentifier::generate();
-        $registry = new SupportNotificationEventRegistry();
+        $registry = new SupportNotificationEventRegistry;
         $catalogue = new NotificationEventCatalogueStore($this);
 
         $first = $registry->registerDrafts($catalogue, $actor, 'register support event contracts');

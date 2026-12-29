@@ -28,7 +28,9 @@ final class InstallationOwnerChannelTest extends TestCase
         $channel = new class implements InstallationOwnerChannel
         {
             public bool $asserted = false;
+
             public bool $delivered = false;
+
             public ?string $deliveryReference = null;
 
             public function assertPrivateSession(InstallationStagingPlan $plan): void

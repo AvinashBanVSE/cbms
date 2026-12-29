@@ -9,9 +9,9 @@ use App\Application\Storage\ObjectStorageAccessAuthorizer;
 use App\Application\Storage\ObjectStorageAccessRequest;
 use App\Application\Storage\ObjectStorageContentScanResult;
 use App\Application\Storage\ObjectStorageContentScanState;
-use App\Application\Storage\ObjectStorageMetadataVersion;
-use App\Application\Storage\ObjectStorageMetadataSnapshot;
 use App\Application\Storage\ObjectStorageLogicalReference;
+use App\Application\Storage\ObjectStorageMetadataSnapshot;
+use App\Application\Storage\ObjectStorageMetadataVersion;
 use App\Application\Storage\ObjectStorageObjectKind;
 use App\Application\Storage\ObjectStorageOperationResult;
 use App\Application\Storage\ObjectStorageOperationState;
@@ -282,7 +282,7 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
             CanonicalIdentifier::generate(),
             ObjectStorageReference::fromStrings('main.portal', 'object:01JTEST'),
             ObjectStorageLogicalReference::fromStrings('main.portal', 'logical:01JTEST'),
-            \App\Application\Storage\ObjectStorageObjectKind::Original,
+            ObjectStorageObjectKind::Original,
             'main',
             CanonicalIdentifier::generate(),
             1,
@@ -296,8 +296,8 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
                 'object.v1',
                 true,
                 'key:object-01',
-                \App\Application\Storage\ObjectStorageOperationState::Committed,
-                \App\Application\Storage\ObjectStorageContentScanState::Passed,
+                ObjectStorageOperationState::Committed,
+                ObjectStorageContentScanState::Passed,
                 'version:01JTEST',
                 'evidence:01JTEST',
             ),

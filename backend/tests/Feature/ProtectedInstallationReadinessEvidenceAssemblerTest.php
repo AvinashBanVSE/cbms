@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Execution\CanonicalIngress;
+use App\Application\Installation\InstallationReadinessEvidenceState;
 use App\Application\Installation\InstallationStagingPlan;
 use App\Application\Installation\InstallationStagingReconciliation;
-use App\Application\Installation\InstallationReadinessEvidenceState;
 use App\Application\Installation\ProtectedInstallationReadinessEvidenceAssembler;
 use App\Application\Installation\ProtectedInstallationReadinessEvidenceComponent;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -45,7 +45,7 @@ final class ProtectedInstallationReadinessEvidenceAssemblerTest extends TestCase
         $component = new ProtectedInstallationReadinessEvidenceComponent(
             InstallationReadinessEvidenceState::Verified, 'evidence.reference',
         );
-        (new ProtectedInstallationReadinessEvidenceAssembler())->assemble(
+        (new ProtectedInstallationReadinessEvidenceAssembler)->assemble(
             $plan,
             $reconciliation,
             $component, $component, $component, $component, $component, $component,
@@ -72,7 +72,7 @@ final class ProtectedInstallationReadinessEvidenceAssemblerTest extends TestCase
         );
 
         $this->expectException(InvalidArgumentException::class);
-        (new ProtectedInstallationReadinessEvidenceAssembler())->assemble(
+        (new ProtectedInstallationReadinessEvidenceAssembler)->assemble(
             $plan,
             $reconciliation,
             $component, $component, $component, $component, $component, $component,

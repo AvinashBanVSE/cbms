@@ -35,8 +35,8 @@ final class AuthorizedInternalAssistanceOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $requestOperations = new AuthorizedInternalAssistanceOperations(new InternalAssistanceRequestLedger(), $guard);
+        $tickets = new SupportTicketLedger;
+        $requestOperations = new AuthorizedInternalAssistanceOperations(new InternalAssistanceRequestLedger, $guard);
         $ticket = CanonicalIdentifier::generate();
         $request = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -69,7 +69,7 @@ final class AuthorizedInternalAssistanceOperationsTest extends TestCase
                 throw new InvalidArgumentException('IAR authority unavailable.');
             }
         };
-        $operations = new AuthorizedInternalAssistanceOperations(new InternalAssistanceRequestLedger(), $guard);
+        $operations = new AuthorizedInternalAssistanceOperations(new InternalAssistanceRequestLedger, $guard);
         $ticket = CanonicalIdentifier::generate();
         $request = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

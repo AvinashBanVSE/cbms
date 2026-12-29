@@ -13,7 +13,7 @@ final class InternalAssistanceRequestLifecycleTest extends TestCase
 {
     public function test_iar_acceptance_and_resolution_path_is_explicit(): void
     {
-        $lifecycle = new InternalAssistanceRequestLifecycle();
+        $lifecycle = new InternalAssistanceRequestLifecycle;
 
         self::assertSame(InternalAssistanceRequestState::Accepted,
             $lifecycle->transition(InternalAssistanceRequestState::Submitted,
@@ -37,7 +37,7 @@ final class InternalAssistanceRequestLifecycleTest extends TestCase
 
     public function test_iar_rejection_cancellation_and_terminal_revival_are_rejected(): void
     {
-        $lifecycle = new InternalAssistanceRequestLifecycle();
+        $lifecycle = new InternalAssistanceRequestLifecycle;
 
         foreach ([
             [InternalAssistanceRequestState::Submitted, InternalAssistanceRequestState::InProgress],

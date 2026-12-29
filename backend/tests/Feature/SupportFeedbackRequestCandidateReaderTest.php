@@ -19,9 +19,9 @@ final class SupportFeedbackRequestCandidateReaderTest extends TestCase
 
     public function test_reader_binds_feedback_request_to_the_exact_closed_revision_and_stops_after_feedback(): void
     {
-        $tickets = new SupportTicketLedger();
-        $feedbacks = new SupportFeedbackLedger();
-        $reader = new SupportFeedbackRequestCandidateReader();
+        $tickets = new SupportTicketLedger;
+        $feedbacks = new SupportFeedbackLedger;
+        $reader = new SupportFeedbackRequestCandidateReader;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -51,8 +51,8 @@ final class SupportFeedbackRequestCandidateReaderTest extends TestCase
 
     public function test_open_and_stale_closed_records_are_not_feedback_request_candidates(): void
     {
-        $tickets = new SupportTicketLedger();
-        $reader = new SupportFeedbackRequestCandidateReader();
+        $tickets = new SupportTicketLedger;
+        $reader = new SupportFeedbackRequestCandidateReader;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

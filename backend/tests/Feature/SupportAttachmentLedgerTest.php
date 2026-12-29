@@ -22,9 +22,9 @@ final class SupportAttachmentLedgerTest extends TestCase
 
     public function test_attachment_starts_pending_and_reaches_available_only_with_evidence(): void
     {
-        $tickets = new SupportTicketLedger();
-        $ledger = new SupportAttachmentLedger();
-        $evidence = new SupportAttachmentValidationEvidenceLedger();
+        $tickets = new SupportTicketLedger;
+        $ledger = new SupportAttachmentLedger;
+        $evidence = new SupportAttachmentValidationEvidenceLedger;
         $ticket = CanonicalIdentifier::generate();
         $attachment = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -55,8 +55,8 @@ final class SupportAttachmentLedgerTest extends TestCase
 
     public function test_attachment_rejects_unsafe_metadata(): void
     {
-        $ledger = new SupportAttachmentLedger();
-        $evidence = new SupportAttachmentValidationEvidenceLedger();
+        $ledger = new SupportAttachmentLedger;
+        $evidence = new SupportAttachmentValidationEvidenceLedger;
         $attachment = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -71,7 +71,7 @@ final class SupportAttachmentLedgerTest extends TestCase
 
     public function test_attachment_rejects_control_characters_in_declared_content_type(): void
     {
-        $ledger = new SupportAttachmentLedger();
+        $ledger = new SupportAttachmentLedger;
         $attachment = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -86,8 +86,8 @@ final class SupportAttachmentLedgerTest extends TestCase
 
     public function test_attachment_cannot_become_available_without_storage_and_digest_evidence(): void
     {
-        $tickets = new SupportTicketLedger();
-        $ledger = new SupportAttachmentLedger();
+        $tickets = new SupportTicketLedger;
+        $ledger = new SupportAttachmentLedger;
         $attachment = CanonicalIdentifier::generate();
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

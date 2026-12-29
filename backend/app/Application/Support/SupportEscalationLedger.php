@@ -12,7 +12,7 @@ use JsonException;
 /** Persists purpose-bound escalation records without transferring ticket responsibility or authority. */
 final readonly class SupportEscalationLedger
 {
-    public function __construct(private SupportEscalationLifecycle $lifecycle = new SupportEscalationLifecycle()) {}
+    public function __construct(private SupportEscalationLifecycle $lifecycle = new SupportEscalationLifecycle) {}
 
     public function create(
         CanonicalIdentifier $escalation,

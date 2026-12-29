@@ -39,10 +39,10 @@ final class AuthorizedSupportAttachmentValidationOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $attachments = new SupportAttachmentLedger();
+        $tickets = new SupportTicketLedger;
+        $attachments = new SupportAttachmentLedger;
         $operations = new AuthorizedSupportAttachmentValidationOperations(
-            new SupportAttachmentValidationEvidenceLedger(), $attachments, $guard,
+            new SupportAttachmentValidationEvidenceLedger, $attachments, $guard,
         );
         $ticket = CanonicalIdentifier::generate();
         $attachment = CanonicalIdentifier::generate();

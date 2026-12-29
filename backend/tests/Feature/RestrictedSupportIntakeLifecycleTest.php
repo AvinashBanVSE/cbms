@@ -13,7 +13,7 @@ final class RestrictedSupportIntakeLifecycleTest extends TestCase
 {
     public function test_restricted_intake_requires_review_and_verification_before_conversion(): void
     {
-        $lifecycle = new RestrictedSupportIntakeLifecycle();
+        $lifecycle = new RestrictedSupportIntakeLifecycle;
 
         self::assertSame(RestrictedSupportIntakeState::UnderReview,
             $lifecycle->transition(RestrictedSupportIntakeState::Received,
@@ -31,7 +31,7 @@ final class RestrictedSupportIntakeLifecycleTest extends TestCase
 
     public function test_restricted_intake_rejects_unverified_conversion_and_terminal_revival(): void
     {
-        $lifecycle = new RestrictedSupportIntakeLifecycle();
+        $lifecycle = new RestrictedSupportIntakeLifecycle;
 
         foreach ([
             [RestrictedSupportIntakeState::Received, RestrictedSupportIntakeState::Converted],

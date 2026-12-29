@@ -34,12 +34,12 @@ final readonly class CommercialProductDefinition
     public array $overrideReferences;
 
     /** @param list<string> $moduleReferences
-     * @param list<string> $entitlementReferences
-     * @param list<string> $capacityReferences
-     * @param list<string> $compatibilityReferences
-     * @param list<string> $allowedAddonTypes
-     * @param list<string> $restrictionReferences
-     * @param list<string> $overrideReferences
+     * @param  list<string>  $entitlementReferences
+     * @param  list<string>  $capacityReferences
+     * @param  list<string>  $compatibilityReferences
+     * @param  list<string>  $allowedAddonTypes
+     * @param  list<string>  $restrictionReferences
+     * @param  list<string>  $overrideReferences
      */
     public function __construct(
         public CommercialSubscriptionFamily $family,

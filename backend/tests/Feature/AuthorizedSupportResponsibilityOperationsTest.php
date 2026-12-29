@@ -36,8 +36,8 @@ final class AuthorizedSupportResponsibilityOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $operations = new AuthorizedSupportResponsibilityOperations(new SupportResponsibilityLedger(), $tickets, $guard);
+        $tickets = new SupportTicketLedger;
+        $operations = new AuthorizedSupportResponsibilityOperations(new SupportResponsibilityLedger, $tickets, $guard);
         $ticket = CanonicalIdentifier::generate();
         $responsibility = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

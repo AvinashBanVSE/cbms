@@ -36,8 +36,8 @@ final class AuthorizedSupportParticipantOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $operations = new AuthorizedSupportParticipantOperations(new SupportParticipantLedger(), $tickets, $guard);
+        $tickets = new SupportTicketLedger;
+        $operations = new AuthorizedSupportParticipantOperations(new SupportParticipantLedger, $tickets, $guard);
         $ticket = CanonicalIdentifier::generate();
         $participant = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

@@ -13,7 +13,7 @@ final class SupportEscalationLifecycleTest extends TestCase
 {
     public function test_escalation_acceptance_and_completion_are_explicit(): void
     {
-        $lifecycle = new SupportEscalationLifecycle();
+        $lifecycle = new SupportEscalationLifecycle;
 
         self::assertSame(SupportEscalationState::Accepted,
             $lifecycle->transition(SupportEscalationState::Pending, SupportEscalationState::Accepted));
@@ -27,7 +27,7 @@ final class SupportEscalationLifecycleTest extends TestCase
 
     public function test_escalation_terminal_states_cannot_be_revived(): void
     {
-        $lifecycle = new SupportEscalationLifecycle();
+        $lifecycle = new SupportEscalationLifecycle;
 
         foreach ([
             [SupportEscalationState::Pending, SupportEscalationState::Completed],

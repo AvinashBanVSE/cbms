@@ -18,7 +18,7 @@ final class SupportTicketLedgerTest extends TestCase
 
     public function test_ticket_materialization_binds_exact_context_and_is_idempotent(): void
     {
-        $ledger = new SupportTicketLedger();
+        $ledger = new SupportTicketLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $arguments = [
@@ -42,7 +42,7 @@ final class SupportTicketLedgerTest extends TestCase
 
     public function test_ticket_idempotency_conflict_and_invalid_transition_are_rejected(): void
     {
-        $ledger = new SupportTicketLedger();
+        $ledger = new SupportTicketLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -63,7 +63,7 @@ final class SupportTicketLedgerTest extends TestCase
 
     public function test_ticket_transitions_use_expected_revision_and_append_history(): void
     {
-        $ledger = new SupportTicketLedger();
+        $ledger = new SupportTicketLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

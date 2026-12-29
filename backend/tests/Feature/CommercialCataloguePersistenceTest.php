@@ -7,8 +7,8 @@ namespace Tests\Feature;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Commercial\CommercialCatalogueDefinition;
 use App\Application\Commercial\CommercialCatalogueDefinitionStore;
-use App\Application\Commercial\CommercialCatalogueRecordType;
 use App\Application\Commercial\CommercialCatalogueRecordState;
+use App\Application\Commercial\CommercialCatalogueRecordType;
 use App\Application\Commercial\CommercialCatalogueVersionState;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
@@ -83,26 +83,26 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             CommercialCatalogueRecordType::PriceBook, 'default.price-book', 1,
             ['product_reference' => 'service-provider.base', 'product_version' => 1,
                 'commercial_context_reference' => 'main.portal', 'prices' => [[
-                'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
-                'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
-                'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
-            ]]],
+                    'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
+                    'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                    'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
+                ]]],
         ), $actor, 'register price book contract');
         $second = $store->registerNextDraftVersion(CommercialCatalogueRecordType::PriceBook, 'default.price-book',
             ['product_reference' => 'service-provider.base', 'product_version' => 1,
                 'commercial_context_reference' => 'main.portal', 'prices' => [[
-                'price_reference' => 'base.monthly.v2', 'currency' => 'INR', 'amount_minor' => 1200,
-                'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
-                'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
-            ]]], $actor, 'create price book version');
+                    'price_reference' => 'base.monthly.v2', 'currency' => 'INR', 'amount_minor' => 1200,
+                    'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                    'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
+                ]]], $actor, 'create price book version');
 
         self::assertSame(2, (int) DB::table('commercial_catalogue_versions')->where('id', $second->value)->value('version'));
         self::assertSame(2, $store->editDraftVersion($second, 1, ['product_reference' => 'service-provider.base', 'product_version' => 1,
             'commercial_context_reference' => 'main.portal', 'prices' => [[
-            'price_reference' => 'base.monthly.v2-reviewed', 'currency' => 'INR', 'amount_minor' => 1200,
-            'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
-            'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
-        ]]], $actor, 'revise draft price book'));
+                'price_reference' => 'base.monthly.v2-reviewed', 'currency' => 'INR', 'amount_minor' => 1200,
+                'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
+            ]]], $actor, 'revise draft price book'));
         self::assertSame(1, (int) DB::table('commercial_catalogue_versions')->where('id', $first->value)->value('version'));
     }
 
@@ -114,10 +114,10 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             CommercialCatalogueRecordType::PriceBook, 'default.price-book', 1,
             ['product_reference' => 'service-provider.base', 'product_version' => 1,
                 'commercial_context_reference' => 'main.portal', 'prices' => [[
-                'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
-                'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
-                'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
-            ]]],
+                    'price_reference' => 'base.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
+                    'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                    'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
+                ]]],
         ), $actor, 'register configured price book contract');
 
         self::assertSame('draft', DB::table('commercial_catalogue_versions')->where('id', $version->value)->value('state'));
@@ -277,10 +277,10 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             CommercialCatalogueRecordType::PriceBook, 'unbound.price-book', 1,
             ['product_reference' => 'missing.product', 'product_version' => 1,
                 'commercial_context_reference' => 'main.portal', 'prices' => [[
-                'price_reference' => 'missing.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
-                'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
-                'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
-            ]]],
+                    'price_reference' => 'missing.monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
+                    'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                    'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
+                ]]],
         ), $actor, 'register unbound price book draft');
 
         try {

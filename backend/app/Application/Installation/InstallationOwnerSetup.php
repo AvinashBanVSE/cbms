@@ -180,7 +180,6 @@ final readonly class InstallationOwnerSetup implements ProtectedInstallationOwne
         }
     }
 
-    /** @return string */
     private function beginRecord(InstallationStagingPlan $plan): string
     {
         $this->independent();

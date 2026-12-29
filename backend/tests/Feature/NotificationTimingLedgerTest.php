@@ -20,7 +20,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_due_occurrence_and_intent_are_materialized_claimed_and_transitioned_once(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -53,7 +53,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_occurrence_replay_rejects_a_changed_schedule_boundary(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -75,7 +75,7 @@ final class NotificationTimingLedgerTest extends TestCase
             ->allowsTransitionTo(NotificationScheduleOccurrenceState::Pending));
         self::assertFalse(NotificationIntentState::Suppressed
             ->allowsTransitionTo(NotificationIntentState::Processing));
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
         $worker = CanonicalIdentifier::generate();
@@ -91,7 +91,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_pending_occurrence_with_residual_claim_metadata_cannot_be_claimed(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -111,7 +111,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_pending_intent_with_residual_claim_metadata_cannot_be_claimed(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -137,7 +137,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_generic_occurrence_transition_cannot_start_processing_without_claim_guards(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -154,7 +154,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_generic_intent_transition_cannot_start_processing_without_claim_guards(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -176,7 +176,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_generic_occurrence_transition_cannot_requeue_a_processing_claim(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
         $worker = CanonicalIdentifier::generate();
@@ -195,7 +195,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_generic_intent_transition_cannot_requeue_a_processing_claim(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -219,7 +219,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_intent_claim_requires_the_same_worker_to_hold_a_live_processing_occurrence_claim(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -251,7 +251,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_intent_claim_rejects_a_processing_occurrence_after_its_validity_boundary(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -284,7 +284,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_pending_occurrence_expires_only_after_its_validity_boundary(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
         $worker = CanonicalIdentifier::generate();
@@ -308,7 +308,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_pending_occurrence_before_expiry_remains_pending(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
         $worker = CanonicalIdentifier::generate();
@@ -329,7 +329,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_pending_intent_expires_after_its_bound_occurrence_expires(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -364,7 +364,7 @@ final class NotificationTimingLedgerTest extends TestCase
 
     public function test_pending_intent_remains_pending_until_its_bound_occurrence_expires(): void
     {
-        $ledger = new NotificationTimingLedger();
+        $ledger = new NotificationTimingLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();

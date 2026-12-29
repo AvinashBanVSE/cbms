@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Installation;
 
-use App\Application\Security\PasswordPolicy;
 use InvalidArgumentException;
 use SensitiveParameter;
 

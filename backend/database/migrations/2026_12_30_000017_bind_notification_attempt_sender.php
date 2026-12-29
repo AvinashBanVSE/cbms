@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::table('communication_notification_delivery_attempts', function (Blueprint $table): void {
             $table->string('sender_identity_reference', 150)->nullable()->after('credential_generation');
         });
-        DB::statement("ALTER TABLE communication_notification_delivery_attempts ADD CONSTRAINT communication_notification_attempt_sender_shape CHECK ((route_reference IS NULL AND sender_identity_reference IS NULL) OR (route_reference IS NOT NULL AND length(btrim(sender_identity_reference)) > 0))");
+        DB::statement('ALTER TABLE communication_notification_delivery_attempts ADD CONSTRAINT communication_notification_attempt_sender_shape CHECK ((route_reference IS NULL AND sender_identity_reference IS NULL) OR (route_reference IS NOT NULL AND length(btrim(sender_identity_reference)) > 0))');
     }
 
     public function down(): void

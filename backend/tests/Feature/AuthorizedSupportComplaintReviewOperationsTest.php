@@ -36,8 +36,8 @@ final class AuthorizedSupportComplaintReviewOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $operations = new AuthorizedSupportComplaintReviewOperations(new SupportComplaintReviewLedger(), $tickets, $guard);
+        $tickets = new SupportTicketLedger;
+        $operations = new AuthorizedSupportComplaintReviewOperations(new SupportComplaintReviewLedger, $tickets, $guard);
         $ticket = CanonicalIdentifier::generate();
         $review = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

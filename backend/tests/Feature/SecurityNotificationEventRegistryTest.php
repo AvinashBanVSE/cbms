@@ -31,7 +31,7 @@ final class SecurityNotificationEventRegistryTest extends TestCase implements Au
     public function test_security_registry_registers_idempotent_draft_contracts(): void
     {
         $actor = CanonicalIdentifier::generate();
-        $registry = new SecurityNotificationEventRegistry();
+        $registry = new SecurityNotificationEventRegistry;
         $catalogue = new NotificationEventCatalogueStore($this);
 
         $first = $registry->registerDrafts($catalogue, $actor, 'register security event contracts');

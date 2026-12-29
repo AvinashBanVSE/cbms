@@ -52,7 +52,7 @@ final class SupportResolutionReminderCandidateReaderTest extends TestCase
             'created_at' => $resolutionAt->addDays(3), 'updated_at' => $resolutionAt->addDays(3),
         ]);
 
-        $candidates = (new SupportResolutionReminderCandidateReader())->due($ticket,
+        $candidates = (new SupportResolutionReminderCandidateReader)->due($ticket,
             $resolutionAt->addDays(6));
 
         self::assertSame([3, 6], array_column($candidates, 'day'));
@@ -90,7 +90,7 @@ final class SupportResolutionReminderCandidateReaderTest extends TestCase
             ]);
         }
 
-        self::assertSame([], (new SupportResolutionReminderCandidateReader())->due($ticket,
+        self::assertSame([], (new SupportResolutionReminderCandidateReader)->due($ticket,
             $timestamp->addDays(8)));
     }
 
@@ -121,7 +121,7 @@ final class SupportResolutionReminderCandidateReaderTest extends TestCase
             ]);
         }
 
-        self::assertSame([], (new SupportResolutionReminderCandidateReader())->due($ticket,
+        self::assertSame([], (new SupportResolutionReminderCandidateReader)->due($ticket,
             $resolvedAt->addDays(7)));
     }
 }

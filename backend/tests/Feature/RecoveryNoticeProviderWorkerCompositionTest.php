@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Application\Communication\FailClosedRecoveryNoticeProviderAccess;
 use App\Application\Communication\RecoveryNoticeProviderAccess;
 use App\Application\Communication\RecoveryNoticeProviderWorker;
-use App\Application\Communication\FailClosedRecoveryNoticeProviderAccess;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;

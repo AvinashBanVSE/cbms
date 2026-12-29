@@ -37,8 +37,8 @@ final class AuthorizedSupportConversationOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $operations = new AuthorizedSupportConversationOperations(new SupportConversationLedger(), $tickets, $guard);
+        $tickets = new SupportTicketLedger;
+        $operations = new AuthorizedSupportConversationOperations(new SupportConversationLedger, $tickets, $guard);
         $ticket = CanonicalIdentifier::generate();
         $message = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

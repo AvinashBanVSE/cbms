@@ -13,7 +13,7 @@ final readonly class ObjectStorageAdapterDefinition
     public array $capabilities;
 
     /**
-     * @param array<array-key,mixed> $capabilities
+     * @param  array<array-key,mixed>  $capabilities
      */
     public function __construct(
         public string $identity,

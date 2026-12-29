@@ -20,7 +20,7 @@ final class SupportFeedbackRequestMaterializerTest extends TestCase
 
     public function test_materializes_one_exact_closed_feedback_request_idempotently_without_dispatch(): void
     {
-        $tickets = new SupportTicketLedger();
+        $tickets = new SupportTicketLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -38,7 +38,7 @@ final class SupportFeedbackRequestMaterializerTest extends TestCase
             $tickets->transition($ticket, 3, SupportTicketState::Closed, $actor, 'close feedback materializer ticket');
 
             $materializer = new SupportFeedbackRequestMaterializer(
-                new SupportFeedbackRequestCandidateReader(), new NotificationTimingLedger(),
+                new SupportFeedbackRequestCandidateReader, new NotificationTimingLedger,
             );
             $first = $materializer->materialize($ticket, $policy, $actor, 'materialize feedback request');
             $second = $materializer->materialize($ticket, $policy, $actor, 'replay feedback request');
@@ -59,7 +59,7 @@ final class SupportFeedbackRequestMaterializerTest extends TestCase
 
     public function test_materializer_does_not_create_feedback_request_for_an_open_ticket(): void
     {
-        $tickets = new SupportTicketLedger();
+        $tickets = new SupportTicketLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -74,7 +74,7 @@ final class SupportFeedbackRequestMaterializerTest extends TestCase
             );
 
             $materializer = new SupportFeedbackRequestMaterializer(
-                new SupportFeedbackRequestCandidateReader(), new NotificationTimingLedger(),
+                new SupportFeedbackRequestCandidateReader, new NotificationTimingLedger,
             );
 
             self::assertNull($materializer->materialize(

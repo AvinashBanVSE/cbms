@@ -12,7 +12,7 @@ use JsonException;
 /** Persists immutable knowledge versions and review-linked publication state. */
 final readonly class KnowledgeArticleLedger
 {
-    public function __construct(private KnowledgeArticleLifecycle $lifecycle = new KnowledgeArticleLifecycle()) {}
+    public function __construct(private KnowledgeArticleLifecycle $lifecycle = new KnowledgeArticleLifecycle) {}
 
     public function materializeDraft(
         CanonicalIdentifier $article,

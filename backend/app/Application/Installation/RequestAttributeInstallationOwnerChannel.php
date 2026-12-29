@@ -6,7 +6,6 @@ namespace App\Application\Installation;
 
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\RequestAttributeTrustedIngressProvider;
-use App\Application\Security\PasswordPolicy;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use SensitiveParameter;

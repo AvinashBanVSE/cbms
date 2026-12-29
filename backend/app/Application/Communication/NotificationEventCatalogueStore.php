@@ -145,6 +145,7 @@ final readonly class NotificationEventCatalogueStore
             $this->lock($event);
             $this->authority->verify('notification_event_definitions.view_history', $actor, [],
                 ['event_id' => $event->value], $reason);
+
             return DB::table('communication_event_definition_history')->where('event_definition_id', $event->value)
                 ->orderBy('revision')->get()->map(function (object $row): array {
                     if (! is_numeric($row->revision ?? null) || ! is_string($row->action ?? null)
@@ -156,6 +157,7 @@ final readonly class NotificationEventCatalogueStore
                     if ($from !== null && ! is_string($from)) {
                         throw new InvalidArgumentException('Notification event definition history is corrupt.');
                     }
+
                     return ['revision' => (int) $row->revision, 'action' => $row->action, 'from_state' => $from,
                         'to_state' => $row->to_state, 'actor_reference' => $row->actor_reference,
                         'reason' => $row->reason, 'snapshot' => $this->decode($row->snapshot)];
@@ -173,6 +175,7 @@ final readonly class NotificationEventCatalogueStore
             || ! is_numeric($row->revision ?? null)) {
             throw new InvalidArgumentException('Notification event definition is unavailable.');
         }
+
         return ['id' => $row->id, 'code' => $row->code, 'friendly_name' => $row->friendly_name,
             'description' => $row->description, 'definition' => $this->decode($row->definition),
             'state' => $row->state, 'revision' => (int) $row->revision];

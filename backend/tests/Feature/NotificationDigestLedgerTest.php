@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Application\Communication\NotificationDigestCollectionState;
-use App\Application\Communication\NotificationDigestLedger;
-use App\Application\Communication\NotificationDigestExecution;
 use App\Application\Communication\NotificationDeliveryLedger;
+use App\Application\Communication\NotificationDigestCollectionState;
+use App\Application\Communication\NotificationDigestExecution;
+use App\Application\Communication\NotificationDigestLedger;
 use App\Application\Communication\NotificationTimingLedger;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -22,7 +22,7 @@ final class NotificationDigestLedgerTest extends TestCase
 
     public function test_digest_collection_is_idempotent_deduplicated_and_terminally_closed(): void
     {
-        $ledger = new NotificationDigestLedger();
+        $ledger = new NotificationDigestLedger;
         $collection = CanonicalIdentifier::generate();
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
@@ -65,7 +65,7 @@ final class NotificationDigestLedgerTest extends TestCase
 
     public function test_digest_items_cannot_be_added_after_terminal_close(): void
     {
-        $ledger = new NotificationDigestLedger();
+        $ledger = new NotificationDigestLedger;
         $collection = CanonicalIdentifier::generate();
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
@@ -97,7 +97,7 @@ final class NotificationDigestLedgerTest extends TestCase
 
     public function test_digest_collection_replay_rejects_a_changed_window(): void
     {
-        $ledger = new NotificationDigestLedger();
+        $ledger = new NotificationDigestLedger;
         $collection = CanonicalIdentifier::generate();
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
@@ -130,8 +130,8 @@ final class NotificationDigestLedgerTest extends TestCase
 
     public function test_closed_digest_materializes_delivery_then_completes_intent_and_occurrence(): void
     {
-        $digest = new NotificationDigestLedger();
-        $execution = new NotificationDigestExecution(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $digest = new NotificationDigestLedger;
+        $execution = new NotificationDigestExecution(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $collection = CanonicalIdentifier::generate();
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
@@ -172,8 +172,8 @@ final class NotificationDigestLedgerTest extends TestCase
 
     public function test_completed_digest_replay_rejects_changed_delivery_binding(): void
     {
-        $digest = new NotificationDigestLedger();
-        $execution = new NotificationDigestExecution(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $digest = new NotificationDigestLedger;
+        $execution = new NotificationDigestExecution(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $collection = CanonicalIdentifier::generate();
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();

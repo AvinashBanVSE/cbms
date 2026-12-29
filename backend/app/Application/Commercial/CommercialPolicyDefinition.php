@@ -25,9 +25,9 @@ final readonly class CommercialPolicyDefinition
     public array $termReferences;
 
     /** @param list<string> $productReferences
-     * @param list<string> $providerAgreementReferences
-     * @param list<string> $eligibilityReferences
-     * @param list<string> $termReferences
+     * @param  list<string>  $providerAgreementReferences
+     * @param  list<string>  $eligibilityReferences
+     * @param  list<string>  $termReferences
      */
     public function __construct(
         public CommercialPolicyModel $model,

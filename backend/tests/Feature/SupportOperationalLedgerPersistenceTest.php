@@ -22,8 +22,8 @@ final class SupportOperationalLedgerPersistenceTest extends TestCase
 
     public function test_incident_and_problem_ledgers_persist_evidence_linked_lifecycles(): void
     {
-        $incidents = new MajorIncidentLedger();
-        $problems = new SupportProblemLedger();
+        $incidents = new MajorIncidentLedger;
+        $problems = new SupportProblemLedger;
         $incident = CanonicalIdentifier::generate();
         $problem = CanonicalIdentifier::generate();
         $coordinator = CanonicalIdentifier::generate();
@@ -63,7 +63,7 @@ final class SupportOperationalLedgerPersistenceTest extends TestCase
 
     public function test_knowledge_article_published_version_content_is_not_mutated_by_lifecycle(): void
     {
-        $articles = new KnowledgeArticleLedger();
+        $articles = new KnowledgeArticleLedger;
         $article = CanonicalIdentifier::generate();
         $author = CanonicalIdentifier::generate();
 
@@ -94,7 +94,7 @@ final class SupportOperationalLedgerPersistenceTest extends TestCase
 
     public function test_operational_ledgers_require_valid_transition_and_evidence(): void
     {
-        $incidents = new MajorIncidentLedger();
+        $incidents = new MajorIncidentLedger;
         $incident = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

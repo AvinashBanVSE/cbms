@@ -7,11 +7,11 @@ namespace Tests\Feature;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Support\AuthorizedSupportAttachmentOperations;
 use App\Application\Support\AuthorizedSupportAttachmentValidationOperations;
-use App\Application\Support\SupportAttachmentState;
-use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportAttachmentLedger;
+use App\Application\Support\SupportAttachmentState;
 use App\Application\Support\SupportAttachmentValidationEvidenceLedger;
 use App\Application\Support\SupportAttachmentValidationOutcome;
+use App\Application\Support\SupportTicketLedger;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -40,10 +40,10 @@ final class AuthorizedSupportAttachmentOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $operations = new AuthorizedSupportAttachmentOperations(new SupportAttachmentLedger(), $guard);
+        $tickets = new SupportTicketLedger;
+        $operations = new AuthorizedSupportAttachmentOperations(new SupportAttachmentLedger, $guard);
         $validation = new AuthorizedSupportAttachmentValidationOperations(
-            new SupportAttachmentValidationEvidenceLedger(), new SupportAttachmentLedger(), $guard,
+            new SupportAttachmentValidationEvidenceLedger, new SupportAttachmentLedger, $guard,
         );
         $ticket = CanonicalIdentifier::generate();
         $attachment = CanonicalIdentifier::generate();

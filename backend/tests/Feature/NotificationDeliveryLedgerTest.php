@@ -6,9 +6,9 @@ namespace Tests\Feature;
 
 use App\Application\Communication\NotificationDeliveryAttemptOutcome;
 use App\Application\Communication\NotificationDeliveryAttemptState;
+use App\Application\Communication\NotificationDeliveryEvidenceType;
 use App\Application\Communication\NotificationDeliveryLedger;
 use App\Application\Communication\NotificationDeliveryState;
-use App\Application\Communication\NotificationDeliveryEvidenceType;
 use App\Application\Communication\NotificationIntentState;
 use App\Application\Communication\NotificationTimingLedger;
 use App\Application\Communication\ProviderChannel;
@@ -31,7 +31,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_materialization_claim_and_attempt_boundary_are_durable_and_idempotent(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         DB::transaction(function () use ($ledger, $delivery, $actor): void {
@@ -53,7 +53,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_delivery_materialization_replay_rejects_a_changed_validity_boundary(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -74,14 +74,14 @@ final class NotificationDeliveryLedgerTest extends TestCase
         self::assertFalse(NotificationDeliveryState::Completed->allowsTransitionTo(NotificationDeliveryState::Pending));
         self::assertFalse(NotificationDeliveryAttemptState::Closed->allowsTransitionTo(NotificationDeliveryAttemptState::Dispatching));
         $this->expectException(InvalidArgumentException::class);
-        (new NotificationDeliveryLedger())->transitionAttempt(
+        (new NotificationDeliveryLedger)->transitionAttempt(
             CanonicalIdentifier::generate(), 1, NotificationDeliveryAttemptState::Closed, null,
             CanonicalIdentifier::generate(), 'invalid terminal attempt');
     }
 
     public function test_pending_delivery_with_residual_claim_metadata_cannot_be_claimed(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $staleWorker = CanonicalIdentifier::generate();
@@ -101,7 +101,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_attempt_preparation_requires_a_live_delivery_claim(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -120,7 +120,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_attempt_begin_requires_a_live_delivery_claim(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -140,8 +140,8 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_delivery_materialization_requires_the_processing_intent_binding(): void
     {
-        $timing = new NotificationTimingLedger();
-        $ledger = new NotificationDeliveryLedger();
+        $timing = new NotificationTimingLedger;
+        $ledger = new NotificationDeliveryLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -167,8 +167,8 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_bound_delivery_claim_requires_a_completed_source_intent(): void
     {
-        $timing = new NotificationTimingLedger();
-        $ledger = new NotificationDeliveryLedger();
+        $timing = new NotificationTimingLedger;
+        $ledger = new NotificationDeliveryLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -198,8 +198,8 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_delivery_materialization_rejects_a_mismatched_intent_purpose(): void
     {
-        $timing = new NotificationTimingLedger();
-        $ledger = new NotificationDeliveryLedger();
+        $timing = new NotificationTimingLedger;
+        $ledger = new NotificationDeliveryLedger;
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -225,7 +225,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_pending_delivery_expires_only_after_its_validity_boundary(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $now = CarbonImmutable::now()->addMinute();
@@ -247,7 +247,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_generic_delivery_transition_cannot_expire_before_its_validity_boundary(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -263,7 +263,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_pending_delivery_before_its_validity_boundary_remains_pending(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $now = CarbonImmutable::now();
@@ -282,7 +282,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_claim_rejects_a_pending_delivery_after_its_validity_boundary(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -298,7 +298,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_prepare_attempt_rejects_a_claimed_delivery_after_its_validity_boundary(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -317,7 +317,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_begin_attempt_rejects_a_prepared_delivery_after_its_validity_boundary(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -337,7 +337,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_evidence_cannot_be_recorded_before_dispatch_begins(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -357,7 +357,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_terminal_outcome_cannot_close_without_matching_evidence(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -378,7 +378,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_delivery_cannot_enter_a_terminal_state_without_a_closed_attempt_and_matching_evidence(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -396,7 +396,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_provider_acceptance_without_delivery_confirmation_cannot_close_an_attempt(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -420,7 +420,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_generic_delivery_transition_cannot_requeue_an_active_attempt(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -440,7 +440,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_evidence_rejects_a_provider_reference_mismatch_within_one_attempt(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -465,7 +465,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_attempt_close_rejects_conflicting_terminal_evidence_without_reconciliation(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -492,7 +492,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         DB::transaction(function () use ($ledger, $delivery, $actor): void {
@@ -523,7 +523,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_external_terminal_evidence_requires_an_exact_provider_reference(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -543,7 +543,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_late_evidence_appends_without_reopening_a_closed_attempt_or_delivery(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -581,7 +581,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_internal_persistence_evidence_cannot_be_bound_to_an_external_provider_reference(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -601,7 +601,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_controlled_retry_requires_definite_rejection_evidence(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         DB::transaction(function () use ($ledger, $delivery, $actor): void {
@@ -626,7 +626,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_controlled_retry_expires_delivery_instead_of_requeueing_past_its_validity_boundary(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -656,7 +656,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_controlled_retry_rejects_conflicting_terminal_evidence(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -684,7 +684,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_controlled_retry_rejects_not_dispatched_with_any_evidence(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -708,7 +708,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_attempt_route_binding_accepts_only_an_admitted_candidate_for_the_delivery_context(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $route = new ProviderRouteSelectionCandidate(
@@ -748,7 +748,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_attempt_route_binding_is_immutable_after_preparation(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $route = new ProviderRouteSelectionCandidate(
@@ -773,7 +773,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_provider_email_evidence_binds_to_exact_attempt_and_replays_idempotently(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $observedAt = CarbonImmutable::now();
@@ -811,7 +811,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_provider_email_submission_advances_to_evidence_without_claiming_delivery(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $observedAt = CarbonImmutable::now();
@@ -853,7 +853,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_provider_email_rejection_closes_the_attempt_without_provider_reference(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $observedAt = CarbonImmutable::now();
@@ -893,7 +893,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_conflicting_terminal_evidence_does_not_select_a_winner(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -922,7 +922,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_expired_claim_releases_only_a_prepared_attempt(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $worker = CanonicalIdentifier::generate();
         DB::transaction(function () use ($ledger, $delivery, $worker): void {
@@ -943,7 +943,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_expired_claim_with_dispatching_attempt_remains_blocked(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $worker = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -961,7 +961,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_expired_claim_cannot_be_released_by_a_different_worker(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $claimingWorker = CanonicalIdentifier::generate();
         $differentWorker = CanonicalIdentifier::generate();
@@ -980,7 +980,7 @@ final class NotificationDeliveryLedgerTest extends TestCase
 
     public function test_expired_claim_does_not_requeue_a_delivery_past_its_validity_boundary(): void
     {
-        $ledger = new NotificationDeliveryLedger();
+        $ledger = new NotificationDeliveryLedger;
         $delivery = CanonicalIdentifier::generate();
         $worker = CanonicalIdentifier::generate();
 

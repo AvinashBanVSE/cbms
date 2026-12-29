@@ -19,8 +19,8 @@ final class SupportFeedbackLedgerTest extends TestCase
 
     public function test_one_feedback_is_idempotent_and_does_not_change_closed_ticket(): void
     {
-        $tickets = new SupportTicketLedger();
-        $feedbacks = new SupportFeedbackLedger();
+        $tickets = new SupportTicketLedger;
+        $feedbacks = new SupportFeedbackLedger;
         $ticket = CanonicalIdentifier::generate();
         $feedback = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -54,8 +54,8 @@ final class SupportFeedbackLedgerTest extends TestCase
 
     public function test_feedback_rejects_invalid_rating_before_persistence(): void
     {
-        $tickets = new SupportTicketLedger();
-        $feedbacks = new SupportFeedbackLedger();
+        $tickets = new SupportTicketLedger;
+        $feedbacks = new SupportFeedbackLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -75,8 +75,8 @@ final class SupportFeedbackLedgerTest extends TestCase
 
     public function test_feedback_requires_an_exact_closed_ticket_revision(): void
     {
-        $tickets = new SupportTicketLedger();
-        $feedbacks = new SupportFeedbackLedger();
+        $tickets = new SupportTicketLedger;
+        $feedbacks = new SupportFeedbackLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

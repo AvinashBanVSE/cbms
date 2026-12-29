@@ -37,9 +37,9 @@ final class AuthorizedSupportDiagnosticDisclosureOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
+        $tickets = new SupportTicketLedger;
         $operations = new AuthorizedSupportDiagnosticDisclosureOperations(
-            new SupportDiagnosticDisclosureLedger(), $tickets, $guard,
+            new SupportDiagnosticDisclosureLedger, $tickets, $guard,
         );
         $ticket = CanonicalIdentifier::generate();
         $disclosure = CanonicalIdentifier::generate();

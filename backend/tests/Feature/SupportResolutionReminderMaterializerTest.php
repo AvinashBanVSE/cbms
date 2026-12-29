@@ -44,7 +44,7 @@ final class SupportResolutionReminderMaterializerTest extends TestCase
         ]);
 
         $materializer = new SupportResolutionReminderMaterializer(
-            new SupportResolutionReminderCandidateReader(), new NotificationTimingLedger(),
+            new SupportResolutionReminderCandidateReader, new NotificationTimingLedger,
         );
         $first = $materializer->materialize($ticket, $policy, $actor, 'materialize resolution reminders');
         $second = $materializer->materialize($ticket, $policy, $actor, 'replay resolution reminders');

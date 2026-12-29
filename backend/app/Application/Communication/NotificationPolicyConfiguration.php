@@ -11,7 +11,7 @@ use InvalidArgumentException;
 final readonly class NotificationPolicyConfiguration
 {
     /** @param array<string,mixed> $applicability
-     * @param array<string,mixed> $condition
+     * @param  array<string,mixed>  $condition
      */
     public function __construct(
         public CanonicalIdentifier $eventDefinition,
@@ -60,6 +60,7 @@ final readonly class NotificationPolicyConfiguration
             || ! is_string($value['message_template_id'] ?? null)) {
             throw new InvalidArgumentException('Notification policy configuration is unavailable.');
         }
+
         return new self(
             CanonicalIdentifier::fromString($value['event_definition_id']),
             self::integer($value['event_definition_revision'] ?? null),

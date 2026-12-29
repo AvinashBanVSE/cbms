@@ -20,7 +20,7 @@ final class SupportResolutionAutoCloserTest extends TestCase
     {
         [$ticket, $actor, $resolvedAt] = $this->resolvedTicket('SUP-AUTO-CLOSE-001');
 
-        $revision = (new SupportResolutionAutoCloser())->closeIfDue(
+        $revision = (new SupportResolutionAutoCloser)->closeIfDue(
             $ticket, $resolvedAt->addDays(7), $actor, 'close due support resolution',
         );
 
@@ -35,7 +35,7 @@ final class SupportResolutionAutoCloserTest extends TestCase
     public function test_early_or_reopened_resolution_is_not_closed(): void
     {
         [$ticket, $actor, $resolvedAt] = $this->resolvedTicket('SUP-AUTO-CLOSE-002');
-        $closer = new SupportResolutionAutoCloser();
+        $closer = new SupportResolutionAutoCloser;
 
         self::assertNull($closer->closeIfDue($ticket, $resolvedAt->addDays(6), $actor,
             'do not close early'));

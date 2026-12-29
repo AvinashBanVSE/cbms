@@ -13,7 +13,7 @@ use JsonException;
 final readonly class InternalAssistanceRequestLedger
 {
     public function __construct(
-        private InternalAssistanceRequestLifecycle $lifecycle = new InternalAssistanceRequestLifecycle(),
+        private InternalAssistanceRequestLifecycle $lifecycle = new InternalAssistanceRequestLifecycle,
     ) {}
 
     public function materializeSubmitted(
@@ -71,7 +71,7 @@ final readonly class InternalAssistanceRequestLedger
             'reason' => $reason, 'created_at' => $now, 'updated_at' => $now,
         ]);
         $this->history($request->value, 1, null, InternalAssistanceRequestState::Submitted->value,
-            $actor, $reason, $this->snapshot($request->value, $requestReference, $sourceTicket->value,
+            $actor, $reason, $this->historySnapshot($request->value, $requestReference, $sourceTicket->value,
                 $submittingDeskReference, $receivingDeskReference, $purpose,
                 InternalAssistanceRequestState::Submitted->value, 1));
     }
@@ -97,7 +97,7 @@ final readonly class InternalAssistanceRequestLedger
         $next = $this->lifecycle->transition($current, $next);
         $revision = $expectedRevision + 1;
         $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->snapshot((string) $row->id, (string) $row->request_reference, (string) $row->source_ticket_id,
+            $this->historySnapshot((string) $row->id, (string) $row->request_reference, (string) $row->source_ticket_id,
                 (string) $row->submitting_desk_reference, (string) $row->receiving_desk_reference,
                 (string) $row->purpose, $next->value, $revision));
         DB::table('support_internal_assistance_requests')->where('id', $row->id)->update([
@@ -130,7 +130,7 @@ final readonly class InternalAssistanceRequestLedger
     }
 
     /** @return array<string,string|int> */
-    private function snapshot(string $id, string $reference, string $sourceTicket, string $submittingDesk,
+    private function historySnapshot(string $id, string $reference, string $sourceTicket, string $submittingDesk,
         string $receivingDesk, string $purpose, string $state, int $revision): array
     {
         return ['id' => $id, 'request_reference' => $reference, 'source_ticket_id' => $sourceTicket,

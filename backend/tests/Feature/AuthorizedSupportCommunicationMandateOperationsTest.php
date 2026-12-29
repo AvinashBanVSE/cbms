@@ -37,9 +37,9 @@ final class AuthorizedSupportCommunicationMandateOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
+        $tickets = new SupportTicketLedger;
         $operations = new AuthorizedSupportCommunicationMandateOperations(
-            new SupportCommunicationMandateLedger(), $tickets, $guard,
+            new SupportCommunicationMandateLedger, $tickets, $guard,
         );
         $ticket = CanonicalIdentifier::generate();
         $mandate = CanonicalIdentifier::generate();

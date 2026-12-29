@@ -77,7 +77,7 @@ final readonly class NotificationProviderEmailEvidenceWorker
     }
 
     /**
-     * @param array{attempt_reference:string,attempt_revision:int,delivery_revision:int,recipient_reference:string,connection_reference:string,connection_version:int,credential_reference:string,credential_generation:int} $snapshot
+     * @param  array{attempt_reference:string,attempt_revision:int,delivery_revision:int,recipient_reference:string,connection_reference:string,connection_version:int,credential_reference:string,credential_generation:int}  $snapshot
      */
     private function assertExactBinding(
         array $snapshot,

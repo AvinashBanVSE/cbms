@@ -9,7 +9,6 @@ use App\Application\Storage\ObjectStorageUsageAccessAuthorizer;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 use Tests\TestCase;
 
 final class DatabaseObjectStorageLogicalFileUsageReaderTest extends TestCase

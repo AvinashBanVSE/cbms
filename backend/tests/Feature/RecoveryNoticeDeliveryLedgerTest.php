@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Application\Communication\RecoveryNoticeDeliveryLedger;
 use App\Application\Communication\RecoveryNoticeAttemptLedger;
+use App\Application\Communication\RecoveryNoticeDeliveryLedger;
 use App\Shared\Identity\CanonicalIdentifier;
 use Tests\TestCase;
 

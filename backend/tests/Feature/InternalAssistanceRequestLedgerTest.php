@@ -18,8 +18,8 @@ final class InternalAssistanceRequestLedgerTest extends TestCase
 
     public function test_iar_is_bound_to_a_source_ticket_without_copying_ticket_content(): void
     {
-        $tickets = new SupportTicketLedger();
-        $ledger = new InternalAssistanceRequestLedger();
+        $tickets = new SupportTicketLedger;
+        $ledger = new InternalAssistanceRequestLedger;
         $ticket = CanonicalIdentifier::generate();
         $request = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -50,8 +50,8 @@ final class InternalAssistanceRequestLedgerTest extends TestCase
 
     public function test_iar_lifecycle_requires_acceptance_before_completion(): void
     {
-        $tickets = new SupportTicketLedger();
-        $ledger = new InternalAssistanceRequestLedger();
+        $tickets = new SupportTicketLedger;
+        $ledger = new InternalAssistanceRequestLedger;
         $ticket = CanonicalIdentifier::generate();
         $request = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

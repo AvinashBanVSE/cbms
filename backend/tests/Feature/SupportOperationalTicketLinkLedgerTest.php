@@ -20,10 +20,10 @@ final class SupportOperationalTicketLinkLedgerTest extends TestCase
 
     public function test_ticket_links_bind_exact_ticket_revision_and_are_idempotent(): void
     {
-        $tickets = new SupportTicketLedger();
-        $incidents = new MajorIncidentLedger();
-        $problems = new SupportProblemLedger();
-        $links = new SupportOperationalTicketLinkLedger();
+        $tickets = new SupportTicketLedger;
+        $incidents = new MajorIncidentLedger;
+        $problems = new SupportProblemLedger;
+        $links = new SupportOperationalTicketLinkLedger;
         $ticket = CanonicalIdentifier::generate();
         $incident = CanonicalIdentifier::generate();
         $problem = CanonicalIdentifier::generate();
@@ -70,9 +70,9 @@ final class SupportOperationalTicketLinkLedgerTest extends TestCase
 
     public function test_ticket_link_rejects_stale_ticket_revision(): void
     {
-        $tickets = new SupportTicketLedger();
-        $incidents = new MajorIncidentLedger();
-        $links = new SupportOperationalTicketLinkLedger();
+        $tickets = new SupportTicketLedger;
+        $incidents = new MajorIncidentLedger;
+        $links = new SupportOperationalTicketLinkLedger;
         $ticket = CanonicalIdentifier::generate();
         $incident = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

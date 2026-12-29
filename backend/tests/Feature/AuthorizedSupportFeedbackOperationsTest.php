@@ -37,8 +37,8 @@ final class AuthorizedSupportFeedbackOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $operations = new AuthorizedSupportFeedbackOperations(new SupportFeedbackLedger(), $tickets, $guard);
+        $tickets = new SupportTicketLedger;
+        $operations = new AuthorizedSupportFeedbackOperations(new SupportFeedbackLedger, $tickets, $guard);
         $ticket = CanonicalIdentifier::generate();
         $feedback = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

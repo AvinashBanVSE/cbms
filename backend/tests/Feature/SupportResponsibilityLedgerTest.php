@@ -19,8 +19,8 @@ final class SupportResponsibilityLedgerTest extends TestCase
 
     public function test_responsibility_assignment_preserves_one_current_interval_and_history(): void
     {
-        $tickets = new SupportTicketLedger();
-        $responsibilities = new SupportResponsibilityLedger();
+        $tickets = new SupportTicketLedger;
+        $responsibilities = new SupportResponsibilityLedger;
         $ticket = CanonicalIdentifier::generate();
         $first = CanonicalIdentifier::generate();
         $second = CanonicalIdentifier::generate();
@@ -55,8 +55,8 @@ final class SupportResponsibilityLedgerTest extends TestCase
 
     public function test_responsibility_cannot_be_assigned_to_a_resolved_or_stale_ticket(): void
     {
-        $tickets = new SupportTicketLedger();
-        $responsibilities = new SupportResponsibilityLedger();
+        $tickets = new SupportTicketLedger;
+        $responsibilities = new SupportResponsibilityLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

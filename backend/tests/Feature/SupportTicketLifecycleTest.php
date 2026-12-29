@@ -13,7 +13,7 @@ final class SupportTicketLifecycleTest extends TestCase
 {
     public function test_authorized_support_ticket_lifecycle_paths_are_explicit(): void
     {
-        $lifecycle = new SupportTicketLifecycle();
+        $lifecycle = new SupportTicketLifecycle;
 
         self::assertSame(SupportTicketState::InProgress,
             $lifecycle->transition(SupportTicketState::Submitted, SupportTicketState::InProgress));
@@ -33,7 +33,7 @@ final class SupportTicketLifecycleTest extends TestCase
 
     public function test_invalid_support_ticket_transitions_and_terminal_revival_are_rejected(): void
     {
-        $lifecycle = new SupportTicketLifecycle();
+        $lifecycle = new SupportTicketLifecycle;
 
         foreach ([
             [SupportTicketState::Submitted, SupportTicketState::Resolved],
@@ -54,7 +54,7 @@ final class SupportTicketLifecycleTest extends TestCase
 
     public function test_resolution_can_reopen_only_for_a_new_eligible_cycle(): void
     {
-        $lifecycle = new SupportTicketLifecycle();
+        $lifecycle = new SupportTicketLifecycle;
 
         self::assertSame(SupportTicketState::InProgress,
             $lifecycle->transition(SupportTicketState::Resolved, SupportTicketState::InProgress));

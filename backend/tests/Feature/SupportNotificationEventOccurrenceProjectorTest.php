@@ -38,7 +38,7 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
     {
         $actor = CanonicalIdentifier::generate();
         $ticket = CanonicalIdentifier::generate();
-        $tickets = new SupportTicketLedger();
+        $tickets = new SupportTicketLedger;
         $catalogue = new NotificationEventCatalogueStore($this);
         $definition = SupportNotificationEventCatalog::definitions()['support.ticket.closed'];
         $event = $catalogue->register(
@@ -83,7 +83,7 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
     {
         $actor = CanonicalIdentifier::generate();
         $ticket = CanonicalIdentifier::generate();
-        $tickets = new SupportTicketLedger();
+        $tickets = new SupportTicketLedger;
         $catalogue = new NotificationEventCatalogueStore($this);
         $definition = SupportNotificationEventCatalog::definitions()['support.ticket.closed'];
         $catalogue->register(
@@ -113,7 +113,7 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
     {
         $actor = CanonicalIdentifier::generate();
         $ticket = CanonicalIdentifier::generate();
-        $tickets = new SupportTicketLedger();
+        $tickets = new SupportTicketLedger;
         $catalogue = new NotificationEventCatalogueStore($this);
         $definition = SupportNotificationEventCatalog::definitions()['support.ticket.resolved'];
         $event = $catalogue->register(

@@ -77,7 +77,7 @@ final readonly class SupportMetricsReader
         $unknownState = $tickets->filter(static fn (object $ticket): bool => ! $statesAtCutoff->has(
             (string) $ticket->id,
         ))->count();
-        $ages = $tickets->filter(static fn (object $ticket) use ($statesAtCutoff): bool => ! in_array(
+        $ages = $tickets->filter(static fn (object $ticket): bool => ! in_array(
             (string) $statesAtCutoff->get((string) $ticket->id),
             ['closed', 'cancelled', 'rejected'], true,
         ))->map(static function (object $ticket) use ($asOf): int {

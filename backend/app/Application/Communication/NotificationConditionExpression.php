@@ -13,6 +13,7 @@ use InvalidArgumentException;
 final class NotificationConditionExpression
 {
     private const MAX_DEPTH = 8;
+
     private const MAX_NODES = 64;
 
     /** @param array<string,mixed> $condition */
@@ -43,7 +44,7 @@ final class NotificationConditionExpression
      * Bind a shaped expression to the event's registered condition fields and
      * exact field types. This is validation only; it does not evaluate a policy.
      *
-     * @param array<string,mixed> $condition
+     * @param  array<string,mixed>  $condition
      */
     public static function validateAgainstEvent(
         array $condition,

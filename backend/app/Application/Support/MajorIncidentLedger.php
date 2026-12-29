@@ -12,7 +12,7 @@ use JsonException;
 /** Persists the shared incident record and evidence-linked lifecycle without ticket or provider exposure. */
 final readonly class MajorIncidentLedger
 {
-    public function __construct(private MajorIncidentLifecycle $lifecycle = new MajorIncidentLifecycle()) {}
+    public function __construct(private MajorIncidentLifecycle $lifecycle = new MajorIncidentLifecycle) {}
 
     public function materializeReported(
         CanonicalIdentifier $incident,

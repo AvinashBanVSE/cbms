@@ -20,7 +20,7 @@ final readonly class ValidatingProtectedInstallationFinalizationReadiness implem
         private ProtectedInstallationReadinessEvidenceProvider $evidence,
         ?ProtectedInstallationDatabaseReadiness $database = null,
     ) {
-        $this->database = $database ?? new ProtectedInstallationDatabaseReadiness();
+        $this->database = $database ?? new ProtectedInstallationDatabaseReadiness;
     }
 
     public function assertReady(
@@ -75,5 +75,4 @@ final readonly class ValidatingProtectedInstallationFinalizationReadiness implem
             throw new InvalidArgumentException('Protected installation readiness evidence is stale.');
         }
     }
-
 }

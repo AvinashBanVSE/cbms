@@ -19,8 +19,8 @@ final class SupportDiagnosticDisclosureLedgerTest extends TestCase
 
     public function test_diagnostic_disclosure_is_idempotent_and_expires_or_revokes(): void
     {
-        $tickets = new SupportTicketLedger();
-        $disclosures = new SupportDiagnosticDisclosureLedger();
+        $tickets = new SupportTicketLedger;
+        $disclosures = new SupportDiagnosticDisclosureLedger;
         $ticket = CanonicalIdentifier::generate();
         $disclosure = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -51,8 +51,8 @@ final class SupportDiagnosticDisclosureLedgerTest extends TestCase
 
     public function test_diagnostic_disclosure_rejects_expired_grant(): void
     {
-        $tickets = new SupportTicketLedger();
-        $disclosures = new SupportDiagnosticDisclosureLedger();
+        $tickets = new SupportTicketLedger;
+        $disclosures = new SupportDiagnosticDisclosureLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

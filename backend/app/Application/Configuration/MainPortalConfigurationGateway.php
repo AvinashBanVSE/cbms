@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Application\Configuration;
 
+use App\Application\Authorization\RoleOwner;
 use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\TrustedContext;
 use App\Application\Security\MainPortalInstallationAccess;
 use App\Application\Security\SecurityAccounts;
 use App\Application\Security\SessionAdministrationProof;
-use App\Application\Authorization\RoleOwner;
 use App\Shared\Identity\CanonicalIdentifier;
 use InvalidArgumentException;
 use SensitiveParameter;

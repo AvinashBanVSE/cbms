@@ -38,11 +38,11 @@ final class AuthorizedSupportOperationalTicketLinksTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $incidents = new MajorIncidentLedger();
-        $problems = new SupportProblemLedger();
+        $tickets = new SupportTicketLedger;
+        $incidents = new MajorIncidentLedger;
+        $problems = new SupportProblemLedger;
         $operations = new AuthorizedSupportOperationalTicketLinks(
-            new SupportOperationalTicketLinkLedger(), $tickets, $incidents, $problems, $guard,
+            new SupportOperationalTicketLinkLedger, $tickets, $incidents, $problems, $guard,
         );
         $ticket = CanonicalIdentifier::generate();
         $incident = CanonicalIdentifier::generate();

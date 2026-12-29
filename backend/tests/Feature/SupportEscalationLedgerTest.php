@@ -19,8 +19,8 @@ final class SupportEscalationLedgerTest extends TestCase
 
     public function test_escalation_persists_authorized_payload_and_terminal_history(): void
     {
-        $tickets = new SupportTicketLedger();
-        $escalations = new SupportEscalationLedger();
+        $tickets = new SupportTicketLedger;
+        $escalations = new SupportEscalationLedger;
         $ticket = CanonicalIdentifier::generate();
         $escalation = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -48,8 +48,8 @@ final class SupportEscalationLedgerTest extends TestCase
 
     public function test_escalation_rejects_non_object_payload_and_invalid_transition(): void
     {
-        $tickets = new SupportTicketLedger();
-        $escalations = new SupportEscalationLedger();
+        $tickets = new SupportTicketLedger;
+        $escalations = new SupportEscalationLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

@@ -31,7 +31,7 @@ final class AuthorizedSupportTicketOperationsTest extends TestCase
                 $this->calls[] = ['operation' => $operation, 'before' => $before, 'after' => $after];
             }
         };
-        $operations = new AuthorizedSupportTicketOperations(new SupportTicketLedger(), $guard);
+        $operations = new AuthorizedSupportTicketOperations(new SupportTicketLedger, $guard);
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -62,7 +62,7 @@ final class AuthorizedSupportTicketOperationsTest extends TestCase
                 throw new InvalidArgumentException('Support authority unavailable.');
             }
         };
-        $operations = new AuthorizedSupportTicketOperations(new SupportTicketLedger(), $guard);
+        $operations = new AuthorizedSupportTicketOperations(new SupportTicketLedger, $guard);
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

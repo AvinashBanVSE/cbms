@@ -42,9 +42,9 @@ final class AuthorizedSupportOperationalOperationsTest extends TestCase
                 }
             }
         };
-        $incidents = new AuthorizedMajorIncidentOperations(new MajorIncidentLedger(), $guard);
-        $problems = new AuthorizedSupportProblemOperations(new SupportProblemLedger(), $guard);
-        $articles = new AuthorizedKnowledgeArticleOperations(new KnowledgeArticleLedger(), $guard);
+        $incidents = new AuthorizedMajorIncidentOperations(new MajorIncidentLedger, $guard);
+        $problems = new AuthorizedSupportProblemOperations(new SupportProblemLedger, $guard);
+        $articles = new AuthorizedKnowledgeArticleOperations(new KnowledgeArticleLedger, $guard);
         $incident = CanonicalIdentifier::generate();
         $problem = CanonicalIdentifier::generate();
         $article = CanonicalIdentifier::generate();

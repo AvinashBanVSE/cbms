@@ -21,8 +21,8 @@ final class SupportSlaMeasurementLedgerTest extends TestCase
 
     public function test_measurement_records_exact_versioned_evidence_and_idempotent_replay(): void
     {
-        $tickets = new SupportTicketLedger();
-        $measurements = new SupportSlaMeasurementLedger();
+        $tickets = new SupportTicketLedger;
+        $measurements = new SupportSlaMeasurementLedger;
         $ticket = CanonicalIdentifier::generate();
         $measurement = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -53,8 +53,8 @@ final class SupportSlaMeasurementLedgerTest extends TestCase
 
     public function test_measurement_rejects_completed_outcome_without_actual_interval(): void
     {
-        $tickets = new SupportTicketLedger();
-        $measurements = new SupportSlaMeasurementLedger();
+        $tickets = new SupportTicketLedger;
+        $measurements = new SupportSlaMeasurementLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

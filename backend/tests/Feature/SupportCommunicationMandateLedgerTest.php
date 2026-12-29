@@ -19,8 +19,8 @@ final class SupportCommunicationMandateLedgerTest extends TestCase
 
     public function test_mandate_replay_and_use_require_exact_context_and_validity(): void
     {
-        $tickets = new SupportTicketLedger();
-        $mandates = new SupportCommunicationMandateLedger();
+        $tickets = new SupportTicketLedger;
+        $mandates = new SupportCommunicationMandateLedger;
         $ticket = CanonicalIdentifier::generate();
         $mandate = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

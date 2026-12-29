@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Support\SupportAttachmentLedger;
+use App\Application\Support\SupportAttachmentState;
 use App\Application\Support\SupportAttachmentValidationEvidenceLedger;
 use App\Application\Support\SupportAttachmentValidationOutcome;
 use App\Application\Support\SupportTicketLedger;
@@ -21,9 +22,9 @@ final class SupportAttachmentValidationEvidenceTest extends TestCase
 
     public function test_validation_evidence_is_idempotent_and_bound_to_exact_revision(): void
     {
-        $tickets = new SupportTicketLedger();
-        $attachments = new SupportAttachmentLedger();
-        $evidence = new SupportAttachmentValidationEvidenceLedger();
+        $tickets = new SupportTicketLedger;
+        $attachments = new SupportAttachmentLedger;
+        $evidence = new SupportAttachmentValidationEvidenceLedger;
         $ticket = CanonicalIdentifier::generate();
         $attachment = CanonicalIdentifier::generate();
         $evidenceId = CanonicalIdentifier::generate();
@@ -53,9 +54,9 @@ final class SupportAttachmentValidationEvidenceTest extends TestCase
 
     public function test_non_clear_evidence_cannot_make_attachment_available(): void
     {
-        $tickets = new SupportTicketLedger();
-        $attachments = new SupportAttachmentLedger();
-        $evidence = new SupportAttachmentValidationEvidenceLedger();
+        $tickets = new SupportTicketLedger;
+        $attachments = new SupportAttachmentLedger;
+        $evidence = new SupportAttachmentValidationEvidenceLedger;
         $ticket = CanonicalIdentifier::generate();
         $attachment = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -77,7 +78,7 @@ final class SupportAttachmentValidationEvidenceTest extends TestCase
                 'support-attachment-validation-key-6', $actor, 'record malicious evidence',
             );
             $attachments->transition(
-                $attachment, 1, \App\Application\Support\SupportAttachmentState::Available, 'sha256:jkl',
+                $attachment, 1, SupportAttachmentState::Available, 'sha256:jkl',
                 $actor, 'reject malicious attachment',
             );
         });

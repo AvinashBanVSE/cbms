@@ -10,7 +10,7 @@ use InvalidArgumentException;
 final class ObjectStorageCapabilityGuard
 {
     /**
-     * @param list<ObjectStorageCapability> $required
+     * @param  list<ObjectStorageCapability>  $required
      */
     public function require(ObjectStorageAdapterDefinition $definition, array $required): void
     {

@@ -77,7 +77,7 @@ final readonly class NotificationProviderEmailWorker
     }
 
     /**
-     * @param array{attempt_reference:string,idempotency_key:string,delivery_id:string,channel:string,purpose:string,recipient_reference:string,route_reference:string,route_version:int,route_context_kind:string,route_context_id:string,connection_reference:string,connection_version:int,credential_reference:string,credential_generation:int,sender_identity_reference:string} $snapshot
+     * @param  array{attempt_reference:string,idempotency_key:string,delivery_id:string,channel:string,purpose:string,recipient_reference:string,route_reference:string,route_version:int,route_context_kind:string,route_context_id:string,connection_reference:string,connection_version:int,credential_reference:string,credential_generation:int,sender_identity_reference:string}  $snapshot
      */
     private function assertExactBinding(
         array $snapshot,
@@ -95,7 +95,7 @@ final readonly class NotificationProviderEmailWorker
             || $snapshot['connection_version'] !== $connection->configurationVersion
             || $snapshot['credential_reference'] !== $connection->credentialReference
             || $snapshot['credential_generation'] !== $connection->credentialGeneration
-            ) {
+        ) {
             throw new InvalidArgumentException('Notification provider dispatch binding is unavailable or stale.');
         }
     }

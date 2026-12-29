@@ -23,9 +23,9 @@ final readonly class CommercialModuleDefinition
     public array $bindings;
 
     /** @param list<string> $supportedEntityTypes
-     * @param list<string> $resources
-     * @param list<string> $actions
-     * @param list<array{resource:string,action:string}> $bindings
+     * @param  list<string>  $resources
+     * @param  list<string>  $actions
+     * @param  list<array{resource:string,action:string}>  $bindings
      */
     public function __construct(
         public CanonicalIdentifier $moduleId,
@@ -97,8 +97,8 @@ final readonly class CommercialModuleDefinition
     }
 
     /** @param array<array-key,mixed> $bindings
-     * @param list<string> $resources
-     * @param list<string> $actions
+     * @param  list<string>  $resources
+     * @param  list<string>  $actions
      * @return list<array{resource:string,action:string}>
      */
     private static function bindings(array $bindings, array $resources, array $actions): array

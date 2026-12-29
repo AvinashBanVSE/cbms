@@ -12,7 +12,7 @@ use JsonException;
 /** Persists root-cause and known-error evidence without authorizing change or deployment. */
 final readonly class SupportProblemLedger
 {
-    public function __construct(private SupportProblemLifecycle $lifecycle = new SupportProblemLifecycle()) {}
+    public function __construct(private SupportProblemLifecycle $lifecycle = new SupportProblemLifecycle) {}
 
     public function materializeIdentified(
         CanonicalIdentifier $problem,

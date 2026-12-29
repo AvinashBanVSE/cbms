@@ -40,8 +40,8 @@ final class AuthorizedSupportSlaMeasurementOperationsTest extends TestCase
                 }
             }
         };
-        $tickets = new SupportTicketLedger();
-        $operations = new AuthorizedSupportSlaMeasurementOperations(new SupportSlaMeasurementLedger(), $tickets, $guard);
+        $tickets = new SupportTicketLedger;
+        $operations = new AuthorizedSupportSlaMeasurementOperations(new SupportSlaMeasurementLedger, $tickets, $guard);
         $ticket = CanonicalIdentifier::generate();
         $measurement = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

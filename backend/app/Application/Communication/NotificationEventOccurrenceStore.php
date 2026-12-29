@@ -21,8 +21,8 @@ final readonly class NotificationEventOccurrenceStore
      * The owning domain transaction must call this only after its business mutation is valid.
      * The occurrence insert participates in that transaction and is idempotent by occurrence identity.
      *
-     * @param array<string,mixed> $context
-     * @param array<string,mixed> $payload
+     * @param  array<string,mixed>  $context
+     * @param  array<string,mixed>  $payload
      */
     public function recordCommitted(
         CanonicalIdentifier $occurrence,
@@ -184,8 +184,8 @@ final readonly class NotificationEventOccurrenceStore
         return $value;
     }
 
-    /** @param object $existing
-     * @param array<string,mixed> $after
+    /**
+     * @param  array<string,mixed>  $after
      */
     private function sameOccurrence(object $existing, array $after, string $context, string $payload): bool
     {

@@ -52,7 +52,7 @@ final class DatabaseObjectStorageUsageReaderTest extends TestCase
                     return 12;
                 }
             },
-            new FailClosedObjectStorageLogicalDatabaseUsageReader(),
+            new FailClosedObjectStorageLogicalDatabaseUsageReader,
         );
 
         $this->expectException(InvalidArgumentException::class);

@@ -10,7 +10,7 @@ use InvalidArgumentException;
 final class NotificationConditionEvaluator
 {
     /** @param array<string,mixed> $condition
-     * @param array<string,mixed> $facts
+     * @param  array<string,mixed>  $facts
      */
     public function evaluate(
         array $condition,
@@ -28,7 +28,7 @@ final class NotificationConditionEvaluator
     }
 
     /** @param array<string,mixed> $node
-     * @param array<string,mixed> $facts
+     * @param  array<string,mixed>  $facts
      */
     private function evaluateNode(
         array $node,
@@ -44,7 +44,7 @@ final class NotificationConditionEvaluator
     }
 
     /** @param array<string,mixed> $node
-     * @param array<string,mixed> $facts
+     * @param  array<string,mixed>  $facts
      */
     private function evaluatePredicate(
         array $node,
@@ -80,7 +80,7 @@ final class NotificationConditionEvaluator
     }
 
     /** @param array<string,mixed> $node
-     * @param array<string,mixed> $facts
+     * @param  array<string,mixed>  $facts
      */
     private function evaluateGroup(
         array $node,

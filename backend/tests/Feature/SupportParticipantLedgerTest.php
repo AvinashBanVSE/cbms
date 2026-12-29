@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Application\Support\SupportParticipantLedger;
 use App\Application\Support\SupportTicketLedger;
+use App\Application\Support\SupportTicketState;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -18,8 +19,8 @@ final class SupportParticipantLedgerTest extends TestCase
 
     public function test_participant_grant_is_idempotent_and_revocation_fences_current_access(): void
     {
-        $tickets = new SupportTicketLedger();
-        $participants = new SupportParticipantLedger();
+        $tickets = new SupportTicketLedger;
+        $participants = new SupportParticipantLedger;
         $ticket = CanonicalIdentifier::generate();
         $participant = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -48,8 +49,8 @@ final class SupportParticipantLedgerTest extends TestCase
 
     public function test_participant_cannot_be_added_to_a_terminal_ticket(): void
     {
-        $tickets = new SupportTicketLedger();
-        $participants = new SupportParticipantLedger();
+        $tickets = new SupportTicketLedger;
+        $participants = new SupportParticipantLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -60,7 +61,7 @@ final class SupportParticipantLedgerTest extends TestCase
                 'requester-101', 'account-101', 'organization-101', 'unit-101', 'provider-101', 'provider-101',
                 'support-ticket-key-101', $actor, 'materialize terminal participant ticket',
             );
-            $tickets->transition($ticket, 1, \App\Application\Support\SupportTicketState::Rejected, $actor, 'reject ticket');
+            $tickets->transition($ticket, 1, SupportTicketState::Rejected, $actor, 'reject ticket');
             $participants->add(
                 CanonicalIdentifier::generate(), $ticket, 'participant-101', 'customer', 'account-101',
                 'support.ticket', 'normal', 'support-participant-key-101', $actor, 'reject terminal participant',

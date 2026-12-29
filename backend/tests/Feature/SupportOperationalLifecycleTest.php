@@ -19,7 +19,7 @@ final class SupportOperationalLifecycleTest extends TestCase
 {
     public function test_attachment_validation_and_quarantine_paths_are_explicit(): void
     {
-        $lifecycle = new SupportAttachmentLifecycle();
+        $lifecycle = new SupportAttachmentLifecycle;
 
         self::assertSame(SupportAttachmentState::Available,
             $lifecycle->transition(SupportAttachmentState::PendingValidation, SupportAttachmentState::Available));
@@ -33,7 +33,7 @@ final class SupportOperationalLifecycleTest extends TestCase
 
     public function test_incident_and_problem_lifecycles_require_investigation_before_closure(): void
     {
-        $incident = new MajorIncidentLifecycle();
+        $incident = new MajorIncidentLifecycle;
         self::assertSame(MajorIncidentState::Investigating,
             $incident->transition(MajorIncidentState::Reported, MajorIncidentState::Investigating));
         self::assertSame(MajorIncidentState::Mitigated,
@@ -43,7 +43,7 @@ final class SupportOperationalLifecycleTest extends TestCase
         self::assertSame(MajorIncidentState::Closed,
             $incident->transition(MajorIncidentState::Resolved, MajorIncidentState::Closed));
 
-        $problem = new SupportProblemLifecycle();
+        $problem = new SupportProblemLifecycle;
         self::assertSame(SupportProblemState::Investigating,
             $problem->transition(SupportProblemState::Identified, SupportProblemState::Investigating));
         self::assertSame(SupportProblemState::KnownError,
@@ -56,7 +56,7 @@ final class SupportOperationalLifecycleTest extends TestCase
 
     public function test_knowledge_article_versions_can_be_published_unpublished_and_archived(): void
     {
-        $lifecycle = new KnowledgeArticleLifecycle();
+        $lifecycle = new KnowledgeArticleLifecycle;
 
         self::assertSame(KnowledgeArticleState::Published,
             $lifecycle->transition(KnowledgeArticleState::Draft, KnowledgeArticleState::Published));
@@ -71,16 +71,16 @@ final class SupportOperationalLifecycleTest extends TestCase
     public function test_terminal_or_unsafe_operational_transitions_are_rejected(): void
     {
         $attempts = [
-            static fn (): SupportAttachmentState => (new SupportAttachmentLifecycle())->transition(
+            static fn (): SupportAttachmentState => (new SupportAttachmentLifecycle)->transition(
                 SupportAttachmentState::Available, SupportAttachmentState::PendingValidation,
             ),
-            static fn (): MajorIncidentState => (new MajorIncidentLifecycle())->transition(
+            static fn (): MajorIncidentState => (new MajorIncidentLifecycle)->transition(
                 MajorIncidentState::Reported, MajorIncidentState::Closed,
             ),
-            static fn (): SupportProblemState => (new SupportProblemLifecycle())->transition(
+            static fn (): SupportProblemState => (new SupportProblemLifecycle)->transition(
                 SupportProblemState::Identified, SupportProblemState::Closed,
             ),
-            static fn (): KnowledgeArticleState => (new KnowledgeArticleLifecycle())->transition(
+            static fn (): KnowledgeArticleState => (new KnowledgeArticleLifecycle)->transition(
                 KnowledgeArticleState::Archived, KnowledgeArticleState::Draft,
             ),
         ];

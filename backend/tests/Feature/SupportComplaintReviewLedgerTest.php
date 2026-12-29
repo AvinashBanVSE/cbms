@@ -18,8 +18,8 @@ final class SupportComplaintReviewLedgerTest extends TestCase
 
     public function test_complaint_review_is_idempotent_and_rejects_self_review(): void
     {
-        $tickets = new SupportTicketLedger();
-        $reviews = new SupportComplaintReviewLedger();
+        $tickets = new SupportTicketLedger;
+        $reviews = new SupportComplaintReviewLedger;
         $ticket = CanonicalIdentifier::generate();
         $review = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
@@ -43,8 +43,8 @@ final class SupportComplaintReviewLedgerTest extends TestCase
 
     public function test_complaint_review_rejects_reviewer_equal_to_accused_actor(): void
     {
-        $tickets = new SupportTicketLedger();
-        $reviews = new SupportComplaintReviewLedger();
+        $tickets = new SupportTicketLedger;
+        $reviews = new SupportComplaintReviewLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

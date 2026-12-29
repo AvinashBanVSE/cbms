@@ -11,6 +11,7 @@ use App\Application\Commercial\CommercialCatalogueRecordState;
 use App\Application\Commercial\CommercialCatalogueRecordType;
 use App\Application\Commercial\CommercialCatalogueVersionState;
 use App\Application\Commercial\CommercialSubscriptionDefinition;
+use App\Application\Commercial\CommercialSubscriptionFamily;
 use App\Application\Commercial\CommercialSubscriptionState;
 use App\Application\Commercial\CommercialSubscriptionStore;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -124,7 +125,7 @@ final class CommercialSubscriptionLifecycleTest extends TestCase implements Auth
     private function definition(): CommercialSubscriptionDefinition
     {
         return new CommercialSubscriptionDefinition(
-            \App\Application\Commercial\CommercialSubscriptionFamily::Customer,
+            CommercialSubscriptionFamily::Customer,
             'organization:customer-1', 'commercial-account:customer-1', 'customer.base', 1,
             ['price_reference' => 'approved.price.v1', 'policy_reference' => 'approved.policy.v1',
                 'terms_reference' => 'approved.terms.v1'],

@@ -12,7 +12,7 @@ use JsonException;
 /** Persists exact support-ticket context and lifecycle; it grants no authority and does not expose a route. */
 final readonly class SupportTicketLedger
 {
-    public function __construct(private SupportTicketLifecycle $lifecycle = new SupportTicketLifecycle()) {}
+    public function __construct(private SupportTicketLifecycle $lifecycle = new SupportTicketLifecycle) {}
 
     public function materializeSubmitted(
         CanonicalIdentifier $ticket,
@@ -75,7 +75,7 @@ final readonly class SupportTicketLedger
             'reason' => $reason, 'created_at' => $now, 'updated_at' => $now,
         ]);
         $this->history($ticket->value, 1, null, SupportTicketState::Submitted->value, $actor, $reason,
-            $this->snapshot($ticket->value, $ticketReference, $ticketType, $requesterReference,
+            $this->historySnapshot($ticket->value, $ticketReference, $ticketType, $requesterReference,
                 $accountContextReference, $scopeReference, $affectedEntityReference,
                 $originalProviderReference, $currentProviderReference, SupportTicketState::Submitted->value, 1));
     }
@@ -100,7 +100,7 @@ final readonly class SupportTicketLedger
         $next = $this->lifecycle->transition($current, $next);
         $revision = $expectedRevision + 1;
         $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->snapshot((string) $row->id, (string) $row->ticket_reference, (string) $row->ticket_type,
+            $this->historySnapshot((string) $row->id, (string) $row->ticket_reference, (string) $row->ticket_type,
                 (string) $row->requester_reference, (string) $row->account_context_reference,
                 (string) $row->scope_reference, (string) $row->affected_entity_reference,
                 (string) $row->original_provider_reference, (string) $row->current_provider_reference,
@@ -158,7 +158,7 @@ final readonly class SupportTicketLedger
     }
 
     /** @return array<string,string|int|null> */
-    private function snapshot(
+    private function historySnapshot(
         string $id,
         string $reference,
         string $type,

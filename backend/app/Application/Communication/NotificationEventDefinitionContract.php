@@ -35,13 +35,13 @@ final readonly class NotificationEventDefinitionContract
     public array $purposes;
 
     /** @param array<array-key,mixed> $contexts
-     * @param array<array-key,mixed> $fields
-     * @param array<array-key,mixed> $conditionFields
-     * @param array<array-key,mixed> $recipientCapabilities
-     * @param array<array-key,mixed> $templateFields
-     * @param array<array-key,mixed> $consumers
-     * @param array<array-key,mixed> $purposes
-     * @param array<array-key,mixed> $recipientCapabilityInventory
+     * @param  array<array-key,mixed>  $fields
+     * @param  array<array-key,mixed>  $conditionFields
+     * @param  array<array-key,mixed>  $recipientCapabilities
+     * @param  array<array-key,mixed>  $templateFields
+     * @param  array<array-key,mixed>  $consumers
+     * @param  array<array-key,mixed>  $purposes
+     * @param  array<array-key,mixed>  $recipientCapabilityInventory
      */
     public function __construct(
         public string $source,
@@ -106,7 +106,7 @@ final readonly class NotificationEventDefinitionContract
 
     /** Validate the minimal event-time contract before durable occurrence capture. */
     /** @param array<string,mixed> $context
-     * @param array<string,mixed> $payload
+     * @param  array<string,mixed>  $payload
      */
     public function validateOccurrence(string $purpose, array $context, array $payload): void
     {
@@ -260,7 +260,7 @@ final readonly class NotificationEventDefinitionContract
     }
 
     /** @param array<array-key,mixed> $inventory
-     * @param list<string> $capabilities
+     * @param  list<string>  $capabilities
      * @return array<string,array{selector_family:string,context:string,purpose:string,eligibility:string,data_access:string,event_time_basis:string}>
      */
     private static function recipientCapabilityInventory(array $inventory, array $capabilities): array

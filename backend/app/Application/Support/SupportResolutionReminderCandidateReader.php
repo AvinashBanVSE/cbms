@@ -12,7 +12,7 @@ use InvalidArgumentException;
 /** Reads due reminder candidates for the current resolution cycle; it never dispatches or changes ticket state. */
 final readonly class SupportResolutionReminderCandidateReader
 {
-    public function __construct(private SupportResolutionReminderSchedule $schedule = new SupportResolutionReminderSchedule()) {}
+    public function __construct(private SupportResolutionReminderSchedule $schedule = new SupportResolutionReminderSchedule) {}
 
     /** @return list<array{day:int,due_at:CarbonImmutable,valid_until:CarbonImmutable,idempotency_key:string,resolution_revision:int,materialized:bool}> */
     public function scheduled(CanonicalIdentifier $ticket): array

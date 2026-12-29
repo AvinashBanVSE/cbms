@@ -36,7 +36,7 @@ final class AuthorizedSupportEscalationOperationsTest extends TestCase
                 }
             }
         };
-        $operations = new AuthorizedSupportEscalationOperations(new SupportEscalationLedger(), $guard);
+        $operations = new AuthorizedSupportEscalationOperations(new SupportEscalationLedger, $guard);
         $escalation = CanonicalIdentifier::generate();
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();

@@ -20,8 +20,8 @@ final class SupportConversationLedgerTest extends TestCase
 
     public function test_messages_are_append_only_ticket_bound_and_idempotent(): void
     {
-        $tickets = new SupportTicketLedger();
-        $messages = new SupportConversationLedger();
+        $tickets = new SupportTicketLedger;
+        $messages = new SupportConversationLedger;
         $ticket = CanonicalIdentifier::generate();
         $first = CanonicalIdentifier::generate();
         $second = CanonicalIdentifier::generate();
@@ -63,8 +63,8 @@ final class SupportConversationLedgerTest extends TestCase
 
     public function test_messages_cannot_be_appended_to_a_terminal_ticket(): void
     {
-        $tickets = new SupportTicketLedger();
-        $messages = new SupportConversationLedger();
+        $tickets = new SupportTicketLedger;
+        $messages = new SupportConversationLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
@@ -88,8 +88,8 @@ final class SupportConversationLedgerTest extends TestCase
 
     public function test_escalation_messages_require_an_exact_recipient(): void
     {
-        $tickets = new SupportTicketLedger();
-        $messages = new SupportConversationLedger();
+        $tickets = new SupportTicketLedger;
+        $messages = new SupportConversationLedger;
         $ticket = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 

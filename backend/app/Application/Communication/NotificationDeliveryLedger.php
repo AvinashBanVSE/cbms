@@ -108,7 +108,7 @@ final class NotificationDeliveryLedger
             || ! is_numeric($row->revision ?? null)
             || ($row->claimed_by ?? null) !== null || ($row->claimed_until ?? null) !== null
             || ($row->valid_until !== null
-                && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now())) {
+                && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now()))) {
             throw new InvalidArgumentException('Pending notification delivery is unavailable.');
         }
         $this->validateCompletedIntentBinding($row);
@@ -171,7 +171,7 @@ final class NotificationDeliveryLedger
             || ! is_string($row->claimed_by ?? null) || $row->claimed_by === '' || $row->claimed_until === null
             || CarbonImmutable::parse((string) $row->claimed_until)->lessThanOrEqualTo(CarbonImmutable::now())
             || ($row->valid_until !== null
-                && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now())) {
+                && CarbonImmutable::parse((string) $row->valid_until)->lessThanOrEqualTo(CarbonImmutable::now()))) {
             throw new InvalidArgumentException('Processing notification delivery is unavailable or stale.');
         }
         $this->validateRouteBinding($row, $route);

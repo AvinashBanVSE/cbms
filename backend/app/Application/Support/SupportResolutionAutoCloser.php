@@ -13,8 +13,8 @@ use InvalidArgumentException;
 final readonly class SupportResolutionAutoCloser
 {
     public function __construct(
-        private SupportResolutionReminderSchedule $schedule = new SupportResolutionReminderSchedule(),
-        private SupportTicketLedger $tickets = new SupportTicketLedger(),
+        private SupportResolutionReminderSchedule $schedule = new SupportResolutionReminderSchedule,
+        private SupportTicketLedger $tickets = new SupportTicketLedger,
     ) {}
 
     public function closeIfDue(

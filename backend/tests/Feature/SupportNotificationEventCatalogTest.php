@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Support\SupportNotificationEventCatalog;
-use Tests\TestCase;
 use InvalidArgumentException;
+use Tests\TestCase;
 
 final class SupportNotificationEventCatalogTest extends TestCase
 {

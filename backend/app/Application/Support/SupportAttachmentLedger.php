@@ -13,7 +13,7 @@ use JsonException;
 /** Persists quarantined attachment metadata and lifecycle; it has no storage or download capability. */
 final readonly class SupportAttachmentLedger
 {
-    public function __construct(private SupportAttachmentLifecycle $lifecycle = new SupportAttachmentLifecycle()) {}
+    public function __construct(private SupportAttachmentLifecycle $lifecycle = new SupportAttachmentLifecycle) {}
 
     public function materializePendingValidation(
         CanonicalIdentifier $attachment,
@@ -71,7 +71,7 @@ final readonly class SupportAttachmentLedger
             'reason' => $reason, 'created_at' => $now, 'updated_at' => $now,
         ]);
         $this->history($attachment->value, 1, null, SupportAttachmentState::PendingValidation->value,
-            $actor, $reason, $this->snapshot($attachment->value, $ticket->value,
+            $actor, $reason, $this->historySnapshot($attachment->value, $ticket->value,
                 $attachmentReference, $filename, $declaredContentType, $byteSize,
                 SupportAttachmentState::PendingValidation->value, 1));
     }
@@ -118,7 +118,7 @@ final readonly class SupportAttachmentLedger
         }
         $revision = $expectedRevision + 1;
         $this->history((string) $row->id, $revision, $current->value, $next->value, $actor, $reason,
-            $this->snapshot((string) $row->id, (string) $row->ticket_id, (string) $row->attachment_reference,
+            $this->historySnapshot((string) $row->id, (string) $row->ticket_id, (string) $row->attachment_reference,
                 (string) $row->filename, (string) $row->declared_content_type, (int) $row->byte_size,
                 $next->value, $revision));
         DB::table('support_ticket_attachments')->where('id', $row->id)->update([
@@ -146,7 +146,7 @@ final readonly class SupportAttachmentLedger
     }
 
     /** @return array<string,string|int> */
-    private function snapshot(string $id, string $ticket, string $reference, string $filename,
+    private function historySnapshot(string $id, string $ticket, string $reference, string $filename,
         string $contentType, int $size, string $state, int $revision): array
     {
         return ['id' => $id, 'ticket_id' => $ticket, 'attachment_reference' => $reference,

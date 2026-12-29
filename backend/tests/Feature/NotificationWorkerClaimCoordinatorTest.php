@@ -23,7 +23,7 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_occurrence_and_intent_are_claimed_as_one_exact_work_binding(): void
     {
-        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -54,7 +54,7 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_delivery_claim_requires_a_completed_matching_intent(): void
     {
-        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $delivery = CanonicalIdentifier::generate();
         $worker = CanonicalIdentifier::generate();
         $this->expectException(InvalidArgumentException::class);
@@ -75,7 +75,7 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_expired_occurrence_and_intent_claims_are_released_together(): void
     {
-        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -115,7 +115,7 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_expired_claim_recovery_does_not_split_occurrence_and_intent(): void
     {
-        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -151,7 +151,7 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_expired_claim_recovery_rejects_different_workers_for_the_pair(): void
     {
-        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -190,8 +190,8 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_expire_pending_occurrence_and_intent_together_at_validity_boundary(): void
     {
-        $timing = new NotificationTimingLedger();
-        $coordinator = new NotificationWorkerClaimCoordinator($timing, new NotificationDeliveryLedger());
+        $timing = new NotificationTimingLedger;
+        $coordinator = new NotificationWorkerClaimCoordinator($timing, new NotificationDeliveryLedger);
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
@@ -230,8 +230,8 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_coordinator_expires_a_pending_delivery_at_its_validity_boundary(): void
     {
-        $deliveries = new NotificationDeliveryLedger();
-        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), $deliveries);
+        $deliveries = new NotificationDeliveryLedger;
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger, $deliveries);
         $delivery = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
         $now = CarbonImmutable::now()->addMinute();
@@ -250,7 +250,7 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_prepares_and_begins_an_attempt_only_for_the_live_delivery_claim(): void
     {
-        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $delivery = CanonicalIdentifier::generate();
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
@@ -301,7 +301,7 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_begin_claimed_attempt_rejects_a_stale_delivery_revision(): void
     {
-        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $delivery = CanonicalIdentifier::generate();
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();
@@ -355,7 +355,7 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
 
     public function test_attempt_preparation_rejects_a_worker_that_does_not_hold_the_delivery_claim(): void
     {
-        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger, new NotificationDeliveryLedger);
         $delivery = CanonicalIdentifier::generate();
         $occurrence = CanonicalIdentifier::generate();
         $intent = CanonicalIdentifier::generate();

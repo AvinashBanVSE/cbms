@@ -14,7 +14,7 @@ final class NotificationConditionEvaluatorTest extends TestCase
     public function test_evaluator_preserves_boolean_zero_null_and_missing_distinctions(): void
     {
         $event = $this->event();
-        $evaluator = new NotificationConditionEvaluator();
+        $evaluator = new NotificationConditionEvaluator;
         $expression = static function (string $field, string $operator, mixed $value = null): array {
             $predicate = [
                 'type' => 'predicate', 'field' => $field, 'operator' => $operator,
@@ -46,7 +46,7 @@ final class NotificationConditionEvaluatorTest extends TestCase
         ]];
 
         self::assertSame(NotificationConditionEvaluationResult::Indeterminate,
-            (new NotificationConditionEvaluator())->evaluate($condition, $this->event(), 'account.security', []));
+            (new NotificationConditionEvaluator)->evaluate($condition, $this->event(), 'account.security', []));
     }
 
     public function test_evaluator_uses_exact_decimal_ordering_and_nested_logical_groups(): void
@@ -61,7 +61,7 @@ final class NotificationConditionEvaluatorTest extends TestCase
         ]];
 
         self::assertSame(NotificationConditionEvaluationResult::Matched,
-            (new NotificationConditionEvaluator())->evaluate($condition, $this->event(), 'account.security', [
+            (new NotificationConditionEvaluator)->evaluate($condition, $this->event(), 'account.security', [
                 'amount' => '10.2001', 'enabled' => false,
             ]));
     }
