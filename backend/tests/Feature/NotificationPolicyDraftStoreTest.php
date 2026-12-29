@@ -5,14 +5,31 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Communication\ChannelCatalogueStore;
+use App\Application\Communication\ChannelQualificationObservation;
+use App\Application\Communication\ChannelQualificationProbe;
+use App\Application\Communication\ChannelQualificationRequest;
+use App\Application\Communication\ChannelQualificationResult;
+use App\Application\Communication\LogicalMessageTemplateState;
+use App\Application\Communication\MessageTemplateCatalogueStore;
+use App\Application\Communication\MessageTemplateContract;
+use App\Application\Communication\MessageTemplateContractRegistry;
+use App\Application\Communication\MessageTemplateField;
+use App\Application\Communication\MessageTemplateLifecycleEvidenceResolver;
 use App\Application\Communication\NotificationEventCatalogueStore;
 use App\Application\Communication\NotificationEventDefinitionContract;
+use App\Application\Communication\NotificationEventDefinitionState;
 use App\Application\Communication\NotificationPolicyConfiguration;
 use App\Application\Communication\NotificationPolicyDraftStore;
 use App\Application\Communication\NotificationPolicyState;
 use App\Application\Communication\NotificationPolicyVersionState;
+use App\Application\Communication\ProviderAdapterCapability;
+use App\Application\Communication\ProviderAdapterDefinition;
+use App\Application\Communication\ProviderAdapterRegistry;
+use App\Application\Communication\ProviderChannel;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -121,6 +138,104 @@ final class NotificationPolicyDraftStoreTest extends TestCase implements Authori
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Notification policy effective event is not Active.', $exception->getMessage());
         }
+    }
+
+    public function test_active_policy_selects_and_replaces_effective_version_generations(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        [$event, $baseConfiguration] = $this->fixture($actor);
+        $events = new NotificationEventCatalogueStore($this);
+        self::assertSame(2, $events->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'activate policy event for isolated lifecycle test'], $actor,
+            'activate policy event definition'));
+
+        $probe = new class implements ChannelQualificationProbe
+        {
+            public function inspect(ChannelQualificationRequest $request): ChannelQualificationObservation
+            {
+                $checkedAt = CarbonImmutable::now()->subMinutes(5);
+
+                return new ChannelQualificationObservation('policy_selection_test_probe',
+                    ChannelQualificationResult::Qualified, $checkedAt, $checkedAt->addHour(),
+                    'fixture:policy-selection:'.$request->selectionGeneration);
+            }
+        };
+        $adapters = new ProviderAdapterRegistry;
+        $adapters->register(new ProviderAdapterDefinition('development.email', 1, [
+            ProviderChannel::Sms->value => [ProviderAdapterCapability::Dispatch,
+                ProviderAdapterCapability::DeliveryEvidence, ProviderAdapterCapability::NonDeliveryEvidence],
+        ], $probe));
+        $channels = new ChannelCatalogueStore($this, $adapters);
+        $channel = $channels->register(ProviderChannel::Sms, ['label' => 'Policy selection channel'], $actor,
+            'register policy selection channel');
+        $contract = $channels->createVersion($channel, [
+            'adapter_identity' => 'development.email',
+            'adapter_version' => 1,
+            'capabilities' => ['dispatch'],
+            'destination' => 'registered-recipient',
+            'content' => 'registered-template',
+        ], $actor, 'create policy selection channel contract');
+        $channels->validateVersion($contract, $actor, 'validate policy selection channel contract');
+        self::assertSame(2, $channels->publishVersion($contract, 1, $actor,
+            'publish policy selection channel contract'));
+        $qualification = $channels->qualifyVersion($channel, 1, $contract, 2, 0, 'test_sandbox',
+            'notification_policy_selection', $actor, 'qualify policy selection channel contract');
+        $applicability = CanonicalIdentifier::generate();
+        $impact = CanonicalIdentifier::generate();
+        self::assertSame(1, $channels->selectEffectiveVersion($channel, 1, 0, $contract, 2,
+            $qualification, $applicability, $impact, 'test_sandbox', 'notification_policy_selection', $actor,
+            'select policy channel contract'));
+        self::assertSame(2, $channels->activate($channel, 1, $qualification, $applicability,
+            'test_sandbox', 'notification_policy_selection', $actor, 'activate policy selection channel'));
+
+        $contracts = new MessageTemplateContractRegistry;
+        $contracts->register(new MessageTemplateContract('account.security', 1, 'account.security', 'sms', 'en',
+            false, 'plain_text', [new MessageTemplateField('account.name', 'string', true)], 4096));
+        $templates = new MessageTemplateCatalogueStore($this, new MessageTemplateLifecycleEvidenceResolver($contracts));
+        $template = $templates->register('security', 'policy.selection', 'Policy selection',
+            'Notification policy selection message', ['purpose' => 'account.security'], $actor,
+            'register policy selection template');
+        self::assertSame(2, $templates->transition($template, 1, LogicalMessageTemplateState::Active, $actor,
+            'activate policy selection template'));
+
+        $configuration = new NotificationPolicyConfiguration(
+            $event,
+            2,
+            $baseConfiguration->purpose,
+            $baseConfiguration->applicability,
+            $baseConfiguration->governanceMode,
+            $baseConfiguration->recipientCapability,
+            $baseConfiguration->condition,
+            $channel,
+            $template,
+            $baseConfiguration->timing,
+        );
+        $store = new NotificationPolicyDraftStore($this);
+        $created = $store->createDraft($configuration, $actor, 'register active-event policy');
+
+        self::assertSame(2, $store->transitionDraftVersion($created['version_id'], 1,
+            NotificationPolicyVersionState::Published, $actor, 'publish active-event policy version'));
+        self::assertSame(2, $store->transitionPolicy($created['policy_id'], 1, NotificationPolicyState::Active,
+            ['review' => 'activate policy after reference checks'], $actor, 'activate notification policy'));
+        self::assertSame(1, $store->selectEffectiveVersion($created['policy_id'], 2, $created['version_id'], 2,
+            0, $actor, 'select initial effective policy version'));
+        self::assertSame(2, $store->selectEffectiveVersion($created['policy_id'], 2, $created['version_id'], 2,
+            1, $actor, 'repeat effective policy version selection'));
+
+        $generation = DB::table('communication_notification_policy_effective_versions')
+            ->where('policy_id', $created['policy_id']->value)->value('generation');
+        if (is_string($generation)) {
+            $generation = (int) $generation;
+        }
+        self::assertSame(2, $generation);
+        self::assertSame(2, DB::table('communication_notification_policy_effective_version_history')
+            ->where('policy_id', $created['policy_id']->value)->count());
+        self::assertSame(3, $store->transitionPolicy($created['policy_id'], 2, NotificationPolicyState::Inactive,
+            ['review' => 'pause active notification policy'], $actor, 'deactivate notification policy'));
+        self::assertSame(4, $store->transitionPolicy($created['policy_id'], 3, NotificationPolicyState::Active,
+            ['review' => 'resume notification policy'], $actor, 'reactivate notification policy'));
+        self::assertSame(5, $store->transitionPolicy($created['policy_id'], 4, NotificationPolicyState::Archived,
+            ['review' => 'retire notification policy'], $actor, 'archive notification policy'));
     }
 
     public function test_discarded_draft_version_cannot_be_edited_or_republished(): void
