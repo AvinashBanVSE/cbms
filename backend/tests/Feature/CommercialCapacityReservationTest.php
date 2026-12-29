@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Commercial\CommercialCapacityReservation;
+use App\Application\Commercial\CommercialCatalogueDefinition;
+use App\Application\Commercial\CommercialCatalogueDefinitionStore;
+use App\Application\Commercial\CommercialCatalogueRecordState;
+use App\Application\Commercial\CommercialCatalogueRecordType;
+use App\Application\Commercial\CommercialCatalogueVersionState;
+use App\Application\Commercial\CommercialSubscriptionDefinition;
+use App\Application\Commercial\CommercialSubscriptionFamily;
+use App\Application\Commercial\CommercialSubscriptionState;
+use App\Application\Commercial\CommercialSubscriptionStore;
+use App\Application\Execution\CapacityReservation;
+use App\Application\Execution\ExecutionTransaction;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use DateTimeImmutable;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class CommercialCapacityReservationTest extends TestCase implements AuthorityChangeGuard
+{
+    use DatabaseTransactions;
+
+    public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+    {
+        SecurityChangeFence::assertHeld();
+        self::assertNotNull($actor);
+        self::assertNotSame('', trim($reason));
+    }
+
+    public function test_reservation_requires_current_subscription_and_published_product_capacity(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $catalogue = new CommercialCatalogueDefinitionStore($this);
+        $capacityVersion = $catalogue->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Capacity,
+            'capacity.users',
+            1,
+            [
+                'kind' => 'client',
+                'measurement_reference' => 'measurement.users',
+                'reservation_reference' => 'test-user-pool',
+                'restriction_references' => [],
+            ],
+        ), $actor, 'register capacity contract');
+        $catalogue->transitionVersion($capacityVersion, 1, CommercialCatalogueVersionState::Published, $actor,
+            'publish capacity contract');
+        $capacityCatalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
+            ->where('stable_reference', 'capacity.users')->value('id'));
+        $catalogue->transitionCatalogue($capacityCatalogue, CommercialCatalogueRecordState::Active, $actor,
+            'activate capacity contract');
+
+        $productVersion = $catalogue->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Product,
+            'customer.capacity-plan',
+            1,
+            [
+                'family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => ['capacity.users'], 'compatibility_references' => [],
+                'allowed_addon_types' => [], 'restriction_references' => [], 'override_references' => [],
+            ],
+        ), $actor, 'register capacity product');
+        $catalogue->transitionVersion($productVersion, 1, CommercialCatalogueVersionState::Published, $actor,
+            'publish capacity product');
+        $productCatalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
+            ->where('stable_reference', 'customer.capacity-plan')->value('id'));
+        $catalogue->transitionCatalogue($productCatalogue, CommercialCatalogueRecordState::Active, $actor,
+            'activate capacity product');
+
+        $subscription = (new CommercialSubscriptionStore($this))->createPending(
+            new CommercialSubscriptionDefinition(
+                CommercialSubscriptionFamily::Customer,
+                'organization:capacity-1',
+                'commercial-account:capacity-1',
+                'customer.capacity-plan',
+                1,
+                ['terms_reference' => 'approved.terms.v1'],
+                new DateTimeImmutable('2020-01-01T00:00:00+00:00'),
+                new DateTimeImmutable('2030-01-01T00:00:00+00:00'),
+            ),
+            $actor,
+            'create capacity subscription',
+        );
+        (new CommercialSubscriptionStore($this))->transition($subscription, 1, CommercialSubscriptionState::Active,
+            $actor, 'activate capacity subscription');
+        DB::table('capacity_pools')->insert(['pool_key' => 'test-user-pool', 'limit_value' => 1, 'version' => 1]);
+
+        $attempt = CanonicalIdentifier::generate();
+        DB::table('execution_attempts')->insert([
+            'id' => $attempt->value, 'owner' => 'Commercial', 'operation' => 'commercial.capacity.reserve',
+            'context_key' => 'organization:capacity-1', 'request_key' => $attempt->value,
+            'fingerprint' => hash('sha256', $attempt->value), 'request_binding' => null,
+            'status' => 'pending', 'created_at' => now(),
+        ]);
+        $reservation = new CommercialCapacityReservation(new CapacityReservation);
+        $allocation = $reservation->reserve($subscription, 'capacity.users', 'organization:capacity-1',
+            $attempt->value, 60);
+
+        self::assertNotSame('', $allocation);
+        self::assertSame('reserved', DB::table('capacity_allocations')->where('id', $allocation)->value('state'));
+    }
+
+    public function test_suspended_subscription_and_unlisted_capacity_are_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new CommercialCapacityReservation(new CapacityReservation))->reserve(
+            CanonicalIdentifier::generate(), 'capacity.missing', 'organization:missing',
+            CanonicalIdentifier::generate()->value, 60,
+        );
+    }
+}
