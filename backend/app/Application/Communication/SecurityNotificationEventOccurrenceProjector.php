@@ -42,7 +42,8 @@ final readonly class SecurityNotificationEventOccurrenceProjector
                 throw new InvalidArgumentException('Security notification event definition is unavailable.');
             }
             $history = DB::table('communication_event_definition_history')
-                ->where('event_definition_id', $definition->id)->where('recorded_at', '<=', $occurredAt)
+                ->where('event_definition_id', $definition->id)
+                ->where('recorded_at', '<=', $occurredAt->format('Y-m-d H:i:s.uP'))
                 ->orderByDesc('recorded_at')->orderByDesc('revision')->first(['revision', 'to_state']);
             if ($history === null || ! is_numeric($history->revision ?? null)
                 || $history->to_state !== NotificationEventDefinitionState::Active->value) {

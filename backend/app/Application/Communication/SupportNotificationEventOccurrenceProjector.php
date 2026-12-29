@@ -59,7 +59,8 @@ final readonly class SupportNotificationEventOccurrenceProjector
                 throw new InvalidArgumentException('Support notification event definition is unavailable.');
             }
             $definitionHistory = DB::table('communication_event_definition_history')
-                ->where('event_definition_id', $definition->id)->where('recorded_at', '<=', $occurredAt)
+                ->where('event_definition_id', $definition->id)
+                ->where('recorded_at', '<=', $occurredAt->format('Y-m-d H:i:s.uP'))
                 ->orderByDesc('recorded_at')->orderByDesc('revision')->first(['revision', 'to_state']);
             if ($definitionHistory === null || ! is_numeric($definitionHistory->revision ?? null)
                 || $definitionHistory->to_state !== NotificationEventDefinitionState::Active->value) {

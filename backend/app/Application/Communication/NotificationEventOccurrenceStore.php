@@ -122,7 +122,8 @@ final readonly class NotificationEventOccurrenceStore
     private function wasActiveAt(string $event, int $revision, CarbonImmutable $occurredAt): bool
     {
         $history = DB::table('communication_event_definition_history')
-            ->where('event_definition_id', $event)->where('recorded_at', '<=', $occurredAt)
+            ->where('event_definition_id', $event)
+            ->where('recorded_at', '<=', $occurredAt->format('Y-m-d H:i:s.uP'))
             ->orderByDesc('recorded_at')->orderByDesc('revision')->first(['revision', 'to_state']);
 
         return $history !== null && DatabaseRow::integer($history, 'revision') === $revision
