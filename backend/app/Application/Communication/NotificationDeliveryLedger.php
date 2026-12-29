@@ -329,9 +329,20 @@ final class NotificationDeliveryLedger
             throw new InvalidArgumentException('Internal notification evidence cannot carry a provider reference.');
         }
         $this->requireReason($reason);
+        // Keep delivery -> attempt lock order consistent with reconciliation,
+        // terminal transitions and controlled recovery. Late evidence may be
+        // appended after a terminal delivery, so the delivery is locked for
+        // serialization but its lifecycle state is not restricted here.
+        $attemptReference = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
+            ->first(['delivery_id']);
+        if ($attemptReference === null) {
+            throw new InvalidArgumentException('Notification delivery attempt is unavailable.');
+        }
+        $deliveryRow = DB::table('communication_notification_deliveries')->where('id', $attemptReference->delivery_id)
+            ->lockForUpdate()->first();
         $attemptRow = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
             ->lockForUpdate()->first();
-        if ($attemptRow === null) {
+        if ($deliveryRow === null || $attemptRow === null || $attemptRow->delivery_id !== $deliveryRow->id) {
             throw new InvalidArgumentException('Notification delivery attempt is unavailable.');
         }
         $attemptState = NotificationDeliveryAttemptState::tryFrom((string) $attemptRow->state);
