@@ -234,14 +234,17 @@ final class NotificationTimingLedger
         $this->requireIdentifier($purpose, 'Notification intent purpose is unavailable.');
         $this->requireIdempotencyKey($idempotencyKey);
         $this->requireReason($reason);
+        // Keep the paired intent -> occurrence lock order consistent with
+        // claim, expiry and recovery paths. This prevents materialization
+        // from acquiring the two lifecycle locks in the reverse order.
+        $existing = DB::table('communication_notification_intents')
+            ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
         $source = DB::table('communication_notification_schedule_occurrences')->where('id', $occurrence->value)
             ->lockForUpdate()->first();
         if ($source === null || $source->policy_version_id !== $policyVersion->value
             || $source->state !== NotificationScheduleOccurrenceState::Processing->value) {
             throw new InvalidArgumentException('Processing notification occurrence is unavailable.');
         }
-        $existing = DB::table('communication_notification_intents')
-            ->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
         if ($existing !== null) {
             if ($existing->id !== $intent->value || $existing->occurrence_id !== $occurrence->value
                 || $existing->purpose !== $purpose) {
