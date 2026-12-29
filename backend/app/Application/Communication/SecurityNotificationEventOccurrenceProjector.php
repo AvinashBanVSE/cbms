@@ -35,17 +35,24 @@ final readonly class SecurityNotificationEventOccurrenceProjector
                     ->where('context_key', $context['account'])->count() !== 1) {
                 throw new InvalidArgumentException('Security notification outbox commit is unavailable.');
             }
+            $occurredAt = CarbonImmutable::parse($row->created_at)->utc();
             $definition = DB::table('communication_event_definitions')->where('code', $row->event)
-                ->lockForUpdate()->first(['id', 'revision', 'state']);
-            if ($definition === null || ! is_string($definition->id ?? null) || ! is_numeric($definition->revision ?? null)
-                || $definition->state !== NotificationEventDefinitionState::Active->value) {
+                ->lockForUpdate()->first(['id']);
+            if ($definition === null || ! is_string($definition->id ?? null)) {
+                throw new InvalidArgumentException('Security notification event definition is unavailable.');
+            }
+            $history = DB::table('communication_event_definition_history')
+                ->where('event_definition_id', $definition->id)->where('recorded_at', '<=', $occurredAt)
+                ->orderByDesc('recorded_at')->orderByDesc('revision')->first(['revision', 'to_state']);
+            if ($history === null || ! is_numeric($history->revision ?? null)
+                || $history->to_state !== NotificationEventDefinitionState::Active->value) {
                 throw new InvalidArgumentException('Security notification event definition is unavailable.');
             }
 
             return $this->occurrences->recordCommitted(
-                $outbox, CanonicalIdentifier::fromString($definition->id), (int) $definition->revision,
+                $outbox, CanonicalIdentifier::fromString($definition->id), (int) $history->revision,
                 'account.security', $context['context'], $context['payload'],
-                CarbonImmutable::parse($row->created_at), 'success', $context['account'],
+                $occurredAt, 'success', $context['account'],
                 $row->attempt_id, null, $row->event, $actor, $reason,
             );
         }, 3);

@@ -137,6 +137,8 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
 
         $history = DB::table('support_ticket_history')->where('ticket_id', $ticket->value)
             ->where('to_state', SupportTicketState::Resolved->value)->value('id');
+        $catalogue->transition($event, 2, NotificationEventDefinitionState::Inactive,
+            ['review' => 'pause historical support event processing'], $actor, 'deactivate historical support event');
         $projected = (new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this)))
             ->project(CanonicalIdentifier::fromString((string) $history), $actor,
                 'project historical resolved support event');

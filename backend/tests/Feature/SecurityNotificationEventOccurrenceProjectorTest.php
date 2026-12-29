@@ -13,6 +13,7 @@ use App\Application\Security\SecurityEventContracts;
 use App\Application\Security\SecurityNotificationEventCatalog;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -57,12 +58,16 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
             'owner' => 'security', 'event' => 'security.login', 'actor_key' => $actor->value,
             'context_key' => $account->value, 'facts' => '{}', 'occurred_at' => now(),
         ]);
+        $activatedAt = DB::table('communication_event_definition_history')
+            ->where('event_definition_id', $event->value)->where('revision', 2)->value('recorded_at');
         DB::table('durable_outbox')->insert([
             'id' => $outbox->value, 'attempt_id' => $attempt->value, 'owner' => 'security',
             'event' => SecurityEventContracts::LOGIN_SUCCEEDED,
             'payload' => json_encode(['account' => $account->value, 'session' => $session->value, 'client' => 'web'], JSON_THROW_ON_ERROR),
-            'created_at' => '2027-01-03T10:00:00Z',
+            'created_at' => CarbonImmutable::parse((string) $activatedAt)->addMicrosecond(),
         ]);
+        $catalogue->transition($event, 2, NotificationEventDefinitionState::Inactive,
+            ['review' => 'pause historical login event processing'], $actor, 'deactivate historical login event');
 
         $projector = new SecurityNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
         self::assertSame($outbox->value, $projector->project($outbox, $actor, 'project committed login event')->value);
@@ -71,7 +76,7 @@ final class SecurityNotificationEventOccurrenceProjectorTest extends TestCase im
         $context = json_decode((string) DB::table('communication_event_occurrences')->value('context'), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('security.session', $context['type'] ?? null);
         self::assertSame(['notification_event_definitions.register', 'notification_event_definitions.activate',
-            'notification_event_occurrences.record_committed'], $this->operations);
+            'notification_event_definitions.deactivate', 'notification_event_occurrences.record_committed'], $this->operations);
     }
 
     public function test_projection_fails_closed_when_the_security_definition_is_not_active(): void

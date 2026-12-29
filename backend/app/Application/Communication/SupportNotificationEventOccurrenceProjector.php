@@ -41,19 +41,25 @@ final readonly class SupportNotificationEventOccurrenceProjector
             if ($event === null) {
                 return null;
             }
+            $payload = $this->payload($event, $snapshot, (int) $historyRow->revision);
+            $occurredAt = CarbonImmutable::parse($historyRow->recorded_at)->utc();
             $definition = DB::table('communication_event_definitions')->where('code', $event)
-                ->lockForUpdate()->first(['id', 'revision', 'state']);
-            if ($definition === null || ! is_string($definition->id ?? null)
-                || ! is_numeric($definition->revision ?? null)
-                || $definition->state !== NotificationEventDefinitionState::Active->value) {
+                ->lockForUpdate()->first(['id']);
+            if ($definition === null || ! is_string($definition->id ?? null)) {
                 throw new InvalidArgumentException('Support notification event definition is unavailable.');
             }
-            $payload = $this->payload($event, $snapshot, (int) $historyRow->revision);
+            $definitionHistory = DB::table('communication_event_definition_history')
+                ->where('event_definition_id', $definition->id)->where('recorded_at', '<=', $occurredAt)
+                ->orderByDesc('recorded_at')->orderByDesc('revision')->first(['revision', 'to_state']);
+            if ($definitionHistory === null || ! is_numeric($definitionHistory->revision ?? null)
+                || $definitionHistory->to_state !== NotificationEventDefinitionState::Active->value) {
+                throw new InvalidArgumentException('Support notification event definition is unavailable.');
+            }
 
             return $this->occurrences->recordCommitted(
-                $history, CanonicalIdentifier::fromString($definition->id), (int) $definition->revision,
+                $history, CanonicalIdentifier::fromString($definition->id), (int) $definitionHistory->revision,
                 'support.communication', ['type' => 'support.ticket', 'reference' => $ticket->id], $payload,
-                CarbonImmutable::parse($historyRow->recorded_at)->utc(), 'success', $ticket->id,
+                $occurredAt, 'success', $ticket->id,
                 $history->value, null, $event, $actor, $reason,
             );
         }, 3);

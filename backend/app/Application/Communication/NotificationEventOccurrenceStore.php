@@ -62,10 +62,12 @@ final readonly class NotificationEventOccurrenceStore
             $historicalReplay = $existing !== null
                 && ($existing->definition_id ?? null) === $event->value
                 && (int) ($existing->definition_revision ?? 0) === $expectedDefinitionRevision;
-            if (! $historicalReplay && (int) $definition->revision !== $expectedDefinitionRevision) {
+            $historicalDefinition = $this->wasActiveAt($event->value, $expectedDefinitionRevision, $occurredAt);
+            if (! $historicalReplay && ! $historicalDefinition
+                && (int) $definition->revision !== $expectedDefinitionRevision) {
                 throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
-            if ($existing === null && $definitionState !== NotificationEventDefinitionState::Active) {
+            if ($existing === null && $definitionState !== NotificationEventDefinitionState::Active && ! $historicalDefinition) {
                 throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
             $contract = NotificationEventDefinitionContract::fromArray($this->decode($definition->definition));
@@ -111,6 +113,16 @@ final readonly class NotificationEventOccurrenceStore
         if ($reason === '' || trim($reason) !== $reason || mb_strlen($reason) > 500) {
             throw new InvalidArgumentException('Notification event occurrence reason is invalid.');
         }
+    }
+
+    private function wasActiveAt(string $event, int $revision, CarbonImmutable $occurredAt): bool
+    {
+        $history = DB::table('communication_event_definition_history')
+            ->where('event_definition_id', $event)->where('recorded_at', '<=', $occurredAt)
+            ->orderByDesc('recorded_at')->orderByDesc('revision')->first(['revision', 'to_state']);
+
+        return $history !== null && (int) ($history->revision ?? 0) === $revision
+            && ($history->to_state ?? null) === NotificationEventDefinitionState::Active->value;
     }
 
     /** @return array{related_record_reference:?string,correlation_reference:?string,causation_reference:?string,operation_reference:?string} */
