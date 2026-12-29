@@ -86,8 +86,10 @@ final class NotificationDeliveryLedgerTest extends TestCase
             $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
                 'email', 'expired-prepare-claim-key', CarbonImmutable::now()->addHour(), $actor,
                 'materialize expired prepare claim delivery');
-            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->subMinute(),
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
                 'create expired prepare claim');
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)
+                ->update(['claimed_until' => CarbonImmutable::now()->subMinute()]);
             $ledger->prepareAttempt($delivery, 2, $actor, 'reject expired prepare claim');
         });
     }
