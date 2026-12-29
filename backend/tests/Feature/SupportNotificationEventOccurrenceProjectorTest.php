@@ -108,4 +108,42 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         (new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this)))
             ->project(CanonicalIdentifier::fromString((string) $history), $actor, 'reject draft support event projection');
     }
+
+    public function test_historical_support_transition_projects_after_a_later_transition(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger();
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.resolved'];
+        $event = $catalogue->register(
+            'support.ticket.resolved', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register historical support resolved event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'historical support resolved event reviewed'], $actor, 'activate historical support resolved event');
+
+        DB::transaction(function () use ($tickets, $ticket, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-003', 'service_request', 'Historical support event', 'Historical event details.',
+                'requester-event-3', 'account-event-3', 'scope-event-3', 'entity-event-3',
+                'provider-event-3', 'provider-event-3', 'support-event-ticket-3', $actor,
+                'materialize historical support event ticket',
+            );
+            $tickets->transition($ticket, 1, SupportTicketState::InProgress, $actor, 'start historical support event ticket');
+            $tickets->transition($ticket, 2, SupportTicketState::Resolved, $actor, 'resolve historical support event ticket');
+            $tickets->transition($ticket, 3, SupportTicketState::Closed, $actor, 'close historical support event ticket');
+        });
+
+        $history = DB::table('support_ticket_history')->where('ticket_id', $ticket->value)
+            ->where('to_state', SupportTicketState::Resolved->value)->value('id');
+        $projected = (new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this)))
+            ->project(CanonicalIdentifier::fromString((string) $history), $actor,
+                'project historical resolved support event');
+
+        self::assertSame((string) $history, $projected?->value);
+        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        self::assertSame('resolved', $payload['state'] ?? null);
+    }
 }

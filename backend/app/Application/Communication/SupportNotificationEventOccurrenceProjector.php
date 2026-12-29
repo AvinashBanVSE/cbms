@@ -31,7 +31,8 @@ final readonly class SupportNotificationEventOccurrenceProjector
                 throw new InvalidArgumentException('Support notification ticket is unavailable.');
             }
             $snapshot = $this->snapshot($historyRow->snapshot);
-            if (($snapshot['id'] ?? null) !== $ticket->id
+            if (($snapshot['id'] ?? null) !== $historyRow->ticket_id
+                || ($snapshot['id'] ?? null) !== $ticket->id
                 || (int) ($snapshot['revision'] ?? 0) !== (int) $historyRow->revision
                 || ($snapshot['state'] ?? null) !== $historyRow->to_state) {
                 throw new InvalidArgumentException('Support notification history snapshot is unavailable.');
