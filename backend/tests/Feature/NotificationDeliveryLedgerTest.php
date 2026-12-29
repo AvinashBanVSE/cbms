@@ -311,6 +311,30 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_provider_acceptance_without_delivery_confirmation_cannot_close_an_attempt(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'provider-accepted-awaiting-evidence-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize provider accepted delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim provider accepted delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare provider accepted attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin provider accepted attempt');
+            $ledger->recordEvidence($attempt, NotificationDeliveryEvidenceType::ProviderAccepted,
+                'provider-accepted-evidence', 'provider-accepted-reference', CarbonImmutable::now(), $actor,
+                'record provider acceptance');
+            $ledger->transitionAttempt($attempt, 2, NotificationDeliveryAttemptState::Closed,
+                NotificationDeliveryAttemptOutcome::AcceptedWithoutConfirmation, $actor,
+                'reject premature provider accepted closure');
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();

@@ -235,6 +235,10 @@ final class NotificationDeliveryLedger
         if ($next === NotificationDeliveryAttemptState::Closed && $outcome === null) {
             throw new InvalidArgumentException('Closed notification attempt requires an outcome.');
         }
+        if ($next === NotificationDeliveryAttemptState::Closed
+            && $outcome === NotificationDeliveryAttemptOutcome::AcceptedWithoutConfirmation) {
+            throw new InvalidArgumentException('Provider acceptance without delivery confirmation requires awaiting evidence.');
+        }
         $row = DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
             ->lockForUpdate()->first();
         if ($row === null || ! is_numeric($row->revision ?? null) || (int) $row->revision !== $expectedRevision) {
