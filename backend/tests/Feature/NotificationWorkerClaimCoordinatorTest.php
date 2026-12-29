@@ -292,10 +292,64 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
                 $delivery, $deliveryRevision, $worker, $actor, 'prepare live worker attempt',
             );
             self::assertSame(2, $coordinator->beginClaimedAttempt(
-                $attempt, 1, $worker, $actor, 'begin live worker attempt',
+                $attempt, 1, $deliveryRevision, $worker, $actor, 'begin live worker attempt',
             ));
             self::assertSame('dispatching', DB::table('communication_notification_delivery_attempts')
                 ->where('id', $attempt->value)->value('state'));
+        });
+    }
+
+    public function test_begin_claimed_attempt_rejects_a_stale_delivery_revision(): void
+    {
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $delivery = CanonicalIdentifier::generate();
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($coordinator, $delivery, $occurrence, $intent, $policy, $worker, $actor): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'coordinator-stale-begin-schedule-key',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(),
+                'valid_until' => CarbonImmutable::now()->addHour(), 'state' => 'completed', 'revision' => 1,
+                'actor_reference' => $actor->value, 'reason' => 'stale begin schedule',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'coordinator-stale-begin-intent-key', 'state' => 'completed', 'revision' => 1,
+                'actor_reference' => $actor->value, 'reason' => 'stale begin intent',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_deliveries')->insert([
+                'id' => $delivery->value, 'source_occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'source_intent_id' => $intent->value,
+                'recipient_reference' => 'recipient-reference', 'purpose' => 'account.security', 'channel' => 'email',
+                'state' => 'pending', 'idempotency_key' => 'coordinator-stale-begin-delivery-key', 'revision' => 1,
+                'suppression_reason' => null, 'claimed_by' => null, 'claimed_until' => null,
+                'actor_reference' => $actor->value, 'reason' => 'stale begin delivery',
+                'valid_until' => CarbonImmutable::now()->addHour(), 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $deliveryRevision = $coordinator->claimDeliveryForCompletedIntent(
+                $delivery, $worker, CarbonImmutable::now()->addMinute(), 'claim stale begin delivery',
+            );
+            $attempt = $coordinator->prepareClaimedAttempt(
+                $delivery, $deliveryRevision, $worker, $actor, 'prepare stale begin attempt',
+            );
+            DB::table('communication_notification_deliveries')->where('id', $delivery->value)->update([
+                'revision' => $deliveryRevision + 1,
+            ]);
+
+            $coordinator->beginClaimedAttempt(
+                $attempt, 1, $deliveryRevision, $worker, $actor, 'reject stale begin attempt',
+            );
         });
     }
 

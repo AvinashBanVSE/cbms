@@ -194,6 +194,7 @@ final class NotificationWorkerClaimCoordinator
     public function beginClaimedAttempt(
         CanonicalIdentifier $attempt,
         int $expectedAttemptRevision,
+        int $expectedDeliveryRevision,
         CanonicalIdentifier $worker,
         CanonicalIdentifier $actor,
         string $reason,
@@ -207,8 +208,7 @@ final class NotificationWorkerClaimCoordinator
         }
         $this->assertLiveDeliveryClaim(
             CanonicalIdentifier::fromString($attemptRow->delivery_id),
-            (int) DB::table('communication_notification_deliveries')->where('id', $attemptRow->delivery_id)
-                ->value('revision'),
+            $expectedDeliveryRevision,
             $worker,
         );
 
