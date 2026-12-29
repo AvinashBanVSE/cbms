@@ -9,6 +9,7 @@ use App\Application\Storage\ObjectStorageAccessAuthorizer;
 use App\Application\Storage\ObjectStorageAccessRequest;
 use App\Application\Storage\ObjectStorageContentScanResult;
 use App\Application\Storage\ObjectStorageContentScanState;
+use App\Application\Storage\ObjectStorageFileName;
 use App\Application\Storage\ObjectStorageLogicalReference;
 use App\Application\Storage\ObjectStorageMetadataSnapshot;
 use App\Application\Storage\ObjectStorageMetadataVersion;
@@ -26,6 +27,55 @@ use Tests\TestCase;
 final class ObjectStorageMetadataRepositoryTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_object_metadata_register_append_inspect_and_history_preserve_logical_bindings(): void
+    {
+        $reference = ObjectStorageReference::fromStrings('main.portal', 'object:01JSTORAGE');
+        $context = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $repository = new DatabaseObjectStorageMetadataRepository(new class implements ObjectStorageAccessAuthorizer
+        {
+            public function authorize(ObjectStorageAccessRequest $request): void {}
+        });
+        $operation = CanonicalIdentifier::generate();
+
+        $object = $repository->registerObject(
+            $reference, ObjectStorageObjectKind::Original, 'main', $context, $actor,
+            'register original object metadata',
+        );
+        $version = $repository->appendVersion(
+            $reference,
+            new ObjectStoragePutRequest(
+                $reference, ObjectStorageObjectKind::Original, 128, str_repeat('b', 64),
+                'object.v1', true, 'key:object-01',
+            ),
+            new ObjectStorageOperationResult(
+                ObjectStorageOperationState::Committed, $reference, $operation,
+                'version:01JSTORAGE', 'evidence:01JSTORAGE',
+            ),
+            new ObjectStorageContentScanResult(ObjectStorageContentScanState::Passed, 'scan:01JSTORAGE', 'clean'),
+            ObjectStorageFileName::fromString('invoice.pdf'),
+            $context, $actor, 'append original object version',
+        );
+
+        $snapshot = $repository->inspect($reference, $context, $actor, 'inspect original object metadata');
+        $history = $repository->history($reference, $context, $actor, 'read original object history');
+
+        self::assertSame($object->value, $snapshot->id->value);
+        self::assertSame(1, $version);
+        self::assertSame(1, $snapshot->currentVersion);
+        self::assertSame('main.portal', $snapshot->logicalReference->scope);
+        self::assertSame($reference->stableId, $snapshot->logicalReference->stableId);
+        self::assertNotNull($snapshot->latestVersion);
+        self::assertSame(ObjectStorageOperationState::Committed, $snapshot->latestVersion->operationState);
+        self::assertNotNull($snapshot->latestVersion->fileName);
+        self::assertSame('invoice.pdf', $snapshot->latestVersion->fileName->value);
+        self::assertSame('version:01JSTORAGE', $snapshot->latestVersion->versionReference);
+        self::assertSame('evidence:01JSTORAGE', $snapshot->latestVersion->evidenceReference);
+        self::assertCount(1, $history);
+        self::assertSame(128, $history[0]->contentLength);
+        self::assertSame('evidence:01JSTORAGE', $history[0]->evidenceReference);
+    }
 
     public function test_metadata_inspection_requires_authorization_before_database_access(): void
     {
@@ -220,9 +270,10 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
             'inspect reconciled object',
         );
 
-        self::assertSame(ObjectStorageOperationState::Committed, $snapshot->latestVersion?->operationState);
-        self::assertSame('provider-version:01JTEST', $snapshot->latestVersion?->versionReference);
-        self::assertSame('provider-evidence:01JTEST', $snapshot->latestVersion?->evidenceReference);
+        self::assertNotNull($snapshot->latestVersion);
+        self::assertSame(ObjectStorageOperationState::Committed, $snapshot->latestVersion->operationState);
+        self::assertSame('provider-version:01JTEST', $snapshot->latestVersion->versionReference);
+        self::assertSame('provider-evidence:01JTEST', $snapshot->latestVersion->evidenceReference);
     }
 
     public function test_reconciliation_cannot_rewrite_a_terminal_outcome(): void
@@ -304,9 +355,10 @@ final class ObjectStorageMetadataRepositoryTest extends TestCase
         );
 
         self::assertSame('main.portal', $snapshot->reference->scope);
-        self::assertSame(1, $snapshot->latestVersion?->number);
-        self::assertFalse(property_exists($snapshot, 'physicalLocator'));
-        self::assertFalse(property_exists(ObjectStorageMetadataVersion::class, 'payload'));
+        self::assertNotNull($snapshot->latestVersion);
+        self::assertSame(1, $snapshot->latestVersion->number);
+        self::assertArrayNotHasKey('physicalLocator', get_object_vars($snapshot));
+        self::assertArrayNotHasKey('payload', get_object_vars($snapshot->latestVersion));
     }
 
     private function insertObject(
