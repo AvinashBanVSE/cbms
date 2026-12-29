@@ -50,6 +50,31 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         self::assertSame(['commercial_catalogues.register'], $this->operations);
     }
 
+    public function test_registers_exactly_one_draft_catalogue_identity_per_base_plan_family(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::BasePlanFamily, 'service-provider.family', 1,
+            ['family' => 'service_provider'],
+        ), $actor, 'register service provider family');
+        $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::BasePlanFamily, 'customer.family', 1,
+            ['family' => 'customer'],
+        ), $actor, 'register customer family');
+
+        try {
+            $store->registerDraft(new CommercialCatalogueDefinition(
+                CommercialCatalogueRecordType::BasePlanFamily, 'duplicate.family', 1,
+                ['family' => 'customer'],
+            ), $actor, 'reject duplicate customer family');
+            self::fail('A duplicate base-plan family was registered.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('already registered', strtolower($exception->getMessage()));
+        }
+        self::assertSame(2, DB::table('commercial_catalogues')->where('record_type', 'base_plan_family')->count());
+    }
+
     public function test_creates_a_new_immutable_version_and_allows_only_draft_edits(): void
     {
         $actor = CanonicalIdentifier::generate();

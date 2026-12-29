@@ -42,6 +42,18 @@ final class CommercialCatalogueDefinitionStore
                 }
                 throw new InvalidArgumentException('Commercial catalogue definition already exists or conflicts.');
             }
+            if ($definition->recordType === CommercialCatalogueRecordType::BasePlanFamily) {
+                $this->lockBasePlanFamilies();
+                $family = CommercialBasePlanFamilyDefinition::fromArray($definition->definition)->family;
+                $alreadyRegistered = DB::table('commercial_catalogue_versions as versions')
+                    ->join('commercial_catalogues as catalogues', 'catalogues.id', '=', 'versions.catalogue_id')
+                    ->where('catalogues.record_type', CommercialCatalogueRecordType::BasePlanFamily->value)
+                    ->whereRaw("versions.definition->>'family' = ?", [$family->value])
+                    ->exists();
+                if ($alreadyRegistered) {
+                    throw new InvalidArgumentException('The commercial base-plan family is already registered.');
+                }
+            }
             if ($definition->version !== 1) {
                 throw new InvalidArgumentException('The first commercial catalogue version must be 1.');
             }
@@ -226,6 +238,11 @@ final class CommercialCatalogueDefinitionStore
     private function lockIdentity(CommercialCatalogueRecordType $type, string $reference): void
     {
         DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['commercial-catalogue:'.$type->value.':'.$reference]);
+    }
+
+    private function lockBasePlanFamilies(): void
+    {
+        DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['commercial-catalogue:base-plan-families']);
     }
 
     /** @return array<string,mixed> */

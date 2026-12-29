@@ -28,13 +28,14 @@ final readonly class CommercialCatalogueDefinition
             throw new InvalidArgumentException('Commercial catalogue definition is unavailable.');
         }
         self::assertStructured($definition);
-        if (in_array($recordType, [CommercialCatalogueRecordType::BasePlanFamily, CommercialCatalogueRecordType::Product], true)) {
+        if ($recordType === CommercialCatalogueRecordType::BasePlanFamily) {
+            CommercialBasePlanFamilyDefinition::fromArray($definition);
+        }
+        if ($recordType === CommercialCatalogueRecordType::Product) {
             $family = $definition['family'] ?? null;
             if (! is_string($family) || CommercialSubscriptionFamily::tryFrom($family) === null) {
                 throw new InvalidArgumentException('Commercial catalogue subscription family is unavailable.');
             }
-        }
-        if ($recordType === CommercialCatalogueRecordType::Product) {
             CommercialProductDefinition::fromArray($definition);
         }
         if ($recordType === CommercialCatalogueRecordType::PriceBook) {
