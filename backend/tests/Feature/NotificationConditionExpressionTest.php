@@ -75,6 +75,70 @@ final class NotificationConditionExpressionTest extends TestCase
         }
     }
 
+    public function test_condition_shape_rejects_invalid_maps_predicates_groups_and_protected_values(): void
+    {
+        $invalid = [
+            'list condition' => [['mode', 'unconditional']],
+            'unknown mode' => ['mode' => 'unknown'],
+            'protected key' => ['mode' => 'unconditional', 'token' => 'never persist'],
+            'unconditional expression' => ['mode' => 'unconditional', 'expression' => []],
+            'missing expression' => ['mode' => 'conditional'],
+            'predicate missing value' => ['mode' => 'conditional', 'expression' => [
+                'type' => 'predicate', 'field' => 'account_name', 'operator' => 'equals',
+            ]],
+            'predicate unexpected value' => ['mode' => 'conditional', 'expression' => [
+                'type' => 'predicate', 'field' => 'account_name', 'operator' => 'exists', 'value' => true,
+            ]],
+            'group with too few children' => ['mode' => 'conditional', 'expression' => [
+                'type' => 'group', 'operator' => 'AND', 'children' => [
+                    ['type' => 'predicate', 'field' => 'account_name', 'operator' => 'exists'],
+                ],
+            ]],
+            'not with a list child' => ['mode' => 'conditional', 'expression' => [
+                'type' => 'not', 'child' => [['type' => 'predicate']],
+            ]],
+        ];
+
+        foreach ($invalid as $label => $condition) {
+            try {
+                NotificationConditionExpression::validateShape($condition);
+                self::fail('Invalid condition was accepted: '.$label);
+            } catch (InvalidArgumentException) {
+                self::assertTrue(true);
+            }
+        }
+    }
+
+    public function test_registered_condition_values_and_purposes_are_type_bound(): void
+    {
+        $cases = [
+            ['owner_id' => 123],
+            ['account_name' => ['not', 'scalar']],
+        ];
+
+        foreach ($cases as $values) {
+            $field = array_key_first($values);
+            $value = $values[$field];
+            try {
+                NotificationConditionExpression::validateAgainstEvent([
+                    'mode' => 'conditional', 'expression' => [
+                        'type' => 'predicate', 'field' => $field, 'operator' => 'equals', 'value' => $value,
+                    ],
+                ], $this->event(), 'account.security');
+                self::fail('Incompatible condition value was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification policy condition value is incompatible.', $exception->getMessage());
+            }
+        }
+
+        $this->expectExceptionMessage('Notification policy condition field is incompatible.');
+        NotificationConditionExpression::validateAgainstEvent([
+            'mode' => 'conditional', 'expression' => [
+                'type' => 'predicate', 'field' => 'account_name', 'operator' => 'equals', 'value' => 'x',
+            ],
+        ], $this->event(), 'account.recovery');
+    }
+
     private function event(): NotificationEventDefinitionContract
     {
         return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main'], [
