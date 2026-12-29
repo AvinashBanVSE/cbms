@@ -98,7 +98,7 @@ final readonly class NotificationPolicyDraftStore
             if ($configuration->eventDefinition->value !== $rowEventId
                 || $configuration->eventDefinitionRevision !== DatabaseRow::integer($row, 'event_definition_revision')
                 || $configuration->purpose !== $rowPurpose
-                || $this->json($configuration->applicability) !== $rowApplicability
+                || $configuration->applicability !== $this->decode($rowApplicability)
                 || $configuration->governanceMode !== $rowGovernanceMode) {
                 throw new InvalidArgumentException('Notification policy Draft version binding is unavailable.');
             }
@@ -408,7 +408,7 @@ final readonly class NotificationPolicyDraftStore
         if ($configuration->eventDefinition->value !== $eventDefinitionId
             || $configuration->eventDefinitionRevision !== $eventDefinitionRevision
             || $configuration->purpose !== $purpose
-            || $this->json($configuration->applicability) !== $applicability
+            || $configuration->applicability !== $this->decode($applicability)
             || $configuration->governanceMode !== $governanceMode) {
             throw new InvalidArgumentException('Notification policy published configuration is not bound to the policy.');
         }
