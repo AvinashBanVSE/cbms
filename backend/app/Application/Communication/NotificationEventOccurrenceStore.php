@@ -51,8 +51,11 @@ final readonly class NotificationEventOccurrenceStore
                 ->lockForUpdate()->first(['id', 'code', 'definition', 'state', 'revision']);
             if ($definition === null || ! is_string($definition->id ?? null) || ! is_string($definition->definition ?? null)
                 || ! is_string($definition->state ?? null) || ! is_numeric($definition->revision ?? null)
-                || (int) $definition->revision !== $expectedDefinitionRevision
-                || NotificationEventDefinitionState::from($definition->state) !== NotificationEventDefinitionState::Active) {
+                || (int) $definition->revision !== $expectedDefinitionRevision) {
+                throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
+            }
+            $definitionState = NotificationEventDefinitionState::tryFrom($definition->state);
+            if ($definitionState === null) {
                 throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
             $contract = NotificationEventDefinitionContract::fromArray($this->decode($definition->definition));
@@ -75,6 +78,9 @@ final readonly class NotificationEventOccurrenceStore
                     return $occurrence;
                 }
                 throw new InvalidArgumentException('Notification event occurrence identity conflicts with its payload.');
+            }
+            if ($definitionState !== NotificationEventDefinitionState::Active) {
+                throw new InvalidArgumentException('Notification event occurrence definition is unavailable.');
             }
             $this->authority->verify('notification_event_occurrences.record_committed', $actor, [], $after, $reason);
             DB::table('communication_event_occurrences')->insert([

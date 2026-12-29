@@ -190,6 +190,36 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
         }
     }
 
+    public function test_exact_occurrence_replay_remains_idempotent_after_definition_deactivation(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $event = $catalogue->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $this->contract(), $actor, 'register historical owner event');
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'historical event definition reviewed'], $actor, 'activate historical owner event');
+        $occurrences = new NotificationEventOccurrenceStore($this);
+        $occurrence = CanonicalIdentifier::generate();
+        $when = CarbonImmutable::parse('2027-01-03T10:00:00+00:00');
+        $context = ['type' => 'main', 'reference' => CanonicalIdentifier::generate()->value];
+        $payload = ['owner_id' => CanonicalIdentifier::generate()->value, 'account_name' => 'Example'];
+
+        $occurrences->recordCommitted($occurrence, $event, 2, 'account.security', $context, $payload,
+            $when, 'success', 'account-1', 'corr-1', null, 'operation-1', $actor,
+            'record historical owner event');
+        $catalogue->transition($event, 2, NotificationEventDefinitionState::Inactive,
+            ['review' => 'pause new owner event processing'], $actor, 'deactivate historical owner event');
+
+        self::assertSame($occurrence->value, $occurrences->recordCommitted($occurrence, $event, 2,
+            'account.security', $context, $payload, $when, 'success', 'account-1', 'corr-1', null,
+            'operation-1', $actor, 'replay historical owner event')->value);
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        self::assertSame([
+            'notification_event_definitions.register', 'notification_event_definitions.activate',
+            'notification_event_occurrences.record_committed', 'notification_event_definitions.deactivate',
+        ], $this->operations);
+    }
+
     public function test_occurrence_replay_rejects_a_different_event_definition_with_the_same_payload(): void
     {
         $actor = CanonicalIdentifier::generate();
