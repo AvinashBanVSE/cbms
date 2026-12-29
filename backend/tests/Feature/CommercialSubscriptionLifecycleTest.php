@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Commercial\CommercialCatalogueDefinition;
+use App\Application\Commercial\CommercialCatalogueDefinitionStore;
+use App\Application\Commercial\CommercialCatalogueRecordState;
+use App\Application\Commercial\CommercialCatalogueRecordType;
+use App\Application\Commercial\CommercialCatalogueVersionState;
+use App\Application\Commercial\CommercialSubscriptionDefinition;
+use App\Application\Commercial\CommercialSubscriptionState;
+use App\Application\Commercial\CommercialSubscriptionStore;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use DateTimeImmutable;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class CommercialSubscriptionLifecycleTest extends TestCase implements AuthorityChangeGuard
+{
+    use DatabaseTransactions;
+
+    /** @var list<string> */
+    private array $operations = [];
+
+    public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
+    {
+        SecurityChangeFence::assertHeld();
+        self::assertNotNull($actor);
+        self::assertNotSame('', trim($reason));
+        $this->operations[] = $operation;
+    }
+
+    public function test_creates_pending_subscription_with_immutable_terms_and_history(): void
+    {
+        [$actor, $store] = $this->storeWithActiveProduct();
+        $subscription = $store->createPending($this->definition(), $actor, 'create reviewed subscription terms');
+
+        $row = DB::table('commercial_subscriptions')->where('id', $subscription->value)->first();
+        self::assertNotNull($row);
+        self::assertSame('pending_activation', $row->state);
+        self::assertSame(1, (int) $row->revision);
+        self::assertSame(64, strlen((string) $row->accepted_terms_fingerprint));
+        self::assertSame(1, DB::table('commercial_subscription_history')->where('subscription_id', $subscription->value)->count());
+        self::assertSame('commercial_subscriptions.create', $this->operations[count($this->operations) - 1]);
+    }
+
+    public function test_enforces_the_authoritative_subscription_state_graph_and_revision(): void
+    {
+        [$actor, $store] = $this->storeWithActiveProduct();
+        $subscription = $store->createPending($this->definition(), $actor, 'create subscription lifecycle fixture');
+
+        self::assertSame(2, $store->transition($subscription, 1, CommercialSubscriptionState::Trial, $actor, 'activate eligible trial'));
+        self::assertSame(3, $store->transition($subscription, 2, CommercialSubscriptionState::GracePeriod, $actor, 'enter approved grace period'));
+        self::assertSame(4, $store->transition($subscription, 3, CommercialSubscriptionState::Suspended, $actor, 'suspend subscription'));
+        self::assertSame(5, $store->transition($subscription, 4, CommercialSubscriptionState::Active, $actor, 'restore eligible subscription'));
+        self::assertSame(6, $store->transition($subscription, 5, CommercialSubscriptionState::Cancelled, $actor, 'cancel subscription at governed boundary'));
+
+        try {
+            $store->transition($subscription, 6, CommercialSubscriptionState::Active, $actor, 'reject terminal revival');
+            self::fail('A cancelled subscription was revived.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('transition', strtolower($exception->getMessage()));
+        }
+        self::assertSame(6, DB::table('commercial_subscriptions')->where('id', $subscription->value)->value('revision'));
+        self::assertSame(6, DB::table('commercial_subscription_history')->where('subscription_id', $subscription->value)->count());
+    }
+
+    public function test_rejects_stale_revision_duplicate_open_base_and_ineligible_product(): void
+    {
+        [$actor, $store] = $this->storeWithActiveProduct();
+        $definition = $this->definition();
+        $first = $store->createPending($definition, $actor, 'create first subscription');
+
+        try {
+            $store->transition($first, 99, CommercialSubscriptionState::Active, $actor, 'reject stale revision');
+            self::fail('A stale subscription revision was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('unavailable', strtolower($exception->getMessage()));
+        }
+
+        try {
+            $store->createPending($definition, $actor, 'reject duplicate open subscription');
+            self::fail('A duplicate open base subscription was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('open commercial subscription', strtolower($exception->getMessage()));
+        }
+
+        try {
+            $store->createPending(new CommercialSubscriptionDefinition(
+                $definition->family, 'subject.other', $definition->commercialAccountReference,
+                'missing.product', 1, $definition->acceptedTerms, $definition->effectiveFrom,
+            ), $actor, 'reject unavailable product');
+            self::fail('A subscription for an ineligible product was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('product', strtolower($exception->getMessage()));
+        }
+    }
+
+    /** @return array{CanonicalIdentifier,CommercialSubscriptionStore} */
+    private function storeWithActiveProduct(): array
+    {
+        $actor = CanonicalIdentifier::generate();
+        $catalogue = new CommercialCatalogueDefinitionStore($this);
+        $version = $catalogue->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Product, 'customer.base', 1,
+            ['family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => [],
+                'restriction_references' => [], 'override_references' => []],
+        ), $actor, 'register subscription product');
+        $catalogue->transitionVersion($version, 1, CommercialCatalogueVersionState::Published, $actor, 'publish subscription product');
+        $catalogueId = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
+            ->where('stable_reference', 'customer.base')->value('id'));
+        $catalogue->transitionCatalogue($catalogueId, CommercialCatalogueRecordState::Active, $actor, 'activate subscription product');
+
+        return [$actor, new CommercialSubscriptionStore($this)];
+    }
+
+    private function definition(): CommercialSubscriptionDefinition
+    {
+        return new CommercialSubscriptionDefinition(
+            \App\Application\Commercial\CommercialSubscriptionFamily::Customer,
+            'organization:customer-1', 'commercial-account:customer-1', 'customer.base', 1,
+            ['price_reference' => 'approved.price.v1', 'policy_reference' => 'approved.policy.v1',
+                'terms_reference' => 'approved.terms.v1'],
+            new DateTimeImmutable('2028-01-01T00:00:00+00:00'),
+            new DateTimeImmutable('2029-01-01T00:00:00+00:00'),
+        );
+    }
+}

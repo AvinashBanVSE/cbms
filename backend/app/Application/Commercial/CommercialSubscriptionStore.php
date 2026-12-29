@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Commercial;
+
+use App\Application\Authorization\AuthorityChangeGuard;
+use App\Shared\Identity\CanonicalIdentifier;
+use App\Shared\Security\SecurityChangeFence;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use JsonException;
+
+/**
+ * Persists non-serving subscription terms and their bounded lifecycle.
+ *
+ * Payment, trial eligibility, capacity reservation and entitlement
+ * resolution remain owning operations and must be verified before a caller
+ * requests an operational transition.
+ */
+final readonly class CommercialSubscriptionStore
+{
+    public function __construct(private AuthorityChangeGuard $authority) {}
+
+    public function createPending(
+        CommercialSubscriptionDefinition $definition,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($definition, $actor, $reason): CanonicalIdentifier {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $this->lockSubject($definition);
+            $this->assertActivePublishedProduct($definition);
+
+            $open = DB::table('commercial_subscriptions')
+                ->where('family', $definition->family->value)
+                ->where('subject_reference', $definition->subjectReference)
+                ->whereIn('state', array_map(
+                    static fn (CommercialSubscriptionState $state): string => $state->value,
+                    [CommercialSubscriptionState::PendingActivation, CommercialSubscriptionState::Trial,
+                        CommercialSubscriptionState::Active, CommercialSubscriptionState::GracePeriod,
+                        CommercialSubscriptionState::Suspended],
+                ))->exists();
+            if ($open) {
+                throw new InvalidArgumentException('An open commercial subscription already exists for this subject.');
+            }
+
+            $id = CanonicalIdentifier::generate();
+            $snapshot = $this->definitionSnapshot($id->value, $definition, CommercialSubscriptionState::PendingActivation, 1);
+            $this->authority->verify('commercial_subscriptions.create', $actor, [], $snapshot, $reason);
+            DB::table('commercial_subscriptions')->insert([
+                'id' => $id->value,
+                'family' => $definition->family->value,
+                'subject_reference' => $definition->subjectReference,
+                'commercial_account_reference' => $definition->commercialAccountReference,
+                'product_reference' => $definition->productReference,
+                'product_version' => $definition->productVersion,
+                'accepted_terms' => $definition->canonicalTerms(),
+                'accepted_terms_fingerprint' => $definition->termsFingerprint(),
+                'effective_from' => $definition->effectiveFrom,
+                'effective_until' => $definition->effectiveUntil,
+                'state' => CommercialSubscriptionState::PendingActivation->value,
+                'revision' => 1,
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->history($id->value, 1, null, CommercialSubscriptionState::PendingActivation, $actor, $reason, $snapshot);
+
+            return $id;
+        }, 3);
+    }
+
+    public function transition(
+        CanonicalIdentifier $subscription,
+        int $expectedRevision,
+        CommercialSubscriptionState $target,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): int {
+        return DB::transaction(function () use ($subscription, $expectedRevision, $target, $actor, $reason): int {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $row = DB::table('commercial_subscriptions')->where('id', $subscription->value)->lockForUpdate()->first();
+            if ($row === null || (int) $row->revision !== $expectedRevision) {
+                throw new InvalidArgumentException('Commercial subscription is unavailable for transition.');
+            }
+            $from = CommercialSubscriptionState::from((string) $row->state);
+            if (! $from->allowsTransitionTo($target)) {
+                throw new InvalidArgumentException('Commercial subscription transition is unavailable.');
+            }
+            $next = $expectedRevision + 1;
+            $after = $this->rowSnapshot($row, $target, $next);
+            $before = $this->rowSnapshot($row, $from, $expectedRevision);
+            $this->authority->verify('commercial_subscriptions.transition', $actor, $before, $after, $reason);
+            DB::table('commercial_subscriptions')->where('id', $row->id)->update([
+                'state' => $target->value,
+                'revision' => $next,
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'updated_at' => now(),
+            ]);
+            $this->history((string) $row->id, $next, $from, $target, $actor, $reason, $after);
+
+            return $next;
+        }, 3);
+    }
+
+    /** @return array<string,mixed> */
+    public function snapshot(CanonicalIdentifier $subscription): array
+    {
+        $row = DB::table('commercial_subscriptions')->where('id', $subscription->value)->first();
+        if ($row === null) {
+            throw new InvalidArgumentException('Commercial subscription is unavailable.');
+        }
+
+        return $this->rowSnapshot($row, CommercialSubscriptionState::from((string) $row->state), (int) $row->revision);
+    }
+
+    private function lockSubject(CommercialSubscriptionDefinition $definition): void
+    {
+        DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [
+            'commercial-subscription:'.$definition->family->value.':'.$definition->subjectReference,
+        ]);
+    }
+
+    private function assertActivePublishedProduct(CommercialSubscriptionDefinition $definition): void
+    {
+        $catalogue = DB::table('commercial_catalogues')
+            ->where('record_type', CommercialCatalogueRecordType::Product->value)
+            ->where('stable_reference', $definition->productReference)
+            ->where('state', CommercialCatalogueRecordState::Active->value)->first();
+        if ($catalogue === null || ! DB::table('commercial_catalogue_versions')
+            ->where('catalogue_id', $catalogue->id)->where('version', $definition->productVersion)
+            ->where('state', CommercialCatalogueVersionState::Published->value)->exists()) {
+            throw new InvalidArgumentException('Commercial subscription product is not eligible.');
+        }
+    }
+
+    /** @return array<string,mixed> */
+    private function definitionSnapshot(string $id, CommercialSubscriptionDefinition $definition,
+        CommercialSubscriptionState $state, int $revision): array
+    {
+        return [
+            'subscription_id' => $id,
+            'family' => $definition->family->value,
+            'subject_reference' => $definition->subjectReference,
+            'commercial_account_reference' => $definition->commercialAccountReference,
+            'product_reference' => $definition->productReference,
+            'product_version' => $definition->productVersion,
+            'accepted_terms' => $definition->acceptedTerms,
+            'accepted_terms_fingerprint' => $definition->termsFingerprint(),
+            'effective_from' => $definition->effectiveFrom->format(DATE_ATOM),
+            'effective_until' => $definition->effectiveUntil?->format(DATE_ATOM),
+            'state' => $state->value,
+            'revision' => $revision,
+        ];
+    }
+
+    /** @return array<string,mixed> */
+    private function rowSnapshot(object $row, CommercialSubscriptionState $state, int $revision): array
+    {
+        return [
+            'subscription_id' => (string) $row->id,
+            'family' => (string) $row->family,
+            'subject_reference' => (string) $row->subject_reference,
+            'commercial_account_reference' => (string) $row->commercial_account_reference,
+            'product_reference' => (string) $row->product_reference,
+            'product_version' => (int) $row->product_version,
+            'accepted_terms_fingerprint' => (string) $row->accepted_terms_fingerprint,
+            'state' => $state->value,
+            'revision' => $revision,
+        ];
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function history(string $subscriptionId, int $revision, ?CommercialSubscriptionState $from,
+        CommercialSubscriptionState $to, CanonicalIdentifier $actor, string $reason, array $snapshot): void
+    {
+        try {
+            $encoded = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        } catch (JsonException $exception) {
+            throw new InvalidArgumentException('Commercial subscription history is unavailable.', previous: $exception);
+        }
+        DB::table('commercial_subscription_history')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'subscription_id' => $subscriptionId,
+            'revision' => $revision,
+            'from_state' => $from?->value,
+            'to_state' => $to->value,
+            'actor_reference' => $actor->value,
+            'reason' => $reason,
+            'snapshot' => $encoded,
+            'recorded_at' => now(),
+        ]);
+    }
+
+    private function requireReason(string $reason): void
+    {
+        if ($reason === '' || trim($reason) !== $reason || mb_strlen($reason) > 500
+            || preg_match('/[\r\n\x00]/', $reason) === 1) {
+            throw new InvalidArgumentException('Commercial subscription reason is unavailable.');
+        }
+    }
+}

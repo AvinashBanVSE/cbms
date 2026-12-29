@@ -73,7 +73,7 @@ ALTER TABLE commercial_catalogue_history ADD CONSTRAINT commercial_catalogue_his
     (to_state IS NULL OR to_state IN ('draft','active','inactive','archived','published','discarded')) AND
     jsonb_typeof(snapshot) = 'object' AND length(btrim(actor_reference)) > 0 AND length(btrim(reason)) > 0
 );
-CREATE FUNCTION cbms_commercial_catalogue_history_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION cbms_commercial_catalogue_history_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF TG_OP <> 'INSERT' THEN RAISE EXCEPTION 'Commercial catalogue history is append only'; END IF;
     RETURN NEW;
