@@ -535,6 +535,37 @@ final class ProviderConfigurationPersistenceTest extends TestCase implements Aut
         self::assertFalse(RecoveryNoticePurposeContract::capabilityInventory()['system_execution_principal']['live_dispatch_enabled']);
     }
 
+    public function test_provider_configuration_writer_rejects_stale_and_incompatible_boundaries(): void
+    {
+        $owner = $this->mainOwner();
+        $actor = CanonicalIdentifier::generate();
+        $store = new ProviderConfigurationStore($this, $this->adapters($this->configurationProbe()));
+        $definition = $store->registerDraft($this->providerDefinition($owner), $actor, 'register rejection fixture');
+
+        $this->expectInvalid(fn () => $store->registerDraft($this->providerDefinition($owner), $actor,
+            'reject duplicate provider identity'));
+        $this->expectInvalid(fn () => $store->editDraft(CanonicalIdentifier::generate(), 1,
+            ['adapter_identity' => 'development.email', 'adapter_version' => 1], $actor, 'reject missing configuration'));
+        $this->expectInvalid(fn () => $store->transition(CanonicalIdentifier::generate(), 1,
+            ProviderConfigurationState::Archived, $actor, 'reject missing transition'));
+        $this->expectInvalid(fn () => $store->editDraft($definition, 1,
+            ['adapter_identity' => 'development.email', 'adapter_version' => 1], $actor,
+            'reject immutable adapter edit'));
+        $this->expectInvalid(fn () => $store->transition($definition, 1, ProviderConfigurationState::Archived,
+            $actor, 'reject qualification on archive', CanonicalIdentifier::generate()));
+
+        $connection = $store->registerDraft($this->connection($owner, $definition), $actor,
+            'register stale qualification fixture');
+        $this->expectInvalid(fn () => $store->qualify($connection, 1, ProviderChannel::Email,
+            'invalid environment!', 'credential-proof', $actor, 'reject invalid environment'));
+        $this->expectInvalid(fn () => $store->qualify(CanonicalIdentifier::generate(), 1, ProviderChannel::Email,
+            'sandbox', 'credential-proof', $actor, 'reject missing qualification target'));
+        $this->expectInvalid(fn () => $store->qualify($definition, 1, ProviderChannel::Email,
+            'sandbox', 'credential-proof', $actor, 'reject definition qualification context'));
+        $this->expectInvalid(fn () => $store->qualify($connection, 2, ProviderChannel::Email,
+            'sandbox', 'credential-proof', $actor, 'reject stale qualification revision'));
+    }
+
     private function store(): ProviderConfigurationStore
     {
         return new ProviderConfigurationStore($this, $this->adapters());
