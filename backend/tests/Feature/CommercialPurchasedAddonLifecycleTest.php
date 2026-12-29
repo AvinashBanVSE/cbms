@@ -60,6 +60,14 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
         self::assertSame('cancelled', $row->state);
         self::assertSame(5, (int) $row->revision);
         self::assertSame(5, DB::table('commercial_purchased_addon_history')->where('addon_id', $addon->value)->count());
+        self::assertSame('cancelled', $addons->snapshot($addon)['state']);
+
+        try {
+            $addons->snapshot(CanonicalIdentifier::generate());
+            self::fail('A missing purchased add-on snapshot was returned.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Purchased add-on is unavailable.', $exception->getMessage());
+        }
     }
 
     public function test_rejects_terminal_revival_and_wrong_base_binding(): void
@@ -88,6 +96,30 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
         } catch (InvalidArgumentException $exception) {
             self::assertStringContainsString('binding', strtolower($exception->getMessage()));
         }
+    }
+
+    public function test_expiration_transition_requires_the_effective_term_to_end(): void
+    {
+        [$actor, $subscription, $addons] = $this->fixtures();
+        $addon = $addons->createPending($this->definition($subscription), $actor, 'create expiring add-on');
+
+        try {
+            $addons->transition($addon, 1, CommercialAddonState::Expired, $actor,
+                'reject early add-on expiration');
+            self::fail('An active-term add-on was expired early.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Purchased add-on validity has not expired.', $exception->getMessage());
+        }
+
+        $expiredDefinition = new CommercialPurchasedAddonDefinition(
+            CommercialAddonType::Feature, 'organization:addon-test', 'commercial-account:addon-test',
+            'addon.feature.analytics', 1, $subscription, null,
+            ['terms_reference' => 'approved.addon.terms.v1'],
+            now()->subDays(2)->toDateTimeImmutable(), now()->subMinute()->toDateTimeImmutable(),
+        );
+        $expiredAddon = $addons->createPending($expiredDefinition, $actor, 'create ended add-on');
+        self::assertSame(2, $addons->transition($expiredAddon, 1, CommercialAddonState::Expired, $actor,
+            'expire ended add-on term'));
     }
 
     /** @return array{CanonicalIdentifier,CanonicalIdentifier,CommercialPurchasedAddonStore} */
