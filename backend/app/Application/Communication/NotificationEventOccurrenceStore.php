@@ -106,7 +106,8 @@ final readonly class NotificationEventOccurrenceStore
     private function references(?string $related, ?string $correlation, ?string $causation, ?string $operation): array
     {
         foreach ([$related, $correlation, $causation, $operation] as $reference) {
-            if ($reference !== null && ($reference === '' || trim($reference) !== $reference || mb_strlen($reference) > 150)) {
+            if ($reference !== null && ($reference === '' || trim($reference) !== $reference || mb_strlen($reference) > 150
+                || preg_match('/[\r\n\x00]/', $reference) === 1)) {
                 throw new InvalidArgumentException('Notification event occurrence reference is unavailable.');
             }
         }

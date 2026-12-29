@@ -219,6 +219,26 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
             'reject owner updated replay on owner created occurrence');
     }
 
+    public function test_occurrence_references_reject_control_characters(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $event = $catalogue->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $this->contract(), $actor, 'register control character event');
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'control character event reviewed'], $actor, 'activate control character event');
+        $occurrences = new NotificationEventOccurrenceStore($this);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Notification event occurrence reference is unavailable.');
+        $occurrences->recordCommitted(
+            CanonicalIdentifier::generate(), $event, 2, 'account.security',
+            ['type' => 'main', 'reference' => CanonicalIdentifier::generate()->value],
+            ['owner_id' => CanonicalIdentifier::generate()->value], CarbonImmutable::now(), 'success',
+            'account-1', "corr\n1", null, null, $actor, 'reject control character reference',
+        );
+    }
+
     private function contract(): NotificationEventDefinitionContract
     {
         return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main', 'organization'], [
