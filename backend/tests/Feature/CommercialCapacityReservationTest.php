@@ -105,6 +105,39 @@ final class CommercialCapacityReservationTest extends TestCase implements Author
 
         self::assertNotSame('', $allocation);
         self::assertSame('reserved', DB::table('capacity_allocations')->where('id', $allocation)->value('state'));
+
+        try {
+            $reservation->reserve($subscription, '', 'organization:capacity-1', $attempt->value, 60);
+            self::fail('An empty capacity reference was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Commercial capacity binding is unavailable.', $exception->getMessage());
+        }
+
+        try {
+            $reservation->reserve($subscription, 'capacity.users', 'organization:other', $attempt->value, 60);
+            self::fail('A mismatched capacity subject was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Commercial capacity subscription binding is unavailable.', $exception->getMessage());
+        }
+
+        DB::table('commercial_subscriptions')->where('id', $subscription->value)->update([
+            'effective_until' => now()->subMinute(),
+        ]);
+        try {
+            $reservation->reserve($subscription, 'capacity.users', 'organization:capacity-1', $attempt->value, 60);
+            self::fail('An expired commercial subscription reserved capacity.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Commercial subscription term is not currently valid.', $exception->getMessage());
+        }
+    }
+
+    public function test_reservation_rejects_an_empty_subject_without_database_access(): void
+    {
+        $this->expectExceptionMessage('Commercial capacity binding is unavailable.');
+
+        (new CommercialCapacityReservation(new CapacityReservation))->reserve(
+            CanonicalIdentifier::generate(), 'capacity.users', '', CanonicalIdentifier::generate()->value, 60,
+        );
     }
 
     public function test_suspended_subscription_and_unlisted_capacity_are_rejected(): void
