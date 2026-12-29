@@ -172,7 +172,11 @@ final readonly class NotificationEventOccurrenceStore
             return false;
         }
 
-        return (int) ($existing->definition_revision ?? 0) === $after['definition_revision']
+        return ($existing->definition_id ?? null) === $after['definition_id']
+            && ($existing->code ?? null) === $after['code']
+            && ($existing->source ?? null) === $after['source']
+            && ($existing->producer ?? null) === $after['producer']
+            && (int) ($existing->definition_revision ?? 0) === $after['definition_revision']
             && ($existing->purpose ?? null) === $after['purpose']
             && ($existing->context ?? null) === $context && ($existing->payload ?? null) === $payload
             && $existingTime->equalTo($requestedTime)

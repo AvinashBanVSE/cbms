@@ -190,6 +190,35 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
         }
     }
 
+    public function test_occurrence_replay_rejects_a_different_event_definition_with_the_same_payload(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $event = $catalogue->register('account.owner.created', 'Owner created', 'Owner creation event',
+            $this->contract(), $actor, 'register owner created event');
+        $otherEvent = $catalogue->register('account.owner.updated', 'Owner updated', 'Owner update event',
+            $this->contract(), $actor, 'register owner updated event');
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'owner created event reviewed'], $actor, 'activate owner created event');
+        $catalogue->transition($otherEvent, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'owner updated event reviewed'], $actor, 'activate owner updated event');
+
+        $occurrences = new NotificationEventOccurrenceStore($this);
+        $occurrence = CanonicalIdentifier::generate();
+        $when = CarbonImmutable::parse('2027-01-03T10:00:00+00:00');
+        $context = ['type' => 'main', 'reference' => CanonicalIdentifier::generate()->value];
+        $payload = ['owner_id' => CanonicalIdentifier::generate()->value, 'account_name' => 'Example'];
+        $occurrences->recordCommitted($occurrence, $event, 2, 'account.security', $context, $payload,
+            $when, 'success', 'account-1', 'corr-1', null, 'operation-1', $actor,
+            'record owner created occurrence');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Notification event occurrence identity conflicts with its payload.');
+        $occurrences->recordCommitted($occurrence, $otherEvent, 2, 'account.security', $context, $payload,
+            $when, 'success', 'account-1', 'corr-1', null, 'operation-1', $actor,
+            'reject owner updated replay on owner created occurrence');
+    }
+
     private function contract(): NotificationEventDefinitionContract
     {
         return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main', 'organization'], [
