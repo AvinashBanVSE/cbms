@@ -29,6 +29,52 @@ final class NotificationDeliveryLedgerTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_delivery_materialization_rejects_invalid_reference_identifier_key_and_reason_values(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $cases = [
+            ['recipient-reference', 'Invalid Purpose', 'email', 'valid-key', 'valid reason',
+                'Notification delivery purpose is unavailable.'],
+            [' recipient-reference', 'account.security', 'email', 'valid-key-2', 'valid reason',
+                'Notification delivery recipient is unavailable.'],
+            ['recipient-reference', 'account.security', 'email', '#invalid-key', 'valid reason',
+                'Notification delivery idempotency key is unavailable.'],
+            ['recipient-reference', 'account.security', 'email', 'valid-key-3', ' invalid reason',
+                'Notification delivery operation reason is invalid.'],
+        ];
+
+        foreach ($cases as [$recipient, $purpose, $channel, $key, $reason, $message]) {
+            try {
+                DB::transaction(function () use ($ledger, $delivery, $actor, $recipient, $purpose, $channel, $key, $reason): void {
+                    $ledger->materializePending($delivery, null, null, $recipient, $purpose, $channel,
+                        $key, CarbonImmutable::now()->addHour(), $actor, $reason);
+                });
+                self::fail('Invalid notification delivery input was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame($message, $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_delivery_identity_cannot_be_reused_with_a_different_idempotency_key(): void
+    {
+        $ledger = new NotificationDeliveryLedger;
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectExceptionMessage('Notification delivery identity already exists.');
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'identity-reuse-key-1', CarbonImmutable::now()->addHour(), $actor,
+                'materialize identity reuse delivery');
+            $ledger->materializePending($delivery, null, null, 'recipient-reference',
+                'account.security', 'email', 'identity-reuse-key-2', CarbonImmutable::now()->addHour(), $actor,
+                'reject identity reuse delivery');
+        });
+    }
+
     public function test_provider_dispatch_and_evidence_snapshots_preserve_exact_non_secret_bindings(): void
     {
         $ledger = new NotificationDeliveryLedger;
