@@ -186,6 +186,7 @@ final class NotificationDeliveryLedger
             'route_reference' => $route?->route->value, 'route_version' => $route?->routeVersion,
             'connection_reference' => $route?->connectionId?->value,
             'connection_version' => $route?->connectionVersion,
+            'credential_reference' => $route?->credentialReference,
             'credential_generation' => $route?->credentialGeneration,
             'sender_identity_reference' => $route?->senderIdentityReference,
             'idempotency_key' => $idempotency, 'attempt_reference' => 'notification-attempt.'.$attempt->value,
