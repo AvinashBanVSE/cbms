@@ -335,6 +335,26 @@ final class NotificationDeliveryLedgerTest extends TestCase
         });
     }
 
+    public function test_generic_delivery_transition_cannot_requeue_an_active_attempt(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $delivery, $actor): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'active-attempt-requeue-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize active attempt requeue delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim active attempt requeue delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor, 'prepare active attempt requeue attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin active attempt requeue attempt');
+            $ledger->transitionDelivery($delivery, 2, NotificationDeliveryState::Pending,
+                $actor, 'reject generic active attempt requeue');
+        });
+    }
+
     public function test_confirmed_evidence_reconciles_the_attempt_and_delivery_without_blind_retry(): void
     {
         $ledger = new NotificationDeliveryLedger();

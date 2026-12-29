@@ -140,6 +140,11 @@ final class NotificationDeliveryLedger
                 || CarbonImmutable::parse((string) $row->valid_until)->greaterThan(CarbonImmutable::now()))) {
             throw new InvalidArgumentException('Notification delivery has not reached its validity boundary.');
         }
+        if ($next === NotificationDeliveryState::Pending
+            && in_array($row->state, [NotificationDeliveryState::Processing->value,
+                NotificationDeliveryState::AwaitingEvidence->value], true)) {
+            throw new InvalidArgumentException('Notification delivery retry requires a controlled definite-outcome path.');
+        }
         if (in_array($next, [NotificationDeliveryState::Completed, NotificationDeliveryState::Failed], true)) {
             $this->requireTerminalDeliveryEvidence((string) $row->id, $next);
         }
