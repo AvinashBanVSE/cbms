@@ -9,6 +9,7 @@ use App\Application\Execution\CanonicalIngress;
 use App\Application\Execution\DomainTransactionBoundary;
 use App\Application\Execution\EventRegistry;
 use App\Application\Execution\ExecutionTransaction;
+use App\Application\Installation\DatabaseInstallationOwnerCredentialMaterialProvider;
 use App\Application\Installation\HmacDeploymentSecretVerifier;
 use App\Application\Installation\InstallationFinalizationAdmission;
 use App\Application\Installation\InstallationInput;
@@ -790,5 +791,101 @@ final class ProtectedInstallationFinalizationAdmissionTest extends TestCase
             intdiv(CarbonImmutable::now()->getTimestamp(), 30) + 1,
             CarbonImmutable::now()->subSecond(),
         );
+    }
+
+    public function test_database_credential_material_provider_reads_complete_bound_owner_setup(): void
+    {
+        [$plan] = $this->stagedPlan();
+        $passwordHash = password_hash('Isolated-Owner-Password-42!', PASSWORD_ARGON2ID);
+        $seedCiphertext = Crypt::encryptString(random_bytes(20));
+        $this->insertCredentialSetup($plan, [
+            'password_ciphertext' => Crypt::encryptString($passwordHash),
+            'password_established_at' => now()->subSecond(),
+            'seed_ciphertext' => $seedCiphertext,
+            'verified_step' => intdiv(CarbonImmutable::now()->getTimestamp(), 30),
+            'totp_enrolled_at' => now()->subSecond(),
+        ]);
+        $admittedAt = CarbonImmutable::now()->subSecond();
+        $admission = new InstallationFinalizationAdmission(
+            $plan->target,
+            $plan->secretId,
+            $plan->generation,
+            $plan->inputFingerprint,
+            hash('sha256', 'confirm'),
+            $admittedAt,
+        );
+
+        $material = (new DatabaseInstallationOwnerCredentialMaterialProvider)->material($plan, $admission);
+
+        self::assertSame($plan->target->value, $material->target->value);
+        self::assertSame($plan->generation, $material->generation);
+        self::assertSame($plan->accountSubject->value, $material->account->value);
+        self::assertSame($passwordHash, $material->passwordHash);
+        self::assertSame($seedCiphertext, $material->encryptedTotpSecret);
+        self::assertSame($admission->generation, $material->generation);
+    }
+
+    public function test_database_credential_material_provider_rejects_incomplete_owner_setup(): void
+    {
+        [$plan] = $this->stagedPlan();
+        $this->insertCredentialSetup($plan, [
+            'password_ciphertext' => null,
+            'password_established_at' => null,
+            'seed_ciphertext' => null,
+            'verified_step' => null,
+            'totp_enrolled_at' => null,
+        ]);
+        $admission = $this->credentialAdmission($plan);
+
+        $this->expectExceptionMessage('Protected credential setup is incomplete.');
+        (new DatabaseInstallationOwnerCredentialMaterialProvider)->material($plan, $admission);
+    }
+
+    public function test_database_credential_material_provider_rejects_wrong_admission_binding(): void
+    {
+        [$plan] = $this->stagedPlan();
+        $admission = new InstallationFinalizationAdmission(
+            CanonicalIdentifier::generate(),
+            $plan->secretId,
+            $plan->generation,
+            $plan->inputFingerprint,
+            hash('sha256', 'confirm'),
+            CarbonImmutable::now()->subSecond(),
+        );
+
+        $this->expectExceptionMessage('Protected credential material binding is unavailable.');
+        (new DatabaseInstallationOwnerCredentialMaterialProvider)->material($plan, $admission);
+    }
+
+    private function credentialAdmission(InstallationStagingPlan $plan): InstallationFinalizationAdmission
+    {
+        return new InstallationFinalizationAdmission(
+            $plan->target,
+            $plan->secretId,
+            $plan->generation,
+            $plan->inputFingerprint,
+            hash('sha256', 'confirm'),
+            CarbonImmutable::now()->subSecond(),
+        );
+    }
+
+    /** @param array<string,mixed> $overrides */
+    private function insertCredentialSetup(InstallationStagingPlan $plan, array $overrides = []): void
+    {
+        $now = now()->subSecond();
+        DB::table('installation_owner_setups')->insert(array_replace([
+            'id' => CanonicalIdentifier::generate()->value,
+            'target_id' => $plan->target->value,
+            'secret_id' => $plan->secretId,
+            'generation' => $plan->generation,
+            'account_id' => $plan->accountSubject->value,
+            'fingerprint' => $plan->inputFingerprint,
+            'mode' => $plan->credentialMode,
+            'email_verified_at' => $now,
+            'temporary_verified_at' => $now,
+            'otp_verified_at' => $now,
+            'expires_at' => now()->addMinutes(5),
+            'created_at' => $now,
+        ], $overrides));
     }
 }
