@@ -31,16 +31,11 @@ final class ProviderRouteSelectorTest extends TestCase
     public function test_selects_lowest_priority_for_exact_channel_purpose_and_context(): void
     {
         $context = CanonicalIdentifier::generate();
-        $selected = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
-            'security.recovery_notice', 'customer', $context, 2);
-        $higherPriorityNumber = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
-            'security.recovery_notice', 'customer', $context, 8);
-        $unrelatedPurpose = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
-            'ordinary.notification', 'customer', $context, 1);
-        $unrelatedContext = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
-            'security.recovery_notice', 'customer', CanonicalIdentifier::generate(), 1);
-        $unrelatedChannel = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Sms,
-            'security.recovery_notice', 'customer', $context, 1);
+        $selected = $this->candidate('security.recovery_notice', 'customer', $context, 2);
+        $higherPriorityNumber = $this->candidate('security.recovery_notice', 'customer', $context, 8);
+        $unrelatedPurpose = $this->candidate('ordinary.notification', 'customer', $context, 1);
+        $unrelatedContext = $this->candidate('security.recovery_notice', 'customer', CanonicalIdentifier::generate(), 1);
+        $unrelatedChannel = $this->candidate('security.recovery_notice', 'customer', $context, 1, ProviderChannel::Sms);
 
         $actual = (new ProviderRouteSelector)->select([$higherPriorityNumber, $unrelatedPurpose,
             $unrelatedContext, $unrelatedChannel, $selected], ProviderChannel::Email,
@@ -52,10 +47,8 @@ final class ProviderRouteSelectorTest extends TestCase
     public function test_rejects_missing_or_ambiguous_exact_context_route(): void
     {
         $context = CanonicalIdentifier::generate();
-        $route = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
-            'security.recovery_notice', 'customer', $context, 1);
-        $samePriority = new ProviderRouteSelectionCandidate(CanonicalIdentifier::generate(), ProviderChannel::Email,
-            'security.recovery_notice', 'customer', $context, 1);
+        $route = $this->candidate('security.recovery_notice', 'customer', $context, 1);
+        $samePriority = $this->candidate('security.recovery_notice', 'customer', $context, 1);
         $selector = new ProviderRouteSelector;
 
         try {
@@ -129,5 +122,35 @@ final class ProviderRouteSelectorTest extends TestCase
         } catch (InvalidArgumentException) {
             self::assertTrue(true);
         }
+    }
+
+    public function test_rejects_an_exact_context_candidate_without_complete_dispatch_binding(): void
+    {
+        $context = CanonicalIdentifier::generate();
+        $incomplete = new ProviderRouteSelectionCandidate(
+            CanonicalIdentifier::generate(), ProviderChannel::Email,
+            'security.recovery_notice', 'customer', $context, 1,
+        );
+
+        try {
+            (new ProviderRouteSelector)->select([$incomplete], ProviderChannel::Email,
+                'security.recovery_notice', 'customer', $context);
+            self::fail('An incomplete provider route binding was selected for dispatch.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Eligible provider route is unavailable.', $exception->getMessage());
+        }
+    }
+
+    private function candidate(
+        string $purpose,
+        string $contextKind,
+        CanonicalIdentifier $context,
+        int $priority,
+        ProviderChannel $channel = ProviderChannel::Email,
+    ): ProviderRouteSelectionCandidate {
+        return new ProviderRouteSelectionCandidate(
+            CanonicalIdentifier::generate(), $channel, $purpose, $contextKind, $context, $priority,
+            1, CanonicalIdentifier::generate(), 1, 'credential.reference', 1, 'sender.reference',
+        );
     }
 }

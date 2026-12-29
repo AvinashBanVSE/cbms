@@ -28,7 +28,8 @@ final class ProviderRouteSelector
         /** @var list<ProviderRouteSelectionCandidate> $matches */
         $matches = [];
         foreach ($eligible as $candidate) {
-            if (! $candidate instanceof ProviderRouteSelectionCandidate) {
+            if (! $candidate instanceof ProviderRouteSelectionCandidate
+                || ! self::hasCompleteDispatchBinding($candidate)) {
                 throw new InvalidArgumentException('Eligible provider route is unavailable.');
             }
             if ($candidate->channel === $channel && $candidate->purpose === $purpose
@@ -46,5 +47,15 @@ final class ProviderRouteSelector
         }
 
         return $matches[0];
+    }
+
+    private static function hasCompleteDispatchBinding(ProviderRouteSelectionCandidate $candidate): bool
+    {
+        return $candidate->routeVersion !== null
+            && $candidate->connectionId !== null
+            && $candidate->connectionVersion !== null
+            && $candidate->credentialReference !== null
+            && $candidate->credentialGeneration !== null
+            && $candidate->senderIdentityReference !== null;
     }
 }
