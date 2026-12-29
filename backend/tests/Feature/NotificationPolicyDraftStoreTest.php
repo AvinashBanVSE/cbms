@@ -89,6 +89,57 @@ final class NotificationPolicyDraftStoreTest extends TestCase implements Authori
             ->where('id', $created['policy_id']->value)->value('state'));
     }
 
+    public function test_activation_and_effective_selection_fail_closed_until_published_active_evidence_exists(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        [, $configuration] = $this->fixture($actor);
+        $store = new NotificationPolicyDraftStore($this);
+        $created = $store->createDraft($configuration, $actor, 'register policy for lifecycle checks');
+
+        try {
+            $store->transitionPolicy($created['policy_id'], 1, NotificationPolicyState::Active,
+                ['review' => 'activation evidence pending'], $actor, 'attempt policy activation');
+            self::fail('A policy without a published version was activated.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy has no eligible published version.', $exception->getMessage());
+        }
+
+        try {
+            $store->selectEffectiveVersion($created['policy_id'], 1, $created['version_id'], 1, -1, $actor,
+                'reject invalid effective generation');
+            self::fail('An invalid effective generation was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy effective selection is unavailable or stale.', $exception->getMessage());
+        }
+
+        self::assertSame(2, $store->transitionDraftVersion($created['version_id'], 1,
+            NotificationPolicyVersionState::Published, $actor, 'publish policy for active-event check'));
+        try {
+            $store->selectEffectiveVersion($created['policy_id'], 1, $created['version_id'], 2, 0, $actor,
+                'reject inactive effective event');
+            self::fail('A policy version with an inactive event was selected.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy effective event is not Active.', $exception->getMessage());
+        }
+    }
+
+    public function test_discarded_draft_version_cannot_be_edited_or_republished(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        [, $configuration] = $this->fixture($actor);
+        $store = new NotificationPolicyDraftStore($this);
+        $created = $store->createDraft($configuration, $actor, 'register discardable policy');
+
+        self::assertSame(2, $store->transitionDraftVersion($created['version_id'], 1,
+            NotificationPolicyVersionState::Discarded, $actor, 'discard superseded policy'));
+        try {
+            $store->editDraftVersion($created['version_id'], 2, $configuration, $actor, 'edit discarded policy');
+            self::fail('A discarded policy version was edited.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification policy Draft version is unavailable or stale.', $exception->getMessage());
+        }
+    }
+
     /** @return array{0:CanonicalIdentifier,1:NotificationPolicyConfiguration} */
     private function fixture(CanonicalIdentifier $actor): array
     {
