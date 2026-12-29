@@ -75,6 +75,77 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         self::assertSame(2, DB::table('commercial_catalogues')->where('record_type', 'base_plan_family')->count());
     }
 
+    public function test_registration_rejects_invalid_reasons_and_non_initial_versions(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $definition = new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Module,
+            'module.invalid-version',
+            2,
+            [
+                'module_id' => CanonicalIdentifier::generate()->value,
+                'supported_entity_types' => ['organization'],
+                'resources' => ['module.settings'],
+                'actions' => ['read'],
+                'bindings' => [['resource' => 'module.settings', 'action' => 'read']],
+            ],
+        );
+
+        try {
+            $store->registerDraft($definition, $actor, '');
+            self::fail('An empty catalogue registration reason was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('reason', strtolower($exception->getMessage()));
+        }
+
+        try {
+            $store->registerDraft($definition, $actor, 'reject non-initial version');
+            self::fail('A new catalogue version other than one was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('first', strtolower($exception->getMessage()));
+        }
+    }
+
+    public function test_registration_is_idempotent_for_the_same_draft_and_rejects_conflicts(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $definition = new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Module,
+            'module.idempotent',
+            1,
+            [
+                'module_id' => CanonicalIdentifier::generate()->value,
+                'supported_entity_types' => ['organization'],
+                'resources' => ['module.settings'],
+                'actions' => ['read'],
+                'bindings' => [['resource' => 'module.settings', 'action' => 'read']],
+            ],
+        );
+
+        $first = $store->registerDraft($definition, $actor, 'register idempotent module');
+        self::assertSame($first->value, $store->registerDraft($definition, $actor, 'repeat idempotent module')->value);
+
+        try {
+            $store->registerDraft(new CommercialCatalogueDefinition(
+                CommercialCatalogueRecordType::Module,
+                'module.idempotent',
+                1,
+                [
+                    'module_id' => CanonicalIdentifier::generate()->value,
+                    'supported_entity_types' => ['organization'],
+                    'resources' => ['module.other'],
+                    'actions' => ['read'],
+                    'bindings' => [['resource' => 'module.other', 'action' => 'read']],
+                ],
+            ), $actor, 'reject conflicting module definition');
+            self::fail('A conflicting catalogue definition was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('conflicts', strtolower($exception->getMessage()));
+        }
+    }
+
     public function test_creates_a_new_immutable_version_and_allows_only_draft_edits(): void
     {
         $actor = CanonicalIdentifier::generate();
@@ -96,14 +167,75 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
                     'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
                 ]]], $actor, 'create price book version');
 
-        self::assertSame(2, (int) DB::table('commercial_catalogue_versions')->where('id', $second->value)->value('version'));
+        $secondVersion = DB::table('commercial_catalogue_versions')->where('id', $second->value)->value('version');
+        if (is_string($secondVersion)) {
+            $secondVersion = (int) $secondVersion;
+        }
+        self::assertSame(2, $secondVersion);
         self::assertSame(2, $store->editDraftVersion($second, 1, ['product_reference' => 'service-provider.base', 'product_version' => 1,
             'commercial_context_reference' => 'main.portal', 'prices' => [[
                 'price_reference' => 'base.monthly.v2-reviewed', 'currency' => 'INR', 'amount_minor' => 1200,
                 'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
                 'valid_from' => '2028-01-01T00:00:00+00:00', 'valid_until' => '2029-01-01T00:00:00+00:00',
             ]]], $actor, 'revise draft price book'));
-        self::assertSame(1, (int) DB::table('commercial_catalogue_versions')->where('id', $first->value)->value('version'));
+        $firstVersion = DB::table('commercial_catalogue_versions')->where('id', $first->value)->value('version');
+        if (is_string($firstVersion)) {
+            $firstVersion = (int) $firstVersion;
+        }
+        self::assertSame(1, $firstVersion);
+    }
+
+    public function test_version_operations_reject_missing_stale_and_terminal_records(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $definition = [
+            'module_id' => CanonicalIdentifier::generate()->value,
+            'supported_entity_types' => ['organization'],
+            'resources' => ['module.settings'],
+            'actions' => ['read'],
+            'bindings' => [['resource' => 'module.settings', 'action' => 'read']],
+        ];
+
+        try {
+            $store->registerNextDraftVersion(CommercialCatalogueRecordType::Module, 'missing.module', $definition,
+                $actor, 'reject missing catalogue version');
+            self::fail('A version was created for a missing catalogue.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('unavailable', strtolower($exception->getMessage()));
+        }
+
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Module,
+            'module.terminal',
+            1,
+            $definition,
+        ), $actor, 'register terminal module');
+
+        try {
+            $store->editDraftVersion($version, 2, $definition, $actor, 'reject stale edit');
+            self::fail('A stale draft revision was edited.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('unavailable', strtolower($exception->getMessage()));
+        }
+
+        self::assertSame(2, $store->transitionVersion($version, 1, CommercialCatalogueVersionState::Published,
+            $actor, 'publish terminal module'));
+
+        try {
+            $store->editDraftVersion($version, 2, $definition, $actor, 'reject published edit');
+            self::fail('A published catalogue version was edited.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('unavailable', strtolower($exception->getMessage()));
+        }
+
+        try {
+            $store->transitionVersion($version, 2, CommercialCatalogueVersionState::Published,
+                $actor, 'reject repeated publication');
+            self::fail('A published catalogue version transitioned again.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('transition', strtolower($exception->getMessage()));
+        }
     }
 
     public function test_price_book_accepts_versioned_inr_terms_without_selecting_or_charging_them(): void
@@ -228,10 +360,12 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             ['value_type' => 'integer', 'unit' => 'byte', 'context' => 'organization', 'composition' => 'maximum'],
         ), $actor, 'register typed entitlement contract');
 
-        self::assertSame(['value_type' => 'integer', 'unit' => 'byte', 'context' => 'organization', 'composition' => 'maximum'],
-            DB::table('commercial_catalogue_versions')->where('id', $version->value)->value('definition')
-                ? json_decode((string) DB::table('commercial_catalogue_versions')->where('id', $version->value)->value('definition'), true)
-                : null);
+        $storedDefinition = DB::table('commercial_catalogue_versions')->where('id', $version->value)->value('definition');
+        self::assertIsString($storedDefinition);
+        self::assertSame(
+            ['value_type' => 'integer', 'unit' => 'byte', 'context' => 'organization', 'composition' => 'maximum'],
+            json_decode($storedDefinition, true),
+        );
 
         try {
             new CommercialCatalogueDefinition(CommercialCatalogueRecordType::Entitlement, 'storage.bad', 1,
@@ -254,8 +388,9 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
                 'actions' => ['read'], 'bindings' => [['resource' => 'module.settings', 'action' => 'read']],
             ],
         ), $actor, 'register module contract');
-        $catalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
-            ->where('stable_reference', 'module.core')->value('id'));
+        $catalogueId = DB::table('commercial_catalogues')->where('stable_reference', 'module.core')->value('id');
+        self::assertIsString($catalogueId);
+        $catalogue = CanonicalIdentifier::fromString($catalogueId);
 
         try {
             $store->transitionCatalogue($catalogue, CommercialCatalogueRecordState::Active, $actor, 'activate unpublished module');
@@ -342,8 +477,9 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
                 'actions' => ['read'], 'bindings' => [['resource' => 'module.settings', 'action' => 'read']],
             ],
         ), $actor, 'register module before archival');
-        $catalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
-            ->where('stable_reference', 'archived.module')->value('id'));
+        $catalogueId = DB::table('commercial_catalogues')->where('stable_reference', 'archived.module')->value('id');
+        self::assertIsString($catalogueId);
+        $catalogue = CanonicalIdentifier::fromString($catalogueId);
 
         self::assertSame(2, $store->transitionCatalogue($catalogue, CommercialCatalogueRecordState::Archived,
             $actor, 'archive module catalogue'));
@@ -353,6 +489,46 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             self::fail('An archived catalogue version was published.');
         } catch (InvalidArgumentException $exception) {
             self::assertStringContainsString('archived', strtolower($exception->getMessage()));
+        }
+    }
+
+    public function test_catalogue_state_transitions_allow_reactivation_but_not_archived_reactivation(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Module,
+            'stateful.module',
+            1,
+            [
+                'module_id' => CanonicalIdentifier::generate()->value,
+                'supported_entity_types' => ['organization'],
+                'resources' => ['module.settings'],
+                'actions' => ['read'],
+                'bindings' => [['resource' => 'module.settings', 'action' => 'read']],
+            ],
+        ), $actor, 'register stateful module');
+        $catalogueId = DB::table('commercial_catalogues')->where('stable_reference', 'stateful.module')->value('id');
+        self::assertIsString($catalogueId);
+        $catalogue = CanonicalIdentifier::fromString($catalogueId);
+
+        self::assertSame(2, $store->transitionVersion($version, 1, CommercialCatalogueVersionState::Published,
+            $actor, 'publish stateful module'));
+        self::assertSame(2, $store->transitionCatalogue($catalogue, CommercialCatalogueRecordState::Active,
+            $actor, 'activate stateful module'));
+        self::assertSame(3, $store->transitionCatalogue($catalogue, CommercialCatalogueRecordState::Inactive,
+            $actor, 'deactivate stateful module'));
+        self::assertSame(4, $store->transitionCatalogue($catalogue, CommercialCatalogueRecordState::Active,
+            $actor, 'reactivate stateful module'));
+        self::assertSame(5, $store->transitionCatalogue($catalogue, CommercialCatalogueRecordState::Archived,
+            $actor, 'archive stateful module'));
+
+        try {
+            $store->transitionCatalogue($catalogue, CommercialCatalogueRecordState::Active,
+                $actor, 'reject archived reactivation');
+            self::fail('An archived catalogue was reactivated.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertStringContainsString('transition', strtolower($exception->getMessage()));
         }
     }
 }
