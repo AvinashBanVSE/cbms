@@ -415,7 +415,7 @@ final class NotificationDeliveryLedger
             ProviderEmailEvidenceState::ConflictingEvidence => NotificationDeliveryEvidenceType::Conflicting,
         };
         $evidenceReference = 'provider-email-evidence:'.substr(hash('sha256', $result->attemptReference), 0, 32)
-            .':'.$result->state->value.':'.$observedAt->utc()->format('YmdHisv');
+            .':'.$result->state->value.':'.$observedAt->utc()->format('YmdHisu');
         $attempt = CanonicalIdentifier::fromString($attemptId);
         $this->recordEvidence($attempt, $type, $evidenceReference, $result->providerReference,
             $observedAt, $actor, $reason);
