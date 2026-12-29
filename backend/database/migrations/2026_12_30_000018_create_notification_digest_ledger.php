@@ -37,9 +37,11 @@ return new class extends Migration
             $table->string('reason', 500);
             $table->jsonb('snapshot');
             $table->timestampTz('recorded_at', 6);
-            $table->foreign('collection_id')->references('id')
-                ->on('communication_notification_digest_collections')->restrictOnDelete();
-            $table->unique(['collection_id', 'revision']);
+            // Keep these names explicit: PostgreSQL truncates generated names at 63 bytes,
+            // which otherwise makes this foreign key and unique constraint collide.
+            $table->foreign('collection_id', 'comm_notification_digest_history_collection_fk')
+                ->references('id')->on('communication_notification_digest_collections')->restrictOnDelete();
+            $table->unique(['collection_id', 'revision'], 'comm_notification_digest_history_collection_revision_uq');
         });
         Schema::create('communication_notification_digest_items', function (Blueprint $table): void {
             $table->uuid('id')->primary();
