@@ -94,6 +94,9 @@ final class NotificationWorkerClaimCoordinator
             || $intentRow->state !== NotificationIntentState::Processing->value
             || (int) $occurrenceRow->revision !== $expectedOccurrenceRevision
             || (int) $intentRow->revision !== $expectedIntentRevision
+            || ! is_string($occurrenceRow->claimed_by ?? null)
+            || ! is_string($intentRow->claimed_by ?? null)
+            || $occurrenceRow->claimed_by !== $intentRow->claimed_by
             || $occurrenceRow->claimed_until === null || $intentRow->claimed_until === null
             || CarbonImmutable::parse((string) $occurrenceRow->claimed_until)->greaterThan(CarbonImmutable::now())
             || CarbonImmutable::parse((string) $intentRow->claimed_until)->greaterThan(CarbonImmutable::now())) {

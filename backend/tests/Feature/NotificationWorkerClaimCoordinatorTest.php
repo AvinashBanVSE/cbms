@@ -149,6 +149,45 @@ final class NotificationWorkerClaimCoordinatorTest extends TestCase
         });
     }
 
+    public function test_expired_claim_recovery_rejects_different_workers_for_the_pair(): void
+    {
+        $coordinator = new NotificationWorkerClaimCoordinator(new NotificationTimingLedger(), new NotificationDeliveryLedger());
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $occurrenceWorker = CanonicalIdentifier::generate();
+        $intentWorker = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use (
+            $coordinator, $occurrence, $intent, $policy, $occurrenceWorker, $intentWorker, $actor,
+        ): void {
+            DB::table('communication_notification_schedule_occurrences')->insert([
+                'id' => $occurrence->value, 'policy_version_id' => $policy->value,
+                'idempotency_key' => 'coordinator-mismatched-worker-schedule-key',
+                'scheduled_for' => CarbonImmutable::now()->subMinute(),
+                'eligible_from' => CarbonImmutable::now()->subMinute(),
+                'valid_until' => CarbonImmutable::now()->addHour(), 'state' => 'processing', 'revision' => 2,
+                'claimed_by' => $occurrenceWorker->value, 'claimed_until' => CarbonImmutable::now()->subMinute(),
+                'actor_reference' => $occurrenceWorker->value, 'reason' => 'mismatched occurrence worker',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('communication_notification_intents')->insert([
+                'id' => $intent->value, 'occurrence_id' => $occurrence->value,
+                'policy_version_id' => $policy->value, 'purpose' => 'account.security',
+                'idempotency_key' => 'coordinator-mismatched-worker-intent-key', 'state' => 'processing', 'revision' => 2,
+                'claimed_by' => $intentWorker->value, 'claimed_until' => CarbonImmutable::now()->subMinute(),
+                'actor_reference' => $intentWorker->value, 'reason' => 'mismatched intent worker',
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $coordinator->releaseExpiredOccurrenceAndIntent(
+                $occurrence, 2, $intent, 2, $actor, 'reject mismatched notification workers',
+            );
+        });
+    }
+
     public function test_expire_pending_occurrence_and_intent_together_at_validity_boundary(): void
     {
         $timing = new NotificationTimingLedger();
