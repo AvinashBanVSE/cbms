@@ -12,6 +12,8 @@ use App\Application\Communication\NotificationDeliveryEvidenceType;
 use App\Application\Communication\NotificationIntentState;
 use App\Application\Communication\NotificationTimingLedger;
 use App\Application\Communication\ProviderChannel;
+use App\Application\Communication\ProviderEmailEvidenceResult;
+use App\Application\Communication\ProviderEmailEvidenceState;
 use App\Application\Communication\ProviderRouteSelectionCandidate;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -756,6 +758,44 @@ final class NotificationDeliveryLedgerTest extends TestCase
                 'prepare immutable route binding', $route);
             DB::table('communication_notification_delivery_attempts')->where('id', $attempt->value)
                 ->update(['credential_reference' => 'credential.replaced']);
+        });
+    }
+
+    public function test_provider_email_evidence_binds_to_exact_attempt_and_replays_idempotently(): void
+    {
+        $ledger = new NotificationDeliveryLedger();
+        $delivery = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $observedAt = CarbonImmutable::now();
+
+        DB::transaction(function () use ($ledger, $delivery, $actor, $observedAt): void {
+            $ledger->materializePending($delivery, null, null, 'recipient-reference', 'account.security',
+                'email', 'provider-email-evidence-key', CarbonImmutable::now()->addHour(), $actor,
+                'materialize provider evidence delivery');
+            $ledger->claimPending($delivery, $actor, CarbonImmutable::now()->addMinute(),
+                'claim provider evidence delivery');
+            $attempt = $ledger->prepareAttempt($delivery, 2, $actor,
+                'prepare provider evidence attempt');
+            $ledger->beginAttempt($attempt, 1, $actor, 'begin provider evidence attempt');
+            $result = new ProviderEmailEvidenceResult(
+                'notification-attempt.'.$attempt->value,
+                ProviderEmailEvidenceState::ConfirmedDelivered,
+                'provider-delivery-reference',
+            );
+
+            self::assertSame($attempt->value, $ledger->recordProviderEmailEvidence(
+                $result, $observedAt, $actor, 'record provider email evidence')->value);
+            $ledger->recordProviderEmailEvidence($result, $observedAt, $actor,
+                'replay provider email evidence');
+
+            self::assertSame(1, DB::table('communication_notification_delivery_evidence')
+                ->where('attempt_id', $attempt->value)->count());
+            self::assertSame(NotificationDeliveryEvidenceType::ConfirmedDelivered->value,
+                DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->value)
+                    ->value('evidence_type'));
+            self::assertSame('provider-delivery-reference',
+                DB::table('communication_notification_delivery_evidence')->where('attempt_id', $attempt->value)
+                    ->value('provider_reference'));
         });
     }
 

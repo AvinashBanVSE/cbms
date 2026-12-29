@@ -394,6 +394,35 @@ final class NotificationDeliveryLedger
         ]);
     }
 
+    /** Bind a bounded provider-email evidence result to its exact persisted Attempt without dispatch capability. */
+    public function recordProviderEmailEvidence(
+        ProviderEmailEvidenceResult $result,
+        CarbonImmutable $observedAt,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        $this->requireTransaction();
+        $attemptId = DB::table('communication_notification_delivery_attempts')
+            ->where('attempt_reference', $result->attemptReference)->value('id');
+        if (! is_string($attemptId)) {
+            throw new InvalidArgumentException('Notification provider evidence attempt is unavailable.');
+        }
+
+        $type = match ($result->state) {
+            ProviderEmailEvidenceState::ConfirmedDelivered => NotificationDeliveryEvidenceType::ConfirmedDelivered,
+            ProviderEmailEvidenceState::ConfirmedNonDelivery => NotificationDeliveryEvidenceType::ConfirmedNonDelivery,
+            ProviderEmailEvidenceState::OutcomeUnknown => NotificationDeliveryEvidenceType::OutcomeUnknown,
+            ProviderEmailEvidenceState::ConflictingEvidence => NotificationDeliveryEvidenceType::Conflicting,
+        };
+        $evidenceReference = 'provider-email-evidence:'.substr(hash('sha256', $result->attemptReference), 0, 32)
+            .':'.$result->state->value.':'.$observedAt->utc()->format('YmdHisv');
+        $attempt = CanonicalIdentifier::fromString($attemptId);
+        $this->recordEvidence($attempt, $type, $evidenceReference, $result->providerReference,
+            $observedAt, $actor, $reason);
+
+        return $attempt;
+    }
+
     /** @return array{attempt_revision:int,delivery_revision:int} */
     public function reconcileAttemptEvidence(
         CanonicalIdentifier $attempt,
