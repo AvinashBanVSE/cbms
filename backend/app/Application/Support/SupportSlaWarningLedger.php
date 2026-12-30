@@ -59,7 +59,22 @@ final readonly class SupportSlaWarningLedger
                 throw new InvalidArgumentException('Support SLA calendar timezone is unavailable.');
             }
             $reachedAt = CarbonImmutable::parse($row->event_at)->utc();
+            if (! is_string($policyRow->effective_from ?? null)
+                || ($policyRow->effective_until !== null && ! is_string($policyRow->effective_until))) {
+                throw new InvalidArgumentException('Support SLA policy effective window is unavailable.');
+            }
+            $effectiveFrom = CarbonImmutable::parse($policyRow->effective_from)->utc();
+            $effectiveUntil = $policyRow->effective_until === null
+                ? null : CarbonImmutable::parse($policyRow->effective_until)->utc();
+            if ($reachedAt->lessThan($effectiveFrom)
+                || ($effectiveUntil !== null && $reachedAt->greaterThanOrEqualTo($effectiveUntil))) {
+                throw new InvalidArgumentException('Support SLA policy version is not effective at measurement time.');
+            }
             $elapsed = (int) $row->elapsed_seconds;
+            $isBreached = $policy->isBreached($elapsed);
+            if (($row->outcome === SupportSlaMeasurementOutcome::Breached->value) !== $isBreached) {
+                throw new InvalidArgumentException('Support SLA measurement outcome conflicts with its policy target.');
+            }
             $warnings = [];
             foreach ($policy->reachedThresholds($elapsed) as $threshold) {
                 $idempotencyKey = 'support_sla_warning_'.hash('sha256', implode('|', [
