@@ -314,6 +314,52 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         self::assertSame('support.ticket.agent_reply', DB::table('communication_event_occurrences')->value('code'));
     }
 
+    public function test_revoked_reply_participant_fences_queued_notification_projection(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $participant = CanonicalIdentifier::generate();
+        $message = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger;
+        $participants = new SupportParticipantLedger;
+        $messages = new SupportConversationLedger;
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.agent_reply'];
+        $event = $catalogue->register(
+            'support.ticket.agent_reply', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register revoked agent reply event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'revoked agent reply event contract reviewed'], $actor,
+            'activate revoked agent reply event');
+
+        DB::transaction(function () use (
+            $tickets, $participants, $messages, $ticket, $participant, $message, $actor,
+        ): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-005B', 'service_request', 'Revoked reply event', 'Revoked reply event details.',
+                'requester-event-5b', 'account-event-5b', 'scope-event-5b', 'entity-event-5b',
+                'provider-event-5b', 'provider-event-5b', 'support-event-ticket-5b', $actor,
+                'materialize revoked reply event ticket',
+            );
+            $participants->add(
+                $participant, $ticket, 'agent-event-5b', 'provider_agent', 'provider-event-5b',
+                'support.conversation', 'normal', 'support-participant-key-5b', $actor,
+                'grant revocable agent reply participant',
+            );
+            $messages->append(
+                $message, $ticket, 1, 'MSG-EVENT-005B', SupportConversationProjection::CustomerReply,
+                'scope-event-5b', null, $participant, 'Revoked agent reply body.', 'support-event-message-5b',
+                $actor, 'append revocable agent reply', $participant, 'provider_agent',
+            );
+            $participants->revoke($participant, 1, $actor, 'revoke agent reply participant');
+        });
+
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertNull($projector->projectConversationMessage($message, $actor, 'project revoked agent reply'));
+        self::assertSame(0, DB::table('communication_event_occurrences')->count());
+    }
+
     public function test_major_incident_history_projects_sanitized_updates_idempotently(): void
     {
         $actor = CanonicalIdentifier::generate();

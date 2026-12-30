@@ -176,11 +176,15 @@ final readonly class SupportNotificationEventOccurrenceProjector
                     throw new InvalidArgumentException('Support conversation notification author is unavailable.');
                 }
                 $participant = DB::table('support_ticket_participants')->where('id', $row->author_participant_id)
-                    ->lockForUpdate()->first(['id', 'ticket_id', 'participant_role']);
+                    ->lockForUpdate()->first(['id', 'ticket_id', 'participant_role', 'purpose', 'revoked_at']);
                 if ($participant === null || $participant->id !== $row->author_participant_id
                     || $participant->ticket_id !== $row->ticket_id
                     || $participant->participant_role !== $row->author_participant_role) {
                     throw new InvalidArgumentException('Support conversation notification author binding is unavailable.');
+                }
+                // A revoked or repurposed participant cannot authorize a queued notification.
+                if ($participant->purpose !== 'support.conversation' || $participant->revoked_at !== null) {
+                    return null;
                 }
                 $event = SupportConversationAuthorRole::fromParticipantRole($row->author_participant_role)
                     ->notificationEvent();
