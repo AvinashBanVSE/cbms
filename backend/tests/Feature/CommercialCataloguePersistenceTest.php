@@ -108,6 +108,48 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
                 ->where('stable_reference', 'provider.family')->value('id'))->count());
     }
 
+    public function test_module_identity_cannot_change_across_draft_versions_or_edits(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $moduleId = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Module, 'module.identity', 1,
+            ['module_id' => $moduleId->value, 'supported_entity_types' => ['organization'],
+                'resources' => ['module.settings'], 'actions' => ['read'],
+                'bindings' => [['resource' => 'module.settings', 'action' => 'read']]],
+        ), $actor, 'register immutable module identity');
+        $replacementModuleId = CanonicalIdentifier::generate();
+
+        foreach ([
+            fn (): mixed => $store->registerNextDraftVersion(
+                CommercialCatalogueRecordType::Module, 'module.identity', ['module_id' => $replacementModuleId->value,
+                    'supported_entity_types' => ['organization'], 'resources' => ['module.settings'],
+                    'actions' => ['read'], 'bindings' => [['resource' => 'module.settings', 'action' => 'read']]],
+                $actor, 'reject changed module version identity',
+            ),
+            fn (): mixed => $store->editDraftVersion($version, 1, ['module_id' => $replacementModuleId->value,
+                'supported_entity_types' => ['organization'], 'resources' => ['module.settings'],
+                'actions' => ['read'], 'bindings' => [['resource' => 'module.settings', 'action' => 'read']]],
+                $actor, 'reject changed module draft identity'),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('A commercial module identity changed across a draft operation.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Commercial module identity cannot change.', $exception->getMessage());
+            }
+        }
+
+        $storedDefinition = DB::table('commercial_catalogue_versions')->where('id', $version->value)->value('definition');
+        self::assertIsString($storedDefinition);
+        $decodedDefinition = json_decode($storedDefinition, true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($decodedDefinition);
+        self::assertSame($moduleId->value, $decodedDefinition['module_id'] ?? null);
+        self::assertSame(1, DB::table('commercial_catalogue_versions')->where('catalogue_id',
+            DB::table('commercial_catalogues')->where('stable_reference', 'module.identity')->value('id'))->count());
+    }
+
     public function test_registration_rejects_invalid_reasons_and_non_initial_versions(): void
     {
         $actor = CanonicalIdentifier::generate();

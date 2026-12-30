@@ -92,7 +92,7 @@ final class CommercialCatalogueDefinitionStore
             if ($latestVersion === null) {
                 throw new InvalidArgumentException('Commercial catalogue version is unavailable.');
             }
-            $this->assertStableFamilyIdentity($recordType, $this->decode(
+            $this->assertStableDefinitionIdentity($recordType, $this->decode(
                 $this->stringValue($this->rowValue($latestVersion, 'definition'), 'Commercial catalogue definition'),
             ), $contract->definition);
             $id = CanonicalIdentifier::generate();
@@ -147,7 +147,7 @@ final class CommercialCatalogueDefinitionStore
                     'Commercial catalogue record type')),
                 $catalogueReference, $rowVersion, $definition,
             );
-            $this->assertStableFamilyIdentity($contract->recordType, $this->decode($rowDefinition), $contract->definition);
+            $this->assertStableDefinitionIdentity($contract->recordType, $this->decode($rowDefinition), $contract->definition);
             $next = $expectedRevision + 1;
             $after = $this->versionSnapshot($catalogueId, $rowId, $contract, CommercialCatalogueVersionState::Draft, $next);
             $before = $this->decodeSnapshot($rowDefinition, $row);
@@ -344,18 +344,24 @@ final class CommercialCatalogueDefinitionStore
     /** @param array<string,mixed> $current
      * @param  array<string,mixed>  $candidate
      */
-    private function assertStableFamilyIdentity(
+    private function assertStableDefinitionIdentity(
         CommercialCatalogueRecordType $recordType,
         array $current,
         array $candidate,
     ): void {
-        if ($recordType !== CommercialCatalogueRecordType::BasePlanFamily) {
-            return;
+        if ($recordType === CommercialCatalogueRecordType::BasePlanFamily) {
+            $currentFamily = CommercialBasePlanFamilyDefinition::fromArray($current)->family;
+            $candidateFamily = CommercialBasePlanFamilyDefinition::fromArray($candidate)->family;
+            if ($currentFamily !== $candidateFamily) {
+                throw new InvalidArgumentException('Commercial base-plan family identity cannot change.');
+            }
         }
-        $currentFamily = CommercialBasePlanFamilyDefinition::fromArray($current)->family;
-        $candidateFamily = CommercialBasePlanFamilyDefinition::fromArray($candidate)->family;
-        if ($currentFamily !== $candidateFamily) {
-            throw new InvalidArgumentException('Commercial base-plan family identity cannot change.');
+        if ($recordType === CommercialCatalogueRecordType::Module) {
+            $currentModule = CommercialModuleDefinition::fromArray($current)->moduleId->value;
+            $candidateModule = CommercialModuleDefinition::fromArray($candidate)->moduleId->value;
+            if ($currentModule !== $candidateModule) {
+                throw new InvalidArgumentException('Commercial module identity cannot change.');
+            }
         }
     }
 
