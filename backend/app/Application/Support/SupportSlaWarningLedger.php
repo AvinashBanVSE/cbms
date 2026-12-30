@@ -83,7 +83,11 @@ final readonly class SupportSlaWarningLedger
                 ]));
                 $existing = DB::table('support_ticket_sla_warnings')
                     ->where('ticket_id', $row->ticket_id)->where('cycle_reference', $row->cycle_reference)
-                    ->where('threshold', $threshold)->lockForUpdate()->first(['id']);
+                    ->where('threshold', $threshold)->lockForUpdate()->first([
+                        'id', 'ticket_revision', 'cycle_type', 'policy_reference', 'policy_version',
+                        'calendar_reference', 'calendar_version', 'calendar_timezone', 'threshold',
+                        'target_seconds', 'idempotency_key',
+                    ]);
                 if ($existing !== null) {
                     if (! $this->sameWarningIdentity(
                         $existing, (int) $row->ticket_revision, (string) $row->cycle_type,
