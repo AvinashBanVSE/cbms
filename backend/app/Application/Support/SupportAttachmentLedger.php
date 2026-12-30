@@ -14,6 +14,10 @@ use JsonException;
 /** Persists quarantined attachment metadata and lifecycle; it has no storage or download capability. */
 final readonly class SupportAttachmentLedger
 {
+    private const MAX_ATTACHMENTS_PER_TICKET = 10;
+
+    private const MAX_BYTES_PER_ATTACHMENT = 10485760;
+
     public function __construct(private SupportAttachmentLifecycle $lifecycle = new SupportAttachmentLifecycle) {}
 
     public function materializePendingValidation(
@@ -33,12 +37,13 @@ final readonly class SupportAttachmentLedger
         if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_.:-]{2,79}$/D', $attachmentReference) !== 1
             || $declaredContentType === '' || trim($declaredContentType) !== $declaredContentType
             || mb_strlen($declaredContentType) > 150 || preg_match('/[\r\n\x00]/', $declaredContentType)
-            || $byteSize < 1 || $byteSize > 10485760) {
+            || $byteSize < 1 || $byteSize > self::MAX_BYTES_PER_ATTACHMENT) {
             throw new InvalidArgumentException('Support attachment metadata is unavailable.');
         }
         ObjectStorageFileName::fromString($filename);
-        if (! DB::table('support_tickets')->where('id', $ticket->value)->exists()) {
-            throw new InvalidArgumentException('Support attachment ticket binding is unavailable.');
+        $ticketRow = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()->first();
+        if ($ticketRow === null) {
+            throw new InvalidArgumentException('Support attachment requires an eligible support ticket.');
         }
         if ($storageReference !== null) {
             $this->requireReference($storageReference, 255, 'Support attachment storage reference is unavailable.');
@@ -56,6 +61,19 @@ final readonly class SupportAttachmentLedger
             }
 
             return;
+        }
+        if (! in_array(DatabaseRow::string($ticketRow, 'state'), [
+            SupportTicketState::Submitted->value,
+            SupportTicketState::InProgress->value,
+            SupportTicketState::AwaitingCustomer->value,
+            SupportTicketState::AwaitingExternal->value,
+            SupportTicketState::Resolved->value,
+        ], true)) {
+            throw new InvalidArgumentException('Support attachment requires an eligible support ticket.');
+        }
+        if (DB::table('support_ticket_attachments')->where('ticket_id', $ticket->value)->count()
+            >= self::MAX_ATTACHMENTS_PER_TICKET) {
+            throw new InvalidArgumentException('Support ticket attachment limit is unavailable.');
         }
         if (DB::table('support_ticket_attachments')->where('id', $attachment->value)->exists()
             || DB::table('support_ticket_attachments')->where('attachment_reference', $attachmentReference)->exists()) {

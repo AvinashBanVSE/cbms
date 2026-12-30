@@ -14,6 +14,8 @@ use InvalidArgumentException;
 /** Persists scanner-backed attachment observations without exposing content or enabling downloads. */
 final readonly class SupportAttachmentValidationEvidenceLedger
 {
+    private const MAX_BYTES_PER_ATTACHMENT = 10485760;
+
     public function record(
         CanonicalIdentifier $evidence,
         CanonicalIdentifier $attachment,
@@ -31,7 +33,7 @@ final readonly class SupportAttachmentValidationEvidenceLedger
         string $reason,
     ): CanonicalIdentifier {
         $this->requireTransaction();
-        if ($attachmentRevision < 1 || $actualByteSize < 1 || $actualByteSize > 10485760) {
+        if ($attachmentRevision < 1 || $actualByteSize < 1 || $actualByteSize > self::MAX_BYTES_PER_ATTACHMENT) {
             throw new InvalidArgumentException('Support attachment validation evidence is unavailable.');
         }
         ObjectStorageFileName::fromString($actualFilename);
@@ -41,8 +43,13 @@ final readonly class SupportAttachmentValidationEvidenceLedger
         $this->requireReference($scannerVersion, 80, 'Support attachment scanner version is unavailable.');
         $this->requireIdempotencyKey($idempotencyKey);
         $this->requireReason($reason);
-        if (! DB::table('support_ticket_attachments')->where('id', $attachment->value)
-            ->lockForUpdate()->where('revision', $attachmentRevision)->exists()) {
+        $attachmentRow = DB::table('support_ticket_attachments')->where('id', $attachment->value)
+            ->lockForUpdate()->first();
+        if ($attachmentRow === null || DatabaseRow::integer($attachmentRow, 'revision') !== $attachmentRevision
+            || ! in_array(DatabaseRow::string($attachmentRow, 'state'), [
+                SupportAttachmentState::PendingValidation->value,
+                SupportAttachmentState::Quarantined->value,
+            ], true)) {
             throw new InvalidArgumentException('Support attachment validation requires an exact attachment revision.');
         }
 

@@ -116,4 +116,71 @@ final class SupportAttachmentLedgerTest extends TestCase
             );
         });
     }
+
+    public function test_ticket_rejects_an_eleventh_attachment(): void
+    {
+        $tickets = new SupportTicketLedger;
+        $ledger = new SupportAttachmentLedger;
+        $ticket = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectExceptionMessage('attachment limit');
+        DB::transaction(function () use ($tickets, $ledger, $ticket, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'TKT-000015', 'question', 'Attachment limit', 'Details.',
+                'requester-15', 'account-15', 'organization-15', 'unit-15', 'provider-15', 'provider-15',
+                'support-attachment-ticket-key-15', $actor, 'materialize attachment limit ticket',
+            );
+
+            for ($index = 1; $index <= 10; $index++) {
+                $ledger->materializePendingValidation(
+                    CanonicalIdentifier::generate(), 'ATT-0000'.(10 + $index), $ticket,
+                    'trace-'.$index.'.txt', 'text/plain', 64, 'quarantine:attachment-'.$index,
+                    'support-attachment-key-'.$index, $actor, 'add bounded attachment',
+                );
+            }
+
+            $ledger->materializePendingValidation(
+                CanonicalIdentifier::generate(), 'ATT-000021', $ticket, 'trace-11.txt', 'text/plain', 64,
+                'quarantine:attachment-11', 'support-attachment-key-11', $actor, 'reject excess attachment',
+            );
+        });
+    }
+
+    public function test_attachment_cannot_receive_scanner_evidence_after_becoming_available(): void
+    {
+        $tickets = new SupportTicketLedger;
+        $attachments = new SupportAttachmentLedger;
+        $evidence = new SupportAttachmentValidationEvidenceLedger;
+        $ticket = CanonicalIdentifier::generate();
+        $attachment = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectExceptionMessage('exact attachment revision');
+        DB::transaction(function () use ($tickets, $attachments, $evidence, $ticket, $attachment, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'TKT-000016', 'question', 'Evidence lifecycle', 'Details.',
+                'requester-16', 'account-16', 'organization-16', 'unit-16', 'provider-16', 'provider-16',
+                'support-attachment-ticket-key-16', $actor, 'materialize evidence lifecycle ticket',
+            );
+            $attachments->materializePendingValidation(
+                $attachment, 'ATT-000022', $ticket, 'trace.txt', 'text/plain', 64,
+                'quarantine:attachment-22', 'support-attachment-key-22', $actor, 'quarantine lifecycle attachment',
+            );
+            $evidence->record(
+                CanonicalIdentifier::generate(), $attachment, 1, 'trace.txt', 'text/plain', 64, 'sha256:mno',
+                SupportAttachmentValidationOutcome::Clear, 'scanner-22', 'v1', CarbonImmutable::now(),
+                'support-attachment-validation-key-22', $actor, 'record lifecycle evidence',
+            );
+            $attachments->transition(
+                $attachment, 1, SupportAttachmentState::Available, 'sha256:mno', $actor,
+                'make lifecycle attachment available',
+            );
+            $evidence->record(
+                CanonicalIdentifier::generate(), $attachment, 2, 'trace.txt', 'text/plain', 64, 'sha256:mno',
+                SupportAttachmentValidationOutcome::Clear, 'scanner-22', 'v1', CarbonImmutable::now(),
+                'support-attachment-validation-key-23', $actor, 'reject post-availability evidence',
+            );
+        });
+    }
 }
