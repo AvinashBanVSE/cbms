@@ -11,6 +11,7 @@ use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 final class SupportNotificationEventRegistryTest extends TestCase implements AuthorityChangeGuard
@@ -49,7 +50,13 @@ final class SupportNotificationEventRegistryTest extends TestCase implements Aut
             'support.ticket.escalation', 'support.ticket.request_decision',
         ])->get();
         foreach ($internalDefinitions as $definition) {
-            $contract = json_decode((string) $definition->definition, true, 512, JSON_THROW_ON_ERROR);
+            if (! is_string($definition->definition ?? null)) {
+                throw new InvalidArgumentException('Notification definition payload is unavailable.');
+            }
+            $contract = json_decode($definition->definition, true, 512, JSON_THROW_ON_ERROR);
+            if (! is_array($contract)) {
+                throw new InvalidArgumentException('Notification definition contract is unavailable.');
+            }
             self::assertSame([], $contract['recipient_capabilities'] ?? null);
         }
     }

@@ -12,11 +12,34 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-/** Reads bounded Support metrics from persisted ledgers without granting access or inventing service promises. */
+/**
+ * Reads bounded Support metrics from persisted ledgers without granting access or inventing service promises.
+ *
+ * @phpstan-type SlaMetric array{
+ *     measured:int,
+ *     met:int,
+ *     breached:int,
+ *     unknown:int,
+ *     cancelled:int,
+ *     compliance_percent:float|null,
+ *     mean_elapsed_seconds:float|null
+ * }
+ */
 final readonly class SupportMetricsReader
 {
     /**
-     * @return array<string,mixed>
+     * @return array{
+     *     scope_reference:string,
+     *     window:array{from:string,to:string,timezone:string},
+     *     tickets:array{submitted:int,terminal:int,unknown_state:int,complaints:int},
+     *     backlog:array{open_count:int,average_age_seconds:int|float,oldest_age_seconds:int,unknown_state_count:int},
+     *     sla:array<string,SlaMetric>,
+     *     first_response:SlaMetric,
+     *     mean_resolution:array{measured:int,mean_elapsed_seconds:float|null},
+     *     reopen_rate:array{numerator:int,denominator:int,percent:float|null},
+     *     escalation_rate:array{numerator:int,denominator:int,percent:float|null},
+     *     satisfaction:array{responses:int,average_rating:float|null}
+     * }
      */
     public function snapshot(string $scopeReference, DateTimeInterface $from, DateTimeInterface $to): array
     {
@@ -74,7 +97,7 @@ final readonly class SupportMetricsReader
 
     /** @param Collection<int,\stdClass> $tickets
      * @param  Collection<string,string>  $statesAtCutoff
-     * @return array<string,int|float>
+     * @return array{open_count:int,average_age_seconds:int|float,oldest_age_seconds:int,unknown_state_count:int}
      */
     private function backlog(Collection $tickets, Collection $statesAtCutoff, CarbonImmutable $asOf): array
     {
@@ -125,7 +148,7 @@ final readonly class SupportMetricsReader
             });
     }
 
-    /** @return array<string,array<string,int|float|null>> */
+    /** @return array<string,SlaMetric> */
     private function sla(string $scopeReference, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $rows = DB::table('support_ticket_sla_measurements as measurement')
@@ -157,8 +180,8 @@ final readonly class SupportMetricsReader
         return $result;
     }
 
-    /** @param array<string,array<string,int|float|null>> $sla
-     * @return array<string,int|float|null>
+    /** @param array<string,SlaMetric> $sla
+     * @return SlaMetric
      */
     private function firstResponse(array $sla): array
     {
@@ -196,7 +219,7 @@ final readonly class SupportMetricsReader
         ];
     }
 
-    /** @return array<string,int|float|null> */
+    /** @return SlaMetric */
     private function emptySlaMetric(): array
     {
         return [

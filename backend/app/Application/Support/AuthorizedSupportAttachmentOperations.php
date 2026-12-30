@@ -13,6 +13,7 @@ final readonly class AuthorizedSupportAttachmentOperations
     public function __construct(
         private SupportAttachmentLedger $ledger,
         private AuthorityChangeGuard $authority,
+        private SupportTicketLedger $tickets = new SupportTicketLedger,
     ) {}
 
     public function create(
@@ -27,7 +28,8 @@ final readonly class AuthorizedSupportAttachmentOperations
         CanonicalIdentifier $actor,
         string $reason,
     ): void {
-        $this->authority->verify('support_attachments.create', $actor, [], [
+        $ticketSnapshot = $this->tickets->snapshot($ticket);
+        $this->authority->verify('support_attachments.create', $actor, $ticketSnapshot, [
             'record_family' => 'support', 'record_type' => 'support_attachment',
             'record_id' => $attachment->value, 'ticket_id' => $ticket->value,
             'attachment_reference' => $attachmentReference,

@@ -17,7 +17,7 @@ final readonly class NotificationPolicyConfiguration
         public CanonicalIdentifier $eventDefinition,
         public int $eventDefinitionRevision,
         public string $purpose,
-        public array $applicability,
+        array $applicability,
         public string $governanceMode,
         public string $recipientCapability,
         public array $condition,
@@ -31,9 +31,12 @@ final readonly class NotificationPolicyConfiguration
             || ! in_array($timing, ['immediate', 'scheduled', 'reminder', 'digest'], true)) {
             throw new InvalidArgumentException('Notification policy configuration is unavailable.');
         }
-        $this->validateApplicability($applicability);
+        $this->applicability = $this->normalizeApplicability($applicability);
         $this->validateCondition($condition);
     }
+
+    /** @var array<string,mixed> */
+    public readonly array $applicability;
 
     /** @return array<string,mixed> */
     public function toArray(): array
@@ -75,14 +78,67 @@ final readonly class NotificationPolicyConfiguration
         );
     }
 
-    /** @param array<string,mixed> $value */
-    private function validateApplicability(array $value): void
+    /**
+     * Keep membership explicit in the persisted policy version. A mode by itself
+     * cannot authorize selected, snapshot or future-inclusive coverage.
+     *
+     * @param  array<string,mixed>  $value
+     * @return array<string,mixed>
+     */
+    private function normalizeApplicability(array $value): array
     {
-        if (! is_string($value['mode'] ?? null)
-            || ! in_array($value['mode'], ['self', 'selected_entities', 'current_snapshot', 'current_future_dynamic'], true)
+        $mode = $value['mode'] ?? null;
+        if (! is_string($mode) || ! in_array($mode, ['self', 'selected_entities', 'current_snapshot', 'current_future_dynamic'], true)
             || $this->containsProtectedKey($value)) {
             throw new InvalidArgumentException('Notification policy applicability is unavailable.');
         }
+
+        if ($mode === 'self') {
+            if (count($value) !== 1) {
+                throw new InvalidArgumentException('Self notification applicability cannot carry membership targets.');
+            }
+
+            return ['mode' => $mode];
+        }
+
+        if ($mode === 'current_future_dynamic') {
+            if (count($value) !== 2 || ! is_string($value['membership_reference'] ?? null)) {
+                throw new InvalidArgumentException('Dynamic notification applicability requires a membership reference.');
+            }
+
+            try {
+                CanonicalIdentifier::fromString($value['membership_reference']);
+            } catch (InvalidArgumentException $exception) {
+                throw new InvalidArgumentException('Dynamic notification applicability requires a canonical membership reference.', previous: $exception);
+            }
+
+            return ['mode' => $mode, 'membership_reference' => $value['membership_reference']];
+        }
+
+        if (count($value) !== 2 || ! is_array($value['entity_ids']) || ! array_is_list($value['entity_ids'])
+            || $value['entity_ids'] === []) {
+            throw new InvalidArgumentException('Selected notification applicability requires entity identifiers.');
+        }
+
+        $entityIds = [];
+        foreach ($value['entity_ids'] as $entityId) {
+            if (! is_string($entityId)) {
+                throw new InvalidArgumentException('Notification applicability entity identifiers are unavailable.');
+            }
+
+            try {
+                $entityIds[] = CanonicalIdentifier::fromString($entityId)->value;
+            } catch (InvalidArgumentException $exception) {
+                throw new InvalidArgumentException('Notification applicability entity identifiers are unavailable.', previous: $exception);
+            }
+        }
+        $normalized = array_values(array_unique($entityIds));
+        sort($normalized, SORT_STRING);
+        if (count($normalized) !== count($entityIds)) {
+            throw new InvalidArgumentException('Notification applicability entity identifiers must be unique.');
+        }
+
+        return ['mode' => $mode, 'entity_ids' => $normalized];
     }
 
     /** @param array<string,mixed> $value */

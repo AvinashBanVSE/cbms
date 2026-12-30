@@ -36,7 +36,10 @@ final class AuthorizedSupportAttachmentOperationsTest extends TestCase
                 $this->operations[] = $operation;
                 $expectedType = $operation === 'support_attachments.validate'
                     ? 'support_attachment_validation_evidence' : 'support_attachment';
-                if (($after['record_family'] ?? null) !== 'support'
+                if (($operation === 'support_attachments.create'
+                        && (($before['record_family'] ?? null) !== 'support'
+                            || ($before['record_type'] ?? null) !== 'support_ticket'))
+                    || ($after['record_family'] ?? null) !== 'support'
                     || ($after['record_type'] ?? null) !== $expectedType) {
                     throw new InvalidArgumentException('Support attachment binding unavailable.');
                 }
@@ -59,7 +62,7 @@ final class AuthorizedSupportAttachmentOperationsTest extends TestCase
             );
             $operations->create(
                 $attachment, 'ATT-000003', $ticket, 'trace.txt', 'text/plain', 64,
-                'quarantine://attachment-3', 'support-attachment-key-3', $actor, 'authorized attachment create',
+                'quarantine:attachment-3', 'support-attachment-key-3', $actor, 'authorized attachment create',
             );
             $validation->record(
                 CanonicalIdentifier::generate(), $attachment, 1, 'trace.txt', 'text/plain', 64, 'sha256:def',

@@ -20,9 +20,14 @@ final class NotificationPolicyConfigurationTest extends TestCase
             'designated_administrator', ['mode' => 'unconditional'], CanonicalIdentifier::generate(),
             CanonicalIdentifier::generate(), 'immediate');
         $stored = $configuration->toArray();
+        $applicability = $stored['applicability'] ?? null;
+        $condition = $stored['condition'] ?? null;
+        if (! is_array($applicability) || ! is_array($condition)) {
+            throw new InvalidArgumentException('Notification policy configuration shape is unavailable.');
+        }
 
-        self::assertSame('self', $stored['applicability']['mode']);
-        self::assertSame('unconditional', $stored['condition']['mode']);
+        self::assertSame('self', $applicability['mode'] ?? null);
+        self::assertSame('unconditional', $condition['mode'] ?? null);
         self::assertSame(2, $stored['event_definition_revision']);
     }
 
@@ -58,8 +63,53 @@ final class NotificationPolicyConfigurationTest extends TestCase
                 CanonicalIdentifier::generate(), 'immediate');
             self::fail('A policy secret reference was accepted.');
         } catch (InvalidArgumentException) {
-            self::assertTrue(true);
+            self::addToAssertionCount(1);
         }
+    }
+
+    public function test_selected_and_snapshot_applicability_require_unique_canonical_entities(): void
+    {
+        $selected = $this->configuration(['mode' => 'selected_entities', 'entity_ids' => [
+            '018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd001',
+            '018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd000',
+        ]]);
+        self::assertSame([
+            'mode' => 'selected_entities',
+            'entity_ids' => [
+                '018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd000',
+                '018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd001',
+            ],
+        ], $selected->applicability);
+
+        $snapshot = $this->configuration(['mode' => 'current_snapshot', 'entity_ids' => [
+            '018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd002',
+        ]]);
+        self::assertSame('current_snapshot', $snapshot->applicability['mode']);
+        self::assertSame(['018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd002'], $snapshot->applicability['entity_ids']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->configuration(['mode' => 'selected_entities', 'entity_ids' => [
+            '018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd000',
+            '018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd000',
+        ]]);
+    }
+
+    public function test_dynamic_applicability_requires_a_canonical_membership_reference(): void
+    {
+        $configuration = $this->configuration([
+            'mode' => 'current_future_dynamic',
+            'membership_reference' => '018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd003',
+        ]);
+        self::assertSame('018f4b1b-2f5a-7e45-9c6d-2c2a4a8fd003', $configuration->applicability['membership_reference']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->configuration(['mode' => 'current_future_dynamic']);
+    }
+
+    public function test_self_applicability_cannot_smuggle_membership_or_unknown_fields(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->configuration(['mode' => 'self', 'entity_ids' => []]);
     }
 
     public function test_policy_versions_only_publish_or_discard_from_draft(): void
@@ -85,5 +135,14 @@ final class NotificationPolicyConfigurationTest extends TestCase
         self::assertTrue(NotificationPolicyVersionState::Draft->allowsTransitionTo(NotificationPolicyVersionState::Published));
         self::assertFalse(NotificationPolicyVersionState::Published->allowsTransitionTo(NotificationPolicyVersionState::Published));
         self::assertFalse(NotificationPolicyVersionState::Discarded->allowsTransitionTo(NotificationPolicyVersionState::Published));
+    }
+
+    /** @param array<string,mixed> $applicability */
+    private function configuration(array $applicability): NotificationPolicyConfiguration
+    {
+        return new NotificationPolicyConfiguration(
+            CanonicalIdentifier::generate(), 1, 'account.security', $applicability, 'independent',
+            'designated_administrator', ['mode' => 'unconditional'], CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(), 'immediate');
     }
 }

@@ -37,6 +37,7 @@ final class PlatformSettingDefinitions
                 initialCategory: 'fixed',
                 authority: 'Stable Core',
                 acceptance: 'MPI.R004, SPI.R007, OIP.R008, BUI.R013',
+                allowedValues: [$value],
             ));
         }
 

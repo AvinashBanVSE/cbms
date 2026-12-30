@@ -56,7 +56,7 @@ final class AuthorizedSupportAttachmentValidationOperationsTest extends TestCase
             );
             $attachments->materializePendingValidation(
                 $attachment, 'ATT-000007', $ticket, 'trace.txt', 'text/plain', 64,
-                'quarantine://attachment-7', 'support-attachment-key-7', $actor, 'quarantine authorized evidence',
+                'quarantine:attachment-7', 'support-attachment-key-7', $actor, 'quarantine authorized evidence',
             );
             $operations->record(
                 CanonicalIdentifier::generate(), $attachment, 1, 'trace.txt', 'text/plain', 64, 'sha256:mno',

@@ -24,6 +24,16 @@ final readonly class ObjectStorageReference
         return new self($scope, $stableId);
     }
 
+    public static function fromKey(string $key): self
+    {
+        $separator = strpos($key, ':');
+        if ($separator === false) {
+            throw new InvalidArgumentException('Object storage reference unavailable.');
+        }
+
+        return self::fromStrings(substr($key, 0, $separator), substr($key, $separator + 1));
+    }
+
     public function key(): string
     {
         return $this->scope.':'.$this->stableId;

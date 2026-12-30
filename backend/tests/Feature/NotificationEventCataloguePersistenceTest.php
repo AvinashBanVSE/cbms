@@ -9,6 +9,7 @@ use App\Application\Communication\NotificationEventCatalogueStore;
 use App\Application\Communication\NotificationEventDefinitionContract;
 use App\Application\Communication\NotificationEventDefinitionState;
 use App\Application\Communication\NotificationEventOccurrenceStore;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
@@ -76,7 +77,10 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
 
         self::assertSame(2, $store->editDraft($event, 1, 'Protected owner created',
             'Protected owner creation event', $actor, 'clarify owner event metadata'));
-        self::assertSame(2, (int) DB::table('communication_event_definitions')->where('id', $event->value)->value('revision'));
+        self::assertSame(2, DatabaseRow::integerValue(
+            DB::table('communication_event_definitions')->where('id', $event->value)->value('revision'),
+            'event definition revision',
+        ));
         self::assertSame(2, DB::table('communication_event_definition_history')->where('event_definition_id', $event->value)->count());
         self::assertSame(['notification_event_definitions.register', 'notification_event_definitions.edit_draft'], $this->operations);
     }
@@ -124,7 +128,7 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
             $secret();
             self::fail('A secret event field was accepted.');
         } catch (InvalidArgumentException) {
-            self::assertTrue(true);
+            self::addToAssertionCount(1);
         }
 
         try {
@@ -134,7 +138,7 @@ final class NotificationEventCataloguePersistenceTest extends TestCase implement
             ], [], [], [], [], ['account.security'], 'sensitive');
             self::fail('An unsupported event field type was accepted.');
         } catch (InvalidArgumentException) {
-            self::assertTrue(true);
+            self::addToAssertionCount(1);
         }
         self::assertSame(0, DB::table('communication_event_definitions')->count());
     }
