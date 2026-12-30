@@ -49,6 +49,74 @@ final readonly class CommercialPurchasedAddonStore
                 'accepted_terms_fingerprint' => $definition->termsFingerprint(),
                 'effective_from' => $definition->effectiveFrom,
                 'effective_until' => $definition->effectiveUntil,
+                'replaces_addon_id' => null,
+                'state' => CommercialAddonState::PendingActivation->value,
+                'revision' => 1,
+                'actor_reference' => $actor->value,
+                'reason' => $reason,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $this->history($id->value, 1, null, CommercialAddonState::PendingActivation, $actor, $reason, $snapshot);
+
+            return $id;
+        }, 3);
+    }
+
+    public function scheduleRenewal(
+        CommercialPurchasedAddonRenewalDefinition $definition,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($definition, $actor, $reason): CanonicalIdentifier {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $replacement = $definition->replacement;
+            $this->lockIdentity($replacement);
+            $current = DB::table('commercial_purchased_addons')->where('id', $definition->currentAddon->value)
+                ->lockForUpdate()->first();
+            if ($current === null
+                || $this->stringValue($this->rowValue($current, 'addon_type'), 'Purchased add-on type')
+                    !== $replacement->type->value
+                || $this->stringValue($this->rowValue($current, 'subject_reference'), 'Purchased add-on subject')
+                    !== $replacement->subjectReference
+                || $this->stringValue($this->rowValue($current, 'commercial_account_reference'), 'Commercial account')
+                    !== $replacement->commercialAccountReference
+                || $this->stringValue($this->rowValue($current, 'addon_reference'), 'Purchased add-on reference')
+                    !== $replacement->addonReference
+                || ! in_array($this->stringValue($this->rowValue($current, 'state'), 'Purchased add-on state'),
+                    [CommercialAddonState::Active->value, CommercialAddonState::Suspended->value], true)) {
+                throw new InvalidArgumentException('Purchased add-on is unavailable for renewal.');
+            }
+            $currentUntil = $this->rowValue($current, 'effective_until');
+            if (! is_string($currentUntil)
+                || $replacement->effectiveFrom < CarbonImmutable::parse($currentUntil)->toDateTimeImmutable()) {
+                throw new InvalidArgumentException('Purchased add-on renewal would overlap the current term.');
+            }
+            $this->assertRenewalBinding($current, $replacement);
+            $this->assertActivePublishedAddon($replacement);
+            $this->assertBaseSubscriptionBinding($replacement, false);
+            $id = CanonicalIdentifier::generate();
+            $snapshot = $this->definitionSnapshot($id->value, $replacement, CommercialAddonState::PendingActivation, 1,
+                $definition->currentAddon->value);
+            $this->authority->verify('commercial_purchased_addons.renew', $actor, [
+                'addon_id' => $definition->currentAddon->value,
+                'state' => $this->stringValue($this->rowValue($current, 'state'), 'Purchased add-on state'),
+            ], $snapshot, $reason);
+            DB::table('commercial_purchased_addons')->insert([
+                'id' => $id->value,
+                'base_subscription_id' => $replacement->baseSubscription?->value,
+                'independent_service_reference' => $replacement->independentServiceReference,
+                'addon_type' => $replacement->type->value,
+                'subject_reference' => $replacement->subjectReference,
+                'commercial_account_reference' => $replacement->commercialAccountReference,
+                'addon_reference' => $replacement->addonReference,
+                'addon_version' => $replacement->addonVersion,
+                'accepted_terms' => $replacement->canonicalTerms(),
+                'accepted_terms_fingerprint' => $replacement->termsFingerprint(),
+                'effective_from' => $replacement->effectiveFrom,
+                'effective_until' => $replacement->effectiveUntil,
+                'replaces_addon_id' => $definition->currentAddon->value,
                 'state' => CommercialAddonState::PendingActivation->value,
                 'revision' => 1,
                 'actor_reference' => $actor->value,
@@ -176,6 +244,19 @@ final readonly class CommercialPurchasedAddonStore
         $this->assertProductCompatibility($row, $definition->type);
     }
 
+    private function assertRenewalBinding(object $current, CommercialPurchasedAddonDefinition $replacement): void
+    {
+        $currentBase = $this->rowValue($current, 'base_subscription_id');
+        $currentIndependent = $this->rowValue($current, 'independent_service_reference');
+        if (($currentBase === null) !== ($replacement->baseSubscription === null)
+            || ($currentIndependent === null) !== ($replacement->independentServiceReference === null)) {
+            throw new InvalidArgumentException('Purchased add-on renewal binding is unavailable.');
+        }
+        if ($currentIndependent !== null && $currentIndependent !== $replacement->independentServiceReference) {
+            throw new InvalidArgumentException('Purchased add-on renewal binding is unavailable.');
+        }
+    }
+
     private function assertProductCompatibility(object $subscription, CommercialAddonType $type): void
     {
         $definition = DB::table('commercial_catalogue_versions as versions')
@@ -223,9 +304,9 @@ final readonly class CommercialPurchasedAddonStore
 
     /** @return array<string,mixed> */
     private function definitionSnapshot(string $id, CommercialPurchasedAddonDefinition $definition,
-        CommercialAddonState $state, int $revision): array
+        CommercialAddonState $state, int $revision, ?string $replacesAddonId = null): array
     {
-        return [
+        $snapshot = [
             'addon_id' => $id,
             'addon_type' => $definition->type->value,
             'subject_reference' => $definition->subjectReference,
@@ -240,6 +321,11 @@ final readonly class CommercialPurchasedAddonStore
             'state' => $state->value,
             'revision' => $revision,
         ];
+        if ($replacesAddonId !== null) {
+            $snapshot['replaces_addon_id'] = $replacesAddonId;
+        }
+
+        return $snapshot;
     }
 
     /** @return array<string,mixed> */
@@ -255,6 +341,7 @@ final readonly class CommercialPurchasedAddonStore
             'addon_version' => $this->integerValue($this->rowValue($row, 'addon_version')),
             'base_subscription_id' => $this->rowValue($row, 'base_subscription_id'),
             'independent_service_reference' => $this->rowValue($row, 'independent_service_reference'),
+            'replaces_addon_id' => $this->rowValue($row, 'replaces_addon_id'),
             'accepted_terms_fingerprint' => $this->stringValue($this->rowValue($row, 'accepted_terms_fingerprint'),
                 'Purchased add-on terms fingerprint'),
             'state' => $state->value,

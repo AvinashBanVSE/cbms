@@ -15,6 +15,7 @@ use App\Application\Commercial\CommercialCatalogueRecordState;
 use App\Application\Commercial\CommercialCatalogueRecordType;
 use App\Application\Commercial\CommercialCatalogueVersionState;
 use App\Application\Commercial\CommercialPurchasedAddonDefinition;
+use App\Application\Commercial\CommercialPurchasedAddonRenewalDefinition;
 use App\Application\Commercial\CommercialPurchasedAddonStore;
 use App\Application\Commercial\CommercialSubscriptionDefinition;
 use App\Application\Commercial\CommercialSubscriptionFamily;
@@ -97,6 +98,62 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
         } catch (InvalidArgumentException $exception) {
             self::assertStringContainsString('binding', strtolower($exception->getMessage()));
         }
+    }
+
+    public function test_schedules_a_non_overlapping_addon_renewal_with_lineage(): void
+    {
+        [$actor, $subscription, $addons] = $this->fixtures();
+        $current = $addons->createPending($this->definition($subscription), $actor,
+            'create current add-on term');
+        $addons->transition($current, 1, CommercialAddonState::Active, $actor,
+            'activate current add-on term');
+
+        $renewal = $addons->scheduleRenewal(new CommercialPurchasedAddonRenewalDefinition(
+            $current,
+            new CommercialPurchasedAddonDefinition(
+                CommercialAddonType::Feature,
+                'organization:addon-test',
+                'commercial-account:addon-test',
+                'addon.feature.analytics',
+                1,
+                $subscription,
+                null,
+                ['terms_reference' => 'approved.addon.terms.v2'],
+                new DateTimeImmutable('2029-01-01T00:00:00+00:00'),
+                new DateTimeImmutable('2030-01-01T00:00:00+00:00'),
+            ),
+        ), $actor, 'schedule accepted add-on renewal');
+
+        self::assertSame('pending_activation', DB::table('commercial_purchased_addons')
+            ->where('id', $renewal->value)->value('state'));
+        self::assertSame($current->value, DB::table('commercial_purchased_addons')
+            ->where('id', $renewal->value)->value('replaces_addon_id'));
+    }
+
+    public function test_rejects_an_addon_renewal_that_overlaps_the_current_term(): void
+    {
+        [$actor, $subscription, $addons] = $this->fixtures();
+        $current = $addons->createPending($this->definition($subscription), $actor,
+            'create current add-on term');
+        $addons->transition($current, 1, CommercialAddonState::Active, $actor,
+            'activate current add-on term');
+
+        $this->expectExceptionMessage('overlap');
+        $addons->scheduleRenewal(new CommercialPurchasedAddonRenewalDefinition(
+            $current,
+            new CommercialPurchasedAddonDefinition(
+                CommercialAddonType::Feature,
+                'organization:addon-test',
+                'commercial-account:addon-test',
+                'addon.feature.analytics',
+                1,
+                $subscription,
+                null,
+                ['terms_reference' => 'approved.addon.terms.v2'],
+                new DateTimeImmutable('2028-06-01T00:00:00+00:00'),
+                new DateTimeImmutable('2029-06-06T00:00:00+00:00'),
+            ),
+        ), $actor, 'reject overlapping add-on renewal');
     }
 
     public function test_expiration_transition_requires_the_effective_term_to_end(): void
