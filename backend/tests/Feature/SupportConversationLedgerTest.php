@@ -99,6 +99,14 @@ final class SupportConversationLedgerTest extends TestCase
                 'support-message-key-42', $actor, 'append escalation message',
             );
 
+            $snapshot = $messages->snapshot($first);
+            self::assertSame($first->value, $snapshot['record_id']);
+            self::assertSame('MSG-000001', $snapshot['message_reference']);
+            self::assertSame(SupportConversationProjection::CustomerReply->value, $snapshot['projection']);
+            self::assertSame($participant->value, $snapshot['author_reference']);
+            self::assertSame($participant->value, $snapshot['author_participant_id']);
+            self::assertSame('customer', $snapshot['author_participant_role']);
+
             self::assertSame(3, DB::table('support_ticket_messages')->where('ticket_id', $ticket->value)->count());
             self::assertSame([1, 2, 3], DB::table('support_ticket_messages')->where('ticket_id', $ticket->value)
                 ->orderBy('sequence')->pluck('sequence')

@@ -125,8 +125,10 @@ final readonly class SupportConversationLedger
             'record_family' => 'support', 'record_type' => 'support_conversation_message',
             'record_id' => DatabaseRow::string($row, 'id'), 'ticket_id' => DatabaseRow::string($row, 'ticket_id'),
             'ticket_revision' => DatabaseRow::integer($row, 'ticket_revision'), 'sequence' => DatabaseRow::integer($row, 'sequence'),
+            'message_reference' => DatabaseRow::string($row, 'message_reference'),
             'projection' => DatabaseRow::string($row, 'projection'),
             'visibility_context_reference' => DatabaseRow::string($row, 'visibility_context_reference'),
+            'author_reference' => DatabaseRow::string($row, 'author_reference'),
             'author_participant_id' => DatabaseRow::nullableString($row, 'author_participant_id'),
             'author_participant_role' => DatabaseRow::nullableString($row, 'author_participant_role'),
         ];
