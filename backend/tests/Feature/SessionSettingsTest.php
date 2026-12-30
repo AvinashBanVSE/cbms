@@ -79,6 +79,32 @@ final class SessionSettingsTest extends TestCase
         $this->rejected(fn () => $store->readPolicy($main), 'No enabled login identifier.');
     }
 
+    public function test_security_settings_exposes_effective_policy_contracts_without_recomputing_rules(): void
+    {
+        $main = $this->portal();
+        $store = app(SecuritySettings::class);
+        foreach (app(TypedConfiguration::class)->definitions() as $definition) {
+            if ($definition->owner === 'security' && ! str_starts_with($definition->key, 'session.')) {
+                $this->securityAppend($store, $definition->key, $main, 0, null, false);
+            }
+        }
+
+        $ordinary = $store->passwordPolicy($main);
+        $protected = $store->passwordPolicy($main, protectedOwner: true);
+        self::assertGreaterThanOrEqual(8, $ordinary->minimum);
+        self::assertGreaterThanOrEqual(15, $protected->minimum);
+        self::assertTrue($protected->protectedOwner);
+        self::assertSame([
+            'email' => true, 'mobile' => false, 'username' => false,
+        ], $store->loginOptions($main));
+        self::assertIsBool($store->mandatoryMfa($main));
+        self::assertIsInt($store->minutes($main));
+        self::assertIsInt($store->temporaryPasswordMinutes($main));
+        self::assertArrayHasKey('provenance', $store->policy($main));
+        self::assertSame(['attempts' => 5, 'windowSeconds' => 60], $store->limits($main));
+        $store->assertAffectedPolicies(new RoleOwner('main', $main));
+    }
+
     private function securityAppend(SecuritySettings $store, string $key, CanonicalIdentifier $scope, int $revision, bool|int|string|null $value, bool $eligible): void
     {
         $operation = new ExecutionTransaction(new EventRegistry);
