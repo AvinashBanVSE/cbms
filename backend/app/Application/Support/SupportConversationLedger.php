@@ -44,6 +44,9 @@ final readonly class SupportConversationLedger
             && ($authorParticipant === null || $author->value !== $authorParticipant->value)) {
             throw new InvalidArgumentException('Customer-visible replies require a matching participant author.');
         }
+        if ($projection !== SupportConversationProjection::CustomerReply && $authorParticipant !== null) {
+            throw new InvalidArgumentException('Participant authorship binding is limited to customer-visible replies.');
+        }
         if ($authorParticipantRole !== null) {
             SupportConversationAuthorRole::fromParticipantRole($authorParticipantRole);
         }

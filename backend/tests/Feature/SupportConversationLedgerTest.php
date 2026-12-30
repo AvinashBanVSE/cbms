@@ -117,6 +117,35 @@ final class SupportConversationLedgerTest extends TestCase
         });
     }
 
+    public function test_private_note_cannot_carry_customer_reply_authorship_binding(): void
+    {
+        $tickets = new SupportTicketLedger;
+        $messages = new SupportConversationLedger;
+        $participants = new SupportParticipantLedger;
+        $ticket = CanonicalIdentifier::generate();
+        $participant = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($tickets, $messages, $participants, $ticket, $participant, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'TKT-000046', 'question', 'Private note binding ticket', 'Details.',
+                'requester-46', 'account-46', 'organization-46', 'unit-46', 'provider-46', 'provider-46',
+                'support-ticket-key-46', $actor, 'materialize private note binding ticket',
+            );
+            $participants->add(
+                $participant, $ticket, 'customer-46', 'customer', 'account-46',
+                'support.conversation', 'normal', 'support-participant-key-46', $actor,
+                'grant private note binding participant',
+            );
+            $messages->append(
+                CanonicalIdentifier::generate(), $ticket, 1, 'MSG-000009', SupportConversationProjection::ProviderInternalNote,
+                'provider-46', null, $actor, 'Private note.', 'support-message-key-48', $actor,
+                'reject private note author binding', $participant, 'customer',
+            );
+        });
+    }
+
     public function test_escalation_messages_require_an_exact_recipient(): void
     {
         $tickets = new SupportTicketLedger;
