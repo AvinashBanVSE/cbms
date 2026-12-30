@@ -370,6 +370,13 @@ final class CommercialCatalogueDefinitionStore
                 throw new InvalidArgumentException('Commercial product family identity cannot change.');
             }
         }
+        if ($recordType === CommercialCatalogueRecordType::Capacity) {
+            $currentKind = CommercialCapacityDefinition::fromArray($current)->kind;
+            $candidateKind = CommercialCapacityDefinition::fromArray($candidate)->kind;
+            if ($currentKind !== $candidateKind) {
+                throw new InvalidArgumentException('Commercial capacity kind identity cannot change.');
+            }
+        }
     }
 
     /** @return array<string,mixed> */

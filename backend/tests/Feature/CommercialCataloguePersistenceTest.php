@@ -186,6 +186,40 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             DB::table('commercial_catalogues')->where('stable_reference', 'stable.product')->value('id'))->count());
     }
 
+    public function test_capacity_kind_cannot_change_across_draft_versions_or_edits(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Capacity, 'stable.capacity', 1,
+            ['kind' => 'storage.unified', 'measurement_reference' => 'storage.logical.aggregate',
+                'reservation_reference' => 'storage.capacity.reservation', 'restriction_references' => []],
+        ), $actor, 'register immutable capacity kind');
+        $changedDefinition = ['kind' => 'client', 'measurement_reference' => 'storage.logical.aggregate',
+            'reservation_reference' => 'storage.capacity.reservation', 'restriction_references' => []];
+
+        foreach ([
+            fn (): mixed => $store->registerNextDraftVersion(
+                CommercialCatalogueRecordType::Capacity, 'stable.capacity', $changedDefinition,
+                $actor, 'reject changed capacity kind version',
+            ),
+            fn (): mixed => $store->editDraftVersion($version, 1, $changedDefinition,
+                $actor, 'reject changed capacity kind draft'),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('A commercial capacity kind changed across a draft operation.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Commercial capacity kind identity cannot change.', $exception->getMessage());
+            }
+        }
+
+        self::assertSame('storage.unified', DB::table('commercial_catalogue_versions')
+            ->where('id', $version->value)->value('definition->kind'));
+        self::assertSame(1, DB::table('commercial_catalogue_versions')->where('catalogue_id',
+            DB::table('commercial_catalogues')->where('stable_reference', 'stable.capacity')->value('id'))->count());
+    }
+
     public function test_registration_rejects_invalid_reasons_and_non_initial_versions(): void
     {
         $actor = CanonicalIdentifier::generate();
