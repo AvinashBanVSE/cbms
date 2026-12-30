@@ -14,6 +14,7 @@ use App\Application\Commercial\CommercialCatalogueRecordType;
 use App\Application\Commercial\CommercialCatalogueVersionState;
 use App\Application\Commercial\CommercialSubscriptionDefinition;
 use App\Application\Commercial\CommercialSubscriptionFamily;
+use App\Application\Commercial\CommercialSubscriptionRenewalDefinition;
 use App\Application\Commercial\CommercialSubscriptionState;
 use App\Application\Commercial\CommercialSubscriptionStore;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -184,6 +185,56 @@ final class CommercialSubscriptionLifecycleTest extends TestCase implements Auth
         $this->expectExceptionMessage('trial eligibility is unavailable');
         $store->transition($second, 1, CommercialSubscriptionState::Trial, $actor,
             'reject repeated trial activation');
+    }
+
+    public function test_schedules_a_non_overlapping_renewal_as_a_new_logical_subscription(): void
+    {
+        [$actor, $store] = $this->storeWithActiveProduct();
+        $current = $store->createPending($this->definition(), $actor, 'create current subscription');
+        $store->transition($current, 1, CommercialSubscriptionState::Active, $actor,
+            'activate current subscription');
+
+        $renewal = $store->scheduleRenewal(new CommercialSubscriptionRenewalDefinition(
+            $current,
+            new CommercialSubscriptionDefinition(
+                CommercialSubscriptionFamily::Customer,
+                'organization:customer-1',
+                'commercial-account:customer-1',
+                'customer.base',
+                1,
+                ['price_reference' => 'approved.price.v2', 'policy_reference' => 'approved.policy.v2'],
+                new DateTimeImmutable('2029-01-01T00:00:00+00:00'),
+                new DateTimeImmutable('2030-01-01T00:00:00+00:00'),
+            ),
+        ), $actor, 'schedule accepted renewal');
+
+        self::assertSame('pending_activation', DB::table('commercial_subscriptions')
+            ->where('id', $renewal->value)->value('state'));
+        self::assertSame($current->value, DB::table('commercial_subscriptions')
+            ->where('id', $renewal->value)->value('replaces_subscription_id'));
+    }
+
+    public function test_rejects_a_renewal_that_overlaps_the_current_term(): void
+    {
+        [$actor, $store] = $this->storeWithActiveProduct();
+        $current = $store->createPending($this->definition(), $actor, 'create current subscription');
+        $store->transition($current, 1, CommercialSubscriptionState::Active, $actor,
+            'activate current subscription');
+
+        $this->expectExceptionMessage('overlap');
+        $store->scheduleRenewal(new CommercialSubscriptionRenewalDefinition(
+            $current,
+            new CommercialSubscriptionDefinition(
+                CommercialSubscriptionFamily::Customer,
+                'organization:customer-1',
+                'commercial-account:customer-1',
+                'customer.base',
+                1,
+                ['price_reference' => 'approved.price.v2'],
+                new DateTimeImmutable('2028-06-01T00:00:00+00:00'),
+                new DateTimeImmutable('2029-06-06T00:00:00+00:00'),
+            ),
+        ), $actor, 'reject overlapping renewal');
     }
 
     /** @return array{CanonicalIdentifier,CommercialSubscriptionStore} */

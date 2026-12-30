@@ -62,6 +62,7 @@ final readonly class CommercialSubscriptionStore
                 'accepted_terms_fingerprint' => $definition->termsFingerprint(),
                 'effective_from' => $definition->effectiveFrom,
                 'effective_until' => $definition->effectiveUntil,
+                'replaces_subscription_id' => null,
                 'state' => CommercialSubscriptionState::PendingActivation->value,
                 'revision' => 1,
                 'actor_reference' => $actor->value,
@@ -128,6 +129,61 @@ final readonly class CommercialSubscriptionStore
         }, 3);
     }
 
+    public function scheduleRenewal(
+        CommercialSubscriptionRenewalDefinition $definition,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($definition, $actor, $reason): CanonicalIdentifier {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $replacement = $definition->replacement;
+            $this->lockSubject($replacement);
+            $current = DB::table('commercial_subscriptions')->where('id', $definition->currentSubscription->value)
+                ->lockForUpdate()->first();
+            if ($current === null
+                || $this->stringValue($this->rowValue($current, 'family'), 'Commercial subscription family')
+                    !== $replacement->family->value
+                || $this->stringValue($this->rowValue($current, 'subject_reference'), 'Commercial subscription subject')
+                    !== $replacement->subjectReference
+                || $this->stringValue($this->rowValue($current, 'commercial_account_reference'), 'Commercial account')
+                    !== $replacement->commercialAccountReference
+                || ! in_array($this->stringValue($this->rowValue($current, 'state'), 'Commercial subscription state'),
+                    [CommercialSubscriptionState::Trial->value, CommercialSubscriptionState::Active->value,
+                        CommercialSubscriptionState::GracePeriod->value, CommercialSubscriptionState::Suspended->value], true)) {
+                throw new InvalidArgumentException('Commercial subscription is unavailable for renewal.');
+            }
+            $currentUntil = $this->rowValue($current, 'effective_until');
+            if (! is_string($currentUntil)
+                || $replacement->effectiveFrom < CarbonImmutable::parse($currentUntil)->toDateTimeImmutable()) {
+                throw new InvalidArgumentException('Commercial subscription renewal would overlap the current term.');
+            }
+            $this->assertActivePublishedProduct($replacement);
+            $id = CanonicalIdentifier::generate();
+            $snapshot = $this->definitionSnapshot($id->value, $replacement,
+                CommercialSubscriptionState::PendingActivation, 1, $definition->currentSubscription->value);
+            $this->authority->verify('commercial_subscriptions.renew', $actor, [
+                'subscription_id' => $definition->currentSubscription->value,
+                'state' => $this->stringValue($this->rowValue($current, 'state'), 'Commercial subscription state'),
+            ], $snapshot, $reason);
+            DB::table('commercial_subscriptions')->insert([
+                'id' => $id->value, 'family' => $replacement->family->value,
+                'subject_reference' => $replacement->subjectReference,
+                'commercial_account_reference' => $replacement->commercialAccountReference,
+                'product_reference' => $replacement->productReference, 'product_version' => $replacement->productVersion,
+                'accepted_terms' => $replacement->canonicalTerms(),
+                'accepted_terms_fingerprint' => $replacement->termsFingerprint(),
+                'effective_from' => $replacement->effectiveFrom, 'effective_until' => $replacement->effectiveUntil,
+                'replaces_subscription_id' => $definition->currentSubscription->value,
+                'state' => CommercialSubscriptionState::PendingActivation->value, 'revision' => 1,
+                'actor_reference' => $actor->value, 'reason' => $reason, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->history($id->value, 1, null, CommercialSubscriptionState::PendingActivation, $actor, $reason, $snapshot);
+
+            return $id;
+        }, 3);
+    }
+
     /** @return array<string,mixed> */
     public function snapshot(CanonicalIdentifier $subscription): array
     {
@@ -173,9 +229,9 @@ final readonly class CommercialSubscriptionStore
 
     /** @return array<string,mixed> */
     private function definitionSnapshot(string $id, CommercialSubscriptionDefinition $definition,
-        CommercialSubscriptionState $state, int $revision): array
+        CommercialSubscriptionState $state, int $revision, ?string $replacesSubscriptionId = null): array
     {
-        return [
+        $snapshot = [
             'subscription_id' => $id,
             'family' => $definition->family->value,
             'subject_reference' => $definition->subjectReference,
@@ -189,6 +245,11 @@ final readonly class CommercialSubscriptionStore
             'state' => $state->value,
             'revision' => $revision,
         ];
+        if ($replacesSubscriptionId !== null) {
+            $snapshot['replaces_subscription_id'] = $replacesSubscriptionId;
+        }
+
+        return $snapshot;
     }
 
     /** @return array<string,mixed> */
@@ -206,6 +267,7 @@ final readonly class CommercialSubscriptionStore
             'product_version' => $this->integerValue($this->rowValue($row, 'product_version')),
             'accepted_terms_fingerprint' => $this->stringValue($this->rowValue($row, 'accepted_terms_fingerprint'),
                 'Commercial subscription terms fingerprint'),
+            'replaces_subscription_id' => $this->rowValue($row, 'replaces_subscription_id'),
             'state' => $state->value,
             'revision' => $revision,
         ];
