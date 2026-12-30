@@ -102,6 +102,38 @@ final class CommercialEntitlementEligibilityResolverTest extends TestCase implem
         self::assertSame('Subscription product is unavailable.', $resolved->reason);
     }
 
+    public function test_pending_activation_subscription_has_no_entitlement_eligibility(): void
+    {
+        [, $subscription] = $this->subscriptionWithEntitlement();
+        DB::table('commercial_subscriptions')->where('id', $subscription->value)->update([
+            'state' => CommercialSubscriptionState::PendingActivation->value,
+        ]);
+
+        $resolved = (new CommercialEntitlementEligibilityResolver)->resolve($subscription, 'feature.portal');
+
+        self::assertSame(CommercialEntitlementEligibilityState::NotApplicable, $resolved->state);
+        self::assertSame('Subscription state has no entitlement eligibility.', $resolved->reason);
+    }
+
+    public function test_published_product_without_the_requested_entitlement_is_not_applicable(): void
+    {
+        [, $subscription] = $this->subscriptionWithEntitlement();
+        $catalogueId = DB::table('commercial_catalogues')
+            ->where('stable_reference', 'customer.entitled-plan')->value('id');
+        DB::table('commercial_catalogue_versions')->where('catalogue_id', $catalogueId)->update([
+            'definition' => json_encode([
+                'family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => [],
+                'restriction_references' => [], 'override_references' => [],
+            ], JSON_THROW_ON_ERROR),
+        ]);
+
+        $resolved = (new CommercialEntitlementEligibilityResolver)->resolve($subscription, 'feature.portal');
+
+        self::assertSame(CommercialEntitlementEligibilityState::NotApplicable, $resolved->state);
+        self::assertSame('Entitlement is not included in the published product.', $resolved->reason);
+    }
+
     /** @return array{CanonicalIdentifier,CanonicalIdentifier} */
     private function subscriptionWithEntitlement(): array
     {
