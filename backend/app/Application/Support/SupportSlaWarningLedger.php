@@ -35,6 +35,7 @@ final readonly class SupportSlaWarningLedger
             if (! in_array($row->outcome, [
                 SupportSlaMeasurementOutcome::Met->value,
                 SupportSlaMeasurementOutcome::Breached->value,
+                SupportSlaMeasurementOutcome::Unknown->value,
             ], true) || $row->elapsed_seconds === null || ! is_numeric($row->elapsed_seconds)) {
                 return [];
             }

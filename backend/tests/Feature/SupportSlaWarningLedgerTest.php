@@ -49,7 +49,7 @@ final class SupportSlaWarningLedgerTest extends TestCase
             );
             $measurements->record(
                 $measurement, $ticket, 1, 'cycle-sla-warning', SupportSlaCycleType::Resolution,
-                SupportSlaMeasurementOutcome::Met, 'policy-sla-warning', 'v1', 'calendar-sla-warning',
+                SupportSlaMeasurementOutcome::Unknown, 'policy-sla-warning', 'v1', 'calendar-sla-warning',
                 'v1', 'Asia/Kolkata', CarbonImmutable::parse('2027-01-02 12:00:00 Asia/Kolkata'),
                 75, 'measurement-sla-warning', $actor, 'record SLA warning measurement',
             );
