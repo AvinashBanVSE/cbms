@@ -19,6 +19,24 @@ final class NotificationEventCatalogueStore
 
     public function __construct(private readonly AuthorityChangeGuard $authority) {}
 
+    /**
+     * Register only after the source-owned producer registry has authorized the
+     * exact producer, source and event context. This remains a Draft operation.
+     */
+    public function registerValidated(
+        NotificationEventProducerRegistry $producers,
+        string $code,
+        string $friendlyName,
+        string $description,
+        NotificationEventDefinitionContract $contract,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        $producers->assertCanProduce($contract);
+
+        return $this->register($code, $friendlyName, $description, $contract, $actor, $reason);
+    }
+
     public function register(
         string $code,
         string $friendlyName,
