@@ -15,6 +15,8 @@ use App\Application\Storage\ObjectStorageAdapterDefinition;
 use App\Application\Storage\ObjectStorageCapability;
 use App\Application\Storage\ObjectStorageCapabilityGuard;
 use App\Application\Storage\ObjectStorageContentScanner;
+use App\Application\Storage\ObjectStorageContentScanResult;
+use App\Application\Storage\ObjectStorageContentScanState;
 use App\Application\Storage\ObjectStorageFileName;
 use App\Application\Storage\ObjectStorageLogicalReference;
 use App\Application\Storage\ObjectStorageMetadataRepository;
@@ -108,6 +110,35 @@ final class ObjectStorageContractTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         (new ObjectStorageCapabilityGuard)->require($definition, [ObjectStorageCapability::Retrieve]);
+    }
+
+    public function test_capability_guard_rejects_empty_and_associative_requirements(): void
+    {
+        $definition = new ObjectStorageAdapterDefinition('test.adapter', 1, [ObjectStorageCapability::Create]);
+
+        foreach ([[], ['retrieve' => ObjectStorageCapability::Retrieve]] as $required) {
+            try {
+                (new ObjectStorageCapabilityGuard)->require($definition, $required);
+                self::fail('An invalid object-storage capability requirement was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Object storage capability requirement unavailable.', $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_scan_result_rejects_invalid_evidence_and_reason_references(): void
+    {
+        foreach ([
+            ['scan reference', 'clean'],
+            ['scan:01JTEST', 'Not-valid'],
+        ] as [$evidenceReference, $reasonCode]) {
+            try {
+                new ObjectStorageContentScanResult(ObjectStorageContentScanState::Passed, $evidenceReference, $reasonCode);
+                self::fail('An invalid object-storage scan result was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Object storage scan result unavailable.', $exception->getMessage());
+            }
+        }
     }
 
     public function test_operation_result_preserves_uncertain_provider_outcome_without_locator(): void

@@ -32,6 +32,14 @@ final class ProviderAdapterRegistryTest extends TestCase
         $registry->get('adapter.fixture', 2);
     }
 
+    public function test_non_positive_adapter_versions_are_rejected_before_lookup(): void
+    {
+        $registry = new ProviderAdapterRegistry;
+
+        $this->expectException(InvalidArgumentException::class);
+        $registry->get('adapter.fixture', 0);
+    }
+
     public function test_duplicate_adapter_versions_cannot_change_registered_semantics(): void
     {
         $registry = new ProviderAdapterRegistry;
