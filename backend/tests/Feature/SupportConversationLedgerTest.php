@@ -11,6 +11,7 @@ use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportTicketState;
 use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -19,6 +20,39 @@ use Tests\TestCase;
 final class SupportConversationLedgerTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_database_rejects_a_customer_reply_with_a_mismatched_participant_role(): void
+    {
+        $tickets = new SupportTicketLedger;
+        $participants = new SupportParticipantLedger;
+        $ticket = CanonicalIdentifier::generate();
+        $participant = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectException(QueryException::class);
+        DB::transaction(function () use ($tickets, $participants, $ticket, $participant, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'TKT-000047', 'question', 'Database binding ticket', 'Details.',
+                'requester-47', 'account-47', 'organization-47', 'unit-47', 'provider-47', 'provider-47',
+                'support-ticket-key-47', $actor, 'materialize database binding ticket',
+            );
+            $participants->add(
+                $participant, $ticket, 'customer-47', 'customer', 'account-47',
+                'support.conversation', 'normal', 'support-participant-key-47', $actor,
+                'grant database binding participant',
+            );
+            DB::table('support_ticket_messages')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'ticket_id' => $ticket->value,
+                'ticket_revision' => 1, 'sequence' => 1, 'message_reference' => 'MSG-000010',
+                'projection' => SupportConversationProjection::CustomerReply->value,
+                'visibility_context_reference' => 'provider-47', 'recipient_reference' => null,
+                'author_reference' => $participant->value, 'body' => 'Mismatched role.',
+                'author_participant_id' => $participant->value, 'author_participant_role' => 'provider_agent',
+                'idempotency_key' => 'support-message-key-49', 'actor_reference' => $actor->value,
+                'reason' => 'reject mismatched persisted author role', 'recorded_at' => now(),
+            ]);
+        });
+    }
 
     public function test_messages_are_append_only_ticket_bound_and_idempotent(): void
     {
