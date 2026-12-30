@@ -21,8 +21,11 @@ return new class extends Migration
 
         DB::unprepared(<<<'SQL'
 ALTER TABLE support_ticket_messages ADD CONSTRAINT support_ticket_message_author_binding CHECK (
-    (author_participant_id IS NULL AND author_participant_role IS NULL) OR
-    (author_participant_id IS NOT NULL AND author_participant_role IN ('customer','provider_agent'))
+    (
+        (author_participant_id IS NULL AND author_participant_role IS NULL) OR
+        (author_participant_id IS NOT NULL AND author_participant_role IN ('customer','provider_agent'))
+    ) AND
+    (projection = 'customer_reply' OR (author_participant_id IS NULL AND author_participant_role IS NULL))
 );
 SQL);
     }
