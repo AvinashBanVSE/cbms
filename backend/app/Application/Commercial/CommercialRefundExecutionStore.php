@@ -209,6 +209,7 @@ final readonly class CommercialRefundExecutionStore
         return $row;
     }
 
+    /** @param array<string,mixed> $snapshot */
     private function history(string $id, int $revision, CommercialRefundExecutionState $state,
         CanonicalIdentifier $actor, string $reason, array $snapshot): void
     {

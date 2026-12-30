@@ -172,6 +172,7 @@ final readonly class CommercialOrderStore
         }, 3);
     }
 
+    /** @param array<string,mixed>|null $providedSnapshot */
     private function applyTransition(object $row, int $expectedRevision, CommercialOrderState $target,
         CanonicalIdentifier $actor, string $reason, ?string $terminalReference = null,
         ?array $providedSnapshot = null): int

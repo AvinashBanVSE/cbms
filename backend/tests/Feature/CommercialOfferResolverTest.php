@@ -48,6 +48,28 @@ final class CommercialOfferResolverTest extends TestCase implements AuthorityCha
         self::assertSame('terms.provider.v1', $offer->termReference);
     }
 
+    public function test_exposes_an_immutable_offer_snapshot_without_executable_rules(): void
+    {
+        $this->publishOfferDefinitions();
+
+        $snapshot = (new CommercialOfferResolver)->resolve(
+            'provider.main', 'customer.priceable', 1, 'main.portal', 'customer.standard',
+            'terms.provider.v1', new DateTimeImmutable('2029-01-01T00:00:00+00:00'),
+        )->snapshot();
+
+        self::assertSame('customer.priceable', $snapshot['product_reference']);
+        self::assertSame(1, $snapshot['product_version']);
+        self::assertSame('price.monthly.v1', $snapshot['price_reference']);
+        self::assertSame(1500, $snapshot['amount_minor']);
+        self::assertSame('agreement.default', $snapshot['provider_agreement_reference']);
+        self::assertSame(1, $snapshot['provider_agreement_version']);
+        self::assertSame('policy.direct.v1', $snapshot['policy_reference']);
+        self::assertSame(1, $snapshot['policy_version']);
+        self::assertSame('terms.provider.v1', $snapshot['term_reference']);
+        self::assertArrayNotHasKey('rate', $snapshot['policy']);
+        self::assertArrayNotHasKey('credentials', $snapshot['provider_agreement']);
+    }
+
     public function test_rejects_an_offer_without_an_exact_matching_policy(): void
     {
         $this->publishOfferDefinitions();

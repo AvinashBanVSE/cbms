@@ -185,11 +185,26 @@ final readonly class CommercialPaymentReconciliationStore
         } catch (JsonException $exception) {
             throw new InvalidArgumentException('Commercial reconciliation report is unavailable.', previous: $exception);
         }
-        if (! is_array($decoded)) {
+
+        return $this->associativeReport($decoded);
+    }
+
+    /** @return array<string,mixed> */
+    private function associativeReport(mixed $value): array
+    {
+        if (! is_array($value)) {
             throw new InvalidArgumentException('Commercial reconciliation report is unavailable.');
         }
 
-        return $decoded;
+        $report = [];
+        foreach ($value as $key => $item) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Commercial reconciliation report is unavailable.');
+            }
+            $report[$key] = $item;
+        }
+
+        return $report;
     }
 
     /** @param array<string,mixed> $value */

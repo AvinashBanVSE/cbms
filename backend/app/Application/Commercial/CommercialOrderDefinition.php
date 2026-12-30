@@ -59,7 +59,10 @@ final readonly class CommercialOrderDefinition
         }
     }
 
-    /** @param array<string,mixed> $value @return array<string,mixed> */
+    /**
+     * @param  array<array-key,mixed>  $value
+     * @return array<array-key,mixed>
+     */
     private static function canonicalize(array $value): array
     {
         ksort($value);
