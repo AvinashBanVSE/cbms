@@ -36,7 +36,10 @@ final class AuthorizedSupportAttachmentOperationsTest extends TestCase
                 $this->operations[] = $operation;
                 $expectedType = $operation === 'support_attachments.validate'
                     ? 'support_attachment_validation_evidence' : 'support_attachment';
-                if (($after['record_family'] ?? null) !== 'support'
+                if (($operation === 'support_attachments.create'
+                        && (($before['record_family'] ?? null) !== 'support'
+                            || ($before['record_type'] ?? null) !== 'support_ticket'))
+                    || ($after['record_family'] ?? null) !== 'support'
                     || ($after['record_type'] ?? null) !== $expectedType) {
                     throw new InvalidArgumentException('Support attachment binding unavailable.');
                 }
