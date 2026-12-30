@@ -161,10 +161,91 @@ final readonly class CommercialLedgerStore
                 'period_reference' => $definition->periodReference,
                 'source_event_reference' => $definition->sourceEventReference,
                 'idempotency_key' => $definition->idempotencyKey, 'state' => 'posted',
+                'journal_kind' => 'original', 'linked_journal_id' => null,
                 'snapshot' => $snapshot, 'actor_reference' => $actor->value,
                 'reason' => $reason, 'created_at' => now(), 'updated_at' => now(),
             ]);
             foreach ($definition->entries as $entry) {
+                DB::table('commercial_ledger_entries')->insert([
+                    'id' => CanonicalIdentifier::generate()->value, 'journal_id' => $id->value,
+                    'line_reference' => $entry['line_reference'], 'account_reference' => $entry['account_reference'],
+                    'side' => $entry['side'], 'amount_minor' => $entry['amount_minor'], 'created_at' => now(),
+                ]);
+            }
+            DB::table('commercial_ledger_history')->insert([
+                'id' => CanonicalIdentifier::generate()->value, 'journal_id' => $id->value,
+                'action' => 'posted', 'actor_reference' => $actor->value, 'reason' => $reason,
+                'snapshot' => $snapshot, 'recorded_at' => now(),
+            ]);
+
+            return $id;
+        }, 3);
+    }
+
+    public function postCorrection(
+        CommercialLedgerCorrectionDefinition $definition,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        $this->requireReason($reason);
+
+        return DB::transaction(function () use ($definition, $actor, $reason): CanonicalIdentifier {
+            SecurityChangeFence::acquire();
+            $posting = $definition->posting;
+            $this->lock('commercial-ledger-posting:'.$posting->contextReference.':'.$posting->idempotencyKey);
+            $original = DB::table('commercial_ledger_journals')->where('id', $definition->originalJournal->value)
+                ->lockForUpdate()->first();
+            if ($original === null
+                || $this->stringValue($this->rowValue($original, 'context_reference'), 'Commercial ledger context')
+                    !== $posting->contextReference
+                || $this->stringValue($this->rowValue($original, 'state'), 'Commercial ledger journal state')
+                    !== 'posted') {
+                throw new InvalidArgumentException('Commercial ledger original journal is unavailable.');
+            }
+            $period = DB::table('commercial_ledger_periods')->where('context_reference', $posting->contextReference)
+                ->where('stable_reference', $posting->periodReference)->lockForUpdate()->first();
+            if ($period === null || $this->stringValue($this->rowValue($period, 'state'), 'Commercial ledger period state')
+                !== 'open') {
+                throw new InvalidArgumentException('Commercial ledger period is unavailable for correction.');
+            }
+            foreach ($posting->entries as $entry) {
+                if (! DB::table('commercial_ledger_accounts')->where('context_reference', $posting->contextReference)
+                    ->where('stable_reference', $entry['account_reference'])->exists()) {
+                    throw new InvalidArgumentException('Commercial ledger account is unavailable for correction.');
+                }
+            }
+            $snapshot = $this->encode($definition->toArray());
+            $existing = DB::table('commercial_ledger_journals')
+                ->where('context_reference', $posting->contextReference)
+                ->where('idempotency_key', $posting->idempotencyKey)->first();
+            if ($existing !== null) {
+                if ($this->canonical($this->decode($this->stringValue($this->rowValue($existing, 'snapshot'),
+                    'Commercial ledger correction snapshot'))) !== $this->canonical($definition->toArray())) {
+                    throw new InvalidArgumentException('Commercial ledger correction idempotency key conflicts.');
+                }
+
+                return CanonicalIdentifier::fromString($this->stringValue($this->rowValue($existing, 'id'),
+                    'Commercial ledger correction identity'));
+            }
+            if (DB::table('commercial_ledger_journals')->where('context_reference', $posting->contextReference)
+                ->where('source_event_reference', $posting->sourceEventReference)->exists()) {
+                throw new InvalidArgumentException('Commercial ledger correction source event is already posted.');
+            }
+            $id = CanonicalIdentifier::generate();
+            $after = ['journal_id' => $id->value, 'journal_kind' => $definition->journalKind,
+                'linked_journal_id' => $definition->originalJournal->value, 'state' => 'posted',
+                'snapshot' => $definition->toArray()];
+            $this->authority->verify('commercial_ledger_journals.post_correction', $actor, [], $after, $reason);
+            DB::table('commercial_ledger_journals')->insert([
+                'id' => $id->value, 'context_reference' => $posting->contextReference,
+                'period_reference' => $posting->periodReference,
+                'source_event_reference' => $posting->sourceEventReference,
+                'idempotency_key' => $posting->idempotencyKey, 'state' => 'posted',
+                'journal_kind' => $definition->journalKind, 'linked_journal_id' => $definition->originalJournal->value,
+                'snapshot' => $snapshot, 'actor_reference' => $actor->value, 'reason' => $reason,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            foreach ($posting->entries as $entry) {
                 DB::table('commercial_ledger_entries')->insert([
                     'id' => CanonicalIdentifier::generate()->value, 'journal_id' => $id->value,
                     'line_reference' => $entry['line_reference'], 'account_reference' => $entry['account_reference'],

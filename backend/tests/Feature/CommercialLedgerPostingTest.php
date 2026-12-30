@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Commercial\CommercialLedgerCorrectionDefinition;
 use App\Application\Commercial\CommercialLedgerPostingDefinition;
 use App\Application\Commercial\CommercialLedgerStore;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -74,6 +75,30 @@ final class CommercialLedgerPostingTest extends TestCase implements AuthorityCha
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Commercial ledger period is unavailable for posting.', $exception->getMessage());
         }
+    }
+
+    public function test_posts_a_linked_balanced_reversal_without_mutating_the_original_journal(): void
+    {
+        [$actor, $store] = $this->fixtures();
+        $original = $store->post($this->definition(), $actor, 'post original commercial journal');
+        $correction = $store->postCorrection(new CommercialLedgerCorrectionDefinition(
+            $original,
+            new CommercialLedgerPostingDefinition('commercial-account:ledger-1', 'period:2028',
+                'event:invoice-1-reversal', 'key:invoice-1-reversal', [
+                    ['line_reference' => 'line:debit-reversal', 'account_reference' => 'account:revenue',
+                        'side' => 'debit', 'amount_minor' => 1000],
+                    ['line_reference' => 'line:credit-reversal', 'account_reference' => 'account:receivable',
+                        'side' => 'credit', 'amount_minor' => 1000],
+                ]),
+            'reversal',
+        ), $actor, 'post linked reversal journal');
+        self::assertSame('original', DB::table('commercial_ledger_journals')->where('id', $original->value)
+            ->value('journal_kind'));
+        self::assertSame($original->value, DB::table('commercial_ledger_journals')->where('id', $correction->value)
+            ->value('linked_journal_id'));
+        self::assertSame('reversal', DB::table('commercial_ledger_journals')->where('id', $correction->value)
+            ->value('journal_kind'));
+        self::assertSame(2, DB::table('commercial_ledger_journals')->count());
     }
 
     /** @return array{CanonicalIdentifier,CommercialLedgerStore} */
