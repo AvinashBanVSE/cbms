@@ -77,9 +77,9 @@ final readonly class SupportSlaThresholdPolicy
     public static function fraction(string $threshold): array
     {
         $normalized = self::normalizeThreshold($threshold);
-        $digits = substr($normalized, 2);
+        [$whole, $digits] = explode('.', $normalized, 2);
 
-        return [(int) $digits, 10000];
+        return [((int) $whole * 10000) + (int) $digits, 10000];
     }
 
     public static function normalizeThreshold(string $threshold): string

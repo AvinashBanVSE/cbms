@@ -20,6 +20,7 @@ final class SupportSlaThresholdPolicyTest extends TestCase
             SupportSlaCycleType::Resolution, 100, SupportSlaThresholdPolicy::defaultThresholds(), false,
         );
 
+        self::assertSame(['0.5000'], $policy->reachedThresholds(50));
         self::assertSame(['0.5000', '0.7500', '0.9000', '1.0000'], $policy->reachedThresholds(100));
         self::assertFalse($policy->isBreached(100));
         self::assertTrue($policy->isBreached(101));
