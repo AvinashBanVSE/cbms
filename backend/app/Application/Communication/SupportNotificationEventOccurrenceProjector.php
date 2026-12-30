@@ -196,6 +196,64 @@ final readonly class SupportNotificationEventOccurrenceProjector
         }, 3);
     }
 
+    /** Project an immutable sanitized major-incident update without dispatching it. */
+    public function projectMajorIncident(
+        CanonicalIdentifier $history,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?CanonicalIdentifier {
+        return DB::transaction(function () use ($history, $actor, $reason): ?CanonicalIdentifier {
+            $historyRow = DB::table('support_major_incident_history')->where('id', $history->value)
+                ->lockForUpdate()->first();
+            if ($historyRow === null || ! is_string($historyRow->incident_id ?? null)
+                || ! is_numeric($historyRow->revision ?? null) || ! is_string($historyRow->to_state ?? null)
+                || ! is_string($historyRow->snapshot ?? null) || ! is_string($historyRow->recorded_at ?? null)) {
+                throw new InvalidArgumentException('Major incident notification history is unavailable.');
+            }
+            $incidentId = $historyRow->incident_id;
+            $historyRevision = (int) $historyRow->revision;
+            $historyState = $historyRow->to_state;
+            $incident = DB::table('support_major_incidents')->where('id', $incidentId)
+                ->lockForUpdate()->first(['id']);
+            if ($incident === null || ! is_string($incident->id ?? null) || $incident->id !== $incidentId) {
+                throw new InvalidArgumentException('Major incident notification record is unavailable.');
+            }
+            $snapshot = $this->snapshot($historyRow->snapshot);
+            if (($snapshot['id'] ?? null) !== $incidentId
+                || ($snapshot['revision'] ?? null) !== $historyRevision
+                || ($snapshot['state'] ?? null) !== $historyState) {
+                throw new InvalidArgumentException('Major incident notification snapshot is unavailable.');
+            }
+            $occurredAt = CarbonImmutable::parse($historyRow->recorded_at)->utc();
+            [$definitionId, $definitionRevision] = $this->activeDefinition(
+                'support.major_incident.updated', $occurredAt,
+            );
+
+            return $this->occurrences->recordCommitted(
+                $history,
+                $definitionId,
+                $definitionRevision,
+                'support.communication',
+                ['type' => 'support.major_incident', 'reference' => $incidentId],
+                [
+                    'incident_reference' => $this->stringValue($snapshot, 'incident_reference'),
+                    'severity' => $this->stringValue($snapshot, 'severity'),
+                    'state' => $this->stringValue($snapshot, 'state'),
+                    'affected_scope_reference' => $this->stringValue($snapshot, 'affected_scope_reference'),
+                    'sanitized_update' => $this->stringValue($snapshot, 'current_sanitized_update'),
+                ],
+                $occurredAt,
+                'success',
+                $incidentId,
+                $history->value,
+                null,
+                'support.major_incident.updated',
+                $actor,
+                $reason,
+            );
+        }, 3);
+    }
+
     private function eventCode(string $from, string $to): ?string
     {
         return match ($to) {

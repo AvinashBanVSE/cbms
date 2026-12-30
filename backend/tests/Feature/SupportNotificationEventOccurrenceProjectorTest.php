@@ -9,6 +9,8 @@ use App\Application\Communication\NotificationEventCatalogueStore;
 use App\Application\Communication\NotificationEventDefinitionState;
 use App\Application\Communication\NotificationEventOccurrenceStore;
 use App\Application\Communication\SupportNotificationEventOccurrenceProjector;
+use App\Application\Support\MajorIncidentLedger;
+use App\Application\Support\MajorIncidentState;
 use App\Application\Support\SupportConversationLedger;
 use App\Application\Support\SupportConversationProjection;
 use App\Application\Support\SupportNotificationEventCatalog;
@@ -242,5 +244,53 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         self::assertSame('SUP-EVENT-005', $payload['ticket_reference'] ?? null);
         self::assertSame('MSG-EVENT-005', $payload['message_reference'] ?? null);
         self::assertSame(1, $payload['conversation_revision'] ?? null);
+    }
+
+    public function test_major_incident_history_projects_sanitized_updates_idempotently(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $incident = CanonicalIdentifier::generate();
+        $incidents = new MajorIncidentLedger;
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.major_incident.updated'];
+        $event = $catalogue->register(
+            'support.major_incident.updated', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register major incident event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'major incident event contract reviewed'], $actor,
+            'activate major incident event');
+
+        DB::transaction(function () use ($incidents, $incident, $actor): void {
+            $incidents->materializeReported(
+                $incident, 'INC-EVENT-006', 'scope-event-6', 'P1', 'Service interruption',
+                'Service interruption is being investigated.', CanonicalIdentifier::generate(),
+                'incident-event-6', $actor, 'materialize major incident event',
+            );
+            $incidents->transition(
+                $incident, 1, MajorIncidentState::Investigating,
+                'Investigation is in progress.', 'evidence-event-6', $actor,
+                'investigate major incident event',
+            );
+        });
+
+        $history = DB::table('support_major_incident_history')
+            ->where('incident_id', $incident->value)->where('revision', 2)->value('id');
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertSame((string) $history,
+            $projector->projectMajorIncident(CanonicalIdentifier::fromString((string) $history), $actor,
+                'project major incident event')?->value);
+        self::assertSame((string) $history,
+            $projector->projectMajorIncident(CanonicalIdentifier::fromString((string) $history), $actor,
+                'replay major incident event')?->value);
+
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        self::assertSame('INC-EVENT-006', $payload['incident_reference'] ?? null);
+        self::assertSame('P1', $payload['severity'] ?? null);
+        self::assertSame('investigating', $payload['state'] ?? null);
+        self::assertSame('scope-event-6', $payload['affected_scope_reference'] ?? null);
+        self::assertSame('Investigation is in progress.', $payload['sanitized_update'] ?? null);
     }
 }
