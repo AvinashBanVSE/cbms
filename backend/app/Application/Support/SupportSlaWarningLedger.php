@@ -85,6 +85,15 @@ final readonly class SupportSlaWarningLedger
                     ->where('ticket_id', $row->ticket_id)->where('cycle_reference', $row->cycle_reference)
                     ->where('threshold', $threshold)->lockForUpdate()->first(['id']);
                 if ($existing !== null) {
+                    if (! $this->sameWarningIdentity(
+                        $existing, (int) $row->ticket_revision, (string) $row->cycle_type,
+                        (string) $row->policy_reference, (string) $row->policy_version,
+                        (string) $row->calendar_reference, (string) $row->calendar_version,
+                        (string) $row->calendar_timezone, $threshold, (int) $policy->targetSeconds,
+                        $idempotencyKey,
+                    )) {
+                        throw new InvalidArgumentException('Support SLA warning idempotency binding conflicts.');
+                    }
                     $warnings[] = CanonicalIdentifier::fromString(DatabaseRow::string($existing, 'id'));
 
                     continue;
@@ -106,6 +115,31 @@ final readonly class SupportSlaWarningLedger
 
             return $warnings;
         }, 3);
+    }
+
+    private function sameWarningIdentity(
+        object $existing,
+        int $ticketRevision,
+        string $cycleType,
+        string $policyReference,
+        string $policyVersion,
+        string $calendarReference,
+        string $calendarVersion,
+        string $calendarTimezone,
+        string $threshold,
+        int $targetSeconds,
+        string $idempotencyKey,
+    ): bool {
+        return DatabaseRow::integer($existing, 'ticket_revision') === $ticketRevision
+            && DatabaseRow::string($existing, 'cycle_type') === $cycleType
+            && DatabaseRow::string($existing, 'policy_reference') === $policyReference
+            && DatabaseRow::string($existing, 'policy_version') === $policyVersion
+            && DatabaseRow::string($existing, 'calendar_reference') === $calendarReference
+            && DatabaseRow::string($existing, 'calendar_version') === $calendarVersion
+            && DatabaseRow::string($existing, 'calendar_timezone') === $calendarTimezone
+            && SupportSlaThresholdPolicy::normalizeThreshold(DatabaseRow::string($existing, 'threshold')) === $threshold
+            && DatabaseRow::integer($existing, 'target_seconds') === $targetSeconds
+            && DatabaseRow::string($existing, 'idempotency_key') === $idempotencyKey;
     }
 
     private function requireReason(string $reason): void

@@ -27,13 +27,14 @@ final class SupportSlaWarningLedgerTest extends TestCase
         $ticket = CanonicalIdentifier::generate();
         $policy = CanonicalIdentifier::generate();
         $measurement = CanonicalIdentifier::generate();
+        $laterMeasurement = CanonicalIdentifier::generate();
         $tickets = new SupportTicketLedger;
         $policies = new SupportSlaPolicyVersionLedger;
         $measurements = new SupportSlaMeasurementLedger;
         $warnings = new SupportSlaWarningLedger;
 
         DB::transaction(function () use (
-            $actor, $ticket, $policy, $measurement, $tickets, $policies, $measurements, $warnings,
+            $actor, $ticket, $policy, $measurement, $laterMeasurement, $tickets, $policies, $measurements, $warnings,
         ): void {
             $tickets->materializeSubmitted(
                 $ticket, 'TKT-SLA-WARN-001', 'service_request', 'SLA warning ticket', 'Details.',
@@ -60,6 +61,17 @@ final class SupportSlaWarningLedgerTest extends TestCase
             self::assertCount(2, $first);
             self::assertSame(array_map(static fn (CanonicalIdentifier $id): string => $id->value, $first),
                 array_map(static fn (CanonicalIdentifier $id): string => $id->value, $second));
+
+            $measurements->record(
+                $laterMeasurement, $ticket, 1, 'cycle-sla-warning', SupportSlaCycleType::Resolution,
+                SupportSlaMeasurementOutcome::Unknown, 'policy-sla-warning', 'v1', 'calendar-sla-warning',
+                'v1', 'Asia/Kolkata', CarbonImmutable::parse('2027-01-02 12:10:00 Asia/Kolkata'),
+                90, 'measurement-sla-warning-later', $actor, 'record later SLA warning measurement',
+            );
+            $third = $warnings->emitForMeasurement($laterMeasurement, $actor, 'replay reached SLA warnings');
+
+            self::assertSame(array_map(static fn (CanonicalIdentifier $id): string => $id->value, $first),
+                array_map(static fn (CanonicalIdentifier $id): string => $id->value, $third));
             self::assertSame(2, DB::table('support_ticket_sla_warnings')->count());
             self::assertSame(['0.5000', '0.7500'], DB::table('support_ticket_sla_warnings')
                 ->orderBy('threshold')->pluck('threshold')->map(static fn (mixed $value): string => (string) $value)->all());
