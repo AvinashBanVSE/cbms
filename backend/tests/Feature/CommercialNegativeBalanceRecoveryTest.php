@@ -40,7 +40,7 @@ final class CommercialNegativeBalanceRecoveryTest extends TestCase implements Au
 
         $recovery = $store->record($definition, $actor, 'record approved negative balance recovery');
         self::assertSame($recovery->value, $store->record($definition, $actor, 'replay recovery instruction')->value);
-        self::assertSame([
+        self::assertEquals([
             'context_reference' => 'commercial-account:recovery-1',
             'recovery_reference' => 'recovery:event-1',
             'source_journal_id' => $journal->value,

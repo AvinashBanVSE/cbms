@@ -30,6 +30,7 @@ use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportTicketState;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -483,8 +484,9 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
             ['review' => 'support SLA breach event contract reviewed'], $actor,
             'activate support SLA breach event');
+        $eventAt = new \DateTimeImmutable('+5 seconds', new \DateTimeZone('UTC'));
 
-        DB::transaction(function () use ($tickets, $sla, $ticket, $measurement, $actor): void {
+        DB::transaction(function () use ($tickets, $sla, $ticket, $measurement, $actor, $eventAt): void {
             $tickets->materializeSubmitted(
                 $ticket, 'SUP-EVENT-008', 'service_request', 'SLA event', 'SLA event details.',
                 'requester-event-8', 'account-event-8', 'scope-event-8', 'entity-event-8',
@@ -494,7 +496,7 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
             $sla->record(
                 $measurement, $ticket, 1, 'cycle-event-8', SupportSlaCycleType::Resolution,
                 SupportSlaMeasurementOutcome::Breached, 'policy-event-8', '1', 'calendar-event-8',
-                '1', 'Asia/Kolkata', new \DateTimeImmutable('2026-12-30T12:00:00+05:30'),
+                '1', 'Asia/Kolkata', $eventAt,
                 3600, 'sla-event-8', $actor, 'record SLA breach event',
             );
         });
@@ -509,7 +511,7 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('SUP-EVENT-008', $payload['ticket_reference'] ?? null);
         self::assertSame('resolution', $payload['sla_metric'] ?? null);
-        self::assertSame('2026-12-30T06:30:00+00:00', $payload['breached_at'] ?? null);
+        self::assertSame(CarbonImmutable::instance($eventAt)->utc()->toIso8601String(), $payload['breached_at'] ?? null);
         self::assertSame('scope-event-8', $payload['support_scope_reference'] ?? null);
     }
 

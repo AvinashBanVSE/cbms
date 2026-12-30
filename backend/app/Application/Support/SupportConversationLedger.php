@@ -106,7 +106,7 @@ final readonly class SupportConversationLedger
             'author_participant_id' => $authorParticipant?->value,
             'author_participant_role' => $authorParticipantRole,
             'idempotency_key' => $idempotencyKey, 'actor_reference' => $actor->value,
-            'reason' => $reason, 'recorded_at' => now(),
+            'reason' => $reason, 'recorded_at' => DB::raw('clock_timestamp()'),
         ]);
 
         return $message;

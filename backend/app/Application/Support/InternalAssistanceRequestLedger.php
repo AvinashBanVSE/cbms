@@ -140,7 +140,7 @@ final readonly class InternalAssistanceRequestLedger
     private function historySnapshot(string $id, string $reference, string $sourceTicket, string $submittingDesk,
         string $receivingDesk, string $purpose, string $state, int $revision): array
     {
-        return ['id' => $id, 'request_reference' => $reference, 'source_ticket_id' => $sourceTicket,
+        return ['record_id' => $id, 'request_reference' => $reference, 'source_ticket_id' => $sourceTicket,
             'submitting_desk_reference' => $submittingDesk, 'receiving_desk_reference' => $receivingDesk,
             'purpose' => $purpose, 'state' => $state, 'revision' => $revision];
     }
@@ -158,7 +158,7 @@ final readonly class InternalAssistanceRequestLedger
             'id' => CanonicalIdentifier::generate()->value, 'request_id' => $request,
             'revision' => $revision, 'from_state' => $from, 'to_state' => $to,
             'actor_reference' => $actor->value, 'reason' => $reason,
-            'snapshot' => $json, 'recorded_at' => now(),
+            'snapshot' => $json, 'recorded_at' => DB::raw('clock_timestamp()'),
         ]);
     }
 

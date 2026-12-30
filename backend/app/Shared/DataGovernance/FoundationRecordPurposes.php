@@ -266,6 +266,8 @@ final class FoundationRecordPurposes
         foreach ([
             ['commercial', 'GF-07A–GF-07F', 'commercial_account_history'],
             ['commercial', 'GF-07A–GF-07F', 'commercial_accounts'],
+            ['commercial', 'GF-07A–GF-07F', 'commercial_chargeback_execution_history'],
+            ['commercial', 'GF-07A–GF-07F', 'commercial_chargeback_executions'],
             ['commercial', 'GF-07A–GF-07F', 'commercial_catalogue_history'],
             ['commercial', 'GF-07A–GF-07F', 'commercial_catalogue_versions'],
             ['commercial', 'GF-07A–GF-07F', 'commercial_catalogues'],
@@ -279,6 +281,7 @@ final class FoundationRecordPurposes
             ['commercial', 'GF-07A–GF-07F', 'commercial_ledger_journals'],
             ['commercial', 'GF-07A–GF-07F', 'commercial_ledger_period_history'],
             ['commercial', 'GF-07A–GF-07F', 'commercial_ledger_periods'],
+            ['commercial', 'GF-07A–GF-07F', 'commercial_negative_balance_recoveries'],
             ['commercial', 'GF-07A–GF-07F', 'commercial_order_history'],
             ['commercial', 'GF-07A–GF-07F', 'commercial_orders'],
             ['commercial', 'GF-07A–GF-07F', 'commercial_payment_allocations'],
@@ -338,6 +341,7 @@ final class FoundationRecordPurposes
             ['support', 'GF-06E', 'support_operational_ticket_links'],
             ['support', 'GF-06E', 'support_problem_history'],
             ['support', 'GF-06E', 'support_problems'],
+            ['support', 'GF-06E', 'support_sla_policy_versions'],
             ['support', 'GF-06E', 'support_ticket_attachment_history'],
             ['support', 'GF-06E', 'support_ticket_attachments'],
             ['support', 'GF-06E', 'support_ticket_feedback'],
@@ -349,6 +353,7 @@ final class FoundationRecordPurposes
             ['support', 'GF-06E', 'support_ticket_responsibilities'],
             ['support', 'GF-06E', 'support_ticket_responsibility_history'],
             ['support', 'GF-06E', 'support_ticket_sla_measurements'],
+            ['support', 'GF-06E', 'support_ticket_sla_warnings'],
             ['support', 'GF-06E', 'support_tickets'],
         ] as [$family, $sourcePackage, $table]) {
             $category = str_ends_with($table, '_history') ? 4 : 12;

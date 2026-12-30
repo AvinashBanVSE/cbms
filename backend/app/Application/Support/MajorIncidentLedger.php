@@ -155,7 +155,8 @@ final readonly class MajorIncidentLedger
         DB::table('support_major_incident_history')->insert([
             'id' => CanonicalIdentifier::generate()->value, 'incident_id' => $incident,
             'revision' => $revision, 'from_state' => $from, 'to_state' => $to,
-            'actor_reference' => $actor->value, 'reason' => $reason, 'snapshot' => $json, 'recorded_at' => now(),
+            'actor_reference' => $actor->value, 'reason' => $reason, 'snapshot' => $json,
+            'recorded_at' => DB::raw('clock_timestamp()'),
         ]);
     }
 

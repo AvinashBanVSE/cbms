@@ -142,7 +142,7 @@ final readonly class SupportResponsibilityLedger
         DB::table('support_ticket_responsibility_history')->insert([
             'id' => CanonicalIdentifier::generate()->value, 'responsibility_id' => $responsibility,
             'revision' => $revision, 'action' => $action, 'actor_reference' => $actor->value,
-            'reason' => $reason, 'snapshot' => $json, 'recorded_at' => now(),
+            'reason' => $reason, 'snapshot' => $json, 'recorded_at' => DB::raw('clock_timestamp()'),
         ]);
     }
 

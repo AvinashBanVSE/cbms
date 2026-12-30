@@ -159,7 +159,7 @@ final readonly class SupportEscalationLedger
             'id' => CanonicalIdentifier::generate()->value, 'escalation_id' => $escalation,
             'revision' => $revision, 'from_state' => $from, 'to_state' => $to,
             'actor_reference' => $actor->value, 'reason' => $reason,
-            'snapshot' => $json, 'recorded_at' => now(),
+            'snapshot' => $json, 'recorded_at' => DB::raw('clock_timestamp()'),
         ]);
     }
 

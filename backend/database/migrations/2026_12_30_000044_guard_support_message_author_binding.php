@@ -20,10 +20,10 @@ BEGIN
     IF NEW.author_participant_id IS NULL THEN
         RETURN NEW;
     END IF;
-    SELECT ticket_id, participant_role, purpose, revoked_at
+    SELECT p.ticket_id, p.participant_role, p.purpose, p.revoked_at
       INTO participant_ticket, participant_role, participant_purpose, participant_revoked
-      FROM support_ticket_participants
-     WHERE id = NEW.author_participant_id;
+      FROM support_ticket_participants AS p
+     WHERE p.id = NEW.author_participant_id;
     IF NOT FOUND OR participant_ticket <> NEW.ticket_id
        OR participant_role IS DISTINCT FROM NEW.author_participant_role
        OR participant_purpose IS DISTINCT FROM 'support.conversation'

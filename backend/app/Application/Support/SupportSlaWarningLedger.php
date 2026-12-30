@@ -112,7 +112,8 @@ final readonly class SupportSlaWarningLedger
                     'calendar_timezone' => $row->calendar_timezone, 'threshold' => $threshold,
                     'target_seconds' => $policy->targetSeconds, 'countable_elapsed_seconds' => $elapsed,
                     'reached_at' => $reachedAt, 'idempotency_key' => $idempotencyKey,
-                    'actor_reference' => $actor->value, 'reason' => $reason, 'recorded_at' => now(),
+                    'actor_reference' => $actor->value, 'reason' => $reason,
+                    'recorded_at' => DB::raw('clock_timestamp()'),
                 ]);
                 $warnings[] = $warning;
             }

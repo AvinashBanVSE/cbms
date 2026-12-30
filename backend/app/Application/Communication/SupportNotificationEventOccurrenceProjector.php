@@ -569,6 +569,7 @@ final readonly class SupportNotificationEventOccurrenceProjector
                 [
                     'ticket_reference' => $ticketRow->ticket_reference,
                     'close_revision' => $closedRevision,
+                    'support_scope_reference' => $ticketRow->scope_reference,
                 ],
                 $occurredAt,
                 'success',
