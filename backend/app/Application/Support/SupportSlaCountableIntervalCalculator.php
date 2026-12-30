@@ -13,6 +13,21 @@ final readonly class SupportSlaCountableIntervalCalculator
     /** @param list<SupportSlaInterval> $countableIntervals
      * @param  list<SupportSlaInterval>  $customerWaitIntervals
      */
+    public function secondsForPolicy(
+        SupportSlaThresholdPolicy $policy,
+        CarbonImmutable $start,
+        CarbonImmutable $end,
+        array $countableIntervals,
+        array $customerWaitIntervals,
+    ): int {
+        return $this->secondsBetween(
+            $start, $end, $countableIntervals, $customerWaitIntervals, $policy->customerWaitPauses,
+        );
+    }
+
+    /** @param list<SupportSlaInterval> $countableIntervals
+     * @param  list<SupportSlaInterval>  $customerWaitIntervals
+     */
     public function secondsBetween(
         CarbonImmutable $start,
         CarbonImmutable $end,

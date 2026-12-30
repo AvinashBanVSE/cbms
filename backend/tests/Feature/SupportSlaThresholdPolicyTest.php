@@ -63,7 +63,10 @@ final class SupportSlaThresholdPolicyTest extends TestCase
         ];
 
         self::assertSame(25200, $calculator->secondsBetween($start, $end, $windows, $pauses, false));
-        self::assertSame(18000, $calculator->secondsBetween($start, $end, $windows, $pauses, true));
+        self::assertSame(18000, $calculator->secondsForPolicy(
+            new SupportSlaThresholdPolicy(SupportSlaCycleType::Resolution, 28800, [], true),
+            $start, $end, $windows, $pauses,
+        ));
     }
 
     public function test_zero_or_duplicate_thresholds_are_rejected(): void
