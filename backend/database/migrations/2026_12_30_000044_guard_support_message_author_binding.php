@@ -25,8 +25,8 @@ BEGIN
       FROM support_ticket_participants
      WHERE id = NEW.author_participant_id;
     IF NOT FOUND OR participant_ticket <> NEW.ticket_id
-       OR participant_role <> NEW.author_participant_role
-       OR participant_purpose <> 'support.conversation'
+       OR participant_role IS DISTINCT FROM NEW.author_participant_role
+       OR participant_purpose IS DISTINCT FROM 'support.conversation'
        OR participant_revoked IS NOT NULL
        OR NEW.projection <> 'customer_reply' THEN
         RAISE EXCEPTION 'Support message author participant binding is unavailable';
