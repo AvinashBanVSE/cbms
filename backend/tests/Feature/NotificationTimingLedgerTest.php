@@ -520,4 +520,182 @@ final class NotificationTimingLedgerTest extends TestCase
                 'reject stale intent transition');
         });
     }
+
+    public function test_occurrence_materialization_rejects_invalid_validity_and_identity_replays(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $scheduledFor = CarbonImmutable::now()->subMinute();
+
+        try {
+            DB::transaction(function () use ($ledger, $occurrence, $policy, $actor, $scheduledFor): void {
+                $ledger->materializeOccurrence($occurrence, $policy, 'invalid-validity-key',
+                    $scheduledFor, $scheduledFor, $actor, 'reject invalid occurrence validity');
+            });
+            self::fail('An occurrence with an invalid validity boundary was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification occurrence validity is unavailable.', $exception->getMessage());
+        }
+
+        DB::transaction(function () use ($ledger, $occurrence, $policy, $actor, $scheduledFor): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'identity-replay-original-key',
+                $scheduledFor, $scheduledFor->addHour(), $actor, 'materialize identity replay occurrence');
+            $this->expectException(InvalidArgumentException::class);
+            $ledger->materializeOccurrence($occurrence, $policy, 'identity-replay-changed-key',
+                $scheduledFor, $scheduledFor->addHour(), $actor, 'reject duplicate occurrence identity');
+        });
+    }
+
+    public function test_occurrence_materialization_rejects_a_conflicting_idempotency_binding(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $otherOccurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+        $scheduledFor = CarbonImmutable::now()->subMinute();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $otherOccurrence, $policy, $actor, $scheduledFor): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'occurrence-conflict-key',
+                $scheduledFor, $scheduledFor->addHour(), $actor, 'materialize original occurrence binding');
+            $ledger->materializeOccurrence($otherOccurrence, $policy, 'occurrence-conflict-key',
+                $scheduledFor, $scheduledFor->addHour(), $actor, 'reject conflicting occurrence binding');
+        });
+    }
+
+    public function test_timing_ledger_rejects_calls_outside_transaction_and_invalid_input_contracts(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        DB::rollBack();
+        try {
+            $ledger->materializeOccurrence(
+                CanonicalIdentifier::generate(), CanonicalIdentifier::generate(), 'valid-key',
+                CarbonImmutable::now(), null, CanonicalIdentifier::generate(), 'outside transaction',
+            );
+            self::fail('Timing work was accepted outside its owning transaction.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification timing work requires its owning transaction.', $exception->getMessage());
+        } finally {
+            DB::beginTransaction();
+        }
+    }
+
+    public function test_timing_ledger_rejects_invalid_identifier_key_and_reason_contracts(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        try {
+            DB::transaction(function () use ($ledger, $occurrence, $policy, $actor): void {
+                $ledger->materializeOccurrence($occurrence, $policy, 'invalid key',
+                    CarbonImmutable::now()->subMinute(), null, $actor, 'invalid idempotency key');
+            });
+            self::fail('An invalid idempotency key was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification timing idempotency key is unavailable.', $exception->getMessage());
+        }
+
+        try {
+            DB::transaction(function () use ($ledger, $occurrence, $policy, $actor): void {
+                $ledger->materializeIntent(CanonicalIdentifier::generate(), $occurrence, $policy, 'Invalid Purpose',
+                    'valid-purpose-key', $actor, 'invalid purpose');
+            });
+            self::fail('An invalid intent purpose was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification intent purpose is unavailable.', $exception->getMessage());
+        }
+
+        try {
+            DB::transaction(function () use ($ledger, $occurrence, $policy, $actor): void {
+                $ledger->materializeOccurrence($occurrence, $policy, 'valid-reason-key',
+                    CarbonImmutable::now()->subMinute(), null, $actor, ' leading whitespace');
+            });
+            self::fail('An invalid timing reason was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification timing operation reason is invalid.', $exception->getMessage());
+        }
+    }
+
+    public function test_occurrence_claim_and_recovery_reject_invalid_lease_and_live_claim(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+
+        try {
+            DB::transaction(function () use ($ledger, $occurrence, $worker): void {
+                $ledger->claimOccurrence($occurrence, $worker, CarbonImmutable::now(), 'reject invalid occurrence lease');
+            });
+            self::fail('A non-future occurrence lease was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification occurrence claim lease is unavailable.', $exception->getMessage());
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($ledger, $occurrence, $policy, $worker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'live-occurrence-recovery-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                'materialize live occurrence recovery');
+            $ledger->claimOccurrence($occurrence, $worker, CarbonImmutable::now()->addMinute(),
+                'claim live occurrence recovery');
+            $ledger->releaseExpiredOccurrence($occurrence, 2, $worker, 'reject live occurrence recovery');
+        });
+    }
+
+    public function test_occurrence_transition_rejects_stale_revision_and_invalid_terminal_transition(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+
+        try {
+            DB::transaction(function () use ($ledger, $occurrence, $worker): void {
+                $ledger->transitionOccurrence($occurrence, 1, NotificationScheduleOccurrenceState::Completed,
+                    $worker, 'reject stale occurrence transition');
+            });
+            self::fail('A missing occurrence transition was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Notification occurrence is unavailable or stale.', $exception->getMessage());
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($ledger, $occurrence, $policy, $worker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'terminal-occurrence-transition-key',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                'materialize terminal occurrence transition');
+            $ledger->transitionOccurrence($occurrence, 1, NotificationScheduleOccurrenceState::Completed,
+                $worker, 'complete occurrence transition');
+            $ledger->transitionOccurrence($occurrence, 2, NotificationScheduleOccurrenceState::Pending,
+                $worker, 'reject terminal occurrence transition');
+        });
+    }
+
+    public function test_expire_intent_rejects_a_changed_policy_binding(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'changed-policy-occurrence-key',
+                CarbonImmutable::now()->subHour(), CarbonImmutable::now()->subMinute(), $worker,
+                'materialize changed policy occurrence');
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'changed-policy-intent-key', $worker, 'materialize changed policy intent');
+            DB::table('communication_notification_intents')->where('id', $intent->value)->update([
+                'policy_version_id' => CanonicalIdentifier::generate()->value,
+            ]);
+            $ledger->expireIntentForExpiredOccurrence($intent, 1, $worker, 'reject changed policy binding');
+        });
+    }
 }
