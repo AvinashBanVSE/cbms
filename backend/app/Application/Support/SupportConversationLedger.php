@@ -64,6 +64,16 @@ final readonly class SupportConversationLedger
             ], true)) {
             throw new InvalidArgumentException('Support message requires an exact nonterminal ticket revision.');
         }
+        if ($authorParticipant !== null) {
+            $participantRow = DB::table('support_ticket_participants')->where('id', $authorParticipant->value)
+                ->lockForUpdate()->first();
+            if ($participantRow === null || DatabaseRow::string($participantRow, 'ticket_id') !== $ticket->value
+                || DatabaseRow::string($participantRow, 'purpose') !== 'support.conversation'
+                || DatabaseRow::string($participantRow, 'participant_role') !== $authorParticipantRole
+                || DatabaseRow::value($participantRow, 'revoked_at') !== null) {
+                throw new InvalidArgumentException('Support message author participant is unavailable or revoked.');
+            }
+        }
         $existing = DB::table('support_ticket_messages')->where('idempotency_key', $idempotencyKey)
             ->lockForUpdate()->first();
         if ($existing !== null) {
