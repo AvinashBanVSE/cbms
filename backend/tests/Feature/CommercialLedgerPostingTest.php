@@ -20,11 +20,14 @@ final class CommercialLedgerPostingTest extends TestCase implements AuthorityCha
 {
     use DatabaseTransactions;
 
+    private ?string $lastOperation = null;
+
     public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
     {
         SecurityChangeFence::assertHeld();
         self::assertNotNull($actor);
         self::assertNotSame('', trim($reason));
+        $this->lastOperation = $operation;
     }
 
     public function test_posts_an_immutable_balanced_journal_and_replays_idempotently(): void
@@ -75,6 +78,25 @@ final class CommercialLedgerPostingTest extends TestCase implements AuthorityCha
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Commercial ledger period is unavailable for posting.', $exception->getMessage());
         }
+    }
+
+    public function test_reopens_a_closed_period_with_an_immutable_audited_transition(): void
+    {
+        [$actor, $store] = $this->fixtures();
+        $store->closePeriod('commercial-account:ledger-1', 'period:2028', $actor,
+            'close reviewed commercial period');
+        $store->reopenPeriod('commercial-account:ledger-1', 'period:2028', $actor,
+            'reopen approved late-posting period');
+
+        $periodId = DB::table('commercial_ledger_periods')
+            ->where('context_reference', 'commercial-account:ledger-1')
+            ->where('stable_reference', 'period:2028')->value('id');
+        self::assertSame('open', DB::table('commercial_ledger_periods')->where('id', $periodId)->value('state'));
+        $actions = DB::table('commercial_ledger_period_history')->where('period_id', $periodId)
+            ->pluck('action')->all();
+        sort($actions);
+        self::assertSame(['closed', 'opened', 'reopened'], $actions);
+        self::assertSame('commercial_ledger_periods.reopen', $this->lastOperation);
     }
 
     public function test_posts_a_linked_balanced_reversal_without_mutating_the_original_journal(): void

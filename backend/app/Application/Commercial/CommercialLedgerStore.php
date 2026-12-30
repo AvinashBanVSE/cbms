@@ -105,6 +105,12 @@ final readonly class CommercialLedgerStore
                 'ends_at' => $endsAt, 'state' => 'open', 'actor_reference' => $actor->value,
                 'reason' => $reason, 'created_at' => now(), 'updated_at' => now(),
             ]);
+            $this->periodHistory($id->value, null, 'open', 'opened', $actor, $reason, [
+                'period_id' => $id->value,
+                'context_reference' => $contextReference,
+                'period_reference' => $periodReference,
+                'state' => 'open',
+            ]);
 
             return $id;
         }, 3);
@@ -291,12 +297,67 @@ final readonly class CommercialLedgerStore
                 'state' => 'closed', 'actor_reference' => $actor->value,
                 'reason' => $reason, 'updated_at' => now(),
             ]);
+            $this->periodHistory($periodId, 'open', 'closed', 'closed', $actor, $reason, [
+                'period_id' => $periodId, 'state' => 'closed',
+            ]);
+        }, 3);
+    }
+
+    public function reopenPeriod(
+        string $contextReference,
+        string $periodReference,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): void {
+        $this->reference($contextReference, 'Commercial ledger context');
+        $this->reference($periodReference, 'Commercial ledger period');
+        $this->requireReason($reason);
+        DB::transaction(function () use ($contextReference, $periodReference, $actor, $reason): void {
+            SecurityChangeFence::acquire();
+            $this->lock('commercial-ledger-period:'.$contextReference.':'.$periodReference);
+            $period = DB::table('commercial_ledger_periods')
+                ->where('context_reference', $contextReference)->where('stable_reference', $periodReference)
+                ->lockForUpdate()->first();
+            if ($period === null || $this->stringValue($this->rowValue($period, 'state'),
+                'Commercial ledger period state') !== 'closed') {
+                throw new InvalidArgumentException('Commercial ledger period is unavailable for reopening.');
+            }
+            $periodId = $this->stringValue($this->rowValue($period, 'id'), 'Commercial ledger period identity');
+            $this->authority->verify('commercial_ledger_periods.reopen', $actor, [
+                'period_id' => $periodId, 'state' => 'closed',
+            ], [
+                'period_id' => $periodId, 'state' => 'open',
+            ], $reason);
+            DB::table('commercial_ledger_periods')->where('id', $periodId)->update([
+                'state' => 'open', 'actor_reference' => $actor->value,
+                'reason' => $reason, 'updated_at' => now(),
+            ]);
+            $this->periodHistory($periodId, 'closed', 'open', 'reopened', $actor, $reason, [
+                'period_id' => $periodId, 'state' => 'open',
+            ]);
         }, 3);
     }
 
     private function lock(string $key): void
     {
         DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$key]);
+    }
+
+    /** @param array<string,mixed> $snapshot */
+    private function periodHistory(string $periodId, ?string $fromState, string $toState, string $action,
+        CanonicalIdentifier $actor, string $reason, array $snapshot): void
+    {
+        DB::table('commercial_ledger_period_history')->insert([
+            'id' => CanonicalIdentifier::generate()->value,
+            'period_id' => $periodId,
+            'from_state' => $fromState,
+            'to_state' => $toState,
+            'action' => $action,
+            'actor_reference' => $actor->value,
+            'reason' => $reason,
+            'snapshot' => $this->encode($snapshot),
+            'recorded_at' => now(),
+        ]);
     }
 
     private function reference(string $value, string $label): void
