@@ -75,6 +75,11 @@ final readonly class AuthorizedSupportConversationOperations
             'visibility_context_reference' => $visibilityContextReference, 'recipient_reference' => null,
             'author_reference' => $participant->value, 'author_participant_id' => $participant->value,
             'author_participant_role' => $authorRole->value, 'author_kind' => $authorRole->name,
+            'participant_reference' => $participantSnapshot['participant_reference'] ?? null,
+            'participant_scope_reference' => $participantSnapshot['scope_reference'] ?? null,
+            'participant_purpose' => $participantSnapshot['purpose'] ?? null,
+            'participant_classification' => $participantSnapshot['classification'] ?? null,
+            'participant_revision' => $participantSnapshot['revision'] ?? null,
         ], $reason);
 
         return $this->ledger->append(

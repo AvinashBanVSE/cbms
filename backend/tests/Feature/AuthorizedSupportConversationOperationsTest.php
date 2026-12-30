@@ -74,7 +74,10 @@ final class AuthorizedSupportConversationOperationsTest extends TestCase
             {
                 $this->operations[] = $operation;
                 if (($after['author_participant_role'] ?? null) !== 'provider_agent'
-                    || ($after['author_participant_id'] ?? null) !== ($after['author_reference'] ?? null)) {
+                    || ($after['author_participant_id'] ?? null) !== ($after['author_reference'] ?? null)
+                    || ($after['participant_reference'] ?? null) !== 'agent-44'
+                    || ($after['participant_purpose'] ?? null) !== 'support.conversation'
+                    || ($after['participant_revision'] ?? null) !== 1) {
                     throw new InvalidArgumentException('Support reply author binding unavailable.');
                 }
             }
