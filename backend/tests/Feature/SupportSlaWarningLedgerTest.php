@@ -15,6 +15,7 @@ use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 final class SupportSlaWarningLedgerTest extends TestCase
@@ -73,7 +74,13 @@ final class SupportSlaWarningLedgerTest extends TestCase
             self::assertCount(4, $third);
             self::assertSame(4, DB::table('support_ticket_sla_warnings')->count());
             self::assertSame(['0.5000', '0.7500', '0.9000', '1.0000'], DB::table('support_ticket_sla_warnings')
-                ->orderBy('threshold')->pluck('threshold')->map(static fn (mixed $value): string => (string) $value)->all());
+                ->orderBy('threshold')->pluck('threshold')->map(static function (mixed $value): string {
+                    if (! is_string($value)) {
+                        throw new InvalidArgumentException('SLA warning threshold evidence is unavailable.');
+                    }
+
+                    return $value;
+                })->all());
         });
     }
 }

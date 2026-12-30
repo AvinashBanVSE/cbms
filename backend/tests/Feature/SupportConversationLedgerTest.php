@@ -9,6 +9,7 @@ use App\Application\Support\SupportConversationProjection;
 use App\Application\Support\SupportParticipantLedger;
 use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportTicketState;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,8 @@ final class SupportConversationLedgerTest extends TestCase
 
             self::assertSame(3, DB::table('support_ticket_messages')->where('ticket_id', $ticket->value)->count());
             self::assertSame([1, 2, 3], DB::table('support_ticket_messages')->where('ticket_id', $ticket->value)
-                ->orderBy('sequence')->pluck('sequence')->map(static fn (mixed $value): int => (int) $value)->all());
+                ->orderBy('sequence')->pluck('sequence')
+                ->map(static fn (mixed $value): int => DatabaseRow::integerValue($value, 'sequence'))->all());
         });
     }
 

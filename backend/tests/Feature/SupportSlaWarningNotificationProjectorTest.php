@@ -22,6 +22,7 @@ use App\Shared\Security\SecurityChangeFence;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 final class SupportSlaWarningNotificationProjectorTest extends TestCase implements AuthorityChangeGuard
@@ -73,16 +74,26 @@ final class SupportSlaWarningNotificationProjectorTest extends TestCase implemen
             (new SupportSlaWarningLedger)->emitForMeasurement($measurement, $actor, 'emit SLA warning event');
         });
 
-        $warning = CanonicalIdentifier::fromString((string) DB::table('support_ticket_sla_warnings')->value('id'));
+        $warningValue = DB::table('support_ticket_sla_warnings')->value('id');
+        if (! is_string($warningValue)) {
+            throw new InvalidArgumentException('SLA warning identity evidence is unavailable.');
+        }
+        $warning = CanonicalIdentifier::fromString($warningValue);
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
         self::assertSame($warning->value,
-            $projector->projectSlaWarning($warning, $actor, 'project SLA warning event')?->value);
+            $projector->projectSlaWarning($warning, $actor, 'project SLA warning event')->value);
         self::assertSame($warning->value,
-            $projector->projectSlaWarning($warning, $actor, 'replay SLA warning event')?->value);
+            $projector->projectSlaWarning($warning, $actor, 'replay SLA warning event')->value);
 
         self::assertSame(1, DB::table('communication_event_occurrences')->count());
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        $payloadValue = DB::table('communication_event_occurrences')->value('payload');
+        if (! is_string($payloadValue)) {
+            throw new InvalidArgumentException('Communication occurrence payload is unavailable.');
+        }
+        $payload = json_decode($payloadValue, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($payload)) {
+            throw new InvalidArgumentException('Communication occurrence payload shape is unavailable.');
+        }
         self::assertSame('TKT-SLA-WARN-EVENT-001', $payload['ticket_reference'] ?? null);
         self::assertSame('resolution', $payload['sla_metric'] ?? null);
         self::assertSame('0.5000', $payload['threshold'] ?? null);
