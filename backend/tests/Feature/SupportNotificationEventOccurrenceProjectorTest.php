@@ -10,6 +10,7 @@ use App\Application\Communication\NotificationEventDefinitionState;
 use App\Application\Communication\NotificationEventOccurrenceStore;
 use App\Application\Communication\SupportNotificationEventOccurrenceProjector;
 use App\Application\Support\SupportNotificationEventCatalog;
+use App\Application\Support\SupportResponsibilityLedger;
 use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportTicketState;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -147,5 +148,52 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
             512, JSON_THROW_ON_ERROR);
         self::assertSame('resolved', $payload['state'] ?? null);
+    }
+
+    public function test_new_support_assignment_projects_once_without_projecting_the_ended_interval(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger;
+        $responsibilities = new SupportResponsibilityLedger;
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.assignment.changed'];
+        $event = $catalogue->register(
+            'support.ticket.assignment.changed', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register support assignment event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'support assignment event contract reviewed'], $actor,
+            'activate support assignment event');
+
+        DB::transaction(function () use ($tickets, $responsibilities, $ticket, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-004', 'service_request', 'Assignment event', 'Assignment event details.',
+                'requester-event-4', 'account-event-4', 'scope-event-4', 'entity-event-4',
+                'provider-event-4', 'provider-event-4', 'support-event-ticket-4', $actor,
+                'materialize assignment event ticket',
+            );
+            $responsibilities->assign(
+                CanonicalIdentifier::generate(), $ticket, 1, 'ASSIGN-EVENT-004', 'desk-event-4',
+                'queue-event-4', 'agent-event-4', 'support-event-assignment-4', $actor,
+                'assign support event ticket',
+            );
+        });
+
+        $history = DB::table('support_ticket_responsibility_history')
+            ->where('action', 'assigned')->value('id');
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertSame((string) $history,
+            $projector->projectResponsibility(CanonicalIdentifier::fromString((string) $history), $actor,
+                'project support assignment event')?->value);
+        self::assertSame((string) $history,
+            $projector->projectResponsibility(CanonicalIdentifier::fromString((string) $history), $actor,
+                'replay support assignment event')?->value);
+
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        self::assertSame('SUP-EVENT-004', $payload['ticket_reference'] ?? null);
+        self::assertSame('ASSIGN-EVENT-004', $payload['assignment_reference'] ?? null);
     }
 }

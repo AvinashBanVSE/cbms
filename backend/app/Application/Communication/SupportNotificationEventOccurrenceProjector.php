@@ -76,6 +76,74 @@ final readonly class SupportNotificationEventOccurrenceProjector
         }, 3);
     }
 
+    /**
+     * Project only the newly assigned responsibility. Ending a prior interval
+     * is part of the same replacement operation and must not create a second
+     * notification occurrence.
+     */
+    public function projectResponsibility(
+        CanonicalIdentifier $history,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?CanonicalIdentifier {
+        return DB::transaction(function () use ($history, $actor, $reason): ?CanonicalIdentifier {
+            $historyRow = DB::table('support_ticket_responsibility_history')->where('id', $history->value)
+                ->lockForUpdate()->first();
+            if ($historyRow === null || ! is_string($historyRow->responsibility_id ?? null)
+                || ! is_numeric($historyRow->revision ?? null) || ! is_string($historyRow->action ?? null)
+                || ! is_string($historyRow->snapshot ?? null) || ! is_string($historyRow->recorded_at ?? null)) {
+                throw new InvalidArgumentException('Support responsibility notification history is unavailable.');
+            }
+            if ($historyRow->action !== 'assigned') {
+                return null;
+            }
+            $snapshot = $this->snapshot($historyRow->snapshot);
+            $responsibilityId = $snapshot['id'] ?? null;
+            $ticketId = $snapshot['ticket_id'] ?? null;
+            if (! is_string($responsibilityId) || $responsibilityId !== $historyRow->responsibility_id
+                || ! is_string($ticketId) || $ticketId === '') {
+                throw new InvalidArgumentException('Support responsibility notification snapshot is unavailable.');
+            }
+            $ticket = DB::table('support_tickets')->where('id', $ticketId)->lockForUpdate()
+                ->first(['id', 'ticket_reference', 'scope_reference']);
+            if ($ticket === null || ! is_string($ticket->id ?? null)
+                || ! is_string($ticket->ticket_reference ?? null) || ! is_string($ticket->scope_reference ?? null)
+                || $ticket->id !== $ticketId) {
+                throw new InvalidArgumentException('Support responsibility notification ticket is unavailable.');
+            }
+            $assignmentReference = $snapshot['assignment_reference'] ?? null;
+            if (! is_string($assignmentReference) || $assignmentReference === ''
+                || trim($assignmentReference) !== $assignmentReference) {
+                throw new InvalidArgumentException('Support responsibility notification assignment is unavailable.');
+            }
+            $occurredAt = CarbonImmutable::parse($historyRow->recorded_at)->utc();
+            [$definitionId, $definitionRevision] = $this->activeDefinition(
+                'support.ticket.assignment.changed', $occurredAt,
+            );
+
+            return $this->occurrences->recordCommitted(
+                $history,
+                $definitionId,
+                $definitionRevision,
+                'support.communication',
+                ['type' => 'support.ticket', 'reference' => $ticketId],
+                [
+                    'ticket_reference' => $ticket->ticket_reference,
+                    'assignment_reference' => $assignmentReference,
+                    'support_scope_reference' => $ticket->scope_reference,
+                ],
+                $occurredAt,
+                'success',
+                $ticketId,
+                $history->value,
+                null,
+                'support.ticket.assignment.changed',
+                $actor,
+                $reason,
+            );
+        }, 3);
+    }
+
     private function eventCode(string $from, string $to): ?string
     {
         return match ($to) {
@@ -134,6 +202,26 @@ final readonly class SupportNotificationEventOccurrenceProjector
         }
 
         return $result;
+    }
+
+    /** @return array{0:CanonicalIdentifier,1:int} */
+    private function activeDefinition(string $code, CarbonImmutable $occurredAt): array
+    {
+        $definition = DB::table('communication_event_definitions')->where('code', $code)
+            ->lockForUpdate()->first(['id']);
+        if ($definition === null || ! is_string($definition->id ?? null)) {
+            throw new InvalidArgumentException('Support notification event definition is unavailable.');
+        }
+        $history = DB::table('communication_event_definition_history')
+            ->where('event_definition_id', $definition->id)
+            ->where('recorded_at', '<=', $occurredAt->format('Y-m-d H:i:s.uP'))
+            ->orderByDesc('recorded_at')->orderByDesc('revision')->first(['revision', 'to_state']);
+        if ($history === null || ! is_numeric($history->revision ?? null)
+            || $history->to_state !== NotificationEventDefinitionState::Active->value) {
+            throw new InvalidArgumentException('Support notification event definition is unavailable.');
+        }
+
+        return [CanonicalIdentifier::fromString($definition->id), (int) $history->revision];
     }
 
     /** @param array<array-key,mixed> $snapshot */
