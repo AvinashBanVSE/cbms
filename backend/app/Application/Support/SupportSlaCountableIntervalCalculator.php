@@ -10,8 +10,8 @@ use InvalidArgumentException;
 /** Calculates actual countable seconds and applies only explicitly enabled customer-wait pauses. */
 final readonly class SupportSlaCountableIntervalCalculator
 {
-    /** @param list<SupportSlaInterval> $countableIntervals
-     * @param  list<SupportSlaInterval>  $customerWaitIntervals
+    /** @param list<mixed> $countableIntervals
+     * @param  list<mixed>  $customerWaitIntervals
      */
     public function secondsForPolicy(
         SupportSlaThresholdPolicy $policy,
@@ -25,8 +25,8 @@ final readonly class SupportSlaCountableIntervalCalculator
         );
     }
 
-    /** @param list<SupportSlaInterval> $countableIntervals
-     * @param  list<SupportSlaInterval>  $customerWaitIntervals
+    /** @param list<mixed> $countableIntervals
+     * @param  list<mixed>  $customerWaitIntervals
      */
     public function secondsBetween(
         CarbonImmutable $start,
@@ -58,7 +58,7 @@ final readonly class SupportSlaCountableIntervalCalculator
             - array_sum(array_map(static fn (SupportSlaInterval $interval): int => $interval->seconds(), $this->union($excluded)));
     }
 
-    /** @param list<SupportSlaInterval> $intervals
+    /** @param list<mixed> $intervals
      * @return list<SupportSlaInterval>
      */
     private function clip(array $intervals, SupportSlaInterval $period): array

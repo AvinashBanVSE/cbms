@@ -13,7 +13,7 @@ final readonly class SupportSlaThresholdPolicy
     /** @var list<string> */
     public array $warningThresholds;
 
-    /** @param list<string|int> $warningThresholds */
+    /** @param list<mixed> $warningThresholds */
     public function __construct(
         public SupportSlaCycleType $cycleType,
         public ?int $targetSeconds,
@@ -98,30 +98,35 @@ final readonly class SupportSlaThresholdPolicy
 
     public static function fromStoredRow(object $row): self
     {
-        if (! is_string($row->cycle_type ?? null) || ! is_string($row->warning_thresholds ?? null)
-            || ! is_bool($row->customer_wait_pauses ?? null)
-            || ! is_numeric($row->target_seconds ?? null) && $row->target_seconds !== null) {
+        $values = get_object_vars($row);
+        $cycleType = $values['cycle_type'] ?? null;
+        $warningThresholds = $values['warning_thresholds'] ?? null;
+        $customerWaitPauses = $values['customer_wait_pauses'] ?? null;
+        $targetSeconds = $values['target_seconds'] ?? null;
+        if (! is_string($cycleType) || ! is_string($warningThresholds)
+            || ! is_bool($customerWaitPauses)
+            || ($targetSeconds !== null && ! is_numeric($targetSeconds))) {
             throw new InvalidArgumentException('Support SLA policy version is unavailable.');
         }
         try {
-            $thresholds = json_decode($row->warning_thresholds, true, 512, JSON_THROW_ON_ERROR);
+            $thresholds = json_decode($warningThresholds, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
             throw new InvalidArgumentException('Support SLA policy thresholds are unavailable.', previous: $exception);
         }
         if (! is_array($thresholds) || ! array_is_list($thresholds)) {
             throw new InvalidArgumentException('Support SLA policy thresholds are unavailable.');
         }
-        $cycle = SupportSlaCycleType::tryFrom($row->cycle_type);
+        $cycle = SupportSlaCycleType::tryFrom($cycleType);
         if ($cycle === null) {
             throw new InvalidArgumentException('Support SLA policy cycle is unavailable.');
         }
 
         return new self(
             $cycle,
-            $row->target_seconds === null ? null : (int) $row->target_seconds,
+            $targetSeconds === null ? null : (int) $targetSeconds,
             array_map(static fn (mixed $value): string|int => is_int($value) || is_string($value)
                 ? $value : throw new InvalidArgumentException('Support SLA policy thresholds are unavailable.'), $thresholds),
-            $row->customer_wait_pauses,
+            $customerWaitPauses,
         );
     }
 }
