@@ -32,6 +32,7 @@ final readonly class CommercialSubscriptionStore
             $this->requireReason($reason);
             SecurityChangeFence::acquire();
             $this->lockSubject($definition);
+            $this->assertCommercialAccount($definition->commercialAccountReference);
             $this->assertActivePublishedProduct($definition);
 
             $open = DB::table('commercial_subscriptions')
@@ -151,6 +152,13 @@ final readonly class CommercialSubscriptionStore
             ->exists();
         if (! $eligible) {
             throw new InvalidArgumentException('Commercial subscription product is not eligible.');
+        }
+    }
+
+    private function assertCommercialAccount(string $reference): void
+    {
+        if (! DB::table('commercial_accounts')->where('stable_reference', $reference)->exists()) {
+            throw new InvalidArgumentException('Commercial account is unavailable.');
         }
     }
 

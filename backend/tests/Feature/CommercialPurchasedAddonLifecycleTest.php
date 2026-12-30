@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Commercial\CommercialAccountDefinition;
+use App\Application\Commercial\CommercialAccountStore;
 use App\Application\Commercial\CommercialAddonState;
 use App\Application\Commercial\CommercialAddonType;
 use App\Application\Commercial\CommercialCatalogueDefinition;
@@ -30,15 +32,11 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
 {
     use DatabaseTransactions;
 
-    /** @var list<string> */
-    private array $operations = [];
-
     public function verify(string $operation, ?CanonicalIdentifier $actor, array $before, array $after, string $reason): void
     {
         SecurityChangeFence::assertHeld();
         self::assertNotNull($actor);
         self::assertNotSame('', trim($reason));
-        $this->operations[] = $operation;
     }
 
     public function test_persists_pending_addon_and_enforces_its_lifecycle(): void
@@ -58,7 +56,7 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
         $row = DB::table('commercial_purchased_addons')->where('id', $addon->value)->first();
         self::assertNotNull($row);
         self::assertSame('cancelled', $row->state);
-        self::assertSame(5, (int) $row->revision);
+        self::assertEquals(5, $row->revision);
         self::assertSame(5, DB::table('commercial_purchased_addon_history')->where('addon_id', $addon->value)->count());
         self::assertSame('cancelled', $addons->snapshot($addon)['state']);
 
@@ -86,6 +84,9 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
             self::assertStringContainsString('transition', strtolower($exception->getMessage()));
         }
 
+        (new CommercialAccountStore($this))->register(new CommercialAccountDefinition(
+            'commercial-account:other', 'main-portal:direct',
+        ), $actor, 'register mismatched binding account');
         try {
             $addons->createPending(new CommercialPurchasedAddonDefinition(
                 CommercialAddonType::Feature, 'organization:other', 'commercial-account:other',
@@ -196,10 +197,16 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
         ), $actor, 'register add-on base product');
         $catalogue->transitionVersion($productVersion, 1, CommercialCatalogueVersionState::Published,
             $actor, 'publish add-on base product');
-        $productId = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
-            ->where('stable_reference', 'customer.base.addon-test')->value('id'));
+        $productIdValue = DB::table('commercial_catalogues')
+            ->where('stable_reference', 'customer.base.addon-test')->value('id');
+        self::assertIsString($productIdValue);
+        $productId = CanonicalIdentifier::fromString($productIdValue);
         $catalogue->transitionCatalogue($productId, CommercialCatalogueRecordState::Active, $actor,
             'activate add-on base product');
+
+        (new CommercialAccountStore($this))->register(new CommercialAccountDefinition(
+            'commercial-account:addon-test', 'main-portal:direct',
+        ), $actor, 'register add-on commercial account');
 
         $addonVersion = $catalogue->registerDraft(new CommercialCatalogueDefinition(
             CommercialCatalogueRecordType::AddonType, 'addon.feature.analytics', 1,
@@ -207,8 +214,10 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
         ), $actor, 'register feature add-on');
         $catalogue->transitionVersion($addonVersion, 1, CommercialCatalogueVersionState::Published,
             $actor, 'publish feature add-on');
-        $addonId = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
-            ->where('stable_reference', 'addon.feature.analytics')->value('id'));
+        $addonIdValue = DB::table('commercial_catalogues')
+            ->where('stable_reference', 'addon.feature.analytics')->value('id');
+        self::assertIsString($addonIdValue);
+        $addonId = CanonicalIdentifier::fromString($addonIdValue);
         $catalogue->transitionCatalogue($addonId, CommercialCatalogueRecordState::Active, $actor,
             'activate feature add-on');
 

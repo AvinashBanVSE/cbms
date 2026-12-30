@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Commercial\CommercialAccountDefinition;
+use App\Application\Commercial\CommercialAccountStore;
 use App\Application\Commercial\CommercialCatalogueDefinition;
 use App\Application\Commercial\CommercialCatalogueDefinitionStore;
 use App\Application\Commercial\CommercialCatalogueRecordState;
@@ -107,6 +109,9 @@ final class CommercialSubscriptionLifecycleTest extends TestCase implements Auth
     public function test_rejects_a_product_from_the_other_subscription_family(): void
     {
         [$actor, $store] = $this->storeWithActiveProduct();
+        (new CommercialAccountStore($this))->register(new CommercialAccountDefinition(
+            'commercial-account:provider-1', 'sub-portal:provider-1',
+        ), $actor, 'register provider subscription account');
 
         try {
             $store->createPending(new CommercialSubscriptionDefinition(
@@ -172,6 +177,9 @@ final class CommercialSubscriptionLifecycleTest extends TestCase implements Auth
         self::assertIsString($catalogueIdValue);
         $catalogueId = CanonicalIdentifier::fromString($catalogueIdValue);
         $catalogue->transitionCatalogue($catalogueId, CommercialCatalogueRecordState::Active, $actor, 'activate subscription product');
+        (new CommercialAccountStore($this))->register(new CommercialAccountDefinition(
+            'commercial-account:customer-1', 'main-portal:direct',
+        ), $actor, 'register customer subscription account');
 
         return [$actor, new CommercialSubscriptionStore($this)];
     }

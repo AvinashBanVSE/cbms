@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Commercial\CommercialAccountDefinition;
+use App\Application\Commercial\CommercialAccountStore;
 use App\Application\Commercial\CommercialCapacityReservation;
 use App\Application\Commercial\CommercialCatalogueDefinition;
 use App\Application\Commercial\CommercialCatalogueDefinitionStore;
@@ -52,8 +54,10 @@ final class CommercialCapacityReservationTest extends TestCase implements Author
         ), $actor, 'register capacity contract');
         $catalogue->transitionVersion($capacityVersion, 1, CommercialCatalogueVersionState::Published, $actor,
             'publish capacity contract');
-        $capacityCatalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
-            ->where('stable_reference', 'capacity.users')->value('id'));
+        $capacityCatalogueValue = DB::table('commercial_catalogues')
+            ->where('stable_reference', 'capacity.users')->value('id');
+        self::assertIsString($capacityCatalogueValue);
+        $capacityCatalogue = CanonicalIdentifier::fromString($capacityCatalogueValue);
         $catalogue->transitionCatalogue($capacityCatalogue, CommercialCatalogueRecordState::Active, $actor,
             'activate capacity contract');
 
@@ -69,10 +73,16 @@ final class CommercialCapacityReservationTest extends TestCase implements Author
         ), $actor, 'register capacity product');
         $catalogue->transitionVersion($productVersion, 1, CommercialCatalogueVersionState::Published, $actor,
             'publish capacity product');
-        $productCatalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
-            ->where('stable_reference', 'customer.capacity-plan')->value('id'));
+        $productCatalogueValue = DB::table('commercial_catalogues')
+            ->where('stable_reference', 'customer.capacity-plan')->value('id');
+        self::assertIsString($productCatalogueValue);
+        $productCatalogue = CanonicalIdentifier::fromString($productCatalogueValue);
         $catalogue->transitionCatalogue($productCatalogue, CommercialCatalogueRecordState::Active, $actor,
             'activate capacity product');
+
+        (new CommercialAccountStore($this))->register(new CommercialAccountDefinition(
+            'commercial-account:capacity-1', 'main-portal:direct',
+        ), $actor, 'register capacity commercial account');
 
         $subscription = (new CommercialSubscriptionStore($this))->createPending(
             new CommercialSubscriptionDefinition(

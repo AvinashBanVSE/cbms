@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Application\Authorization\AuthorityChangeGuard;
+use App\Application\Commercial\CommercialAccountDefinition;
+use App\Application\Commercial\CommercialAccountStore;
 use App\Application\Commercial\CommercialCatalogueDefinition;
 use App\Application\Commercial\CommercialCatalogueDefinitionStore;
 use App\Application\Commercial\CommercialCatalogueRecordState;
@@ -145,8 +147,10 @@ final class CommercialEntitlementEligibilityResolverTest extends TestCase implem
         ), $actor, 'register entitlement');
         $catalogue->transitionVersion($entitlement, 1, CommercialCatalogueVersionState::Published, $actor,
             'publish entitlement');
-        $entitlementCatalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
-            ->where('stable_reference', 'feature.portal')->value('id'));
+        $entitlementCatalogueValue = DB::table('commercial_catalogues')
+            ->where('stable_reference', 'feature.portal')->value('id');
+        self::assertIsString($entitlementCatalogueValue);
+        $entitlementCatalogue = CanonicalIdentifier::fromString($entitlementCatalogueValue);
         $catalogue->transitionCatalogue($entitlementCatalogue, CommercialCatalogueRecordState::Active, $actor,
             'activate entitlement');
 
@@ -158,10 +162,16 @@ final class CommercialEntitlementEligibilityResolverTest extends TestCase implem
         ), $actor, 'register entitled product');
         $catalogue->transitionVersion($product, 1, CommercialCatalogueVersionState::Published, $actor,
             'publish entitled product');
-        $productCatalogue = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
-            ->where('stable_reference', 'customer.entitled-plan')->value('id'));
+        $productCatalogueValue = DB::table('commercial_catalogues')
+            ->where('stable_reference', 'customer.entitled-plan')->value('id');
+        self::assertIsString($productCatalogueValue);
+        $productCatalogue = CanonicalIdentifier::fromString($productCatalogueValue);
         $catalogue->transitionCatalogue($productCatalogue, CommercialCatalogueRecordState::Active, $actor,
             'activate entitled product');
+
+        (new CommercialAccountStore($this))->register(new CommercialAccountDefinition(
+            'commercial-account:entitled-1', 'main-portal:direct',
+        ), $actor, 'register entitlement commercial account');
 
         $subscription = (new CommercialSubscriptionStore($this))->createPending(
             new CommercialSubscriptionDefinition(

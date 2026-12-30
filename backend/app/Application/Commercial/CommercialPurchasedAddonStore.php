@@ -28,6 +28,7 @@ final readonly class CommercialPurchasedAddonStore
         return DB::transaction(function () use ($definition, $actor, $reason): CanonicalIdentifier {
             $this->requireReason($reason);
             SecurityChangeFence::acquire();
+            $this->assertCommercialAccount($definition->commercialAccountReference);
             $this->assertActivePublishedAddon($definition);
             $this->assertBaseSubscriptionBinding($definition, false);
 
@@ -133,6 +134,13 @@ final readonly class CommercialPurchasedAddonStore
             ->exists();
         if (! $eligible) {
             throw new InvalidArgumentException('Purchased add-on catalogue definition is not eligible.');
+        }
+    }
+
+    private function assertCommercialAccount(string $reference): void
+    {
+        if (! DB::table('commercial_accounts')->where('stable_reference', $reference)->exists()) {
+            throw new InvalidArgumentException('Commercial account is unavailable.');
         }
     }
 
