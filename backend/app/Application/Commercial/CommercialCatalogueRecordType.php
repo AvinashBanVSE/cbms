@@ -10,6 +10,7 @@ enum CommercialCatalogueRecordType: string
     case Product = 'product';
     case PriceBook = 'price_book';
     case CommercialPolicy = 'commercial_policy';
+    case ProviderAgreement = 'provider_agreement';
     case Module = 'module';
     case Entitlement = 'entitlement';
     case AddonType = 'addon_type';

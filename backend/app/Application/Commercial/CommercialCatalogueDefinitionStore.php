@@ -386,6 +386,13 @@ final class CommercialCatalogueDefinitionStore
                 throw new InvalidArgumentException('Commercial price book identity cannot change.');
             }
         }
+        if ($recordType === CommercialCatalogueRecordType::ProviderAgreement) {
+            $currentAgreement = CommercialProviderAgreementDefinition::fromArray($current);
+            $candidateAgreement = CommercialProviderAgreementDefinition::fromArray($candidate);
+            if ($currentAgreement->providerReference !== $candidateAgreement->providerReference) {
+                throw new InvalidArgumentException('Commercial provider agreement identity cannot change.');
+            }
+        }
         if ($recordType === CommercialCatalogueRecordType::AddonType
             && ($current['addon_type'] ?? null) !== ($candidate['addon_type'] ?? null)) {
             throw new InvalidArgumentException('Commercial add-on identity cannot change.');
