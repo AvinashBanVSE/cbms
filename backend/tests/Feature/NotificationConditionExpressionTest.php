@@ -190,6 +190,43 @@ final class NotificationConditionExpressionTest extends TestCase
         }
     }
 
+    public function test_registered_operators_accept_their_authorized_field_types(): void
+    {
+        $event = new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main'], [
+            'enabled' => ['type' => 'boolean', 'classification' => 'normal', 'source' => 'accounts',
+                'allowed_purposes' => ['account.security'], 'required' => true],
+            'attempts' => ['type' => 'integer', 'classification' => 'normal', 'source' => 'accounts',
+                'allowed_purposes' => ['account.security'], 'required' => true],
+            'score' => ['type' => 'decimal', 'classification' => 'normal', 'source' => 'accounts',
+                'allowed_purposes' => ['account.security'], 'required' => false],
+            'registered_on' => ['type' => 'date', 'classification' => 'normal', 'source' => 'accounts',
+                'allowed_purposes' => ['account.security'], 'required' => false],
+            'observed_at' => ['type' => 'datetime', 'classification' => 'normal', 'source' => 'accounts',
+                'allowed_purposes' => ['account.security'], 'required' => false],
+            'labels' => ['type' => 'collection', 'classification' => 'normal', 'source' => 'accounts',
+                'allowed_purposes' => ['account.security'], 'required' => false],
+        ], ['enabled', 'attempts', 'score', 'registered_on', 'observed_at', 'labels'],
+            ['designated_administrator'], ['labels'], ['security-notification'], ['account.security'], 'normal');
+
+        $cases = [
+            ['field' => 'enabled', 'operator' => 'equals', 'value' => true],
+            ['field' => 'attempts', 'operator' => 'greater_than_or_equal', 'value' => 2],
+            ['field' => 'score', 'operator' => 'in', 'value' => ['0.5', '1.25']],
+            ['field' => 'registered_on', 'operator' => 'less_than', 'value' => '2027-01-01'],
+            ['field' => 'observed_at', 'operator' => 'not_equals', 'value' => '2027-01-01T00:00:00Z'],
+            ['field' => 'labels', 'operator' => 'exists'],
+            ['field' => 'enabled', 'operator' => 'is_null'],
+            ['field' => 'attempts', 'operator' => 'not_in', 'value' => [0, 1]],
+        ];
+
+        foreach ($cases as $predicate) {
+            NotificationConditionExpression::validateAgainstEvent([
+                'mode' => 'conditional', 'expression' => ['type' => 'predicate', ...$predicate],
+            ], $event, 'account.security');
+            self::addToAssertionCount(1);
+        }
+    }
+
     private function event(): NotificationEventDefinitionContract
     {
         return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main'], [
