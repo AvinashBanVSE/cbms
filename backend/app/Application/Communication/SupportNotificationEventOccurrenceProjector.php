@@ -377,6 +377,76 @@ final readonly class SupportNotificationEventOccurrenceProjector
         }, 3);
     }
 
+    /** Project only the accepted/rejected decision edge of an Internal Assistance Request. */
+    public function projectRequestDecision(
+        CanonicalIdentifier $history,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?CanonicalIdentifier {
+        return DB::transaction(function () use ($history, $actor, $reason): ?CanonicalIdentifier {
+            $historyRow = DB::table('support_internal_assistance_request_history')->where('id', $history->value)
+                ->lockForUpdate()->first();
+            if ($historyRow === null || ! is_string($historyRow->request_id ?? null)
+                || ! is_numeric($historyRow->revision ?? null) || ! is_string($historyRow->from_state ?? null)
+                || ! is_string($historyRow->to_state ?? null) || ! is_string($historyRow->snapshot ?? null)
+                || ! is_string($historyRow->recorded_at ?? null)) {
+                throw new InvalidArgumentException('Support request decision history is unavailable.');
+            }
+            if ($historyRow->from_state !== 'submitted'
+                || ! in_array($historyRow->to_state, ['accepted', 'rejected'], true)) {
+                return null;
+            }
+            $requestId = $historyRow->request_id;
+            $historyRevision = (int) $historyRow->revision;
+            $request = DB::table('support_internal_assistance_requests')->where('id', $requestId)
+                ->lockForUpdate()->first(['id', 'source_ticket_id']);
+            if ($request === null || ! is_string($request->id ?? null)
+                || ! is_string($request->source_ticket_id ?? null) || $request->id !== $requestId) {
+                throw new InvalidArgumentException('Support request decision record is unavailable.');
+            }
+            $snapshot = $this->snapshot($historyRow->snapshot);
+            if (($snapshot['record_id'] ?? null) !== $requestId
+                || ($snapshot['revision'] ?? null) !== $historyRevision
+                || ($snapshot['state'] ?? null) !== $historyRow->to_state
+                || ($snapshot['source_ticket_id'] ?? null) !== $request->source_ticket_id) {
+                throw new InvalidArgumentException('Support request decision snapshot is unavailable.');
+            }
+            $ticket = DB::table('support_tickets')->where('id', $request->source_ticket_id)
+                ->lockForUpdate()->first(['id', 'ticket_reference', 'scope_reference']);
+            if ($ticket === null || ! is_string($ticket->id ?? null)
+                || ! is_string($ticket->ticket_reference ?? null) || ! is_string($ticket->scope_reference ?? null)
+                || $ticket->id !== $request->source_ticket_id) {
+                throw new InvalidArgumentException('Support request decision ticket is unavailable.');
+            }
+            $occurredAt = CarbonImmutable::parse($historyRow->recorded_at)->utc();
+            [$definitionId, $definitionRevision] = $this->activeDefinition(
+                'support.ticket.request_decision', $occurredAt,
+            );
+
+            return $this->occurrences->recordCommitted(
+                $history,
+                $definitionId,
+                $definitionRevision,
+                'support.communication',
+                ['type' => 'support.ticket', 'reference' => $ticket->id],
+                [
+                    'ticket_reference' => $ticket->ticket_reference,
+                    'request_reference' => $this->stringValue($snapshot, 'request_reference'),
+                    'decision' => $historyRow->to_state,
+                    'support_scope_reference' => $ticket->scope_reference,
+                ],
+                $occurredAt,
+                'success',
+                $ticket->id,
+                $history->value,
+                null,
+                'support.ticket.request_decision',
+                $actor,
+                $reason,
+            );
+        }, 3);
+    }
+
     private function eventCode(string $from, string $to): ?string
     {
         return match ($to) {

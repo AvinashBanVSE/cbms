@@ -9,6 +9,8 @@ use App\Application\Communication\NotificationEventCatalogueStore;
 use App\Application\Communication\NotificationEventDefinitionState;
 use App\Application\Communication\NotificationEventOccurrenceStore;
 use App\Application\Communication\SupportNotificationEventOccurrenceProjector;
+use App\Application\Support\InternalAssistanceRequestLedger;
+use App\Application\Support\InternalAssistanceRequestState;
 use App\Application\Support\MajorIncidentLedger;
 use App\Application\Support\MajorIncidentState;
 use App\Application\Support\SupportConversationLedger;
@@ -398,5 +400,59 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         self::assertSame('resolution', $payload['sla_metric'] ?? null);
         self::assertSame('2026-12-30T06:30:00+00:00', $payload['breached_at'] ?? null);
         self::assertSame('scope-event-8', $payload['support_scope_reference'] ?? null);
+    }
+
+    public function test_internal_assistance_request_decision_projects_only_the_decision_edge(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $request = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger;
+        $requests = new InternalAssistanceRequestLedger;
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.request_decision'];
+        $event = $catalogue->register(
+            'support.ticket.request_decision', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register support request decision event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'support request decision event contract reviewed'], $actor,
+            'activate support request decision event');
+
+        DB::transaction(function () use ($tickets, $requests, $ticket, $request, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-009', 'service_request', 'Request decision event',
+                'Request decision event details.', 'requester-event-9', 'account-event-9',
+                'scope-event-9', 'entity-event-9', 'provider-event-9', 'provider-event-9',
+                'support-event-ticket-9', $actor, 'materialize request decision event ticket',
+            );
+            $requests->materializeSubmitted(
+                $request, 'IAR-EVENT-009', $ticket, 'submitting-desk-event-9',
+                'receiving-desk-event-9', 'diagnostic_assistance', 'iar-event-9', $actor,
+                'create request decision event',
+            );
+            $requests->transition(
+                $request, 1, InternalAssistanceRequestState::Accepted, $actor,
+                'accept request decision event',
+            );
+        });
+
+        $history = DB::table('support_internal_assistance_request_history')
+            ->where('request_id', $request->value)->where('revision', 2)->value('id');
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertSame((string) $history,
+            $projector->projectRequestDecision(CanonicalIdentifier::fromString((string) $history), $actor,
+                'project support request decision event')?->value);
+        self::assertSame((string) $history,
+            $projector->projectRequestDecision(CanonicalIdentifier::fromString((string) $history), $actor,
+                'replay support request decision event')?->value);
+
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        self::assertSame('SUP-EVENT-009', $payload['ticket_reference'] ?? null);
+        self::assertSame('IAR-EVENT-009', $payload['request_reference'] ?? null);
+        self::assertSame('accepted', $payload['decision'] ?? null);
+        self::assertSame('scope-event-9', $payload['support_scope_reference'] ?? null);
     }
 }
