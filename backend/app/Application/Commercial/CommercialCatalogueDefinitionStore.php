@@ -377,6 +377,29 @@ final class CommercialCatalogueDefinitionStore
                 throw new InvalidArgumentException('Commercial capacity kind identity cannot change.');
             }
         }
+        if ($recordType === CommercialCatalogueRecordType::PriceBook) {
+            $currentPriceBook = CommercialPriceBookDefinition::fromArray($current);
+            $candidatePriceBook = CommercialPriceBookDefinition::fromArray($candidate);
+            if ($currentPriceBook->productReference !== $candidatePriceBook->productReference
+                || $currentPriceBook->productVersion !== $candidatePriceBook->productVersion
+                || $currentPriceBook->commercialContextReference !== $candidatePriceBook->commercialContextReference) {
+                throw new InvalidArgumentException('Commercial price book identity cannot change.');
+            }
+        }
+        if ($recordType === CommercialCatalogueRecordType::AddonType
+            && ($current['addon_type'] ?? null) !== ($candidate['addon_type'] ?? null)) {
+            throw new InvalidArgumentException('Commercial add-on identity cannot change.');
+        }
+        if ($recordType === CommercialCatalogueRecordType::Entitlement) {
+            $currentEntitlement = CommercialEntitlementDefinition::fromArray($current);
+            $candidateEntitlement = CommercialEntitlementDefinition::fromArray($candidate);
+            if ($currentEntitlement->valueType !== $candidateEntitlement->valueType
+                || $currentEntitlement->unit !== $candidateEntitlement->unit
+                || $currentEntitlement->context !== $candidateEntitlement->context
+                || $currentEntitlement->composition !== $candidateEntitlement->composition) {
+                throw new InvalidArgumentException('Commercial entitlement identity cannot change.');
+            }
+        }
     }
 
     /** @return array<string,mixed> */

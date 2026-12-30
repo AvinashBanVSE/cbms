@@ -220,6 +220,63 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             DB::table('commercial_catalogues')->where('stable_reference', 'stable.capacity')->value('id'))->count());
     }
 
+    public function test_price_book_addon_and_entitlement_identity_cannot_change_across_draft_operations(): void
+    {
+        $this->assertStableIdentityRejected(
+            CommercialCatalogueRecordType::PriceBook,
+            'stable.price-book',
+            ['product_reference' => 'service-provider.base', 'product_version' => 1,
+                'commercial_context_reference' => 'main.portal', 'prices' => [[
+                    'price_reference' => 'monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
+                    'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                    'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
+                ]]],
+            ['product_reference' => 'customer.base', 'product_version' => 1,
+                'commercial_context_reference' => 'main.portal', 'prices' => [[
+                    'price_reference' => 'monthly.v1', 'currency' => 'INR', 'amount_minor' => 1000,
+                    'billing_interval_reference' => 'monthly', 'eligibility_reference' => 'main.portal.sale',
+                    'valid_from' => '2027-01-01T00:00:00+00:00', 'valid_until' => '2028-01-01T00:00:00+00:00',
+                ]]],
+            'Commercial price book identity cannot change.',
+        );
+        $this->assertStableIdentityRejected(CommercialCatalogueRecordType::AddonType, 'stable.addon',
+            ['addon_type' => 'feature'], ['addon_type' => 'capacity'],
+            'Commercial add-on identity cannot change.');
+        $this->assertStableIdentityRejected(CommercialCatalogueRecordType::Entitlement, 'stable.entitlement',
+            ['value_type' => 'boolean', 'unit' => 'enabled', 'context' => 'customer', 'composition' => 'boolean'],
+            ['value_type' => 'integer', 'unit' => 'enabled', 'context' => 'customer', 'composition' => 'maximum'],
+            'Commercial entitlement identity cannot change.');
+    }
+
+    /** @param array<string,mixed> $original
+     * @param  array<string,mixed>  $changed
+     */
+    private function assertStableIdentityRejected(
+        CommercialCatalogueRecordType $type,
+        string $reference,
+        array $original,
+        array $changed,
+        string $message,
+    ): void {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition($type, $reference, 1, $original),
+            $actor, 'register stable commercial identity');
+        foreach ([
+            fn (): mixed => $store->registerNextDraftVersion($type, $reference, $changed, $actor,
+                'reject changed stable identity version'),
+            fn (): mixed => $store->editDraftVersion($version, 1, $changed, $actor,
+                'reject changed stable identity draft'),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('A commercial identity changed across a draft operation.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame($message, $exception->getMessage());
+            }
+        }
+    }
+
     public function test_registration_rejects_invalid_reasons_and_non_initial_versions(): void
     {
         $actor = CanonicalIdentifier::generate();
