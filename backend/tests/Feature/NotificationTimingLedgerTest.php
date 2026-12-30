@@ -698,4 +698,49 @@ final class NotificationTimingLedgerTest extends TestCase
             $ledger->expireIntentForExpiredOccurrence($intent, 1, $worker, 'reject changed policy binding');
         });
     }
+
+    public function test_intent_replay_identity_and_stale_expiry_guards_are_enforced(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'intent-replay-guard-occurrence',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                'materialize intent replay guard occurrence');
+            $ledger->claimOccurrence($occurrence, $worker, CarbonImmutable::now()->addMinute(),
+                'claim intent replay guard occurrence');
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'intent-replay-guard-key', $worker, 'materialize intent replay guard');
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'intent-replay-guard-key', $worker, 'replay identical intent binding');
+
+            try {
+                $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                    'intent-replay-guard-conflict-key', $worker, 'reject intent identity conflict');
+                self::fail('A conflicting intent identity was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification intent identity already exists.', $exception->getMessage());
+            }
+
+            try {
+                $ledger->expireOccurrenceIfDue(CanonicalIdentifier::generate(), 1, CarbonImmutable::now(),
+                    $worker, 'reject stale occurrence expiry');
+                self::fail('A missing occurrence expiry was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification occurrence is unavailable or stale.', $exception->getMessage());
+            }
+
+            try {
+                $ledger->expireIntentForExpiredOccurrence(CanonicalIdentifier::generate(), 1, $worker,
+                    'reject stale intent expiry');
+                self::fail('A missing intent expiry was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification intent is unavailable or stale.', $exception->getMessage());
+            }
+        });
+    }
 }

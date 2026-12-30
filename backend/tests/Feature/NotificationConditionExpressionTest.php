@@ -227,6 +227,47 @@ final class NotificationConditionExpressionTest extends TestCase
         }
     }
 
+    public function test_condition_contract_rejects_nested_protected_values_invalid_lists_and_collection_ordering(): void
+    {
+        $cases = [
+            ['mode' => 'conditional', 'expression' => [
+                'type' => 'predicate', 'field' => 'account_name', 'operator' => 'equals',
+                'value' => (object) ['not' => 'a scalar'],
+            ]],
+            ['mode' => 'conditional', 'expression' => [
+                'type' => 'group', 'operator' => 'AND', 'children' => [
+                    ['type' => 'predicate', 'field' => 'account_name', 'operator' => 'exists'],
+                    [['type' => 'predicate']],
+                ],
+            ]],
+            [0 => 'non-string map key', 'mode' => 'unconditional'],
+            ['mode' => 'conditional', 'expression' => [
+                'type' => 'predicate', 'field' => 'account_name', 'operator' => 'equals',
+                'value' => ['secret' => 'do-not-store'],
+            ]],
+        ];
+
+        foreach ($cases as $condition) {
+            try {
+                NotificationConditionExpression::validateShape($condition);
+                self::fail('An unsafe condition shape was accepted.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+
+        $collectionEvent = new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main'], [
+            'labels' => ['type' => 'collection', 'classification' => 'normal', 'source' => 'accounts',
+                'allowed_purposes' => ['account.security'], 'required' => false],
+        ], ['labels'], [], [], [], ['account.security'], 'normal');
+        $this->expectExceptionMessage('Notification policy condition field is incompatible.');
+        NotificationConditionExpression::validateAgainstEvent([
+            'mode' => 'conditional', 'expression' => [
+                'type' => 'predicate', 'field' => 'labels', 'operator' => 'greater_than', 'value' => 1,
+            ],
+        ], $collectionEvent, 'account.security');
+    }
+
     private function event(): NotificationEventDefinitionContract
     {
         return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main'], [
