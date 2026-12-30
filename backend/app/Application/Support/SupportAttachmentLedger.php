@@ -170,6 +170,7 @@ final readonly class SupportAttachmentLedger
         return ['record_family' => 'support', 'record_type' => 'support_attachment',
             'record_id' => $rowId, 'ticket_id' => DatabaseRow::string($row, 'ticket_id'),
             'attachment_reference' => DatabaseRow::string($row, 'attachment_reference'), 'state' => DatabaseRow::string($row, 'state'),
+            'storage_reference' => DatabaseRow::nullableString($row, 'storage_reference'),
             'revision' => DatabaseRow::integer($row, 'revision')];
     }
 
