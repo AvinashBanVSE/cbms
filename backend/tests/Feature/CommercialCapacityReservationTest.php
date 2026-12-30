@@ -105,6 +105,8 @@ final class CommercialCapacityReservationTest extends TestCase implements Author
 
         self::assertNotSame('', $allocation);
         self::assertSame('reserved', DB::table('capacity_allocations')->where('id', $allocation)->value('state'));
+        $reservation->convert($subscription, 'capacity.users', 'organization:capacity-1', $allocation, $attempt->value);
+        self::assertSame('consumed', DB::table('capacity_allocations')->where('id', $allocation)->value('state'));
 
         try {
             $reservation->reserve($subscription, '', 'organization:capacity-1', $attempt->value, 60);
@@ -128,6 +130,54 @@ final class CommercialCapacityReservationTest extends TestCase implements Author
             self::fail('An expired commercial subscription reserved capacity.');
         } catch (InvalidArgumentException $exception) {
             self::assertSame('Commercial subscription term is not currently valid.', $exception->getMessage());
+        }
+
+        DB::table('commercial_subscriptions')->where('id', $subscription->value)->update([
+            'effective_until' => now()->addYear(), 'state' => CommercialSubscriptionState::Suspended->value,
+        ]);
+        try {
+            $reservation->reserve($subscription, 'capacity.users', 'organization:capacity-1', $attempt->value, 60);
+            self::fail('A suspended commercial subscription reserved capacity.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Commercial subscription is not eligible for capacity reservation.', $exception->getMessage());
+        }
+
+        DB::table('commercial_subscriptions')->where('id', $subscription->value)->update([
+            'state' => CommercialSubscriptionState::Active->value,
+        ]);
+        $productCatalogueId = DB::table('commercial_catalogues')
+            ->where('stable_reference', 'customer.capacity-plan')->value('id');
+        DB::table('commercial_catalogue_versions')->where('catalogue_id', $productCatalogueId)->update([
+            'definition' => json_encode([
+                'family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => [],
+                'restriction_references' => [], 'override_references' => [],
+            ], JSON_THROW_ON_ERROR),
+        ]);
+        try {
+            $reservation->reserve($subscription, 'capacity.users', 'organization:capacity-1', $attempt->value, 60);
+            self::fail('A capacity omitted from the published product was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Commercial capacity is not included in the published product.', $exception->getMessage());
+        }
+
+        DB::table('commercial_catalogue_versions')->where('catalogue_id', $productCatalogueId)->update([
+            'definition' => json_encode([
+                'family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => ['capacity.users'], 'compatibility_references' => [],
+                'allowed_addon_types' => [], 'restriction_references' => [], 'override_references' => [],
+            ], JSON_THROW_ON_ERROR),
+        ]);
+        $capacityCatalogueId = DB::table('commercial_catalogues')
+            ->where('stable_reference', 'capacity.users')->value('id');
+        DB::table('commercial_catalogues')->where('id', $capacityCatalogueId)->update([
+            'state' => CommercialCatalogueRecordState::Draft->value,
+        ]);
+        try {
+            $reservation->reserve($subscription, 'capacity.users', 'organization:capacity-1', $attempt->value, 60);
+            self::fail('A capacity without an active definition was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Commercial capacity definition is unavailable.', $exception->getMessage());
         }
     }
 
