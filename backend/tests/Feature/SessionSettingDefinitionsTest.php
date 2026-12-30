@@ -15,7 +15,8 @@ final class SessionSettingDefinitionsTest extends TestCase
     {
         $entries = array_column(array_filter(
             app(InitializationInventory::class)->settings('main'),
-            static fn (array $entry): bool => str_starts_with($entry['key'], 'session.'),
+            static fn (array $entry): bool => is_string($entry['key'] ?? null)
+                && str_starts_with($entry['key'], 'session.'),
         ), null, 'key');
         $this->assertSame([
             'session.web_limit' => 3,
@@ -59,6 +60,7 @@ final class SessionSettingDefinitionsTest extends TestCase
         $entries = array_column(array_filter(
             app(InitializationInventory::class)->settings('main'),
             static fn (array $entry): bool => $entry['initialCategory'] === 'approved-default'
+                && is_string($entry['key'] ?? null)
                 && str_starts_with($entry['key'], 'platform.'),
         ), null, 'key');
 
@@ -79,5 +81,32 @@ final class SessionSettingDefinitionsTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid setting override.');
         app(TypedConfiguration::class)->resolve('platform.financial_year', 'main', local: ['value' => 'January-December', 'version' => 1]);
+    }
+
+    public function test_fixed_platform_settings_expose_only_their_canonical_values(): void
+    {
+        $configuration = app(TypedConfiguration::class);
+
+        foreach ([
+            'platform.country' => 'India',
+            'platform.currency' => 'INR',
+            'platform.currency_symbol' => '₹',
+            'platform.time_zone' => 'Asia/Kolkata',
+            'platform.ui_language' => 'English',
+            'platform.communication_language' => 'English',
+            'platform.system_calendar' => 'Gregorian',
+            'platform.number_grouping' => 'Indian',
+            'platform.measurement_system' => 'Metric',
+        ] as $key => $value) {
+            $definition = $configuration->definition($key);
+            self::assertSame([$value], $definition->allowedValues);
+            self::assertSame($value, $definition->validate($value));
+            try {
+                $definition->validate($value.'-changed');
+                self::fail('A non-canonical fixed platform value was accepted.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 }
