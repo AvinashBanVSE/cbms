@@ -87,6 +87,14 @@ final class CommercialCatalogueDefinitionStore
             $latest = DB::table('commercial_catalogue_versions')->where('catalogue_id', $catalogueId)->max('version');
             $version = $this->integerValue($latest) + 1;
             $contract = new CommercialCatalogueDefinition($recordType, $stableReference, $version, $definition);
+            $latestVersion = DB::table('commercial_catalogue_versions')->where('catalogue_id', $catalogueId)
+                ->orderByDesc('version')->first();
+            if ($latestVersion === null) {
+                throw new InvalidArgumentException('Commercial catalogue version is unavailable.');
+            }
+            $this->assertStableFamilyIdentity($recordType, $this->decode(
+                $this->stringValue($this->rowValue($latestVersion, 'definition'), 'Commercial catalogue definition'),
+            ), $contract->definition);
             $id = CanonicalIdentifier::generate();
             $after = $this->versionSnapshot($catalogueId, $id->value, $contract, CommercialCatalogueVersionState::Draft);
             $this->authority->verify('commercial_catalogue_versions.create', $actor, [], $after, $reason);
@@ -139,6 +147,7 @@ final class CommercialCatalogueDefinitionStore
                     'Commercial catalogue record type')),
                 $catalogueReference, $rowVersion, $definition,
             );
+            $this->assertStableFamilyIdentity($contract->recordType, $this->decode($rowDefinition), $contract->definition);
             $next = $expectedRevision + 1;
             $after = $this->versionSnapshot($catalogueId, $rowId, $contract, CommercialCatalogueVersionState::Draft, $next);
             $before = $this->decodeSnapshot($rowDefinition, $row);
@@ -329,6 +338,24 @@ final class CommercialCatalogueDefinitionStore
                 ->where('stable_reference', $reference)->exists()) {
                 throw new InvalidArgumentException($label.' is unavailable.');
             }
+        }
+    }
+
+    /** @param array<string,mixed> $current
+     * @param  array<string,mixed>  $candidate
+     */
+    private function assertStableFamilyIdentity(
+        CommercialCatalogueRecordType $recordType,
+        array $current,
+        array $candidate,
+    ): void {
+        if ($recordType !== CommercialCatalogueRecordType::BasePlanFamily) {
+            return;
+        }
+        $currentFamily = CommercialBasePlanFamilyDefinition::fromArray($current)->family;
+        $candidateFamily = CommercialBasePlanFamilyDefinition::fromArray($candidate)->family;
+        if ($currentFamily !== $candidateFamily) {
+            throw new InvalidArgumentException('Commercial base-plan family identity cannot change.');
         }
     }
 

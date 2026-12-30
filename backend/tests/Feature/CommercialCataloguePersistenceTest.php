@@ -75,6 +75,39 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         self::assertSame(2, DB::table('commercial_catalogues')->where('record_type', 'base_plan_family')->count());
     }
 
+    public function test_base_plan_family_identity_cannot_change_across_draft_versions_or_edits(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::BasePlanFamily, 'provider.family', 1,
+            ['family' => 'service_provider'],
+        ), $actor, 'register immutable provider family');
+
+        foreach ([
+            fn (): mixed => $store->registerNextDraftVersion(
+                CommercialCatalogueRecordType::BasePlanFamily, 'provider.family', ['family' => 'customer'],
+                $actor, 'reject changed provider family version',
+            ),
+            fn (): mixed => $store->editDraftVersion(
+                $version, 1, ['family' => 'customer'], $actor, 'reject changed provider family draft',
+            ),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('A base-plan family identity changed across a draft operation.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Commercial base-plan family identity cannot change.', $exception->getMessage());
+            }
+        }
+
+        self::assertSame('service_provider', DB::table('commercial_catalogue_versions')
+            ->where('id', $version->value)->value('definition->family'));
+        self::assertSame(1, DB::table('commercial_catalogue_versions')
+            ->where('catalogue_id', DB::table('commercial_catalogues')
+                ->where('stable_reference', 'provider.family')->value('id'))->count());
+    }
+
     public function test_registration_rejects_invalid_reasons_and_non_initial_versions(): void
     {
         $actor = CanonicalIdentifier::generate();
