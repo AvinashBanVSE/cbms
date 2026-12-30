@@ -6359,12 +6359,14 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         $policy = $policyStore->get($policy->id);
 
         [$cutoffIntent, $cutoffOperation, $cutoffGateway, $cutoffRequest] = $variant('Short approval cutoff');
-        $cutoffDeadline = CarbonImmutable::now()->addSecond();
+        // Leave enough real-time margin for instrumented full-suite execution;
+        // expiry is asserted explicitly at the stored deadline below.
+        $cutoffDeadline = CarbonImmutable::now()->addMinute();
         $cutoff = $cutoffGateway->submit($actor, $session, self::SECRET, $cutoffOperation, $cutoffIntent,
             new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $cutoffRequest,
                 $cutoffIntent->payload(), CarbonImmutable::now(), $cutoffDeadline, $actor->account->value), $actorProof);
         self::assertNotNull($cutoff->requestId);
-        CarbonImmutable::setTestNow(CarbonImmutable::now()->addMinutes(2));
+        CarbonImmutable::setTestNow($cutoffDeadline->addSecond());
         try {
             self::assertSame(ApprovalRequestState::EXPIRED, $cutoffGateway->decide($reviewer, $reviewSession, self::SECRET,
                 $cutoffOperation, $cutoffRequest, $cutoff->requestId, ApprovalDecision::APPROVE, $reviewProof));
@@ -6378,7 +6380,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
         self::assertSame($cutoffDeadline->format('Y-m-d H:i:s'), CarbonImmutable::parse($cutoffEvent->effective_at)->format('Y-m-d H:i:s'));
 
         [$authorityLossIntent, $authorityLossOperation, $authorityLossGateway, $authorityLossRequest] = $variant('Authenticated expiry after authority loss');
-        $authorityLossDeadline = CarbonImmutable::now()->addSecond();
+        $authorityLossDeadline = CarbonImmutable::now()->addMinute();
         $authorityLoss = $authorityLossGateway->submit($actor, $session, self::SECRET, $authorityLossOperation, $authorityLossIntent,
             new ApprovalRequestInput(hash('sha256', CanonicalIdentifier::generate()->value), $authorityLossRequest,
                 $authorityLossIntent->payload(), CarbonImmutable::now(), $authorityLossDeadline, $actor->account->value), $actorProof);
@@ -6389,7 +6391,7 @@ final class CentralAuthorizationTest extends TestCase implements AuthorityChange
                 $withdrawalIntent->payload(), CarbonImmutable::now(), CarbonImmutable::now()->addMinutes(5), $actor->account->value), $actorProof);
         self::assertNotNull($withdrawal->requestId);
         DB::table('authorization_direct_grants')->where('id', $actorGrant)->update(['ended_at' => now()]);
-        CarbonImmutable::setTestNow(CarbonImmutable::now()->addMinutes(2));
+        CarbonImmutable::setTestNow($authorityLossDeadline->addSecond());
         try {
             $authorityLossGateway->expire($actor, $session, self::SECRET, $authorityLossOperation, $authorityLossRequest, $authorityLoss->requestId);
         } finally {
