@@ -150,6 +150,42 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
             DB::table('commercial_catalogues')->where('stable_reference', 'module.identity')->value('id'))->count());
     }
 
+    public function test_product_family_cannot_change_across_draft_versions_or_edits(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Product, 'stable.product', 1,
+            ['family' => 'service_provider', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => [],
+                'restriction_references' => [], 'override_references' => []],
+        ), $actor, 'register immutable product family');
+        $changedDefinition = ['family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+            'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => [],
+            'restriction_references' => [], 'override_references' => []];
+
+        foreach ([
+            fn (): mixed => $store->registerNextDraftVersion(
+                CommercialCatalogueRecordType::Product, 'stable.product', $changedDefinition,
+                $actor, 'reject changed product family version',
+            ),
+            fn (): mixed => $store->editDraftVersion($version, 1, $changedDefinition,
+                $actor, 'reject changed product family draft'),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('A commercial product family changed across a draft operation.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Commercial product family identity cannot change.', $exception->getMessage());
+            }
+        }
+
+        self::assertSame('service_provider', DB::table('commercial_catalogue_versions')
+            ->where('id', $version->value)->value('definition->family'));
+        self::assertSame(1, DB::table('commercial_catalogue_versions')->where('catalogue_id',
+            DB::table('commercial_catalogues')->where('stable_reference', 'stable.product')->value('id'))->count());
+    }
+
     public function test_registration_rejects_invalid_reasons_and_non_initial_versions(): void
     {
         $actor = CanonicalIdentifier::generate();
