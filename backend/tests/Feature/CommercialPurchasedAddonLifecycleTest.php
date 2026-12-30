@@ -122,6 +122,67 @@ final class CommercialPurchasedAddonLifecycleTest extends TestCase implements Au
             'expire ended add-on term'));
     }
 
+    public function test_rejects_unavailable_catalogue_and_binding_states_without_accepting_an_addon(): void
+    {
+        [$actor, $subscription, $addons] = $this->fixtures();
+        $definition = $this->definition($subscription);
+        $catalogue = DB::table('commercial_catalogues')->where('stable_reference', $definition->addonReference);
+        $product = DB::table('commercial_catalogues')->where('stable_reference', 'customer.base.addon-test');
+
+        try {
+            $addons->transition(CanonicalIdentifier::generate(), 99, CommercialAddonState::Active,
+                $actor, 'reject missing addon transition');
+            self::fail('A missing purchased add-on transition was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Purchased add-on is unavailable for transition.', $exception->getMessage());
+        }
+
+        $catalogue->update(['state' => CommercialCatalogueRecordState::Inactive->value]);
+        try {
+            $addons->createPending($definition, $actor, 'reject inactive addon catalogue');
+            self::fail('An inactive add-on catalogue was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Purchased add-on catalogue definition is not eligible.', $exception->getMessage());
+        }
+        $catalogue->update(['state' => CommercialCatalogueRecordState::Active->value]);
+
+        $productId = $product->value('id');
+        DB::table('commercial_catalogue_versions')->where('catalogue_id', $productId)->update([
+            'definition' => json_encode([
+                'family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => [],
+                'restriction_references' => [], 'override_references' => [],
+            ], JSON_THROW_ON_ERROR),
+        ]);
+        try {
+            $addons->createPending($definition, $actor, 'reject incompatible addon product');
+            self::fail('An add-on incompatible with the base product was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Purchased add-on is incompatible with the base product.', $exception->getMessage());
+        }
+
+        DB::table('commercial_catalogue_versions')->where('catalogue_id', $productId)->update([
+            'definition' => json_encode([
+                'family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => ['feature'],
+                'restriction_references' => [], 'override_references' => [],
+            ], JSON_THROW_ON_ERROR),
+        ]);
+        DB::table('commercial_subscriptions')->where('id', $subscription->value)->update([
+            'state' => CommercialSubscriptionState::Cancelled->value,
+        ]);
+        try {
+            $addons->createPending($definition, $actor, 'reject cancelled base subscription');
+            self::fail('A cancelled base subscription accepted an add-on.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Purchased add-on base subscription is not eligible.', $exception->getMessage());
+        }
+        DB::table('commercial_subscriptions')->where('id', $subscription->value)->update([
+            'state' => CommercialSubscriptionState::Active->value,
+        ]);
+
+    }
+
     /** @return array{CanonicalIdentifier,CanonicalIdentifier,CommercialPurchasedAddonStore} */
     private function fixtures(): array
     {
