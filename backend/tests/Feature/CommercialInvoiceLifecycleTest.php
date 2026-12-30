@@ -8,6 +8,7 @@ use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Commercial\CommercialAccountDefinition;
 use App\Application\Commercial\CommercialAccountStore;
 use App\Application\Commercial\CommercialInvoiceDefinition;
+use App\Application\Commercial\CommercialInvoiceGovernanceEvidence;
 use App\Application\Commercial\CommercialInvoiceStore;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
@@ -60,6 +61,30 @@ final class CommercialInvoiceLifecycleTest extends TestCase implements Authority
         $store->issue($invoice, 1, $actor, 'issue future invoice');
         $this->expectExceptionMessage('not past due');
         $store->markPastDue($invoice, 2, $actor, 'reject early past due state');
+    }
+
+    public function test_governed_void_is_terminal(): void
+    {
+        [$actor, $store] = $this->fixtures();
+        $invoice = $store->createDraft($this->definition(new DateTimeImmutable('2099-01-01T00:00:00+00:00')),
+            $actor, 'create voidable invoice');
+        $store->void($invoice, 1, new CommercialInvoiceGovernanceEvidence('basis:approved-void'), $actor,
+            'void before issue under approved basis');
+        $this->expectExceptionMessage('Commercial invoice transition is unavailable.');
+        $store->issue($invoice, 2, $actor, 'reject void invoice revival');
+    }
+
+    public function test_uncollectible_recovery_derives_open_state_from_current_facts(): void
+    {
+        [$actor, $store] = $this->fixtures();
+        $invoice = $store->createDraft($this->definition(new DateTimeImmutable('2099-01-01T00:00:00+00:00')),
+            $actor, 'create recoverable invoice');
+        $store->issue($invoice, 1, $actor, 'issue recoverable invoice');
+        $store->markUncollectible($invoice, 2, new CommercialInvoiceGovernanceEvidence('basis:collection-review'), $actor,
+            'classify invoice uncollectible');
+        $store->reopenUncollectible($invoice, 3, new CommercialInvoiceGovernanceEvidence('basis:recovery-review'), $actor,
+            'reopen invoice after recovery review');
+        self::assertSame('open', $store->snapshot($invoice)['state']);
     }
 
     /** @return array{CanonicalIdentifier,CommercialInvoiceStore} */
