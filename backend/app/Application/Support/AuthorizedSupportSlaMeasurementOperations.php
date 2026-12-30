@@ -8,6 +8,7 @@ use App\Application\Authorization\AuthorityChangeGuard;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use InvalidArgumentException;
 
 /** Applies central authority and exact ticket binding before SLA evidence is recorded. */
 final readonly class AuthorizedSupportSlaMeasurementOperations
@@ -49,6 +50,10 @@ final readonly class AuthorizedSupportSlaMeasurementOperations
         $elapsedSeconds = ($this->intervalCalculator ?? new SupportSlaCountableIntervalCalculator)->secondsForPolicy(
             $policy, $start, $end, $countableIntervals, $customerWaitIntervals,
         );
+        if (($outcome === SupportSlaMeasurementOutcome::Breached && ! $policy->isBreached($elapsedSeconds))
+            || ($outcome === SupportSlaMeasurementOutcome::Met && $policy->isBreached($elapsedSeconds))) {
+            throw new InvalidArgumentException('Support SLA measurement outcome conflicts with policy target.');
+        }
 
         return $this->record(
             $measurement, $ticket, $ticketRevision, $cycleReference, $policy->cycleType, $outcome,

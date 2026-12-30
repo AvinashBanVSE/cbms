@@ -23,6 +23,43 @@ final class AuthorizedSupportSlaMeasurementOperationsTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_interval_path_rejects_a_breach_at_the_exact_policy_target(): void
+    {
+        $guard = new class implements AuthorityChangeGuard
+        {
+            public function verify(string $operation, ?CanonicalIdentifier $actor, array $before,
+                array $after, string $reason): void {}
+        };
+        $tickets = new SupportTicketLedger;
+        $operations = new AuthorizedSupportSlaMeasurementOperations(new SupportSlaMeasurementLedger, $tickets, $guard);
+        $ticket = CanonicalIdentifier::generate();
+        $measurement = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Support SLA measurement outcome conflicts with policy target.');
+
+        DB::transaction(function () use ($tickets, $operations, $ticket, $measurement, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'TKT-000063', 'question', 'Exact target SLA ticket', 'Details.',
+                'requester-63', 'account-63', 'organization-63', 'unit-63', 'provider-63', 'provider-63',
+                'support-ticket-key-63', $actor, 'materialize exact target SLA ticket',
+            );
+            $operations->recordFromIntervals(
+                $measurement, $ticket, 1, 'cycle-63',
+                new SupportSlaThresholdPolicy(SupportSlaCycleType::Resolution, 7200, [], false),
+                'policy-63', 'v1', 'calendar-63', 'v1', 'Asia/Kolkata',
+                CarbonImmutable::parse('2027-01-04 09:00:00 Asia/Kolkata'),
+                CarbonImmutable::parse('2027-01-04 11:00:00 Asia/Kolkata'),
+                [new SupportSlaInterval(
+                    CarbonImmutable::parse('2027-01-04 09:00:00 Asia/Kolkata'),
+                    CarbonImmutable::parse('2027-01-04 11:00:00 Asia/Kolkata'),
+                )], [], SupportSlaMeasurementOutcome::Breached, 'support-sla-key-63', $actor,
+                'reject breach at exact target',
+            );
+        });
+    }
+
     public function test_measurement_requires_central_authority_and_exact_binding(): void
     {
         $guard = new class implements AuthorityChangeGuard
