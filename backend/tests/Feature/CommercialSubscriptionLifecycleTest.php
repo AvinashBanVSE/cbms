@@ -45,8 +45,9 @@ final class CommercialSubscriptionLifecycleTest extends TestCase implements Auth
         $row = DB::table('commercial_subscriptions')->where('id', $subscription->value)->first();
         self::assertNotNull($row);
         self::assertSame('pending_activation', $row->state);
-        self::assertSame(1, (int) $row->revision);
-        self::assertSame(64, strlen((string) $row->accepted_terms_fingerprint));
+        self::assertEquals(1, $row->revision);
+        self::assertIsString($row->accepted_terms_fingerprint);
+        self::assertSame(64, strlen($row->accepted_terms_fingerprint));
         self::assertSame(1, DB::table('commercial_subscription_history')->where('subscription_id', $subscription->value)->count());
         self::assertSame('commercial_subscriptions.create', $this->operations[count($this->operations) - 1]);
     }
@@ -103,6 +104,28 @@ final class CommercialSubscriptionLifecycleTest extends TestCase implements Auth
         }
     }
 
+    public function test_rejects_a_product_from_the_other_subscription_family(): void
+    {
+        [$actor, $store] = $this->storeWithActiveProduct();
+
+        try {
+            $store->createPending(new CommercialSubscriptionDefinition(
+                CommercialSubscriptionFamily::ServiceProvider,
+                'sub-portal:provider-1',
+                'commercial-account:provider-1',
+                'customer.base',
+                1,
+                ['price_reference' => 'approved.price.v1', 'policy_reference' => 'approved.policy.v1',
+                    'terms_reference' => 'approved.terms.v1'],
+                new DateTimeImmutable('2028-01-01T00:00:00+00:00'),
+                new DateTimeImmutable('2029-01-01T00:00:00+00:00'),
+            ), $actor, 'reject product from another subscription family');
+            self::fail('A subscription used a product from another subscription family.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Commercial subscription product is not eligible.', $exception->getMessage());
+        }
+    }
+
     /** @return array{CanonicalIdentifier,CommercialSubscriptionStore} */
     private function storeWithActiveProduct(): array
     {
@@ -115,8 +138,9 @@ final class CommercialSubscriptionLifecycleTest extends TestCase implements Auth
                 'restriction_references' => [], 'override_references' => []],
         ), $actor, 'register subscription product');
         $catalogue->transitionVersion($version, 1, CommercialCatalogueVersionState::Published, $actor, 'publish subscription product');
-        $catalogueId = CanonicalIdentifier::fromString((string) DB::table('commercial_catalogues')
-            ->where('stable_reference', 'customer.base')->value('id'));
+        $catalogueIdValue = DB::table('commercial_catalogues')->where('stable_reference', 'customer.base')->value('id');
+        self::assertIsString($catalogueIdValue);
+        $catalogueId = CanonicalIdentifier::fromString($catalogueIdValue);
         $catalogue->transitionCatalogue($catalogueId, CommercialCatalogueRecordState::Active, $actor, 'activate subscription product');
 
         return [$actor, new CommercialSubscriptionStore($this)];

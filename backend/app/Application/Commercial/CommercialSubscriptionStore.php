@@ -133,14 +133,16 @@ final readonly class CommercialSubscriptionStore
 
     private function assertActivePublishedProduct(CommercialSubscriptionDefinition $definition): void
     {
-        $catalogue = DB::table('commercial_catalogues')
-            ->where('record_type', CommercialCatalogueRecordType::Product->value)
-            ->where('stable_reference', $definition->productReference)
-            ->where('state', CommercialCatalogueRecordState::Active->value)->first();
-        if ($catalogue === null || ! DB::table('commercial_catalogue_versions')
-            ->where('catalogue_id', $this->stringValue($this->rowValue($catalogue, 'id'), 'Commercial catalogue identity'))
-            ->where('version', $definition->productVersion)
-            ->where('state', CommercialCatalogueVersionState::Published->value)->exists()) {
+        $eligible = DB::table('commercial_catalogues as catalogues')
+            ->join('commercial_catalogue_versions as versions', 'versions.catalogue_id', '=', 'catalogues.id')
+            ->where('catalogues.record_type', CommercialCatalogueRecordType::Product->value)
+            ->where('catalogues.stable_reference', $definition->productReference)
+            ->where('catalogues.state', CommercialCatalogueRecordState::Active->value)
+            ->where('versions.version', $definition->productVersion)
+            ->where('versions.state', CommercialCatalogueVersionState::Published->value)
+            ->whereRaw("versions.definition->>'family' = ?", [$definition->family->value])
+            ->exists();
+        if (! $eligible) {
             throw new InvalidArgumentException('Commercial subscription product is not eligible.');
         }
     }
