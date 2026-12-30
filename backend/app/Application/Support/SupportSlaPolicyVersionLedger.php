@@ -64,6 +64,9 @@ final readonly class SupportSlaPolicyVersionLedger
             if (DB::table('support_sla_policy_versions')->where('id', $policy->value)->exists()) {
                 throw new InvalidArgumentException('Support SLA policy version identity already exists.');
             }
+            $this->assertNoEffectiveWindowOverlap(
+                $policyReference, $cycleType, $effectiveFrom, $effectiveUntil,
+            );
             DB::table('support_sla_policy_versions')->insert([
                 'id' => $policy->value, 'policy_reference' => $policyReference,
                 'policy_version' => $policyVersion, 'cycle_type' => $cycleType->value,
@@ -75,6 +78,36 @@ final readonly class SupportSlaPolicyVersionLedger
 
             return $policy;
         }, 3);
+    }
+
+    private function assertNoEffectiveWindowOverlap(
+        string $policyReference,
+        SupportSlaCycleType $cycleType,
+        CarbonImmutable $effectiveFrom,
+        ?CarbonImmutable $effectiveUntil,
+    ): void {
+        $versions = DB::table('support_sla_policy_versions')
+            ->where('policy_reference', $policyReference)
+            ->where('cycle_type', $cycleType->value)
+            ->lockForUpdate()
+            ->get(['effective_from', 'effective_until']);
+
+        foreach ($versions as $version) {
+            if (! is_string($version->effective_from ?? null)
+                || ($version->effective_until !== null && ! is_string($version->effective_until))) {
+                throw new InvalidArgumentException('Support SLA policy effective window is unavailable.');
+            }
+            $existingFrom = CarbonImmutable::parse($version->effective_from);
+            $existingUntil = $version->effective_until === null
+                ? null : CarbonImmutable::parse($version->effective_until);
+            $newStartsBeforeExistingEnds = $existingUntil === null
+                || $effectiveFrom->lessThan($existingUntil);
+            $existingStartsBeforeNewEnds = $effectiveUntil === null
+                || $existingFrom->lessThan($effectiveUntil);
+            if ($newStartsBeforeExistingEnds && $existingStartsBeforeNewEnds) {
+                throw new InvalidArgumentException('Support SLA policy effective windows overlap.');
+            }
+        }
     }
 
     private function sameNullableTimestamp(?string $existing, ?CarbonImmutable $requested): bool

@@ -22,6 +22,33 @@ final class SupportSlaWarningLedgerTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_policy_versions_reject_overlapping_effective_windows(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $policies = new SupportSlaPolicyVersionLedger;
+        $first = CanonicalIdentifier::generate();
+        $second = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Support SLA policy effective windows overlap.');
+
+        DB::transaction(function () use ($actor, $policies, $first, $second): void {
+            $policies->define(
+                $first, 'policy-overlap', 'v1', SupportSlaCycleType::Resolution, 3600,
+                SupportSlaThresholdPolicy::defaultThresholds(), false,
+                CarbonImmutable::parse('2027-01-01 00:00:00 UTC'),
+                CarbonImmutable::parse('2027-02-01 00:00:00 UTC'), $actor,
+                'define first non-overlapping policy version',
+            );
+            $policies->define(
+                $second, 'policy-overlap', 'v2', SupportSlaCycleType::Resolution, 7200,
+                SupportSlaThresholdPolicy::defaultThresholds(), false,
+                CarbonImmutable::parse('2027-01-15 00:00:00 UTC'), null, $actor,
+                'reject overlapping policy version',
+            );
+        });
+    }
+
     public function test_warning_emission_is_version_bound_and_idempotent_per_threshold_cycle(): void
     {
         $actor = CanonicalIdentifier::generate();
