@@ -144,6 +144,58 @@ final readonly class SupportNotificationEventOccurrenceProjector
         }, 3);
     }
 
+    /** Project the explicitly modelled customer-facing conversation reply only. */
+    public function projectConversationMessage(
+        CanonicalIdentifier $message,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?CanonicalIdentifier {
+        return DB::transaction(function () use ($message, $actor, $reason): ?CanonicalIdentifier {
+            $row = DB::table('support_ticket_messages')->where('id', $message->value)->lockForUpdate()->first();
+            if ($row === null || ! is_string($row->ticket_id ?? null)
+                || ! is_numeric($row->ticket_revision ?? null) || ! is_string($row->message_reference ?? null)
+                || ! is_string($row->projection ?? null) || ! is_string($row->recorded_at ?? null)) {
+                throw new InvalidArgumentException('Support conversation notification message is unavailable.');
+            }
+            if ($row->projection !== 'customer_reply') {
+                return null;
+            }
+            $ticket = DB::table('support_tickets')->where('id', $row->ticket_id)->lockForUpdate()
+                ->first(['id', 'ticket_reference', 'scope_reference']);
+            if ($ticket === null || ! is_string($ticket->id ?? null)
+                || ! is_string($ticket->ticket_reference ?? null) || ! is_string($ticket->scope_reference ?? null)
+                || $ticket->id !== $row->ticket_id) {
+                throw new InvalidArgumentException('Support conversation notification ticket is unavailable.');
+            }
+            $occurredAt = CarbonImmutable::parse($row->recorded_at)->utc();
+            [$definitionId, $definitionRevision] = $this->activeDefinition(
+                'support.ticket.customer_reply', $occurredAt,
+            );
+
+            return $this->occurrences->recordCommitted(
+                $message,
+                $definitionId,
+                $definitionRevision,
+                'support.communication',
+                ['type' => 'support.ticket', 'reference' => $row->ticket_id],
+                [
+                    'ticket_reference' => $ticket->ticket_reference,
+                    'message_reference' => $row->message_reference,
+                    'conversation_revision' => (int) $row->ticket_revision,
+                    'support_scope_reference' => $ticket->scope_reference,
+                ],
+                $occurredAt,
+                'success',
+                $row->ticket_id,
+                $message->value,
+                null,
+                'support.ticket.customer_reply',
+                $actor,
+                $reason,
+            );
+        }, 3);
+    }
+
     private function eventCode(string $from, string $to): ?string
     {
         return match ($to) {

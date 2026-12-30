@@ -9,6 +9,8 @@ use App\Application\Communication\NotificationEventCatalogueStore;
 use App\Application\Communication\NotificationEventDefinitionState;
 use App\Application\Communication\NotificationEventOccurrenceStore;
 use App\Application\Communication\SupportNotificationEventOccurrenceProjector;
+use App\Application\Support\SupportConversationLedger;
+use App\Application\Support\SupportConversationProjection;
 use App\Application\Support\SupportNotificationEventCatalog;
 use App\Application\Support\SupportResponsibilityLedger;
 use App\Application\Support\SupportTicketLedger;
@@ -195,5 +197,50 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
             512, JSON_THROW_ON_ERROR);
         self::assertSame('SUP-EVENT-004', $payload['ticket_reference'] ?? null);
         self::assertSame('ASSIGN-EVENT-004', $payload['assignment_reference'] ?? null);
+    }
+
+    public function test_customer_reply_projects_once_and_internal_notes_remain_non_projecting(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger;
+        $messages = new SupportConversationLedger;
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.customer_reply'];
+        $event = $catalogue->register(
+            'support.ticket.customer_reply', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register support reply event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'support reply event contract reviewed'], $actor,
+            'activate support reply event');
+
+        $message = CanonicalIdentifier::generate();
+        DB::transaction(function () use ($tickets, $messages, $ticket, $message, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-005', 'service_request', 'Reply event', 'Reply event details.',
+                'requester-event-5', 'account-event-5', 'scope-event-5', 'entity-event-5',
+                'provider-event-5', 'provider-event-5', 'support-event-ticket-5', $actor,
+                'materialize reply event ticket',
+            );
+            $messages->append(
+                $message, $ticket, 1, 'MSG-EVENT-005', SupportConversationProjection::CustomerReply,
+                'scope-event-5', 'requester-event-5', $actor, 'Customer reply body.',
+                'support-event-message-5', $actor, 'append customer reply',
+            );
+        });
+
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertSame($message->value,
+            $projector->projectConversationMessage($message, $actor, 'project customer reply')?->value);
+        self::assertSame($message->value,
+            $projector->projectConversationMessage($message, $actor, 'replay customer reply')?->value);
+
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        self::assertSame('SUP-EVENT-005', $payload['ticket_reference'] ?? null);
+        self::assertSame('MSG-EVENT-005', $payload['message_reference'] ?? null);
+        self::assertSame(1, $payload['conversation_revision'] ?? null);
     }
 }
