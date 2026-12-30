@@ -31,4 +31,22 @@ final class RecoveryNoticeProviderWorkerCompositionTest extends TestCase
             );
         });
     }
+
+    public function test_worker_closes_no_attempt_when_route_resolution_fails_before_provider_entry(): void
+    {
+        $this->expectExceptionMessage('Recovery Notice Attempt is unavailable.');
+
+        app(RecoveryNoticeProviderWorker::class)->dispatch(
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+            CanonicalIdentifier::generate(),
+        );
+    }
+
+    public function test_worker_reconcile_requires_a_persisted_evidence_attempt(): void
+    {
+        $this->expectExceptionMessage('Recovery Notice Attempt is unavailable.');
+
+        app(RecoveryNoticeProviderWorker::class)->reconcile(CanonicalIdentifier::generate());
+    }
 }
