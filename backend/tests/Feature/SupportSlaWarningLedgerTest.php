@@ -66,14 +66,13 @@ final class SupportSlaWarningLedgerTest extends TestCase
                 $laterMeasurement, $ticket, 1, 'cycle-sla-warning', SupportSlaCycleType::Resolution,
                 SupportSlaMeasurementOutcome::Unknown, 'policy-sla-warning', 'v1', 'calendar-sla-warning',
                 'v1', 'Asia/Kolkata', CarbonImmutable::parse('2027-01-02 12:10:00 Asia/Kolkata'),
-                90, 'measurement-sla-warning-later', $actor, 'record later SLA warning measurement',
+                100, 'measurement-sla-warning-later', $actor, 'record exact-target SLA warning measurement',
             );
-            $third = $warnings->emitForMeasurement($laterMeasurement, $actor, 'replay reached SLA warnings');
+            $third = $warnings->emitForMeasurement($laterMeasurement, $actor, 'emit exact-target SLA warnings');
 
-            self::assertSame(array_map(static fn (CanonicalIdentifier $id): string => $id->value, $first),
-                array_map(static fn (CanonicalIdentifier $id): string => $id->value, $third));
-            self::assertSame(2, DB::table('support_ticket_sla_warnings')->count());
-            self::assertSame(['0.5000', '0.7500'], DB::table('support_ticket_sla_warnings')
+            self::assertCount(4, $third);
+            self::assertSame(4, DB::table('support_ticket_sla_warnings')->count());
+            self::assertSame(['0.5000', '0.7500', '0.9000', '1.0000'], DB::table('support_ticket_sla_warnings')
                 ->orderBy('threshold')->pluck('threshold')->map(static fn (mixed $value): string => (string) $value)->all());
         });
     }
