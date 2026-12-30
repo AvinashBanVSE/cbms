@@ -10,6 +10,7 @@ use App\Application\Support\MajorIncidentLedger;
 use App\Application\Support\MajorIncidentState;
 use App\Application\Support\SupportProblemLedger;
 use App\Application\Support\SupportProblemState;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -84,9 +85,12 @@ final class SupportOperationalLedgerPersistenceTest extends TestCase
             );
 
             $row = DB::table('support_knowledge_articles')->where('id', $article->value)->first();
-            self::assertSame('unpublished', $row->state);
-            self::assertSame('Use the protected recovery flow.', $row->body);
-            self::assertSame(3, (int) $row->revision);
+            if ($row === null) {
+                throw new InvalidArgumentException('Knowledge article row is unavailable.');
+            }
+            self::assertSame('unpublished', DatabaseRow::string($row, 'state'));
+            self::assertSame('Use the protected recovery flow.', DatabaseRow::string($row, 'body'));
+            self::assertSame(3, DatabaseRow::integer($row, 'revision'));
             self::assertSame(3, DB::table('support_knowledge_article_history')
                 ->where('article_id', $article->value)->count());
         });

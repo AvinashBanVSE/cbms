@@ -79,16 +79,19 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $history = DB::table('support_ticket_history')->where('ticket_id', $ticket->value)
             ->where('to_state', SupportTicketState::Closed->value)->value('id');
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
-        self::assertSame((string) $history,
-            $projector->project(CanonicalIdentifier::fromString((string) $history), $actor,
-                'project support closed event')->value);
-        self::assertSame((string) $history,
-            $projector->project(CanonicalIdentifier::fromString((string) $history), $actor,
-                'replay support closed event')->value);
+        self::assertSame($this->requiredString($history, 'closed history'),
+            $this->projectedValue($projector->project(CanonicalIdentifier::fromString(
+                $this->requiredString($history, 'closed history'),
+            ), $actor,
+                'project support closed event')));
+        self::assertSame($this->requiredString($history, 'closed history'),
+            $this->projectedValue($projector->project(CanonicalIdentifier::fromString(
+                $this->requiredString($history, 'closed history'),
+            ), $actor,
+                'replay support closed event')));
 
         self::assertSame(1, DB::table('communication_event_occurrences')->count());
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('SUP-EVENT-001', $payload['ticket_reference'] ?? null);
         self::assertSame(4, $payload['close_revision'] ?? null);
         self::assertSame(['notification_event_definitions.register', 'notification_event_definitions.activate',
@@ -122,7 +125,8 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
 
         $this->expectException(InvalidArgumentException::class);
         (new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this)))
-            ->project(CanonicalIdentifier::fromString((string) $history), $actor, 'reject draft support event projection');
+            ->project(CanonicalIdentifier::fromString($this->requiredString($history, 'draft history')), $actor,
+                'reject draft support event projection');
     }
 
     public function test_historical_support_transition_projects_after_a_later_transition(): void
@@ -156,12 +160,11 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $catalogue->transition($event, 2, NotificationEventDefinitionState::Inactive,
             ['review' => 'pause historical support event processing'], $actor, 'deactivate historical support event');
         $projected = (new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this)))
-            ->project(CanonicalIdentifier::fromString((string) $history), $actor,
+            ->project(CanonicalIdentifier::fromString($this->requiredString($history, 'resolved history')), $actor,
                 'project historical resolved support event');
 
-        self::assertSame((string) $history, $projected?->value);
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        self::assertSame($this->requiredString($history, 'resolved history'), $this->projectedValue($projected));
+        $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('resolved', $payload['state'] ?? null);
     }
 
@@ -198,16 +201,17 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $history = DB::table('support_ticket_responsibility_history')
             ->where('action', 'assigned')->value('id');
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
-        self::assertSame((string) $history,
-            $projector->projectResponsibility(CanonicalIdentifier::fromString((string) $history), $actor,
-                'project support assignment event')?->value);
-        self::assertSame((string) $history,
-            $projector->projectResponsibility(CanonicalIdentifier::fromString((string) $history), $actor,
-                'replay support assignment event')?->value);
+        self::assertSame($this->requiredString($history, 'assignment history'),
+            $this->projectedValue($projector->projectResponsibility(
+                CanonicalIdentifier::fromString($this->requiredString($history, 'assignment history')), $actor,
+                'project support assignment event')));
+        self::assertSame($this->requiredString($history, 'assignment history'),
+            $this->projectedValue($projector->projectResponsibility(
+                CanonicalIdentifier::fromString($this->requiredString($history, 'assignment history')), $actor,
+                'replay support assignment event')));
 
         self::assertSame(1, DB::table('communication_event_occurrences')->count());
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('SUP-EVENT-004', $payload['ticket_reference'] ?? null);
         self::assertSame('ASSIGN-EVENT-004', $payload['assignment_reference'] ?? null);
     }
@@ -254,13 +258,12 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
 
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
         self::assertSame($message->value,
-            $projector->projectConversationMessage($message, $actor, 'project customer reply')?->value);
+            $this->projectedValue($projector->projectConversationMessage($message, $actor, 'project customer reply')));
         self::assertSame($message->value,
-            $projector->projectConversationMessage($message, $actor, 'replay customer reply')?->value);
+            $this->projectedValue($projector->projectConversationMessage($message, $actor, 'replay customer reply')));
 
         self::assertSame(1, DB::table('communication_event_occurrences')->count());
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('SUP-EVENT-005', $payload['ticket_reference'] ?? null);
         self::assertSame('MSG-EVENT-005', $payload['message_reference'] ?? null);
         self::assertSame(1, $payload['conversation_revision'] ?? null);
@@ -308,9 +311,9 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
 
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
         self::assertSame($message->value,
-            $projector->projectConversationMessage($message, $actor, 'project agent reply')?->value);
+            $this->projectedValue($projector->projectConversationMessage($message, $actor, 'project agent reply')));
         self::assertSame($message->value,
-            $projector->projectConversationMessage($message, $actor, 'replay agent reply')?->value);
+            $this->projectedValue($projector->projectConversationMessage($message, $actor, 'replay agent reply')));
         self::assertSame('support.ticket.agent_reply', DB::table('communication_event_occurrences')->value('code'));
     }
 
@@ -391,16 +394,17 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $history = DB::table('support_major_incident_history')
             ->where('incident_id', $incident->value)->where('revision', 2)->value('id');
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
-        self::assertSame((string) $history,
-            $projector->projectMajorIncident(CanonicalIdentifier::fromString((string) $history), $actor,
-                'project major incident event')?->value);
-        self::assertSame((string) $history,
-            $projector->projectMajorIncident(CanonicalIdentifier::fromString((string) $history), $actor,
-                'replay major incident event')?->value);
+        self::assertSame($this->requiredString($history, 'incident history'),
+            $this->projectedValue($projector->projectMajorIncident(
+                CanonicalIdentifier::fromString($this->requiredString($history, 'incident history')), $actor,
+                'project major incident event')));
+        self::assertSame($this->requiredString($history, 'incident history'),
+            $this->projectedValue($projector->projectMajorIncident(
+                CanonicalIdentifier::fromString($this->requiredString($history, 'incident history')), $actor,
+                'replay major incident event')));
 
         self::assertSame(1, DB::table('communication_event_occurrences')->count());
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('INC-EVENT-006', $payload['incident_reference'] ?? null);
         self::assertSame('P1', $payload['severity'] ?? null);
         self::assertSame('investigating', $payload['state'] ?? null);
@@ -446,16 +450,17 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $history = DB::table('support_escalation_history')
             ->where('escalation_id', $escalation->value)->where('revision', 2)->value('id');
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
-        self::assertSame((string) $history,
-            $projector->projectEscalation(CanonicalIdentifier::fromString((string) $history), $actor,
-                'project support escalation event')?->value);
-        self::assertSame((string) $history,
-            $projector->projectEscalation(CanonicalIdentifier::fromString((string) $history), $actor,
-                'replay support escalation event')?->value);
+        self::assertSame($this->requiredString($history, 'escalation history'),
+            $this->projectedValue($projector->projectEscalation(
+                CanonicalIdentifier::fromString($this->requiredString($history, 'escalation history')), $actor,
+                'project support escalation event')));
+        self::assertSame($this->requiredString($history, 'escalation history'),
+            $this->projectedValue($projector->projectEscalation(
+                CanonicalIdentifier::fromString($this->requiredString($history, 'escalation history')), $actor,
+                'replay support escalation event')));
 
         self::assertSame(1, DB::table('communication_event_occurrences')->count());
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('SUP-EVENT-007', $payload['ticket_reference'] ?? null);
         self::assertSame('ESC-EVENT-007', $payload['escalation_reference'] ?? null);
         self::assertSame('accepted', $payload['state'] ?? null);
@@ -496,13 +501,12 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
 
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
         self::assertSame($measurement->value,
-            $projector->projectSlaBreach($measurement, $actor, 'project SLA breach event')?->value);
+            $this->projectedValue($projector->projectSlaBreach($measurement, $actor, 'project SLA breach event')));
         self::assertSame($measurement->value,
-            $projector->projectSlaBreach($measurement, $actor, 'replay SLA breach event')?->value);
+            $this->projectedValue($projector->projectSlaBreach($measurement, $actor, 'replay SLA breach event')));
 
         self::assertSame(1, DB::table('communication_event_occurrences')->count());
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('SUP-EVENT-008', $payload['ticket_reference'] ?? null);
         self::assertSame('resolution', $payload['sla_metric'] ?? null);
         self::assertSame('2026-12-30T06:30:00+00:00', $payload['breached_at'] ?? null);
@@ -547,16 +551,17 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $history = DB::table('support_internal_assistance_request_history')
             ->where('request_id', $request->value)->where('revision', 2)->value('id');
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
-        self::assertSame((string) $history,
-            $projector->projectRequestDecision(CanonicalIdentifier::fromString((string) $history), $actor,
-                'project support request decision event')?->value);
-        self::assertSame((string) $history,
-            $projector->projectRequestDecision(CanonicalIdentifier::fromString((string) $history), $actor,
-                'replay support request decision event')?->value);
+        self::assertSame($this->requiredString($history, 'request decision history'),
+            $this->projectedValue($projector->projectRequestDecision(
+                CanonicalIdentifier::fromString($this->requiredString($history, 'request decision history')), $actor,
+                'project support request decision event')));
+        self::assertSame($this->requiredString($history, 'request decision history'),
+            $this->projectedValue($projector->projectRequestDecision(
+                CanonicalIdentifier::fromString($this->requiredString($history, 'request decision history')), $actor,
+                'replay support request decision event')));
 
         self::assertSame(1, DB::table('communication_event_occurrences')->count());
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('SUP-EVENT-009', $payload['ticket_reference'] ?? null);
         self::assertSame('IAR-EVENT-009', $payload['request_reference'] ?? null);
         self::assertSame('accepted', $payload['decision'] ?? null);
@@ -599,16 +604,53 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         $occurrence = CanonicalIdentifier::fromString($materialized['occurrence']);
         $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
         self::assertSame($occurrence->value,
-            $projector->projectFeedbackRequest($occurrence, $ticket, $actor,
-                'project support feedback event')?->value);
+            $this->projectedValue($projector->projectFeedbackRequest($occurrence, $ticket, $actor,
+                'project support feedback event')));
         self::assertSame($occurrence->value,
-            $projector->projectFeedbackRequest($occurrence, $ticket, $actor,
-                'replay support feedback event')?->value);
+            $this->projectedValue($projector->projectFeedbackRequest($occurrence, $ticket, $actor,
+                'replay support feedback event')));
 
         self::assertSame(1, DB::table('communication_event_occurrences')->count());
-        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
-            512, JSON_THROW_ON_ERROR);
+        $payload = $this->decodePayload(DB::table('communication_event_occurrences')->value('payload'));
         self::assertSame('SUP-EVENT-010', $payload['ticket_reference'] ?? null);
         self::assertSame(4, $payload['close_revision'] ?? null);
+    }
+
+    private function requiredString(mixed $value, string $label): string
+    {
+        if (! is_string($value) || $value === '') {
+            throw new InvalidArgumentException("{$label} is unavailable.");
+        }
+
+        return $value;
+    }
+
+    private function projectedValue(?CanonicalIdentifier $value): string
+    {
+        if ($value === null) {
+            throw new InvalidArgumentException('Projected occurrence is unavailable.');
+        }
+
+        return $value->value;
+    }
+
+    /** @return array<string,mixed> */
+    private function decodePayload(mixed $value): array
+    {
+        $payload = json_decode($this->requiredString($value, 'occurrence payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        if (! is_array($payload)) {
+            throw new InvalidArgumentException('Occurrence payload is unavailable.');
+        }
+
+        $result = [];
+        foreach ($payload as $key => $item) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Occurrence payload keys are unavailable.');
+            }
+            $result[$key] = $item;
+        }
+
+        return $result;
     }
 }

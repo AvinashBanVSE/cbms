@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Application\Support\SupportFeedbackLedger;
 use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportTicketState;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +49,9 @@ final class SupportFeedbackLedgerTest extends TestCase
             self::assertSame($feedback->value, $second->value);
             self::assertSame(1, DB::table('support_ticket_feedback')->where('ticket_id', $ticket->value)->count());
             self::assertSame('closed', DB::table('support_tickets')->where('id', $ticket->value)->value('state'));
-            self::assertSame(4, (int) DB::table('support_tickets')->where('id', $ticket->value)->value('revision'));
+            self::assertSame(4, DatabaseRow::integerValue(
+                DB::table('support_tickets')->where('id', $ticket->value)->value('revision'), 'ticket revision',
+            ));
         });
     }
 

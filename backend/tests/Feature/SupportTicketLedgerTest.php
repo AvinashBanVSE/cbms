@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportTicketState;
+use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -32,10 +33,13 @@ final class SupportTicketLedgerTest extends TestCase
             $ledger->materializeSubmitted(...$arguments);
 
             $row = DB::table('support_tickets')->where('id', $ticket->value)->first();
-            self::assertSame('submitted', $row->state);
-            self::assertSame('organization-1', $row->scope_reference);
-            self::assertSame('shop-1', $row->affected_entity_reference);
-            self::assertSame(1, (int) $row->revision);
+            if ($row === null) {
+                throw new InvalidArgumentException('Support ticket row is unavailable.');
+            }
+            self::assertSame('submitted', DatabaseRow::string($row, 'state'));
+            self::assertSame('organization-1', DatabaseRow::string($row, 'scope_reference'));
+            self::assertSame('shop-1', DatabaseRow::string($row, 'affected_entity_reference'));
+            self::assertSame(1, DatabaseRow::integer($row, 'revision'));
             self::assertSame(1, DB::table('support_ticket_history')->where('ticket_id', $ticket->value)->count());
         });
     }
