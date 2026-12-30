@@ -393,4 +393,131 @@ final class NotificationTimingLedgerTest extends TestCase
                 DB::table('communication_notification_intents')->where('id', $intent->value)->value('state'));
         });
     }
+
+    public function test_expired_processing_intent_is_released_through_the_guarded_recovery_path(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $recoveryActor = CanonicalIdentifier::generate();
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker, $recoveryActor): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'expired-intent-release-occurrence',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                'materialize expired intent release occurrence');
+            self::assertSame(2, $ledger->claimOccurrence(
+                $occurrence, $worker, CarbonImmutable::now()->addMinute(), 'claim expired intent release occurrence',
+            ));
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'expired-intent-release-key', $worker, 'materialize expired intent release');
+            self::assertSame(2, $ledger->claimIntent(
+                $intent, $worker, CarbonImmutable::now()->addMinute(), 'claim expired intent release',
+            ));
+            DB::table('communication_notification_intents')->where('id', $intent->value)
+                ->update(['claimed_until' => CarbonImmutable::now()->subMinute()]);
+
+            self::assertSame(3, $ledger->releaseExpiredIntent(
+                $intent, 2, $recoveryActor, 'release expired notification intent',
+            ));
+            self::assertSame(NotificationIntentState::Pending->value,
+                DB::table('communication_notification_intents')->where('id', $intent->value)->value('state'));
+            self::assertNull(DB::table('communication_notification_intents')->where('id', $intent->value)
+                ->value('claimed_by'));
+            self::assertNull(DB::table('communication_notification_intents')->where('id', $intent->value)
+                ->value('claimed_until'));
+        });
+    }
+
+    public function test_live_processing_intent_claim_cannot_be_released(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'live-intent-release-occurrence',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                'materialize live intent release occurrence');
+            self::assertSame(2, $ledger->claimOccurrence(
+                $occurrence, $worker, CarbonImmutable::now()->addMinute(), 'claim live intent release occurrence',
+            ));
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'live-intent-release-key', $worker, 'materialize live intent release');
+            self::assertSame(2, $ledger->claimIntent(
+                $intent, $worker, CarbonImmutable::now()->addMinute(), 'claim live intent release',
+            ));
+            $ledger->releaseExpiredIntent($intent, 2, $worker, 'reject live intent release');
+        });
+    }
+
+    public function test_intent_materialization_rejects_conflicting_idempotency_binding(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $conflictingOccurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $conflictingIntent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use (
+            $ledger, $occurrence, $conflictingOccurrence, $intent, $conflictingIntent, $policy, $worker,
+        ): void {
+            $scheduledFor = CarbonImmutable::now()->subMinute();
+            $validUntil = CarbonImmutable::now()->addHour();
+            $ledger->materializeOccurrence($occurrence, $policy, 'conflicting-intent-occurrence',
+                $scheduledFor, $validUntil, $worker, 'materialize conflicting intent occurrence');
+            $ledger->claimOccurrence($occurrence, $worker, CarbonImmutable::now()->addMinute(),
+                'claim conflicting intent occurrence');
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'conflicting-intent-key', $worker, 'materialize original intent');
+            $ledger->materializeOccurrence($conflictingOccurrence, $policy, 'conflicting-intent-other-occurrence',
+                $scheduledFor, $validUntil, $worker, 'materialize conflicting other occurrence');
+            $ledger->claimOccurrence($conflictingOccurrence, $worker, CarbonImmutable::now()->addMinute(),
+                'claim conflicting other occurrence');
+            $ledger->materializeIntent($conflictingIntent, $conflictingOccurrence, $policy, 'account.security',
+                'conflicting-intent-key', $worker, 'reject conflicting intent binding');
+        });
+    }
+
+    public function test_intent_claim_rejects_a_non_future_lease_before_loading_the_intent(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger): void {
+            $ledger->claimIntent(
+                CanonicalIdentifier::generate(), CanonicalIdentifier::generate(),
+                CarbonImmutable::now(), 'reject non-future intent lease',
+            );
+        });
+    }
+
+    public function test_intent_transition_rejects_a_stale_revision(): void
+    {
+        $ledger = new NotificationTimingLedger;
+        $occurrence = CanonicalIdentifier::generate();
+        $intent = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $worker = CanonicalIdentifier::generate();
+        $this->expectException(InvalidArgumentException::class);
+
+        DB::transaction(function () use ($ledger, $occurrence, $intent, $policy, $worker): void {
+            $ledger->materializeOccurrence($occurrence, $policy, 'stale-intent-transition-occurrence',
+                CarbonImmutable::now()->subMinute(), CarbonImmutable::now()->addHour(), $worker,
+                'materialize stale intent transition occurrence');
+            $ledger->claimOccurrence($occurrence, $worker, CarbonImmutable::now()->addMinute(),
+                'claim stale intent transition occurrence');
+            $ledger->materializeIntent($intent, $occurrence, $policy, 'account.security',
+                'stale-intent-transition-key', $worker, 'materialize stale intent transition');
+            $ledger->transitionIntent($intent, 99, NotificationIntentState::Completed, $worker,
+                'reject stale intent transition');
+        });
+    }
 }
