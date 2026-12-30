@@ -223,8 +223,8 @@ final readonly class SupportNotificationEventOccurrenceProjector
         CanonicalIdentifier $history,
         CanonicalIdentifier $actor,
         string $reason,
-    ): ?CanonicalIdentifier {
-        return DB::transaction(function () use ($history, $actor, $reason): ?CanonicalIdentifier {
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($history, $actor, $reason): CanonicalIdentifier {
             $historyRow = DB::table('support_major_incident_history')->where('id', $history->value)
                 ->lockForUpdate()->first();
             if ($historyRow === null || ! is_string($historyRow->incident_id ?? null)
@@ -281,8 +281,8 @@ final readonly class SupportNotificationEventOccurrenceProjector
         CanonicalIdentifier $history,
         CanonicalIdentifier $actor,
         string $reason,
-    ): ?CanonicalIdentifier {
-        return DB::transaction(function () use ($history, $actor, $reason): ?CanonicalIdentifier {
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($history, $actor, $reason): CanonicalIdentifier {
             $historyRow = DB::table('support_escalation_history')->where('id', $history->value)
                 ->lockForUpdate()->first();
             if ($historyRow === null || ! is_string($historyRow->escalation_id ?? null)
@@ -404,8 +404,8 @@ final readonly class SupportNotificationEventOccurrenceProjector
         CanonicalIdentifier $warning,
         CanonicalIdentifier $actor,
         string $reason,
-    ): ?CanonicalIdentifier {
-        return DB::transaction(function () use ($warning, $actor, $reason): ?CanonicalIdentifier {
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($warning, $actor, $reason): CanonicalIdentifier {
             $row = DB::table('support_ticket_sla_warnings')->where('id', $warning->value)
                 ->lockForUpdate()->first();
             if ($row === null || ! is_string($row->ticket_id ?? null)
@@ -528,8 +528,8 @@ final readonly class SupportNotificationEventOccurrenceProjector
         CanonicalIdentifier $ticket,
         CanonicalIdentifier $actor,
         string $reason,
-    ): ?CanonicalIdentifier {
-        return DB::transaction(function () use ($scheduledOccurrence, $ticket, $actor, $reason): ?CanonicalIdentifier {
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($scheduledOccurrence, $ticket, $actor, $reason): CanonicalIdentifier {
             $schedule = DB::table('communication_notification_schedule_occurrences')
                 ->where('id', $scheduledOccurrence->value)->lockForUpdate()->first([
                     'id', 'idempotency_key',
