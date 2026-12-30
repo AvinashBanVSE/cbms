@@ -6,6 +6,7 @@ namespace App\Application\Support;
 
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Shared\Identity\CanonicalIdentifier;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 
 /** Applies central authority and exact ticket binding before SLA evidence is recorded. */
@@ -15,7 +16,46 @@ final readonly class AuthorizedSupportSlaMeasurementOperations
         private SupportSlaMeasurementLedger $ledger,
         private SupportTicketLedger $tickets,
         private AuthorityChangeGuard $authority,
+        private ?SupportSlaCountableIntervalCalculator $intervalCalculator = null,
     ) {}
+
+    /**
+     * Derive countable elapsed seconds from the versioned policy and explicit intervals before recording evidence.
+     *
+     * @param  list<SupportSlaInterval>  $countableIntervals
+     * @param  list<SupportSlaInterval>  $customerWaitIntervals
+     */
+    public function recordFromIntervals(
+        CanonicalIdentifier $measurement,
+        CanonicalIdentifier $ticket,
+        int $ticketRevision,
+        string $cycleReference,
+        SupportSlaThresholdPolicy $policy,
+        string $policyReference,
+        string $policyVersion,
+        string $calendarReference,
+        string $calendarVersion,
+        string $calendarTimezone,
+        CarbonImmutable $start,
+        DateTimeInterface $eventAt,
+        array $countableIntervals,
+        array $customerWaitIntervals,
+        SupportSlaMeasurementOutcome $outcome,
+        string $idempotencyKey,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        $end = CarbonImmutable::instance($eventAt);
+        $elapsedSeconds = ($this->intervalCalculator ?? new SupportSlaCountableIntervalCalculator)->secondsForPolicy(
+            $policy, $start, $end, $countableIntervals, $customerWaitIntervals,
+        );
+
+        return $this->record(
+            $measurement, $ticket, $ticketRevision, $cycleReference, $policy->cycleType, $outcome,
+            $policyReference, $policyVersion, $calendarReference, $calendarVersion, $calendarTimezone,
+            $eventAt, $elapsedSeconds, $idempotencyKey, $actor, $reason,
+        );
+    }
 
     public function record(
         CanonicalIdentifier $measurement,

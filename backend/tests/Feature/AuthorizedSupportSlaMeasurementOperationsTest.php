@@ -7,8 +7,10 @@ namespace Tests\Feature;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Support\AuthorizedSupportSlaMeasurementOperations;
 use App\Application\Support\SupportSlaCycleType;
+use App\Application\Support\SupportSlaInterval;
 use App\Application\Support\SupportSlaMeasurementLedger;
 use App\Application\Support\SupportSlaMeasurementOutcome;
+use App\Application\Support\SupportSlaThresholdPolicy;
 use App\Application\Support\SupportTicketLedger;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -35,7 +37,8 @@ final class AuthorizedSupportSlaMeasurementOperationsTest extends TestCase
                 if (($after['record_family'] ?? null) !== 'support'
                     || ($after['record_type'] ?? null) !== 'support_ticket_sla_measurement'
                     || ($after['ticket_id'] ?? null) === null
-                    || ($after['policy_version'] ?? null) === null) {
+                    || ($after['policy_version'] ?? null) === null
+                    || ($after['elapsed_seconds'] ?? null) !== 3600) {
                     throw new InvalidArgumentException('Support SLA measurement binding unavailable.');
                 }
             }
@@ -52,10 +55,16 @@ final class AuthorizedSupportSlaMeasurementOperationsTest extends TestCase
                 'requester-62', 'account-62', 'organization-62', 'unit-62', 'provider-62', 'provider-62',
                 'support-ticket-key-62', $actor, 'materialize authorized SLA ticket',
             );
-            $operations->record(
-                $measurement, $ticket, 1, 'cycle-62', SupportSlaCycleType::Assignment,
-                SupportSlaMeasurementOutcome::Unknown, 'policy-62', 'v1', 'calendar-62', 'v1',
-                'Asia/Kolkata', CarbonImmutable::now(), null, 'support-sla-key-62', $actor,
+            $operations->recordFromIntervals(
+                $measurement, $ticket, 1, 'cycle-62',
+                new SupportSlaThresholdPolicy(SupportSlaCycleType::Assignment, 7200, [], false),
+                'policy-62', 'v1', 'calendar-62', 'v1', 'Asia/Kolkata',
+                CarbonImmutable::parse('2027-01-04 09:00:00 Asia/Kolkata'),
+                CarbonImmutable::parse('2027-01-04 10:00:00 Asia/Kolkata'),
+                [new SupportSlaInterval(
+                    CarbonImmutable::parse('2027-01-04 09:00:00 Asia/Kolkata'),
+                    CarbonImmutable::parse('2027-01-04 11:00:00 Asia/Kolkata'),
+                )], [], SupportSlaMeasurementOutcome::Unknown, 'support-sla-key-62', $actor,
                 'record unresolved assignment timing',
             );
         });
