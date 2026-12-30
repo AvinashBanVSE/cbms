@@ -7,6 +7,7 @@ namespace App\Application\Commercial;
 use App\Application\Authorization\AuthorityChangeGuard;
 use App\Shared\Identity\CanonicalIdentifier;
 use App\Shared\Security\SecurityChangeFence;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use JsonException;
@@ -92,6 +93,12 @@ final readonly class CommercialSubscriptionStore
             );
             if (! $from->allowsTransitionTo($target)) {
                 throw new InvalidArgumentException('Commercial subscription transition is unavailable.');
+            }
+            if ($target === CommercialSubscriptionState::Expired) {
+                $effectiveUntil = $this->rowValue($row, 'effective_until');
+                if (! is_string($effectiveUntil) || CarbonImmutable::now()->lt(CarbonImmutable::parse($effectiveUntil))) {
+                    throw new InvalidArgumentException('Commercial subscription validity has not expired.');
+                }
             }
             $next = $expectedRevision + 1;
             $after = $this->rowSnapshot($row, $target, $next);

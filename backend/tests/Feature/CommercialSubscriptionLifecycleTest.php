@@ -126,6 +126,36 @@ final class CommercialSubscriptionLifecycleTest extends TestCase implements Auth
         }
     }
 
+    public function test_expiration_transition_requires_the_effective_term_to_end(): void
+    {
+        [$actor, $store] = $this->storeWithActiveProduct();
+        $subscription = $store->createPending(new CommercialSubscriptionDefinition(
+            CommercialSubscriptionFamily::Customer,
+            'organization:customer-1',
+            'commercial-account:customer-1',
+            'customer.base',
+            1,
+            ['price_reference' => 'approved.price.v1', 'policy_reference' => 'approved.policy.v1',
+                'terms_reference' => 'approved.terms.v1'],
+            now()->subYear()->toDateTimeImmutable(),
+            now()->addYear()->toDateTimeImmutable(),
+        ), $actor, 'create non-expired subscription');
+
+        try {
+            $store->transition($subscription, 1, CommercialSubscriptionState::Expired,
+                $actor, 'reject early subscription expiration');
+            self::fail('A non-expired subscription was marked expired.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Commercial subscription validity has not expired.', $exception->getMessage());
+        }
+
+        DB::table('commercial_subscriptions')->where('id', $subscription->value)->update([
+            'effective_until' => now()->subMinute(),
+        ]);
+        self::assertSame(2, $store->transition($subscription, 1, CommercialSubscriptionState::Expired,
+            $actor, 'expire ended subscription term'));
+    }
+
     /** @return array{CanonicalIdentifier,CommercialSubscriptionStore} */
     private function storeWithActiveProduct(): array
     {
