@@ -465,6 +465,68 @@ final class InstallationOwnerSetupIntegrationTest extends TestCase
         self::assertTrue($setup->status($plan, $session)->emailVerified);
     }
 
+    public function test_expired_temporary_proof_is_rejected_without_consuming_setup_state(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+
+        DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->update([
+            'temporary_expires_at' => now()->subMinute(),
+        ]);
+
+        self::assertFalse($setup->prove($plan, $session, 'installation.temporary', $channel->deliveries[1]['value']));
+        self::assertNull(DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
+            ->value('temporary_verified_at'));
+    }
+
+    public function test_invalid_email_otp_proof_is_rejected_without_erasing_the_bound_ciphertext(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $session = $setup->begin($plan);
+        $setup->sendOtp($plan, $session, 'installation.email');
+        $ciphertext = DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
+            ->value('email_otp_ciphertext');
+
+        self::assertFalse($setup->prove($plan, $session, 'installation.email', '000000'));
+        self::assertSame($ciphertext, DB::table('installation_owner_setups')->where('target_id', $plan->target->value)
+            ->value('email_otp_ciphertext'));
+    }
+
+    public function test_corrupted_persisted_session_and_delivery_material_fail_closed(): void
+    {
+        $channel = $this->channel();
+        $plan = $this->plan();
+        $setup = $this->ownerSetup($channel);
+        $setup->begin($plan);
+
+        DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->update([
+            'session_ciphertext' => 'corrupted-session-ciphertext',
+        ]);
+        try {
+            $setup->begin($plan);
+            self::fail('A corrupted persisted private session was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Protected owner delivery recovery unavailable.', $exception->getMessage());
+        }
+
+        DB::table('installation_owner_setups')->where('target_id', $plan->target->value)->update([
+            'temporary_ciphertext' => 'corrupted-delivery-ciphertext',
+            'temporary_delivered_at' => null,
+            'temporary_delivery_claimed_at' => null,
+            'temporary_delivery_state' => 'pending',
+        ]);
+        try {
+            $setup->resumeDelivery($plan, 'installation.temporary');
+            self::fail('A corrupted persisted delivery value was accepted.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Protected owner delivery recovery unavailable.', $exception->getMessage());
+        }
+    }
+
     private function channel(): RecordingInstallationOwnerChannel
     {
         return new RecordingInstallationOwnerChannel;
