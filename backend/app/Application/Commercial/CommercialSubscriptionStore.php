@@ -95,6 +95,16 @@ final readonly class CommercialSubscriptionStore
             if (! $from->allowsTransitionTo($target)) {
                 throw new InvalidArgumentException('Commercial subscription transition is unavailable.');
             }
+            $rowId = $this->stringValue($this->rowValue($row, 'id'), 'Commercial subscription identity');
+            if ($target === CommercialSubscriptionState::Trial) {
+                (new CommercialTrialEligibilityGuard)->assertCanActivate(
+                    CommercialSubscriptionFamily::from($this->stringValue($this->rowValue($row, 'family'),
+                        'Commercial subscription family')),
+                    $this->stringValue($this->rowValue($row, 'subject_reference'),
+                        'Commercial subscription subject'),
+                    $rowId,
+                );
+            }
             if ($target === CommercialSubscriptionState::Expired) {
                 $effectiveUntil = $this->rowValue($row, 'effective_until');
                 if (! is_string($effectiveUntil) || CarbonImmutable::now()->lt(CarbonImmutable::parse($effectiveUntil))) {
@@ -105,7 +115,6 @@ final readonly class CommercialSubscriptionStore
             $after = $this->rowSnapshot($row, $target, $next);
             $before = $this->rowSnapshot($row, $from, $expectedRevision);
             $this->authority->verify('commercial_subscriptions.transition', $actor, $before, $after, $reason);
-            $rowId = $this->stringValue($this->rowValue($row, 'id'), 'Commercial subscription identity');
             DB::table('commercial_subscriptions')->where('id', $rowId)->update([
                 'state' => $target->value,
                 'revision' => $next,

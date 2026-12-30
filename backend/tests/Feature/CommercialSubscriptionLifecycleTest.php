@@ -161,6 +161,31 @@ final class CommercialSubscriptionLifecycleTest extends TestCase implements Auth
             $actor, 'expire ended subscription term'));
     }
 
+    public function test_trial_cannot_be_reactivated_after_a_previous_trial_for_the_same_subject_and_family(): void
+    {
+        [$actor, $store] = $this->storeWithActiveProduct();
+        $first = $store->createPending($this->definition(), $actor, 'create first trial candidate');
+        self::assertSame(2, $store->transition($first, 1, CommercialSubscriptionState::Trial,
+            $actor, 'activate first trial'));
+        self::assertSame(3, $store->transition($first, 2, CommercialSubscriptionState::Cancelled,
+            $actor, 'end first trial arrangement'));
+
+        $second = $store->createPending(new CommercialSubscriptionDefinition(
+            CommercialSubscriptionFamily::Customer,
+            'organization:customer-1',
+            'commercial-account:customer-1',
+            'customer.base',
+            1,
+            $this->definition()->acceptedTerms,
+            new DateTimeImmutable('2030-01-01T00:00:00+00:00'),
+            new DateTimeImmutable('2031-01-01T00:00:00+00:00'),
+        ), $actor, 'create second commercial arrangement');
+
+        $this->expectExceptionMessage('trial eligibility is unavailable');
+        $store->transition($second, 1, CommercialSubscriptionState::Trial, $actor,
+            'reject repeated trial activation');
+    }
+
     /** @return array{CanonicalIdentifier,CommercialSubscriptionStore} */
     private function storeWithActiveProduct(): array
     {
