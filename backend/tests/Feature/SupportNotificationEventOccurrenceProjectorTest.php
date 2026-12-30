@@ -13,6 +13,8 @@ use App\Application\Support\MajorIncidentLedger;
 use App\Application\Support\MajorIncidentState;
 use App\Application\Support\SupportConversationLedger;
 use App\Application\Support\SupportConversationProjection;
+use App\Application\Support\SupportEscalationLedger;
+use App\Application\Support\SupportEscalationState;
 use App\Application\Support\SupportNotificationEventCatalog;
 use App\Application\Support\SupportResponsibilityLedger;
 use App\Application\Support\SupportTicketLedger;
@@ -292,5 +294,59 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         self::assertSame('investigating', $payload['state'] ?? null);
         self::assertSame('scope-event-6', $payload['affected_scope_reference'] ?? null);
         self::assertSame('Investigation is in progress.', $payload['sanitized_update'] ?? null);
+    }
+
+    public function test_escalation_history_projects_against_the_source_ticket_idempotently(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $escalation = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger;
+        $escalations = new SupportEscalationLedger;
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.escalation'];
+        $event = $catalogue->register(
+            'support.ticket.escalation', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register support escalation event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'support escalation event contract reviewed'], $actor,
+            'activate support escalation event');
+
+        DB::transaction(function () use ($tickets, $escalations, $ticket, $escalation, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-007', 'service_request', 'Escalation event', 'Escalation event details.',
+                'requester-event-7', 'account-event-7', 'scope-event-7', 'entity-event-7',
+                'provider-event-7', 'provider-event-7', 'support-event-ticket-7', $actor,
+                'materialize escalation event ticket',
+            );
+            $escalations->create(
+                $escalation, 'ESC-EVENT-007', $ticket, 'functional', 'desk-event-7',
+                'receiving-desk-event-7', '{"reason":"specialist review"}',
+                'support-escalation-event-7', $actor, 'create support escalation event',
+            );
+            $escalations->transition(
+                $escalation, 1, SupportEscalationState::Accepted, $actor,
+                'accept support escalation event',
+            );
+        });
+
+        $history = DB::table('support_escalation_history')
+            ->where('escalation_id', $escalation->value)->where('revision', 2)->value('id');
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertSame((string) $history,
+            $projector->projectEscalation(CanonicalIdentifier::fromString((string) $history), $actor,
+                'project support escalation event')?->value);
+        self::assertSame((string) $history,
+            $projector->projectEscalation(CanonicalIdentifier::fromString((string) $history), $actor,
+                'replay support escalation event')?->value);
+
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        self::assertSame('SUP-EVENT-007', $payload['ticket_reference'] ?? null);
+        self::assertSame('ESC-EVENT-007', $payload['escalation_reference'] ?? null);
+        self::assertSame('accepted', $payload['state'] ?? null);
+        self::assertSame('scope-event-7', $payload['support_scope_reference'] ?? null);
     }
 }

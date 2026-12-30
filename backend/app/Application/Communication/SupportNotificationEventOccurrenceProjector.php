@@ -254,6 +254,72 @@ final readonly class SupportNotificationEventOccurrenceProjector
         }, 3);
     }
 
+    /** Project an authorized escalation state change against its source ticket. */
+    public function projectEscalation(
+        CanonicalIdentifier $history,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?CanonicalIdentifier {
+        return DB::transaction(function () use ($history, $actor, $reason): ?CanonicalIdentifier {
+            $historyRow = DB::table('support_escalation_history')->where('id', $history->value)
+                ->lockForUpdate()->first();
+            if ($historyRow === null || ! is_string($historyRow->escalation_id ?? null)
+                || ! is_numeric($historyRow->revision ?? null) || ! is_string($historyRow->to_state ?? null)
+                || ! is_string($historyRow->snapshot ?? null) || ! is_string($historyRow->recorded_at ?? null)) {
+                throw new InvalidArgumentException('Support escalation notification history is unavailable.');
+            }
+            $escalationId = $historyRow->escalation_id;
+            $historyRevision = (int) $historyRow->revision;
+            $historyState = $historyRow->to_state;
+            $escalation = DB::table('support_escalations')->where('id', $escalationId)
+                ->lockForUpdate()->first(['id', 'source_ticket_id']);
+            if ($escalation === null || ! is_string($escalation->id ?? null)
+                || ! is_string($escalation->source_ticket_id ?? null) || $escalation->id !== $escalationId) {
+                throw new InvalidArgumentException('Support escalation notification record is unavailable.');
+            }
+            $snapshot = $this->snapshot($historyRow->snapshot);
+            if (($snapshot['record_id'] ?? null) !== $escalationId
+                || ($snapshot['revision'] ?? null) !== $historyRevision
+                || ($snapshot['state'] ?? null) !== $historyState
+                || ($snapshot['source_ticket_id'] ?? null) !== $escalation->source_ticket_id) {
+                throw new InvalidArgumentException('Support escalation notification snapshot is unavailable.');
+            }
+            $ticket = DB::table('support_tickets')->where('id', $escalation->source_ticket_id)
+                ->lockForUpdate()->first(['id', 'ticket_reference', 'scope_reference']);
+            if ($ticket === null || ! is_string($ticket->id ?? null)
+                || ! is_string($ticket->ticket_reference ?? null) || ! is_string($ticket->scope_reference ?? null)
+                || $ticket->id !== $escalation->source_ticket_id) {
+                throw new InvalidArgumentException('Support escalation notification ticket is unavailable.');
+            }
+            $occurredAt = CarbonImmutable::parse($historyRow->recorded_at)->utc();
+            [$definitionId, $definitionRevision] = $this->activeDefinition(
+                'support.ticket.escalation', $occurredAt,
+            );
+
+            return $this->occurrences->recordCommitted(
+                $history,
+                $definitionId,
+                $definitionRevision,
+                'support.communication',
+                ['type' => 'support.ticket', 'reference' => $ticket->id],
+                [
+                    'ticket_reference' => $ticket->ticket_reference,
+                    'escalation_reference' => $this->stringValue($snapshot, 'escalation_reference'),
+                    'state' => $this->stringValue($snapshot, 'state'),
+                    'support_scope_reference' => $ticket->scope_reference,
+                ],
+                $occurredAt,
+                'success',
+                $ticket->id,
+                $history->value,
+                null,
+                'support.ticket.escalation',
+                $actor,
+                $reason,
+            );
+        }, 3);
+    }
+
     private function eventCode(string $from, string $to): ?string
     {
         return match ($to) {
