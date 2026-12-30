@@ -8,6 +8,7 @@ use App\Application\Authorization\AuthorityChangeGuard;
 use App\Application\Communication\NotificationEventCatalogueStore;
 use App\Application\Communication\NotificationEventDefinitionState;
 use App\Application\Communication\NotificationEventOccurrenceStore;
+use App\Application\Communication\NotificationTimingLedger;
 use App\Application\Communication\SupportNotificationEventOccurrenceProjector;
 use App\Application\Support\InternalAssistanceRequestLedger;
 use App\Application\Support\InternalAssistanceRequestState;
@@ -17,6 +18,8 @@ use App\Application\Support\SupportConversationLedger;
 use App\Application\Support\SupportConversationProjection;
 use App\Application\Support\SupportEscalationLedger;
 use App\Application\Support\SupportEscalationState;
+use App\Application\Support\SupportFeedbackRequestCandidateReader;
+use App\Application\Support\SupportFeedbackRequestMaterializer;
 use App\Application\Support\SupportNotificationEventCatalog;
 use App\Application\Support\SupportResponsibilityLedger;
 use App\Application\Support\SupportSlaCycleType;
@@ -454,5 +457,54 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         self::assertSame('IAR-EVENT-009', $payload['request_reference'] ?? null);
         self::assertSame('accepted', $payload['decision'] ?? null);
         self::assertSame('scope-event-9', $payload['support_scope_reference'] ?? null);
+    }
+
+    public function test_materialized_feedback_request_projects_once_for_the_closed_revision(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $policy = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger;
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.feedback.requested'];
+        $event = $catalogue->register(
+            'support.feedback.requested', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register support feedback event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'support feedback event contract reviewed'], $actor,
+            'activate support feedback event');
+
+        $materialized = null;
+        DB::transaction(function () use ($tickets, $ticket, $actor, $policy, &$materialized): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-010', 'service_request', 'Feedback event', 'Feedback event details.',
+                'requester-event-10', 'account-event-10', 'scope-event-10', 'entity-event-10',
+                'provider-event-10', 'provider-event-10', 'support-event-ticket-10', $actor,
+                'materialize feedback event ticket',
+            );
+            $tickets->transition($ticket, 1, SupportTicketState::InProgress, $actor, 'start feedback event ticket');
+            $tickets->transition($ticket, 2, SupportTicketState::Resolved, $actor, 'resolve feedback event ticket');
+            $tickets->transition($ticket, 3, SupportTicketState::Closed, $actor, 'close feedback event ticket');
+            $materialized = (new SupportFeedbackRequestMaterializer(
+                new SupportFeedbackRequestCandidateReader, new NotificationTimingLedger,
+            ))->materialize($ticket, $policy, $actor, 'materialize support feedback event');
+        });
+
+        self::assertNotNull($materialized);
+        $occurrence = CanonicalIdentifier::fromString($materialized['occurrence']);
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertSame($occurrence->value,
+            $projector->projectFeedbackRequest($occurrence, $ticket, $actor,
+                'project support feedback event')?->value);
+        self::assertSame($occurrence->value,
+            $projector->projectFeedbackRequest($occurrence, $ticket, $actor,
+                'replay support feedback event')?->value);
+
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        self::assertSame('SUP-EVENT-010', $payload['ticket_reference'] ?? null);
+        self::assertSame(4, $payload['close_revision'] ?? null);
     }
 }

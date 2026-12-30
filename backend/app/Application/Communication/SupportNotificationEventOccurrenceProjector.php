@@ -447,6 +447,68 @@ final readonly class SupportNotificationEventOccurrenceProjector
         }, 3);
     }
 
+    /** Project a materialized feedback request only for its exact closed-ticket revision. */
+    public function projectFeedbackRequest(
+        CanonicalIdentifier $scheduledOccurrence,
+        CanonicalIdentifier $ticket,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?CanonicalIdentifier {
+        return DB::transaction(function () use ($scheduledOccurrence, $ticket, $actor, $reason): ?CanonicalIdentifier {
+            $schedule = DB::table('communication_notification_schedule_occurrences')
+                ->where('id', $scheduledOccurrence->value)->lockForUpdate()->first([
+                    'id', 'idempotency_key',
+                ]);
+            if ($schedule === null || ! is_string($schedule->id ?? null)
+                || ! is_string($schedule->idempotency_key ?? null) || $schedule->id !== $scheduledOccurrence->value) {
+                throw new InvalidArgumentException('Support feedback request schedule is unavailable.');
+            }
+            $ticketRow = DB::table('support_tickets')->where('id', $ticket->value)->lockForUpdate()
+                ->first(['id', 'ticket_reference', 'scope_reference', 'state', 'revision']);
+            if ($ticketRow === null || ! is_string($ticketRow->id ?? null)
+                || ! is_string($ticketRow->ticket_reference ?? null) || ! is_string($ticketRow->scope_reference ?? null)
+                || ! is_numeric($ticketRow->revision ?? null)
+                || $ticketRow->state !== 'closed' || $ticketRow->id !== $ticket->value) {
+                throw new InvalidArgumentException('Support feedback request ticket is unavailable.');
+            }
+            $closedRevision = (int) $ticketRow->revision;
+            $expectedKey = 'support_feedback_request_'.$ticket->value.'_'.$closedRevision;
+            if ($schedule->idempotency_key !== $expectedKey) {
+                throw new InvalidArgumentException('Support feedback request schedule binding is unavailable.');
+            }
+            $closure = DB::table('support_ticket_history')->where('ticket_id', $ticket->value)
+                ->where('revision', $closedRevision)->where('to_state', 'closed')
+                ->first(['recorded_at']);
+            if ($closure === null || ! is_string($closure->recorded_at ?? null)) {
+                throw new InvalidArgumentException('Support feedback request closure is unavailable.');
+            }
+            $occurredAt = CarbonImmutable::parse($closure->recorded_at)->utc();
+            [$definitionId, $definitionRevision] = $this->activeDefinition(
+                'support.feedback.requested', $occurredAt,
+            );
+
+            return $this->occurrences->recordCommitted(
+                $scheduledOccurrence,
+                $definitionId,
+                $definitionRevision,
+                'support.communication',
+                ['type' => 'support.ticket', 'reference' => $ticket->value],
+                [
+                    'ticket_reference' => $ticketRow->ticket_reference,
+                    'close_revision' => $closedRevision,
+                ],
+                $occurredAt,
+                'success',
+                $ticket->value,
+                $scheduledOccurrence->value,
+                null,
+                'support.feedback.requested',
+                $actor,
+                $reason,
+            );
+        }, 3);
+    }
+
     private function eventCode(string $from, string $to): ?string
     {
         return match ($to) {
