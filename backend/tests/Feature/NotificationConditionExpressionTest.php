@@ -268,6 +268,22 @@ final class NotificationConditionExpressionTest extends TestCase
         ], $collectionEvent, 'account.security');
     }
 
+    public function test_in_operator_rejects_empty_and_incompatible_member_lists(): void
+    {
+        foreach ([[], [[]]] as $value) {
+            try {
+                NotificationConditionExpression::validateAgainstEvent([
+                    'mode' => 'conditional', 'expression' => [
+                        'type' => 'predicate', 'field' => 'account_name', 'operator' => 'in', 'value' => $value,
+                    ],
+                ], $this->event(), 'account.security');
+                self::fail('An invalid membership condition was accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Notification policy condition value is incompatible.', $exception->getMessage());
+            }
+        }
+    }
+
     private function event(): NotificationEventDefinitionContract
     {
         return new NotificationEventDefinitionContract('accounts', 'accounts.owner', ['main'], [
