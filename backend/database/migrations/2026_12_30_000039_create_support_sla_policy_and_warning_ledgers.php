@@ -55,11 +55,24 @@ return new class extends Migration
         });
 
         DB::unprepared(<<<'SQL'
+CREATE FUNCTION cbms_support_sla_thresholds_valid(thresholds jsonb, target_seconds bigint)
+RETURNS boolean LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE threshold text;
+BEGIN
+    IF jsonb_typeof(thresholds) <> 'array' THEN RETURN false; END IF;
+    IF target_seconds IS NULL AND thresholds <> '[]'::jsonb THEN RETURN false; END IF;
+    FOR threshold IN SELECT jsonb_array_elements_text(thresholds) LOOP
+        IF threshold !~ '^(0|1)(\.[0-9]{1,4})?$' THEN RETURN false; END IF;
+        IF threshold::numeric <= 0 OR threshold::numeric > 1 THEN RETURN false; END IF;
+    END LOOP;
+    RETURN true;
+END $$;
 ALTER TABLE support_sla_policy_versions ADD CONSTRAINT support_sla_policy_version_shape CHECK (
     length(btrim(policy_reference)) > 0 AND length(btrim(policy_version)) > 0 AND
     cycle_type IN ('first_meaningful_response','assignment','next_meaningful_response','periodic_update',
         'resolution','closure','customer_waiting','total_elapsed') AND
-    (target_seconds IS NULL OR target_seconds > 0) AND jsonb_typeof(warning_thresholds) = 'array' AND
+    (target_seconds IS NULL OR target_seconds > 0) AND
+    cbms_support_sla_thresholds_valid(warning_thresholds, target_seconds) AND
     length(btrim(actor_reference)) > 0 AND length(btrim(reason)) > 0 AND
     (effective_until IS NULL OR effective_until > effective_from)
 );
@@ -105,6 +118,7 @@ DROP TRIGGER IF EXISTS support_sla_warning_immutable ON support_ticket_sla_warni
 DROP FUNCTION IF EXISTS cbms_support_sla_warning_guard();
 DROP TRIGGER IF EXISTS support_sla_policy_version_immutable ON support_sla_policy_versions;
 DROP FUNCTION IF EXISTS cbms_support_sla_policy_version_guard();
+DROP FUNCTION IF EXISTS cbms_support_sla_thresholds_valid(jsonb, bigint);
 SQL);
         Schema::dropIfExists('support_ticket_sla_warnings');
         Schema::dropIfExists('support_sla_policy_versions');
