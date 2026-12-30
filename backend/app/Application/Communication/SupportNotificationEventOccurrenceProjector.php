@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
+use App\Application\Support\SupportSlaThresholdPolicy;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -371,6 +372,59 @@ final readonly class SupportNotificationEventOccurrenceProjector
                 $measurement->value,
                 null,
                 'support.ticket.sla_breach',
+                $actor,
+                $reason,
+            );
+        }, 3);
+    }
+
+    /** Project one durable SLA warning without treating a threshold warning as a breach. */
+    public function projectSlaWarning(
+        CanonicalIdentifier $warning,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?CanonicalIdentifier {
+        return DB::transaction(function () use ($warning, $actor, $reason): ?CanonicalIdentifier {
+            $row = DB::table('support_ticket_sla_warnings')->where('id', $warning->value)
+                ->lockForUpdate()->first();
+            if ($row === null || ! is_string($row->ticket_id ?? null)
+                || ! is_string($row->policy_reference ?? null) || ! is_string($row->policy_version ?? null)
+                || ! is_string($row->cycle_type ?? null) || ! is_string($row->calendar_timezone ?? null)
+                || ! is_string($row->threshold ?? null) || ! is_numeric($row->threshold ?? null)
+                || ! is_string($row->reached_at ?? null)) {
+                throw new InvalidArgumentException('Support SLA warning is unavailable.');
+            }
+            $ticket = DB::table('support_tickets')->where('id', $row->ticket_id)->lockForUpdate()
+                ->first(['id', 'ticket_reference', 'scope_reference']);
+            if ($ticket === null || ! is_string($ticket->id ?? null)
+                || ! is_string($ticket->ticket_reference ?? null) || ! is_string($ticket->scope_reference ?? null)
+                || $ticket->id !== $row->ticket_id || $row->calendar_timezone !== 'Asia/Kolkata') {
+                throw new InvalidArgumentException('Support SLA warning ticket is unavailable.');
+            }
+            $threshold = SupportSlaThresholdPolicy::normalizeThreshold($row->threshold);
+            $occurredAt = CarbonImmutable::parse($row->reached_at)->utc();
+            [$definitionId, $definitionRevision] = $this->activeDefinition(
+                'support.ticket.sla_warning', $occurredAt,
+            );
+
+            return $this->occurrences->recordCommitted(
+                $warning,
+                $definitionId,
+                $definitionRevision,
+                'support.communication',
+                ['type' => 'support.ticket', 'reference' => $ticket->id],
+                [
+                    'ticket_reference' => $ticket->ticket_reference,
+                    'sla_metric' => $row->cycle_type,
+                    'threshold' => $threshold,
+                    'support_scope_reference' => $ticket->scope_reference,
+                ],
+                $occurredAt,
+                'success',
+                $ticket->id,
+                $warning->value,
+                null,
+                'support.ticket.sla_warning',
                 $actor,
                 $reason,
             );
