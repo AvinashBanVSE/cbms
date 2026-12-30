@@ -21,6 +21,7 @@ use App\Application\Support\SupportEscalationState;
 use App\Application\Support\SupportFeedbackRequestCandidateReader;
 use App\Application\Support\SupportFeedbackRequestMaterializer;
 use App\Application\Support\SupportNotificationEventCatalog;
+use App\Application\Support\SupportParticipantLedger;
 use App\Application\Support\SupportResponsibilityLedger;
 use App\Application\Support\SupportSlaCycleType;
 use App\Application\Support\SupportSlaMeasurementLedger;
@@ -254,6 +255,54 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         self::assertSame('SUP-EVENT-005', $payload['ticket_reference'] ?? null);
         self::assertSame('MSG-EVENT-005', $payload['message_reference'] ?? null);
         self::assertSame(1, $payload['conversation_revision'] ?? null);
+    }
+
+    public function test_bound_provider_agent_reply_projects_the_agent_event_without_a_new_visibility_projection(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $participant = CanonicalIdentifier::generate();
+        $message = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger;
+        $participants = new SupportParticipantLedger;
+        $messages = new SupportConversationLedger;
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.agent_reply'];
+        $event = $catalogue->register(
+            'support.ticket.agent_reply', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register support agent reply event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'support agent reply event contract reviewed'], $actor,
+            'activate support agent reply event');
+
+        DB::transaction(function () use (
+            $tickets, $participants, $messages, $ticket, $participant, $message, $actor,
+        ): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-005A', 'service_request', 'Agent reply event', 'Agent reply event details.',
+                'requester-event-5a', 'account-event-5a', 'scope-event-5a', 'entity-event-5a',
+                'provider-event-5a', 'provider-event-5a', 'support-event-ticket-5a', $actor,
+                'materialize agent reply event ticket',
+            );
+            $participants->add(
+                $participant, $ticket, 'agent-event-5a', 'provider_agent', 'provider-event-5a',
+                'support.conversation', 'normal', 'support-participant-key-5a', $actor,
+                'grant agent reply event participant',
+            );
+            $messages->append(
+                $message, $ticket, 1, 'MSG-EVENT-005A', SupportConversationProjection::CustomerReply,
+                'scope-event-5a', null, $participant, 'Agent reply body.', 'support-event-message-5a',
+                $actor, 'append bound agent reply', $participant, 'provider_agent',
+            );
+        });
+
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertSame($message->value,
+            $projector->projectConversationMessage($message, $actor, 'project agent reply')?->value);
+        self::assertSame($message->value,
+            $projector->projectConversationMessage($message, $actor, 'replay agent reply')?->value);
+        self::assertSame('support.ticket.agent_reply', DB::table('communication_event_occurrences')->value('code'));
     }
 
     public function test_major_incident_history_projects_sanitized_updates_idempotently(): void

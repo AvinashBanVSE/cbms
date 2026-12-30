@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Communication;
 
+use App\Application\Support\SupportConversationAuthorRole;
 use App\Application\Support\SupportSlaThresholdPolicy;
 use App\Shared\Identity\CanonicalIdentifier;
 use Carbon\CarbonImmutable;
@@ -168,9 +169,25 @@ final readonly class SupportNotificationEventOccurrenceProjector
                 || $ticket->id !== $row->ticket_id) {
                 throw new InvalidArgumentException('Support conversation notification ticket is unavailable.');
             }
+            $event = 'support.ticket.customer_reply';
+            if ($row->author_participant_role !== null) {
+                if (! is_string($row->author_participant_id ?? null)
+                    || ! is_string($row->author_participant_role)) {
+                    throw new InvalidArgumentException('Support conversation notification author is unavailable.');
+                }
+                $participant = DB::table('support_ticket_participants')->where('id', $row->author_participant_id)
+                    ->lockForUpdate()->first(['id', 'ticket_id', 'participant_role']);
+                if ($participant === null || $participant->id !== $row->author_participant_id
+                    || $participant->ticket_id !== $row->ticket_id
+                    || $participant->participant_role !== $row->author_participant_role) {
+                    throw new InvalidArgumentException('Support conversation notification author binding is unavailable.');
+                }
+                $event = SupportConversationAuthorRole::fromParticipantRole($row->author_participant_role)
+                    ->notificationEvent();
+            }
             $occurredAt = CarbonImmutable::parse($row->recorded_at)->utc();
             [$definitionId, $definitionRevision] = $this->activeDefinition(
-                'support.ticket.customer_reply', $occurredAt,
+                $event, $occurredAt,
             );
 
             return $this->occurrences->recordCommitted(
@@ -190,7 +207,7 @@ final readonly class SupportNotificationEventOccurrenceProjector
                 $row->ticket_id,
                 $message->value,
                 null,
-                'support.ticket.customer_reply',
+                $event,
                 $actor,
                 $reason,
             );
