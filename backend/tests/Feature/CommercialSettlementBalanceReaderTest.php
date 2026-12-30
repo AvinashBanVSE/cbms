@@ -83,6 +83,63 @@ final class CommercialSettlementBalanceReaderTest extends TestCase implements Au
         self::assertSame('unsettled', $balance->status());
     }
 
+    public function test_settlement_obligation_registration_is_idempotent_and_snapshot_is_complete(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $definition = new CommercialSettlementObligationDefinition(
+            'provider.edge', 'obligation.edge', 'provider.beneficiary', 1250, 'INR',
+        );
+        $store = new CommercialSettlementObligationStore($this);
+        $obligation = $store->register($definition, $actor, 'register edge settlement obligation');
+
+        self::assertSame($obligation->value, $store->register(
+            $definition, $actor, 'replay edge settlement obligation',
+        )->value);
+        self::assertSame([
+            'obligation_id' => $obligation->value,
+            'context_reference' => 'provider.edge',
+            'obligation_reference' => 'obligation.edge',
+            'beneficiary_reference' => 'provider.beneficiary',
+            'amount_minor' => 1250,
+            'currency' => 'INR',
+        ], $store->snapshot($obligation));
+    }
+
+    public function test_settlement_obligation_rejects_conflicts_invalid_reasons_and_missing_snapshots(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $definition = new CommercialSettlementObligationDefinition(
+            'provider.conflict', 'obligation.conflict', 'provider.beneficiary', 1250, 'INR',
+        );
+        $store = new CommercialSettlementObligationStore($this);
+        $store->register($definition, $actor, 'register conflict baseline');
+
+        $conflicting = new CommercialSettlementObligationDefinition(
+            'provider.conflict', 'obligation.conflict', 'provider.other', 1250, 'INR',
+        );
+        $this->expectExceptionMessage('Commercial settlement obligation conflicts.');
+        $store->register($conflicting, $actor, 'reject conflicting settlement');
+    }
+
+    public function test_settlement_obligation_rejects_invalid_reason_and_unknown_identity(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $definition = new CommercialSettlementObligationDefinition(
+            'provider.reason', 'obligation.reason', 'provider.beneficiary', 1250, 'INR',
+        );
+        $store = new CommercialSettlementObligationStore($this);
+
+        try {
+            $store->register($definition, $actor, ' invalid reason');
+            self::fail('An invalid settlement reason was accepted.');
+        } catch (\InvalidArgumentException $exception) {
+            self::assertSame('Commercial settlement reason is unavailable.', $exception->getMessage());
+        }
+
+        $this->expectExceptionMessage('Commercial settlement obligation is unavailable.');
+        $store->snapshot(CanonicalIdentifier::generate());
+    }
+
     /** @return array{CanonicalIdentifier,CanonicalIdentifier,list<CanonicalIdentifier>} */
     private function fixture(): array
     {
