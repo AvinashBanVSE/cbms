@@ -64,6 +64,9 @@ final readonly class SupportSlaPolicyVersionLedger
             if (DB::table('support_sla_policy_versions')->where('id', $policy->value)->exists()) {
                 throw new InvalidArgumentException('Support SLA policy version identity already exists.');
             }
+            DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [
+                'support-sla-policy:'.$policyReference.':'.$cycleType->value,
+            ]);
             $this->assertNoEffectiveWindowOverlap(
                 $policyReference, $cycleType, $effectiveFrom, $effectiveUntil,
             );
