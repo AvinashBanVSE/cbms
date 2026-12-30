@@ -20,9 +20,14 @@ final class NotificationPolicyConfigurationTest extends TestCase
             'designated_administrator', ['mode' => 'unconditional'], CanonicalIdentifier::generate(),
             CanonicalIdentifier::generate(), 'immediate');
         $stored = $configuration->toArray();
+        $applicability = $stored['applicability'] ?? null;
+        $condition = $stored['condition'] ?? null;
+        if (! is_array($applicability) || ! is_array($condition)) {
+            throw new InvalidArgumentException('Notification policy configuration shape is unavailable.');
+        }
 
-        self::assertSame('self', $stored['applicability']['mode']);
-        self::assertSame('unconditional', $stored['condition']['mode']);
+        self::assertSame('self', $applicability['mode'] ?? null);
+        self::assertSame('unconditional', $condition['mode'] ?? null);
         self::assertSame(2, $stored['event_definition_revision']);
     }
 
@@ -58,7 +63,7 @@ final class NotificationPolicyConfigurationTest extends TestCase
                 CanonicalIdentifier::generate(), 'immediate');
             self::fail('A policy secret reference was accepted.');
         } catch (InvalidArgumentException) {
-            self::assertTrue(true);
+            self::addToAssertionCount(1);
         }
     }
 
