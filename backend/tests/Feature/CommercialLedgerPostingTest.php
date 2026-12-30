@@ -67,7 +67,7 @@ final class CommercialLedgerPostingTest extends TestCase implements AuthorityCha
             self::assertSame('Commercial ledger account is unavailable for posting.', $exception->getMessage());
         }
 
-        DB::table('commercial_ledger_periods')->where('stable_reference', 'period:2028')->update(['state' => 'closed']);
+        $store->closePeriod('commercial-account:ledger-1', 'period:2028', $actor, 'close reviewed commercial period');
         try {
             $store->post($this->definition(), $actor, 'reject closed-period posting');
             self::fail('A closed period accepted a posting.');
