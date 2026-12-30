@@ -17,6 +17,9 @@ use App\Application\Support\SupportEscalationLedger;
 use App\Application\Support\SupportEscalationState;
 use App\Application\Support\SupportNotificationEventCatalog;
 use App\Application\Support\SupportResponsibilityLedger;
+use App\Application\Support\SupportSlaCycleType;
+use App\Application\Support\SupportSlaMeasurementLedger;
+use App\Application\Support\SupportSlaMeasurementOutcome;
 use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportTicketState;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -348,5 +351,52 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
         self::assertSame('ESC-EVENT-007', $payload['escalation_reference'] ?? null);
         self::assertSame('accepted', $payload['state'] ?? null);
         self::assertSame('scope-event-7', $payload['support_scope_reference'] ?? null);
+    }
+
+    public function test_recorded_sla_breach_projects_once_and_non_breaches_do_not_project(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $ticket = CanonicalIdentifier::generate();
+        $measurement = CanonicalIdentifier::generate();
+        $tickets = new SupportTicketLedger;
+        $sla = new SupportSlaMeasurementLedger;
+        $catalogue = new NotificationEventCatalogueStore($this);
+        $definition = SupportNotificationEventCatalog::definitions()['support.ticket.sla_breach'];
+        $event = $catalogue->register(
+            'support.ticket.sla_breach', $definition['friendly_name'], $definition['description'],
+            $definition['contract'], $actor, 'register support SLA breach event',
+        );
+        $catalogue->transition($event, 1, NotificationEventDefinitionState::Active,
+            ['review' => 'support SLA breach event contract reviewed'], $actor,
+            'activate support SLA breach event');
+
+        DB::transaction(function () use ($tickets, $sla, $ticket, $measurement, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'SUP-EVENT-008', 'service_request', 'SLA event', 'SLA event details.',
+                'requester-event-8', 'account-event-8', 'scope-event-8', 'entity-event-8',
+                'provider-event-8', 'provider-event-8', 'support-event-ticket-8', $actor,
+                'materialize SLA event ticket',
+            );
+            $sla->record(
+                $measurement, $ticket, 1, 'cycle-event-8', SupportSlaCycleType::Resolution,
+                SupportSlaMeasurementOutcome::Breached, 'policy-event-8', '1', 'calendar-event-8',
+                '1', 'Asia/Kolkata', new \DateTimeImmutable('2026-12-30T12:00:00+05:30'),
+                3600, 'sla-event-8', $actor, 'record SLA breach event',
+            );
+        });
+
+        $projector = new SupportNotificationEventOccurrenceProjector(new NotificationEventOccurrenceStore($this));
+        self::assertSame($measurement->value,
+            $projector->projectSlaBreach($measurement, $actor, 'project SLA breach event')?->value);
+        self::assertSame($measurement->value,
+            $projector->projectSlaBreach($measurement, $actor, 'replay SLA breach event')?->value);
+
+        self::assertSame(1, DB::table('communication_event_occurrences')->count());
+        $payload = json_decode((string) DB::table('communication_event_occurrences')->value('payload'), true,
+            512, JSON_THROW_ON_ERROR);
+        self::assertSame('SUP-EVENT-008', $payload['ticket_reference'] ?? null);
+        self::assertSame('resolution', $payload['sla_metric'] ?? null);
+        self::assertSame('2026-12-30T06:30:00+00:00', $payload['breached_at'] ?? null);
+        self::assertSame('scope-event-8', $payload['support_scope_reference'] ?? null);
     }
 }

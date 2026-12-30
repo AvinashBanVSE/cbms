@@ -320,6 +320,63 @@ final readonly class SupportNotificationEventOccurrenceProjector
         }, 3);
     }
 
+    /** Project an immutable recorded SLA breach; warning thresholds require a separate approved source record. */
+    public function projectSlaBreach(
+        CanonicalIdentifier $measurement,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): ?CanonicalIdentifier {
+        return DB::transaction(function () use ($measurement, $actor, $reason): ?CanonicalIdentifier {
+            $row = DB::table('support_ticket_sla_measurements')->where('id', $measurement->value)
+                ->lockForUpdate()->first();
+            if ($row === null || ! is_string($row->ticket_id ?? null)
+                || ! is_numeric($row->ticket_revision ?? null) || ! is_string($row->cycle_type ?? null)
+                || ! is_string($row->outcome ?? null) || ! is_string($row->event_at ?? null)) {
+                throw new InvalidArgumentException('Support SLA notification measurement is unavailable.');
+            }
+            if ($row->outcome !== 'breached') {
+                return null;
+            }
+            $ticketId = $row->ticket_id;
+            $ticketRevision = (int) $row->ticket_revision;
+            $ticket = DB::table('support_tickets')->where('id', $ticketId)->lockForUpdate()
+                ->first(['id', 'ticket_reference', 'scope_reference']);
+            if ($ticket === null || ! is_string($ticket->id ?? null)
+                || ! is_string($ticket->ticket_reference ?? null) || ! is_string($ticket->scope_reference ?? null)
+                || $ticket->id !== $ticketId
+                || ! DB::table('support_ticket_history')->where('ticket_id', $ticketId)
+                    ->where('revision', $ticketRevision)->exists()) {
+                throw new InvalidArgumentException('Support SLA notification ticket revision is unavailable.');
+            }
+            $occurredAt = CarbonImmutable::parse($row->event_at)->utc();
+            [$definitionId, $definitionRevision] = $this->activeDefinition(
+                'support.ticket.sla_breach', $occurredAt,
+            );
+
+            return $this->occurrences->recordCommitted(
+                $measurement,
+                $definitionId,
+                $definitionRevision,
+                'support.communication',
+                ['type' => 'support.ticket', 'reference' => $ticketId],
+                [
+                    'ticket_reference' => $ticket->ticket_reference,
+                    'sla_metric' => $row->cycle_type,
+                    'breached_at' => $occurredAt->toIso8601String(),
+                    'support_scope_reference' => $ticket->scope_reference,
+                ],
+                $occurredAt,
+                'success',
+                $ticketId,
+                $measurement->value,
+                null,
+                'support.ticket.sla_breach',
+                $actor,
+                $reason,
+            );
+        }, 3);
+    }
+
     private function eventCode(string $from, string $to): ?string
     {
         return match ($to) {
