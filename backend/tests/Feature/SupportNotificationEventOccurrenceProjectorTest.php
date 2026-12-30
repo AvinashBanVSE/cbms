@@ -216,7 +216,9 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
     {
         $actor = CanonicalIdentifier::generate();
         $ticket = CanonicalIdentifier::generate();
+        $participant = CanonicalIdentifier::generate();
         $tickets = new SupportTicketLedger;
+        $participants = new SupportParticipantLedger;
         $messages = new SupportConversationLedger;
         $catalogue = new NotificationEventCatalogueStore($this);
         $definition = SupportNotificationEventCatalog::definitions()['support.ticket.customer_reply'];
@@ -229,17 +231,24 @@ final class SupportNotificationEventOccurrenceProjectorTest extends TestCase imp
             'activate support reply event');
 
         $message = CanonicalIdentifier::generate();
-        DB::transaction(function () use ($tickets, $messages, $ticket, $message, $actor): void {
+        DB::transaction(function () use (
+            $tickets, $participants, $messages, $ticket, $participant, $message, $actor,
+        ): void {
             $tickets->materializeSubmitted(
                 $ticket, 'SUP-EVENT-005', 'service_request', 'Reply event', 'Reply event details.',
                 'requester-event-5', 'account-event-5', 'scope-event-5', 'entity-event-5',
                 'provider-event-5', 'provider-event-5', 'support-event-ticket-5', $actor,
                 'materialize reply event ticket',
             );
+            $participants->add(
+                $participant, $ticket, 'customer-event-5', 'customer', 'account-event-5',
+                'support.conversation', 'normal', 'support-participant-key-5', $actor,
+                'grant customer reply participant',
+            );
             $messages->append(
                 $message, $ticket, 1, 'MSG-EVENT-005', SupportConversationProjection::CustomerReply,
-                'scope-event-5', 'requester-event-5', $actor, 'Customer reply body.',
-                'support-event-message-5', $actor, 'append customer reply',
+                'scope-event-5', 'requester-event-5', $participant, 'Customer reply body.',
+                'support-event-message-5', $actor, 'append customer reply', $participant, 'customer',
             );
         });
 

@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Application\Support\SupportConversationLedger;
 use App\Application\Support\SupportConversationProjection;
+use App\Application\Support\SupportParticipantLedger;
 use App\Application\Support\SupportTicketLedger;
 use App\Application\Support\SupportTicketState;
 use App\Shared\Identity\CanonicalIdentifier;
@@ -26,23 +27,31 @@ final class SupportConversationLedgerTest extends TestCase
         $first = CanonicalIdentifier::generate();
         $second = CanonicalIdentifier::generate();
         $third = CanonicalIdentifier::generate();
+        $participant = CanonicalIdentifier::generate();
         $actor = CanonicalIdentifier::generate();
 
-        DB::transaction(function () use ($tickets, $messages, $ticket, $first, $second, $third, $actor): void {
+        DB::transaction(function () use (
+            $tickets, $messages, $ticket, $first, $second, $third, $participant, $actor,
+        ): void {
             $tickets->materializeSubmitted(
                 $ticket, 'TKT-000040', 'question', 'Conversation ticket', 'Conversation details.',
                 'requester-40', 'account-40', 'organization-40', 'unit-40', 'provider-40', 'provider-40',
                 'support-ticket-key-40', $actor, 'materialize conversation ticket',
             );
-            $messages->append(
-                $first, $ticket, 1, 'MSG-000001', SupportConversationProjection::CustomerReply,
-                'provider-40', null, $actor, 'Customer reply.', 'support-message-key-40', $actor,
-                'append customer reply',
+            (new SupportParticipantLedger)->add(
+                $participant, $ticket, 'customer-40', 'customer', 'account-40',
+                'support.conversation', 'normal', 'support-participant-key-40', $actor,
+                'grant customer conversation participant',
             );
             $messages->append(
                 $first, $ticket, 1, 'MSG-000001', SupportConversationProjection::CustomerReply,
-                'provider-40', null, $actor, 'Customer reply.', 'support-message-key-40', $actor,
-                'replay customer reply',
+                'provider-40', null, $participant, 'Customer reply.', 'support-message-key-40', $actor,
+                'append customer reply', $participant, 'customer',
+            );
+            $messages->append(
+                $first, $ticket, 1, 'MSG-000001', SupportConversationProjection::CustomerReply,
+                'provider-40', null, $participant, 'Customer reply.', 'support-message-key-40', $actor,
+                'replay customer reply', $participant, 'customer',
             );
             $messages->append(
                 $second, $ticket, 1, 'MSG-000002', SupportConversationProjection::ProviderInternalNote,
@@ -82,6 +91,28 @@ final class SupportConversationLedgerTest extends TestCase
                 CanonicalIdentifier::generate(), $ticket, 4, 'MSG-000004', SupportConversationProjection::SystemEvent,
                 'provider-41', null, $actor, 'Forbidden terminal message.', 'support-message-key-43', $actor,
                 'reject terminal message',
+            );
+        });
+    }
+
+    public function test_customer_reply_cannot_use_an_unbound_author_reference(): void
+    {
+        $tickets = new SupportTicketLedger;
+        $messages = new SupportConversationLedger;
+        $ticket = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectException(InvalidArgumentException::class);
+        DB::transaction(function () use ($tickets, $messages, $ticket, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'TKT-000045', 'question', 'Unbound reply ticket', 'Details.',
+                'requester-45', 'account-45', 'organization-45', 'unit-45', 'provider-45', 'provider-45',
+                'support-ticket-key-45', $actor, 'materialize unbound reply ticket',
+            );
+            $messages->append(
+                CanonicalIdentifier::generate(), $ticket, 1, 'MSG-000008', SupportConversationProjection::CustomerReply,
+                'provider-45', null, $actor, 'Unbound reply.', 'support-message-key-47', $actor,
+                'reject unbound customer reply',
             );
         });
     }

@@ -40,6 +40,10 @@ final readonly class SupportConversationLedger
         if (($authorParticipant === null) !== ($authorParticipantRole === null)) {
             throw new InvalidArgumentException('Support message author participant binding is unavailable.');
         }
+        if ($projection === SupportConversationProjection::CustomerReply
+            && ($authorParticipant === null || $author->value !== $authorParticipant->value)) {
+            throw new InvalidArgumentException('Customer-visible replies require a matching participant author.');
+        }
         if ($authorParticipantRole !== null) {
             SupportConversationAuthorRole::fromParticipantRole($authorParticipantRole);
         }
