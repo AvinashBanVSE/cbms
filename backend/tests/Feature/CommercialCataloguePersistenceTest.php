@@ -50,6 +50,60 @@ final class CommercialCataloguePersistenceTest extends TestCase implements Autho
         self::assertSame(['commercial_catalogues.register'], $this->operations);
     }
 
+    public function test_copies_a_catalogue_as_an_independent_draft_without_copying_history(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $sourceVersion = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::Product, 'source.product', 1,
+            ['family' => 'customer', 'module_references' => [], 'entitlement_references' => [],
+                'capacity_references' => [], 'compatibility_references' => [], 'allowed_addon_types' => [],
+                'restriction_references' => [], 'override_references' => []],
+        ), $actor, 'register source product for copy');
+        $store->transitionVersion($sourceVersion, 1, CommercialCatalogueVersionState::Published, $actor,
+            'publish source product for copy');
+        $sourceCatalogueValue = DB::table('commercial_catalogues')->where('stable_reference', 'source.product')->value('id');
+        self::assertIsString($sourceCatalogueValue);
+        $sourceCatalogue = CanonicalIdentifier::fromString($sourceCatalogueValue);
+        $store->transitionCatalogue($sourceCatalogue, CommercialCatalogueRecordState::Active, $actor,
+            'activate source product for copy');
+
+        $copiedVersion = $store->copyDraft($sourceCatalogue, 'copied.product', $actor,
+            'copy source product as independent draft');
+        $copiedCatalogue = DB::table('commercial_catalogues')->where('stable_reference', 'copied.product')->first();
+        self::assertNotNull($copiedCatalogue);
+        self::assertSame('draft', $copiedCatalogue->state);
+        self::assertSame('draft', DB::table('commercial_catalogue_versions')->where('id', $copiedVersion->value)
+            ->value('state'));
+        self::assertSame(1, DB::table('commercial_catalogue_history')->where('version_id', $copiedVersion->value)->count());
+        self::assertSame(1, DB::table('commercial_catalogue_versions')->where('catalogue_id', $copiedCatalogue->id)->count());
+        self::assertSame(DB::table('commercial_catalogue_versions')->where('id', $sourceVersion->value)
+            ->value('definition'), DB::table('commercial_catalogue_versions')->where('id', $copiedVersion->value)
+            ->value('definition'));
+        self::assertContains('commercial_catalogues.copy', $this->operations);
+    }
+
+    public function test_does_not_copy_a_base_plan_family_into_a_third_family_identity(): void
+    {
+        $actor = CanonicalIdentifier::generate();
+        $store = new CommercialCatalogueDefinitionStore($this);
+        $version = $store->registerDraft(new CommercialCatalogueDefinition(
+            CommercialCatalogueRecordType::BasePlanFamily, 'source.family', 1,
+            ['family' => 'customer'],
+        ), $actor, 'register source base-plan family');
+        $catalogueValue = DB::table('commercial_catalogues')->where('stable_reference', 'source.family')->value('id');
+        self::assertIsString($catalogueValue);
+
+        try {
+            $store->copyDraft(CanonicalIdentifier::fromString($catalogueValue), 'copied.family', $actor,
+                'reject base-plan family copy');
+            self::fail('A base-plan family was copied into a third family identity.');
+        } catch (InvalidArgumentException $exception) {
+            self::assertSame('Commercial base-plan families cannot be copied.', $exception->getMessage());
+        }
+        self::assertSame(1, DB::table('commercial_catalogue_versions')->where('id', $version->value)->count());
+    }
+
     public function test_registers_exactly_one_draft_catalogue_identity_per_base_plan_family(): void
     {
         $actor = CanonicalIdentifier::generate();

@@ -110,6 +110,46 @@ final class CommercialCatalogueDefinitionStore
         }, 3);
     }
 
+    public function copyDraft(
+        CanonicalIdentifier $sourceCatalogue,
+        string $newStableReference,
+        CanonicalIdentifier $actor,
+        string $reason,
+    ): CanonicalIdentifier {
+        return DB::transaction(function () use ($sourceCatalogue, $newStableReference, $actor, $reason): CanonicalIdentifier {
+            $this->requireReason($reason);
+            SecurityChangeFence::acquire();
+            $source = DB::table('commercial_catalogues')->where('id', $sourceCatalogue->value)->lockForUpdate()->first();
+            if ($source === null) {
+                throw new InvalidArgumentException('Commercial catalogue source is unavailable for copying.');
+            }
+            $recordType = CommercialCatalogueRecordType::from($this->stringValue(
+                $this->rowValue($source, 'record_type'), 'Commercial catalogue record type',
+            ));
+            if ($recordType === CommercialCatalogueRecordType::BasePlanFamily) {
+                throw new InvalidArgumentException('Commercial base-plan families cannot be copied.');
+            }
+            $sourceId = $this->stringValue($this->rowValue($source, 'id'), 'Commercial catalogue identity');
+            $sourceReference = $this->stringValue($this->rowValue($source, 'stable_reference'),
+                'Commercial catalogue reference');
+            $latest = DB::table('commercial_catalogue_versions')->where('catalogue_id', $sourceId)
+                ->orderByDesc('version')->first();
+            if ($latest === null) {
+                throw new InvalidArgumentException('Commercial catalogue source version is unavailable for copying.');
+            }
+            $this->lockIdentity($recordType, $newStableReference);
+            if (DB::table('commercial_catalogues')->where('record_type', $recordType->value)
+                ->where('stable_reference', $newStableReference)->exists()) {
+                throw new InvalidArgumentException('Commercial catalogue copy identity already exists.');
+            }
+            $definition = new CommercialCatalogueDefinition($recordType, $newStableReference, 1,
+                $this->decode($this->stringValue($this->rowValue($latest, 'definition'),
+                    'Commercial catalogue source definition')));
+
+            return $this->insertNewCatalogue($definition, $actor, $reason, 'commercial_catalogues.copy');
+        }, 3);
+    }
+
     /** @param array<array-key,mixed> $definition */
     public function editDraftVersion(
         CanonicalIdentifier $versionId,
@@ -268,12 +308,16 @@ final class CommercialCatalogueDefinitionStore
         }, 3);
     }
 
-    private function insertNewCatalogue(CommercialCatalogueDefinition $definition, CanonicalIdentifier $actor, string $reason): CanonicalIdentifier
-    {
+    private function insertNewCatalogue(
+        CommercialCatalogueDefinition $definition,
+        CanonicalIdentifier $actor,
+        string $reason,
+        string $operation = 'commercial_catalogues.register',
+    ): CanonicalIdentifier {
         $catalogueId = CanonicalIdentifier::generate();
         $versionId = CanonicalIdentifier::generate();
         $after = $this->versionSnapshot($catalogueId->value, $versionId->value, $definition, CommercialCatalogueVersionState::Draft);
-        $this->authority->verify('commercial_catalogues.register', $actor, [], $after, $reason);
+        $this->authority->verify($operation, $actor, [], $after, $reason);
         DB::table('commercial_catalogues')->insert([
             'id' => $catalogueId->value, 'record_type' => $definition->recordType->value,
             'stable_reference' => $definition->stableReference, 'state' => CommercialCatalogueRecordState::Draft->value,
