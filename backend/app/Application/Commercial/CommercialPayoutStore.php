@@ -173,13 +173,27 @@ final readonly class CommercialPayoutStore
             throw new InvalidArgumentException('Commercial payout is unavailable.');
         }
 
+        $allocations = DB::table('commercial_payout_allocations as allocations')
+            ->join('commercial_settlement_obligations as obligations', 'obligations.id', '=', 'allocations.obligation_id')
+            ->where('allocations.payout_id', $payout->value)
+            ->orderBy('allocations.id')
+            ->get(['obligations.obligation_reference', 'allocations.amount_minor', 'allocations.currency'])
+            ->map(fn (object $allocation): array => [
+                'obligation_reference' => $allocation->obligation_reference,
+                'amount_minor' => $this->integerValue($allocation->amount_minor),
+                'currency' => $allocation->currency,
+            ])->all();
+
         return [
             'payout_id' => $this->stringValue($this->rowValue($row, 'id'), 'Commercial payout identity'),
             'context_reference' => $this->stringValue($this->rowValue($row, 'context_reference'), 'Payout context'),
             'beneficiary_reference' => $this->stringValue($this->rowValue($row, 'beneficiary_reference'),
                 'Payout beneficiary'),
+            'method_reference' => $this->stringValue($this->rowValue($row, 'method_reference'), 'Payout method'),
             'amount_minor' => $this->integerValue($this->rowValue($row, 'amount_minor')),
             'currency' => $this->stringValue($this->rowValue($row, 'currency'), 'Payout currency'),
+            'idempotency_key' => $this->stringValue($this->rowValue($row, 'idempotency_key'), 'Payout idempotency key'),
+            'allocations' => $allocations,
             'state' => $this->stringValue($this->rowValue($row, 'state'), 'Payout state'),
             'revision' => $this->integerValue($this->rowValue($row, 'revision')),
         ];

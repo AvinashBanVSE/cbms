@@ -47,7 +47,14 @@ final class CommercialPayoutLifecycleTest extends TestCase implements AuthorityC
         );
         $payout = $payouts->initiate($definition, $actor, 'reserve approved settlement payout');
         self::assertSame($payout->value, $payouts->initiate($definition, $actor, 'replay settlement payout')->value);
-        self::assertSame(CommercialPayoutState::Pending->value, $payouts->snapshot($payout)['state']);
+        $snapshot = $payouts->snapshot($payout);
+        self::assertSame(CommercialPayoutState::Pending->value, $snapshot['state']);
+        self::assertSame('bank:test', $snapshot['method_reference']);
+        self::assertSame('payout:key:one', $snapshot['idempotency_key']);
+        self::assertSame([
+            ['obligation_reference' => 'obligation:one', 'amount_minor' => 600, 'currency' => 'INR'],
+            ['obligation_reference' => 'obligation:two', 'amount_minor' => 400, 'currency' => 'INR'],
+        ], $snapshot['allocations']);
         self::assertSame(2, DB::table('commercial_payout_allocations')->where('payout_id', $payout->value)->count());
 
         $payouts->process($payout, 1, $actor, 'begin verified payout execution');
