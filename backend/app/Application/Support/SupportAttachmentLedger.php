@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Support;
 
 use App\Application\Storage\ObjectStorageFileName;
+use App\Application\Storage\ObjectStorageReference;
 use App\Shared\Database\DatabaseRow;
 use App\Shared\Identity\CanonicalIdentifier;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +48,7 @@ final readonly class SupportAttachmentLedger
         }
         if ($storageReference !== null) {
             $this->requireReference($storageReference, 255, 'Support attachment storage reference is unavailable.');
+            ObjectStorageReference::fromKey($storageReference);
         }
         $this->requireIdempotencyKey($idempotencyKey);
         $this->requireReason($reason);

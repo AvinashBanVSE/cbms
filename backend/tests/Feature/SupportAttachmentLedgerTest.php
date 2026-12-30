@@ -37,7 +37,7 @@ final class SupportAttachmentLedgerTest extends TestCase
             );
             $ledger->materializePendingValidation(
                 $attachment, 'ATT-000001', $ticket, 'error.log', 'text/plain', 128,
-                'quarantine://attachment-1', 'support-attachment-key-1', $actor, 'quarantine attachment',
+                'quarantine:attachment-1', 'support-attachment-key-1', $actor, 'quarantine attachment',
             );
             $evidence->record(
                 CanonicalIdentifier::generate(), $attachment, 1, 'error.log', 'text/plain', 128, 'sha256:abc',
@@ -81,6 +81,28 @@ final class SupportAttachmentLedgerTest extends TestCase
             $ledger->materializePendingValidation(
                 $attachment, 'ATT-000003', CanonicalIdentifier::generate(), 'trace.txt', "text/plain\r\nX-Unsafe: 1", 128,
                 null, 'support-attachment-key-3', $actor, 'reject unsafe declared content type',
+            );
+        });
+    }
+
+    public function test_attachment_rejects_url_shaped_storage_references(): void
+    {
+        $tickets = new SupportTicketLedger;
+        $ledger = new SupportAttachmentLedger;
+        $ticket = CanonicalIdentifier::generate();
+        $actor = CanonicalIdentifier::generate();
+
+        $this->expectExceptionMessage('Object storage reference unavailable');
+        DB::transaction(function () use ($tickets, $ledger, $ticket, $actor): void {
+            $tickets->materializeSubmitted(
+                $ticket, 'TKT-000019', 'question', 'Storage reference', 'Details.',
+                'requester-19', 'account-19', 'organization-19', 'unit-19', 'provider-19', 'provider-19',
+                'support-attachment-ticket-key-19', $actor, 'materialize storage reference ticket',
+            );
+            $ledger->materializePendingValidation(
+                CanonicalIdentifier::generate(), 'ATT-000025', $ticket, 'trace.txt', 'text/plain', 64,
+                'https://public.example/attachment-25', 'support-attachment-key-26', $actor,
+                'reject URL-shaped storage reference',
             );
         });
     }

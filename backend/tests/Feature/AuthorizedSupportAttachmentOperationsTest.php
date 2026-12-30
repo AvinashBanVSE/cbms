@@ -62,7 +62,7 @@ final class AuthorizedSupportAttachmentOperationsTest extends TestCase
             );
             $operations->create(
                 $attachment, 'ATT-000003', $ticket, 'trace.txt', 'text/plain', 64,
-                'quarantine://attachment-3', 'support-attachment-key-3', $actor, 'authorized attachment create',
+                'quarantine:attachment-3', 'support-attachment-key-3', $actor, 'authorized attachment create',
             );
             $validation->record(
                 CanonicalIdentifier::generate(), $attachment, 1, 'trace.txt', 'text/plain', 64, 'sha256:def',

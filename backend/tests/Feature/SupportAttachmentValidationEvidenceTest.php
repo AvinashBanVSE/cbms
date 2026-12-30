@@ -38,7 +38,7 @@ final class SupportAttachmentValidationEvidenceTest extends TestCase
             );
             $attachments->materializePendingValidation(
                 $attachment, 'ATT-000005', $ticket, 'trace.txt', 'text/plain', 64,
-                'quarantine://attachment-5', 'support-attachment-key-5', $actor, 'quarantine evidence attachment',
+                'quarantine:attachment-5', 'support-attachment-key-5', $actor, 'quarantine evidence attachment',
             );
             $arguments = [
                 $evidenceId, $attachment, 1, 'trace.txt', 'text/plain', 64, 'sha256:ghi',
@@ -70,7 +70,7 @@ final class SupportAttachmentValidationEvidenceTest extends TestCase
             );
             $attachments->materializePendingValidation(
                 $attachment, 'ATT-000006', $ticket, 'malware.txt', 'text/plain', 64,
-                'quarantine://attachment-6', 'support-attachment-key-6', $actor, 'quarantine malware attachment',
+                'quarantine:attachment-6', 'support-attachment-key-6', $actor, 'quarantine malware attachment',
             );
             $evidence->record(
                 CanonicalIdentifier::generate(), $attachment, 1, 'malware.txt', 'text/plain', 64, 'sha256:jkl',
